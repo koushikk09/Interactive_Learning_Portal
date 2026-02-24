@@ -1,11 +1,9 @@
 package com.interactive_learning_portal.backend.authnotes.controller;
 
-import com.interactive_learning_portal.backend.authnotes.dto.AdminRegisterRequest;
-import com.interactive_learning_portal.backend.authnotes.dto.TeacherRegisterRequest;
+import com.interactive_learning_portal.backend.authnotes.dto.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.interactive_learning_portal.backend.authnotes.dto.StudentRegisterRequest;
 import com.interactive_learning_portal.backend.authnotes.service.AuthService;
 
 @RestController
@@ -38,6 +36,19 @@ public class AuthController {
         authService.registerAdmin(request);
         return ResponseEntity.ok("Admin Registered Successfully");
     }
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request){
+        return ResponseEntity.ok(authService.login(request));
+    }
+    @PostMapping("/verify-otp")
+    public ResponseEntity<String> verifyOtp(
+            @RequestBody VerifyOtpRequest request) {
 
+        authService.verifyOtp(
+                request.getEmail(),
+                request.getOtp()
+        );
 
+        return ResponseEntity.ok("Email verified successfully");
+    }
 }
