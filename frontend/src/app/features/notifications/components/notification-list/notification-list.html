@@ -1,0 +1,22 @@
+<div *ngIf="loading" class="p-4 text-center text-sm">
+  Loading...
+</div>
+
+<div class="max-h-64 overflow-y-auto">
+
+  <app-notification-item
+    *ngFor="let n of notifications; trackBy: trackById"
+    [notification]="n"
+    (read)="markAsRead($event)"
+    (deleteNotification)="delete($event)"
+  >
+  </app-notification-item>
+
+  <div
+    *ngIf="!loading && notifications.length === 0"
+    class="p-4 text-center text-sm text-gray-500"
+  >
+    No notifications
+  </div>
+
+</div>
