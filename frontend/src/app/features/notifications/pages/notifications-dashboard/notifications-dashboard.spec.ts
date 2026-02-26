@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { Signup } from './signup';
+import { NotificationsDashboard } from './notifications-dashboard';
 
-describe('Signup', () => {
-  let component: Signup;
-  let fixture: ComponentFixture<Signup>;
+describe('NotificationsDashboard', () => {
+  let component: NotificationsDashboard;
+  let fixture: ComponentFixture<NotificationsDashboard>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Signup]
+      imports: [NotificationsDashboard]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(Signup);
+    fixture = TestBed.createComponent(NotificationsDashboard);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
