@@ -1,4 +1,4 @@
-package com.interactive_learning_portal.backend.authnotes.config;
+package com.interactive_learning_portal.backend.config;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
