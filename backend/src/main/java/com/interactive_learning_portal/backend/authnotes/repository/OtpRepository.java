@@ -13,9 +13,8 @@ import java.util.Optional;
 public interface OtpRepository extends JpaRepository<OtpVerification, Long> {
 
     Optional<OtpVerification>
-    findTopByUserAndOtpCodeAndPurposeOrderByCreatedAtDesc(
-            User user,
-            String otpCode,
+    findTopByIdentifierAndPurposeOrderByCreatedAtDesc(
+            String identifier,
             OtpPurpose purpose
     );
     void deleteByExpiresAtBefore(LocalDateTime time);
