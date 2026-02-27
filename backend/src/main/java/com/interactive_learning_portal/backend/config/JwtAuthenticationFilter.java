@@ -1,6 +1,6 @@
 package com.interactive_learning_portal.backend.config;
 
-import com.interactive_learning_portal.backend.auth.service.CustomUserDetailsService;
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetailsService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
