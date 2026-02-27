@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
-
+import { NotificationsDashboard } from
+'./features/notifications/pages/notifications-dashboard/notifications-dashboard';
 export const routes: Routes = [
      {
     path: 'test-generator',
@@ -12,7 +13,14 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/doubt-clarification/doubt.routes')
         .then(m => m.DOUBT_ROUTES)
+  },
+  {
+    path: 'notifications',
+    loadComponent: () =>
+      import('./features/notifications/pages/notifications-dashboard/notifications-dashboard')
+        .then(m => m.NotificationsDashboard)
   }
+
 
 
 ];
