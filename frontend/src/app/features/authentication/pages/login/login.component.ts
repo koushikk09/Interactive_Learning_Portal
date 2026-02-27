@@ -27,7 +27,7 @@ export class LoginComponent {
   }
 
   goToRegister() {
-    this.router.navigate(['/register']);
+    this.router.navigate(['/home']);
   }
 
   roles = ['Student', 'Parent', 'Instructor', 'Admin'];

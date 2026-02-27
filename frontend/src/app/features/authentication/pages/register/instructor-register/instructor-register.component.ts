@@ -39,6 +39,6 @@ export class InstructorRegisterComponent {
   }
 
   changeRole() {
-    this.router.navigate(['/role-selection']);
-  }
+  this.router.navigate(['/home']);
+}
 }

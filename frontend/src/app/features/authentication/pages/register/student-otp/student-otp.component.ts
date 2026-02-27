@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
 @Component({
-  selector: 'app-student-otp',
+  selector: 'student-admin-otp',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './student-otp.component.html',
@@ -18,37 +18,49 @@ export class StudentOtpComponent {
 
   constructor(private router: Router) {}
 
-  onKeyUp(event: any, index: number) {
-    const input = event.target;
-    const value = input.value.replace(/[^0-9]/g, '');
+  onKeyDown(event: KeyboardEvent, index: number) {
+    const inputsArr = this.inputs.toArray();
+    const current = inputsArr[index].nativeElement;
 
-    input.value = value;
-    this.otpArray[index] = value;
-
-    // Move forward
-    if (value && index < 5) {
-      this.inputs.toArray()[index + 1].nativeElement.focus();
+    if (event.key === 'Backspace') {
+      event.preventDefault();
+      current.value = '';
+      this.otpArray[index] = '';
+      if (index > 0) {
+        inputsArr[index - 1].nativeElement.focus();
+      }
+      return;
     }
 
-    // Move backward
-    if (event.key === 'Backspace' && index > 0) {
-      this.inputs.toArray()[index - 1].nativeElement.focus();
+    if (/^[0-9]$/.test(event.key)) {
+      event.preventDefault();
+      current.value = event.key;
+      this.otpArray[index] = event.key;
+      if (index < 5) {
+        inputsArr[index + 1].nativeElement.focus();
+      }
+      return;
+    }
+
+    // Block everything else
+    if (!['Tab', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+      event.preventDefault();
     }
   }
 
   verifyOtp() {
     const otp = this.otpArray.join('');
-
-    if (otp.length === 6) {
+    if (otp.length === 6 && this.otpArray.every(d => d !== '')) {
       this.verified = true;
+    } else {
+      alert('Please enter all 6 digits');
     }
   }
 
   resendOtp() {
     this.verified = false;
     this.otpArray = ['', '', '', '', '', ''];
-
-    this.inputs.forEach(input => input.nativeElement.value = '');
+    this.inputs.forEach(i => i.nativeElement.value = '');
     this.inputs.first.nativeElement.focus();
   }
 

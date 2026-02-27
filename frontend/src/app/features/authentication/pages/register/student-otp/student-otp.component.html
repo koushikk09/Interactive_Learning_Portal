@@ -9,11 +9,9 @@
         *ngFor="let box of otpArray; let i = index"
         #otpInput
         type="text"
-        name="otp{{i}}"
+        inputmode="numeric"
         maxlength="1"
-        pattern="[0-9]"
-        aria-label="OTP digit {{i + 1}}"
-        (keyup)="onKeyUp($event, i)"
+        (keydown)="onKeyDown($event, i)"
       />
     </div>
 
@@ -21,16 +19,14 @@
       class="primary-btn"
       [class.success]="verified"
       (click)="verifyOtp()">
-      Verify
+      {{ verified ? '✓ Verified!' : 'Verify' }}
     </button>
 
     <button class="secondary-btn" (click)="resendOtp()">
       Resend OTP
     </button>
 
-    <button class="back-btn" (click)="goBack()">
-      ← Back
-    </button>
+    <button class="back-btn" (click)="goBack()">← Back</button>
 
   </div>
 </div>

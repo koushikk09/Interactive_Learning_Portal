@@ -1,14 +1,18 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './components/auth-layout/auth-layout.component';
-import { InstructorRegisterComponent } from './pages/register/instructor-register/instructor-register.component';
-import { InstructorOtpComponent } from './pages/register/instructor-otp/instructor-otp.component';
-import { RoleSelectionComponent } from './pages/register/role-selection.component';
 
 export const authenticationRoutes: Routes = [
   {
     path: '',
     component: AuthLayoutComponent,
     children: [
+
+      {
+        path: 'home',
+        loadComponent: () =>
+          import('./pages/landing/landing.component')
+            .then(m => m.LandingComponent)
+      },
 
       {
         path: 'login',
@@ -32,13 +36,25 @@ export const authenticationRoutes: Routes = [
       },
 
       {
-  path: 'register/instructor',
-  component: InstructorRegisterComponent
-},
-{
-  path: 'register/instructor-otp',
-  component: InstructorOtpComponent
-},
+        path: 'register/student-otp',
+        loadComponent: () =>
+          import('./pages/register/student-otp/student-otp.component')
+            .then(m => m.StudentOtpComponent)
+      },
+
+      {
+        path: 'register/instructor',
+        loadComponent: () =>
+          import('./pages/register/instructor-register/instructor-register.component')
+            .then(m => m.InstructorRegisterComponent)
+      },
+
+      {
+        path: 'register/instructor-otp',
+        loadComponent: () =>
+          import('./pages/register/instructor-otp/instructor-otp.component')
+            .then(m => m.InstructorOtpComponent)
+      },
 
       {
         path: 'register/admin',
@@ -49,22 +65,15 @@ export const authenticationRoutes: Routes = [
 
       {
         path: 'register/admin-otp',
-           loadComponent: () =>
-              import('./pages/register/admin-otp/admin-otp.component')
-           .then(m => m.AdminOtpComponent)
+        loadComponent: () =>
+          import('./pages/register/admin-otp/admin-otp.component')
+            .then(m => m.AdminOtpComponent)
       },
 
       {
-        path: 'register/student-otp',
-            loadComponent: () =>
-                 import('./pages/register/student-otp/student-otp.component')
-                 .then(m => m.StudentOtpComponent)
-    },
-
-    {
-  path: 'role-selection',
-  component: RoleSelectionComponent
-}
+        path: '**',
+        redirectTo: 'home'
+      }
 
     ]
   }

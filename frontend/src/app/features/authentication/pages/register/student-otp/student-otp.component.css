@@ -51,28 +51,32 @@
 
 .primary-btn {
   width: 100%;
-  padding: 12px;
-  border-radius: 25px;
+  padding: 14px;
+  border-radius: 30px;
   border: none;
   background: linear-gradient(135deg, #6a11cb, #2575fc);
   color: white;
+  font-size: 16px;
   font-weight: bold;
   cursor: pointer;
+  margin-bottom: 12px;
   transition: 0.3s ease;
-  margin-bottom: 15px;
 }
 
 .primary-btn.success {
-  background: linear-gradient(135deg, #00c853, #2e7d32);
+  background: linear-gradient(135deg, #00c853, #2e7d32) !important;
 }
 
 .secondary-btn {
   width: 100%;
-  padding: 10px;
-  border-radius: 25px;
+  padding: 13px;
+  border-radius: 30px;
   border: none;
-  background: #f1f1f1;
+  background: #eee;
+  font-size: 15px;
   cursor: pointer;
+  margin-bottom: 12px;
+  transition: 0.3s ease;
 }
 
 .otp-container {
@@ -105,10 +109,14 @@
 
 
 .back-btn {
-  margin-top: 12px;
-  background: transparent;
+  background: none;
   border: none;
   color: #6a11cb;
-  font-weight: 500;
   cursor: pointer;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.secondary-btn:hover {
+  background: #ddd;
 }

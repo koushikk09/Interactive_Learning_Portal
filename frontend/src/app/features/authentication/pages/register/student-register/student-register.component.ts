@@ -43,6 +43,6 @@ export class StudentRegisterComponent {
 }
 
   goBack() {
-    this.router.navigate(['/register']);
-  }
+  this.router.navigate(['/home']);
+}
 }

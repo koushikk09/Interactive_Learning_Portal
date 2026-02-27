@@ -32,7 +32,7 @@ export class AdminRegisterComponent {
   }
 
   changeRole() {
-    this.router.navigate(['/register']);
-  }
+  this.router.navigate(['/home']);
+}
 
 }

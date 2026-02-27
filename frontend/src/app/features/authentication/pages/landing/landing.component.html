@@ -1,0 +1,47 @@
+<div class="landing-wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">🎓 EduPortal</div>
+    <button class="signin-btn" (click)="goToLogin()">Sign In</button>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Welcome to <span class="highlight">EduPortal</span></h1>
+    <p class="hero-sub">Your all-in-one learning platform. Choose your role to get started.</p>
+  </div>
+
+  <!-- Role Cards -->
+  <div class="cards-container">
+
+    <div class="role-card student" (click)="goToStudentRegister()">
+      <div class="card-icon">🎒</div>
+      <h3>Student</h3>
+      <p>Access your courses, track progress and grow every day.</p>
+      <div class="card-btn">Get Started →</div>
+    </div>
+
+    <div class="role-card teacher" (click)="goToInstructorRegister()">
+      <div class="card-icon">👨‍🏫</div>
+      <h3>Instructor</h3>
+      <p>Create courses, manage students and share your knowledge.</p>
+      <div class="card-btn">Get Started →</div>
+    </div>
+
+    <div class="role-card admin" (click)="goToAdminRegister()">
+      <div class="card-icon">🛡️</div>
+      <h3>Admin</h3>
+      <p>Manage the platform, users and oversee all operations.</p>
+      <div class="card-btn">Get Started →</div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    Already have an account?
+    <span class="signin-link" (click)="goToLogin()">Sign In here</span>
+  </div>
+
+</div>

@@ -1,0 +1,160 @@
+:host {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.landing-wrapper {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 20px 40px 20px;
+  box-sizing: border-box;
+}
+
+/* Header */
+.header {
+  width: 100%;
+  max-width: 1100px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 30px 0;
+}
+
+.logo {
+  font-size: 24px;
+  font-weight: 800;
+  color: white;
+  letter-spacing: 1px;
+}
+
+.signin-btn {
+  padding: 12px 30px;
+  border-radius: 30px;
+  border: 2px solid white;
+  background: transparent;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.signin-btn:hover {
+  background: white;
+  color: #6a11cb;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+  margin: 50px 0 60px 0;
+}
+
+.hero h1 {
+  font-size: 52px;
+  font-weight: 900;
+  color: white;
+  margin-bottom: 15px;
+  line-height: 1.2;
+}
+
+.highlight {
+  color: #f9d923;
+}
+
+.hero-sub {
+  font-size: 18px;
+  color: rgba(255,255,255,0.8);
+  max-width: 500px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* Cards */
+.cards-container {
+  display: flex;
+  gap: 30px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 1100px;
+  width: 100%;
+}
+
+.role-card {
+  background: white;
+  border-radius: 30px;
+  padding: 45px 35px;
+  width: 300px;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.3s ease;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+}
+
+.role-card:hover {
+  transform: translateY(-12px);
+  box-shadow: 0 35px 70px rgba(0,0,0,0.25);
+}
+
+.card-icon {
+  font-size: 50px;
+  margin-bottom: 20px;
+}
+
+.role-card h3 {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #222;
+}
+
+.role-card p {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+.card-btn {
+  display: inline-block;
+  padding: 10px 25px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+  transition: 0.3s ease;
+}
+
+/* Individual card accent colors */
+.student .card-btn { background: linear-gradient(135deg, #6a11cb, #2575fc); }
+.teacher .card-btn { background: linear-gradient(135deg, #f093fb, #f5576c); }
+.admin .card-btn   { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+
+.student:hover .card-btn { box-shadow: 0 8px 20px rgba(106,17,203,0.4); }
+.teacher:hover .card-btn { box-shadow: 0 8px 20px rgba(245,87,108,0.4); }
+.admin:hover .card-btn   { box-shadow: 0 8px 20px rgba(79,172,254,0.4); }
+
+/* Footer */
+.footer {
+  margin-top: 60px;
+  color: rgba(255,255,255,0.8);
+  font-size: 15px;
+}
+
+.signin-link {
+  color: #f9d923;
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: 6px;
+  transition: 0.3s ease;
+}
+
+.signin-link:hover {
+  text-decoration: underline;
+}
