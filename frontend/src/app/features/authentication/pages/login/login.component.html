@@ -1,0 +1,39 @@
+<div class="wrapper">
+  <div class="postcard">
+
+    <h2 class="title">Sign In</h2>
+    <p class="subtitle">Access your learning workspace</p>
+
+    <!-- Role Options -->
+    <div class="role-selector">
+      <button
+        *ngFor="let role of roles"
+        [class.active]="selectedRole === role"
+        (click)="selectRole(role)">
+        {{ role }}
+      </button>
+    </div>
+
+    <input
+      type="email"
+      placeholder="Enter Email"
+      [(ngModel)]="email"
+    />
+
+    <input
+      type="password"
+      placeholder="Enter Password"
+      [(ngModel)]="password"
+    />
+
+    <button class="primary-btn" (click)="login()">
+      Login
+    </button>
+
+    <div class="register-link">
+      Don't have an account?
+      <span (click)="goToRegister()">Register</span>
+    </div>
+
+  </div>
+</div>

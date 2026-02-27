@@ -1,0 +1,55 @@
+<div class="wrapper">
+  <div class="postcard">
+
+    <h2 class="title">Instructor Registration</h2>
+    <p class="subtitle">Enter your professional details</p>
+
+    <input
+      type="text"
+      placeholder="Full Name"
+      [(ngModel)]="instructor.name" />
+
+    <input
+      type="email"
+      placeholder="Email"
+      [(ngModel)]="instructor.email" />
+
+    <input
+      type="password"
+      placeholder="Password"
+      [(ngModel)]="instructor.password" />
+
+    <input
+      type="text"
+      placeholder="Qualification"
+      [(ngModel)]="instructor.qualification" />
+
+    <input
+      type="text"
+      placeholder="Specialization"
+      [(ngModel)]="instructor.specialization" />
+
+    <input
+      type="number"
+      placeholder="Experience (Years)"
+      [(ngModel)]="instructor.experience" />
+
+    <textarea
+      placeholder="Short Bio"
+      [(ngModel)]="instructor.bio">
+    </textarea>
+
+    <button
+      class="primary-btn"
+      (click)="onRegister()">
+      Register
+    </button>
+
+    <button
+      class="secondary-btn"
+      (click)="changeRole()">
+      Change Role
+    </button>
+
+  </div>
+</div>

@@ -16,6 +16,7 @@ export const routes: Routes = [
 <<<<<<< HEAD
   },
 
+<<<<<<< Updated upstream
 
 
 =======
@@ -23,4 +24,28 @@ export const routes: Routes = [
 
 
 >>>>>>> e82ff0d0ec42c139c28888e38157e7919fbaefd8
+=======
+export const routes: Routes = [
+
+  {
+    path: '',
+    redirectTo: 'login',
+    pathMatch: 'full'
+  },
+
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/authentication/pages/login/login.component')
+        .then(m => m.LoginComponent)
+  },
+
+  {
+    path: '',
+    loadChildren: () =>
+      import('./features/authentication/authentication.routes')
+        .then(m => m.authenticationRoutes)
+  }
+
+>>>>>>> Stashed changes
 ];

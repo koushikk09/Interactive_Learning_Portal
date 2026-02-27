@@ -1,0 +1,26 @@
+<div class="wrapper">
+
+  <div class="postcard">
+
+    <h2>Student Registration</h2>
+    <p class="subtitle">Fill in your details</p>
+
+    <input type="text" placeholder="Full Name" [(ngModel)]="fullName" />
+    <input type="email" placeholder="Email" [(ngModel)]="email" />
+    <input type="password" placeholder="Password" [(ngModel)]="password" />
+    <input type="text" placeholder="Parent Name" [(ngModel)]="parentName" />
+    <input type="email" placeholder="Parent Email" [(ngModel)]="parentEmail" />
+    <input type="date" [(ngModel)]="dob" />
+    <input type="text" placeholder="Grade Level" [(ngModel)]="grade" />
+
+    <button class="primary-btn" (click)="register()">
+      Register
+    </button>
+
+    <button class="secondary-btn" (click)="goBack()">
+      Change Role
+    </button>
+
+  </div>
+
+</div>

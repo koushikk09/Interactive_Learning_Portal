@@ -1,0 +1,36 @@
+<div class="wrapper">
+  <div class="postcard">
+
+    <h2 class="title">Verify OTP</h2>
+    <p class="subtitle">Enter the 6-digit OTP sent to your email</p>
+
+    <div class="otp-container">
+      <input
+        *ngFor="let box of otpArray; let i = index"
+        #otpInput
+        type="text"
+        name="otp{{i}}"
+        maxlength="1"
+        pattern="[0-9]"
+        aria-label="OTP digit {{i + 1}}"
+        (keyup)="onKeyUp($event, i)"
+      />
+    </div>
+
+    <button
+      class="primary-btn"
+      [class.success]="verified"
+      (click)="verifyOtp()">
+      Verify
+    </button>
+
+    <button class="secondary-btn" (click)="resendOtp()">
+      Resend OTP
+    </button>
+
+    <button class="back-btn" (click)="goBack()">
+      ← Back
+    </button>
+
+  </div>
+</div>
