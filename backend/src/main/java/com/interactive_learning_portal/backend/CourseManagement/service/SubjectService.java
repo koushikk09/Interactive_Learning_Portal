@@ -1,0 +1,25 @@
+package com.example.coursemanagement.service;
+
+import com.example.coursemanagement.entity.Subject;
+import com.example.coursemanagement.repository.SubjectRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class SubjectService {
+
+    private final SubjectRepository repository;
+
+    public SubjectService(SubjectRepository repository) {
+        this.repository = repository;
+    }
+
+    public Subject saveSubject(Subject subject) {
+        return repository.save(subject);
+    }
+
+    public List<Subject> getAllSubjects() {
+        return repository.findAll();
+    }
+}
