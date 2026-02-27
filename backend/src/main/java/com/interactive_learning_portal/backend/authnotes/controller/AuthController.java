@@ -44,7 +44,10 @@ public class AuthController {
     public ResponseEntity<String> verifyOtp(
             @RequestBody VerifyOtpRequest request) {
 
-        authService.verifyOtp(request);
+        authService.verifyOtp(
+                request.getEmail(),
+                request.getOtp()
+        );
 
         return ResponseEntity.ok("Email verified successfully");
     }

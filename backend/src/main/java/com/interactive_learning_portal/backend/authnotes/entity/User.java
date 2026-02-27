@@ -22,9 +22,7 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
     private UserStatus status;
-
-    @Column(name = "email_verified", nullable = false)
-    private Boolean emailVerified=false;
+    private Boolean emailVerified;
     private String fullName;
     private String profileImageUrl;
     @ManyToMany(fetch = FetchType.EAGER)

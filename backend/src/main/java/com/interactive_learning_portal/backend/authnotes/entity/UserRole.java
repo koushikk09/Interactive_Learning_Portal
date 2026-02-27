@@ -9,7 +9,7 @@ import lombok.Data;
 public class UserRole {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Long id;   // ✅ PRIMARY KEY REQUIRED
 
     @ManyToOne
     @JoinColumn(name = "user_id")

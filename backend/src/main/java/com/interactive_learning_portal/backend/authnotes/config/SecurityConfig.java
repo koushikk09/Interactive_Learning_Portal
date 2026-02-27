@@ -1,4 +1,4 @@
-package com.interactive_learning_portal.backend.config;
+package com.interactive_learning_portal.backend.authnotes.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
