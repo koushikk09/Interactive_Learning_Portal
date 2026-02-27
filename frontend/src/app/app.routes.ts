@@ -7,6 +7,12 @@ export const routes: Routes = [
       import('./features/test-generator/test-generator.routes')
         .then(m => m.TEST_GENERATOR_ROUTES)
     },
-    
- 
+{
+    path: 'doubts',
+    loadChildren: () =>
+      import('./features/doubt-clarification/doubt.routes')
+        .then(m => m.DOUBT_ROUTES)
+  }
+
+
 ];
