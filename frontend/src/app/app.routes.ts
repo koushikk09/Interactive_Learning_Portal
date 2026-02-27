@@ -13,14 +13,14 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/doubt-clarification/doubt.routes')
         .then(m => m.DOUBT_ROUTES)
+<<<<<<< HEAD
   },
-  {
-    path: 'notifications',
-    loadComponent: () =>
-      import('./features/notifications/pages/notifications-dashboard/notifications-dashboard')
-        .then(m => m.NotificationsDashboard)
+
+
+
+=======
   }
 
 
-
+>>>>>>> e82ff0d0ec42c139c28888e38157e7919fbaefd8
 ];
