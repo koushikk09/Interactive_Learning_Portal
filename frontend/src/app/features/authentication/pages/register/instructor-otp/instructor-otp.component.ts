@@ -1,4 +1,4 @@
-import { Component, ViewChildren, QueryList, ElementRef } from '@angular/core';
+import { Component, ViewChildren, QueryList, ElementRef, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
@@ -9,9 +9,9 @@ import { Router } from '@angular/router';
   templateUrl: './instructor-otp.component.html',
   styleUrls: ['./instructor-otp.component.css']
 })
-export class InstructorOtpComponent {
+export class InstructorOtpComponent implements AfterViewInit {
 
-  otpArray: string[] = ['', '', '', '', '', ''];
+  otpValues: string[] = ['', '', '', '', '', ''];
   verified = false;
   showToast = false;
   toastSuccess = false;
@@ -20,38 +20,93 @@ export class InstructorOtpComponent {
 
   constructor(private router: Router) {}
 
+  ngAfterViewInit() {
+    // Auto focus first box on load
+    setTimeout(() => {
+      this.getInput(0).focus();
+    }, 100);
+  }
+
+  getInput(index: number): HTMLInputElement {
+    return this.inputs.toArray()[index].nativeElement;
+  }
+
   onKeyDown(event: KeyboardEvent, index: number) {
-    const inputsArr = this.inputs.toArray();
-    const current = inputsArr[index].nativeElement;
+    const key = event.key;
 
-    if (event.key === 'Backspace') {
+    // Allow tab, arrows
+    if (['Tab', 'ArrowLeft', 'ArrowRight'].includes(key)) return;
+
+    // Handle backspace
+    if (key === 'Backspace') {
       event.preventDefault();
-      current.value = '';
-      this.otpArray[index] = '';
-      if (index > 0) inputsArr[index - 1].nativeElement.focus();
+      if (this.otpValues[index] !== '') {
+        // Clear current box
+        this.otpValues[index] = '';
+        this.getInput(index).value = '';
+      } else if (index > 0) {
+        // Move to previous and clear it
+        this.otpValues[index - 1] = '';
+        this.getInput(index - 1).value = '';
+        this.getInput(index - 1).focus();
+      }
       return;
     }
 
-    if (/^[0-9]$/.test(event.key)) {
-      event.preventDefault();
-      current.value = event.key;
-      this.otpArray[index] = event.key;
-      if (index < 5) inputsArr[index + 1].nativeElement.focus();
+    // Handle left arrow
+    if (key === 'ArrowLeft') {
+      if (index > 0) this.getInput(index - 1).focus();
       return;
     }
 
-    if (!['Tab','ArrowLeft','ArrowRight'].includes(event.key)) {
+    // Handle right arrow
+    if (key === 'ArrowRight') {
+      if (index < 5) this.getInput(index + 1).focus();
+      return;
+    }
+
+    // Only allow digits
+    if (!/^[0-9]$/.test(key)) {
       event.preventDefault();
+      return;
+    }
+
+    // Set value
+    event.preventDefault();
+    this.otpValues[index] = key;
+    this.getInput(index).value = key;
+
+    // Move to next
+    if (index < 5) {
+      this.getInput(index + 1).focus();
+    }
+  }
+
+  onPaste(event: ClipboardEvent) {
+    event.preventDefault();
+    const paste = event.clipboardData?.getData('text') || '';
+    const digits = paste.replace(/\D/g, '').slice(0, 6);
+    digits.split('').forEach((d, i) => {
+      if (i < 6) {
+        this.otpValues[i] = d;
+        this.getInput(i).value = d;
+      }
+    });
+    // Focus the next empty or last box
+    const nextEmpty = this.otpValues.findIndex(v => v === '');
+    if (nextEmpty !== -1) {
+      this.getInput(nextEmpty).focus();
+    } else {
+      this.getInput(5).focus();
     }
   }
 
   verifyOtp() {
-    const otp = this.otpArray.join('');
-    if (otp.length < 6 || this.otpArray.some(d => d === '')) {
+    const otp = this.otpValues.join('');
+    if (otp.length < 6 || this.otpValues.some(d => d === '')) {
       this.triggerToast(false);
       return;
     }
-    // Simulate: any 6-digit OTP passes (connect to backend later)
     this.verified = true;
     this.triggerToast(true);
   }
@@ -64,9 +119,11 @@ export class InstructorOtpComponent {
 
   resendOtp() {
     this.verified = false;
-    this.otpArray = ['', '', '', '', '', ''];
-    this.inputs.forEach(i => i.nativeElement.value = '');
-    this.inputs.first.nativeElement.focus();
+    this.otpValues = ['', '', '', '', '', ''];
+    this.inputs.forEach(i => {
+      i.nativeElement.value = '';
+    });
+    this.getInput(0).focus();
   }
 
   goBack() { this.router.navigate(['/register/instructor']); }

@@ -23,7 +23,7 @@ export class LoginComponent {
   selectRole(role: string) { this.selectedRole = role; }
   togglePassword() { this.showPassword = !this.showPassword; }
   goToHome() { this.router.navigate(['/home']); }
-  goToRegister() { this.router.navigate(['/home']); }
+  goToRegister() { this.router.navigate(['/register']); }
 
   login() {
     if (!this.email || !this.password) {

@@ -1,4 +1,4 @@
-import { Component, ViewChildren, QueryList, ElementRef } from '@angular/core';
+import { Component, ViewChildren, QueryList, ElementRef, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
@@ -9,9 +9,9 @@ import { Router } from '@angular/router';
   templateUrl: './admin-otp.component.html',
   styleUrls: ['./admin-otp.component.css']
 })
-export class AdminOtpComponent {
+export class AdminOtpComponent implements AfterViewInit {
 
-  otpArray: string[] = ['', '', '', '', '', ''];
+  otpValues: string[] = ['', '', '', '', '', ''];
   verified = false;
   showToast = false;
   toastSuccess = false;
@@ -20,54 +20,81 @@ export class AdminOtpComponent {
 
   constructor(private router: Router) {}
 
-  onKeyDown(event: KeyboardEvent, index: number) {
-    const inputsArr = this.inputs.toArray();
-    const current = inputsArr[index].nativeElement;
+  ngAfterViewInit() {
+    setTimeout(() => this.getInput(0).focus(), 100);
+  }
 
+  getInput(i: number): HTMLInputElement {
+    return this.inputs.toArray()[i].nativeElement;
+  }
+
+  onInput(event: any, index: number) {
+    const val = event.target.value.replace(/[^0-9]/g, '');
+    if (!val) {
+      event.target.value = '';
+      this.otpValues[index] = '';
+      return;
+    }
+    // Take only last digit typed
+    const digit = val[val.length - 1];
+    event.target.value = digit;
+    this.otpValues[index] = digit;
+    // Move to next box
+    if (index < 5) {
+      this.getInput(index + 1).focus();
+    }
+  }
+
+  onKeyDown(event: KeyboardEvent, index: number) {
     if (event.key === 'Backspace') {
       event.preventDefault();
-      current.value = '';
-      this.otpArray[index] = '';
-      if (index > 0) inputsArr[index - 1].nativeElement.focus();
-      return;
-    }
-
-    if (/^[0-9]$/.test(event.key)) {
-      event.preventDefault();
-      current.value = event.key;
-      this.otpArray[index] = event.key;
-      if (index < 5) inputsArr[index + 1].nativeElement.focus();
-      return;
-    }
-
-    if (!['Tab','ArrowLeft','ArrowRight'].includes(event.key)) {
-      event.preventDefault();
+      if (this.otpValues[index] !== '') {
+        this.otpValues[index] = '';
+        this.getInput(index).value = '';
+      } else if (index > 0) {
+        this.otpValues[index - 1] = '';
+        this.getInput(index - 1).value = '';
+        this.getInput(index - 1).focus();
+      }
     }
   }
 
   verifyOtp() {
-    const otp = this.otpArray.join('');
-    if (otp.length < 6 || this.otpArray.some(d => d === '')) {
+    const otp = this.otpValues.join('');
+    if (otp.length === 6 && !this.otpValues.includes('')) {
+      this.verified = true;
+      this.triggerToast(true);
+    } else {
       this.triggerToast(false);
-      return;
     }
-    // Simulate: any 6-digit OTP passes (connect to backend later)
-    this.verified = true;
-    this.triggerToast(true);
   }
 
   triggerToast(success: boolean) {
     this.toastSuccess = success;
     this.showToast = true;
-    setTimeout(() => { this.showToast = false; }, 3000);
+    setTimeout(() => this.showToast = false, 3000);
   }
 
   resendOtp() {
     this.verified = false;
-    this.otpArray = ['', '', '', '', '', ''];
+    this.otpValues = ['', '', '', '', '', ''];
     this.inputs.forEach(i => i.nativeElement.value = '');
-    this.inputs.first.nativeElement.focus();
+    this.getInput(0).focus();
   }
 
   goBack() { this.router.navigate(['/register/admin']); }
+
+
+  onPaste(event: ClipboardEvent) {
+  event.preventDefault();
+  const digits = event.clipboardData?.getData('text').replace(/\D/g,'').slice(0,6) || '';
+  digits.split('').forEach((d, i) => {
+    this.otpValues[i] = d;
+    this.getInput(i).value = d;
+  });
+  const next = digits.length < 6 ? digits.length : 5;
+  this.getInput(next).focus();
 }
+}
+
+
