@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { PracticeTestsComponent } from './practice-tests.component';
+import { NotificationItem } from './notification-item';
 
-describe('PracticeTestsComponent', () => {
-  let component: PracticeTestsComponent;
-  let fixture: ComponentFixture<PracticeTestsComponent>;
+describe('NotificationItem', () => {
+  let component: NotificationItem;
+  let fixture: ComponentFixture<NotificationItem>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PracticeTestsComponent]
+      imports: [NotificationItem]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(PracticeTestsComponent);
+    fixture = TestBed.createComponent(NotificationItem);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

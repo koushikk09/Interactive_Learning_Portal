@@ -1,7 +1,10 @@
 package com.interactive_learning_portal.backend.authnotes.controller;
 
 import com.interactive_learning_portal.backend.authnotes.dto.*;
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import com.interactive_learning_portal.backend.authnotes.service.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.interactive_learning_portal.backend.authnotes.service.AuthService;
@@ -50,5 +53,19 @@ public class AuthController {
         );
 
         return ResponseEntity.ok("Email verified successfully");
+    }
+    @PostMapping("/change-password")
+    public ResponseEntity<?> changePassword(
+            @RequestBody ChangePasswordRequest request,
+            Authentication authentication) {
+
+        CustomUserDetails userDetails =
+                (CustomUserDetails) authentication.getPrincipal();
+
+        Long userId = userDetails.getId();
+
+        return ResponseEntity.ok(
+                authService.changePassword(userId, request)
+        );
     }
 }

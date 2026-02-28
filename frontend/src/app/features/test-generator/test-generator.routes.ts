@@ -1,3 +1,4 @@
+
 import { Routes } from '@angular/router';
 import { TestGeneratorPageComponent } from './dashboard/pages/test-generator-page.component/test-generator-page.component';
 import { ExamPageComponent } from './shared/components/exam-page.component/exam-page.component';
@@ -18,3 +19,4 @@ export const TEST_GENERATOR_ROUTES: Routes = [
     component: ExamPageComponent
   }
 ];
+

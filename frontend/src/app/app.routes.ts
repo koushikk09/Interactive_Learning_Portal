@@ -1,12 +1,6 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-     {
-    path: 'test-generator',
-    loadChildren: () =>
-      import('./features/test-generator/test-generator.routes')
-        .then(m => m.TEST_GENERATOR_ROUTES)
-    },
 {
     path: 'doubts',
     loadChildren: () =>
@@ -14,5 +8,12 @@ export const routes: Routes = [
         .then(m => m.DOUBT_ROUTES)
   }
 
+,
+    {
+    path: 'test-generator',
+    loadChildren: () =>
+      import('./features/test-generator/test-generator.routes')
+        .then(m => m.TEST_GENERATOR_ROUTES)
+    },
 
 ];

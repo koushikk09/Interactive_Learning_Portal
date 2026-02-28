@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { CustomTestsComponent } from './custom-tests.component';
+import { NotificationBadge } from './notification-badge';
 
-describe('CustomTestsComponent', () => {
-  let component: CustomTestsComponent;
-  let fixture: ComponentFixture<CustomTestsComponent>;
+describe('NotificationBadge', () => {
+  let component: NotificationBadge;
+  let fixture: ComponentFixture<NotificationBadge>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CustomTestsComponent]
+      imports: [NotificationBadge]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(CustomTestsComponent);
+    fixture = TestBed.createComponent(NotificationBadge);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
