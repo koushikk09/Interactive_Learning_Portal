@@ -14,8 +14,10 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Random;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -28,7 +30,7 @@ public class AuthService {
     private final TeacherRepository teacherRepository;
     private final AdminRepository adminRepository;
     private final OtpRepository otpRepo;
-
+    private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder encoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
@@ -36,10 +38,7 @@ public class AuthService {
     private final OtpService otpService;
     private final EmailService emailService;
 
-    // =====================================================
     // STUDENT REGISTRATION
-    // =====================================================
-
     @Transactional
     public void registerStudent(StudentRegisterRequest req) {
 
@@ -95,10 +94,7 @@ public class AuthService {
         }
     }
 
-    // =====================================================
     // TEACHER REGISTRATION
-    // =====================================================
-
     @Transactional
     public void registerTeacher(TeacherRegisterRequest req) {
 
@@ -135,10 +131,7 @@ public class AuthService {
         teacherRepository.save(teacher);
     }
 
-    // =====================================================
     // ADMIN REGISTRATION
-    // =====================================================
-
     @Transactional
     public void registerAdmin(AdminRegisterRequest req) {
 
@@ -163,10 +156,7 @@ public class AuthService {
         adminRepository.save(admin);
     }
 
-    // =====================================================
     // VERIFY OTP
-    // =====================================================
-
     @Transactional
     public void verifyOtp(String email, String otpCode) {
 
@@ -197,11 +187,7 @@ public class AuthService {
         otpRepo.save(otp);
     }
 
-
-    // =====================================================
     // LOGIN (JWT AUTHENTICATION)
-    // =====================================================
-
     public LoginResponse login(LoginRequest request) {
 
         authenticationManager.authenticate(
@@ -245,10 +231,8 @@ public class AuthService {
         return new LoginResponse(token, role, redirect);
     }
 
-    // =====================================================
-    // CHANGE PASSWORD
-    // =====================================================
 
+    // CHANGE PASSWORD
     public String changePassword(Long userId,
                                  ChangePasswordRequest request) {
 
@@ -277,10 +261,7 @@ public class AuthService {
         return "Password changed successfully";
     }
 
-    // =====================================================
     // TEACHER APPROVAL EMAIL
-    // =====================================================
-
     private void sendTeacherApprovalRequestToAdmin(Teacher teacher) {
 
         List<Admin> admins = adminRepository.findAll();
@@ -309,11 +290,7 @@ public class AuthService {
             );
         }
     }
-
-    // =====================================================
     // CREATE PARENT ACCOUNT
-    // =====================================================
-
     private void createParentAccountIfNotExists(Student student) {
 
         String parentEmail = student.getParentEmail();
@@ -358,5 +335,69 @@ public class AuthService {
                         + "Email: " + parentEmail
                         + "\nPassword: " + rawPassword
         );
+    }
+
+    @Transactional
+    public String forgotPassword(String email) {
+
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        String token = UUID.randomUUID().toString();
+
+        PasswordResetToken resetToken =
+                PasswordResetToken.builder()
+                        .email(email)
+                        .token(token)
+                        .expiryDate(LocalDateTime.now().plusMinutes(15))
+                        .build();
+
+        tokenRepository.save(resetToken);
+
+        String resetLink =
+                "http://localhost:3000/reset-password?token=" + token;
+
+        // send email
+        emailService.sendEmail(
+                user.getEmail(),
+                "Reset Password",
+                "Click below link to reset password:\n\n" + resetLink
+        );
+        System.out.println("RESET LINK: " + resetLink);
+
+        return "Reset link sent to email";
+    }
+    @Transactional
+    public String resetPassword(ResetPasswordRequest request) {
+
+        PasswordResetToken resetToken =
+                tokenRepository.findByToken(request.getToken())
+                        .orElseThrow(() ->
+                                new RuntimeException("Invalid reset token"));
+
+        if (resetToken.isUsed())
+            throw new RuntimeException("Token already used");
+
+        if (resetToken.getExpiryDate()
+                .isBefore(LocalDateTime.now()))
+            throw new RuntimeException("Token expired");
+
+        if (!request.getNewPassword()
+                .equals(request.getConfirmPassword()))
+            throw new RuntimeException("Passwords do not match");
+
+        User user = userRepo.findByEmail(resetToken.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setPasswordHash(
+                encoder.encode(request.getNewPassword())
+        );
+
+        resetToken.setUsed(true);
+
+        userRepo.save(user);
+        tokenRepository.save(resetToken);
+
+        return "Password reset successful";
     }
 }

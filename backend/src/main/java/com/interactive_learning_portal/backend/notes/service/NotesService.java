@@ -73,7 +73,7 @@ public class NotesService {
         noteRepository.deleteById(noteId);
     }
 
-    // FAVORITE ⭐
+    // FAVORITE
     public NoteResponse toggleFavorite(Long noteId) {
 
         Notes note = noteRepository.findById(noteId)

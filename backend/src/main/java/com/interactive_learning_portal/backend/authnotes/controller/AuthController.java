@@ -68,4 +68,14 @@ public class AuthController {
                 authService.changePassword(userId, request)
         );
     }
+    @PostMapping("/forgot-password")
+    public ResponseEntity<String> forgotPassword(@RequestParam String email){
+        return ResponseEntity.ok(authService.forgotPassword(email));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(@RequestBody ResetPasswordRequest request){
+        return ResponseEntity.ok(authService.resetPassword(request));
+    }
+
 }
