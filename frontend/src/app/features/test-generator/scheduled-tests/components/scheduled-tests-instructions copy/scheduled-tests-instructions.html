@@ -1,0 +1,107 @@
+<div class="min-h-screen flex items-center justify-center bg-gray-100 px-4">
+
+  <div class="w-full max-w-2xl bg-white rounded-xl shadow-lg p-8">
+
+    <!-- Icon -->
+    <div class="flex justify-center mb-6">
+      <div class="w-16 h-16 flex items-center justify-center rounded-full bg-orange-50">
+        <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" stroke-width="2"
+             viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 3l7 4v5c0 5-3.5 9-7 9s-7-4-7-9V7l7-4z" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <h2 class="text-2xl font-semibold text-center text-gray-800">
+      Exam Guidelines
+    </h2>
+
+    <p class="text-center text-gray-500 mt-2 mb-6">
+      Please read carefully before proceeding
+    </p>
+
+    <!-- Guidelines Box -->
+    <div class="border border-gray-200 rounded-lg p-6 space-y-4 bg-gray-50">
+
+      <div class="flex items-start gap-3">
+        <span class="text-orange-500 mt-1">⚠️</span>
+        <p class="text-gray-700 text-sm">
+          Once the test starts, you cannot go back to previous questions.
+        </p>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <span class="text-orange-500 mt-1">⚠️</span>
+        <p class="text-gray-700 text-sm">
+          You must attempt all questions. Unanswered questions will be marked incorrect.
+        </p>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <span class="text-orange-500 mt-1">⚠️</span>
+        <p class="text-gray-700 text-sm">
+          A mandatory timer will be displayed at the top of the screen.
+        </p>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <span class="text-orange-500 mt-1">⚠️</span>
+        <p class="text-gray-700 text-sm">
+          The test will auto-submit when the timer runs out.
+        </p>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <span class="text-orange-500 mt-1">⚠️</span>
+        <p class="text-gray-700 text-sm">
+          Do not switch tabs or minimize the browser during the test.
+        </p>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <span class="text-orange-500 mt-1">⚠️</span>
+        <p class="text-gray-700 text-sm">
+          Ensure a stable internet connection before starting.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Checkbox -->
+    <form [formGroup]="form" class="mt-6">
+      <div class="flex items-center gap-2">
+        <input
+          type="checkbox"
+          formControlName="accepted"
+          class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+        />
+        <label class="text-sm text-gray-700">
+          I have read and understood the exam guidelines
+        </label>
+      </div>
+
+      <!-- Buttons -->
+      <div class="flex justify-between mt-6">
+
+        <button
+          type="button"
+          (click)="goBack()"
+          class="px-6 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition">
+          ← Back
+        </button>
+
+        <button
+          type="button"
+          [disabled]="form.invalid"
+          (click)="startExam()"
+          class="px-6 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition">
+          ▶ Start Exam
+        </button>
+
+      </div>
+    </form>
+
+  </div>
+</div>
