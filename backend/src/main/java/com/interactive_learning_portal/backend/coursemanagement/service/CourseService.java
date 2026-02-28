@@ -1,7 +1,7 @@
 package com.interactive_learning_portal.backend.coursemanagement.service;
 
-import com.example.coursemanagement.entity.Course;
-import com.example.coursemanagement.repository.CourseRepository;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
+import com.interactive_learning_portal.backend.coursemanagement.CourseRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

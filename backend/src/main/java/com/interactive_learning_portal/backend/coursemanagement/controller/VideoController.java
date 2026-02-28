@@ -1,7 +1,7 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
-import com.example.coursemanagement.entity.Videos;
-import com.example.coursemanagement.service.VideoService;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Videos;
+import com.interactive_learning_portal.backend.coursemanagement.service.VideoService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
