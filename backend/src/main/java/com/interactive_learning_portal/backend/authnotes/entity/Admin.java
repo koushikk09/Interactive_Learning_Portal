@@ -8,8 +8,9 @@ import lombok.Data;
 @Data
 public class Admin {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @OneToOne
-    @JoinColumn
+    @JoinColumn(name = "user_id")
     private User user;
 }

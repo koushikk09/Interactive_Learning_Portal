@@ -12,9 +12,7 @@ import java.util.Optional;
 public interface ParentRepository
         extends JpaRepository<Parent,Long> {
 
-    // ==========================================
     // Fetch parent with user (JOIN FETCH)
-    // ==========================================
     @Query("""
            SELECT p
            FROM Parent p
@@ -23,10 +21,7 @@ public interface ParentRepository
            """)
     Optional<Parent> findByIdWithUser(Long id);
 
-
-    // ==========================================
     // Find parent using User ID
-    // ==========================================
     @Query("""
            SELECT p
            FROM Parent p
