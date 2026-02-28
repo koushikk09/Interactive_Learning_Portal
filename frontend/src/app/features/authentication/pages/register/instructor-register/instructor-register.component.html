@@ -1,0 +1,106 @@
+<div class="page">
+
+  <div class="left-panel">
+    <div class="brand" (click)="goToHome()">
+      <div class="brand-icon">🎓</div>
+      <div>
+        <h2>EduPortal</h2>
+        <span>Learning Platform</span>
+      </div>
+    </div>
+    <div class="info">
+      <div class="role-badge">👨‍🏫 Instructor Registration</div>
+      <h1>Share Your Knowledge<br/><span class="highlight">With the World</span></h1>
+      <p>Join 500+ expert instructors creating impactful courses for thousands of learners.</p>
+      <div class="perks">
+        <div class="perk">✅ Create & Sell Courses</div>
+        <div class="perk">✅ Manage Your Students</div>
+        <div class="perk">✅ Live Session Tools</div>
+        <div class="perk">✅ Earn Recognition</div>
+      </div>
+    </div>
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+    <div class="circle circle-3"></div>
+  </div>
+
+  <div class="right-panel">
+    <div class="form-box">
+
+      <div class="form-header">
+        <h2>Instructor Registration</h2>
+        <p>Tell us about your professional background</p>
+      </div>
+
+      <div class="form-grid">
+
+        <div class="input-group full">
+          <label>Full Name</label>
+          <div class="input-wrap">
+            <span class="icon">👤</span>
+            <input type="text" placeholder="Enter your full name" [(ngModel)]="instructor.name" />
+          </div>
+        </div>
+
+        <div class="input-group full">
+          <label>Email Address</label>
+          <div class="input-wrap">
+            <span class="icon">✉</span>
+            <input type="email" placeholder="you@example.com" [(ngModel)]="instructor.email" />
+          </div>
+        </div>
+
+        <div class="input-group full">
+          <label>Password</label>
+          <div class="input-wrap">
+            <span class="icon">🔒</span>
+            <input type="password" placeholder="Create a strong password" [(ngModel)]="instructor.password" />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Qualification</label>
+          <div class="input-wrap">
+            <span class="icon">🎓</span>
+            <input type="text" placeholder="e.g. M.Tech, PhD" [(ngModel)]="instructor.qualification" />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Specialization</label>
+          <div class="input-wrap">
+            <span class="icon">🎯</span>
+            <input type="text" placeholder="e.g. Data Science" [(ngModel)]="instructor.specialization" />
+          </div>
+        </div>
+
+        <div class="input-group full">
+          <label>Years of Experience</label>
+          <div class="input-wrap">
+            <span class="icon">💼</span>
+            <input type="number" placeholder="e.g. 5" [(ngModel)]="instructor.experience" />
+          </div>
+        </div>
+
+        <div class="input-group full">
+          <label>Short Bio</label>
+          <div class="input-wrap textarea-wrap">
+            <span class="icon top-icon">📝</span>
+            <textarea placeholder="Tell students about yourself..." [(ngModel)]="instructor.bio" rows="3"></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <button class="primary-btn" (click)="onRegister()">
+        Create Account →
+      </button>
+
+      <button class="secondary-btn" (click)="changeRole()">
+        ← Change Role
+      </button>
+
+    </div>
+  </div>
+
+</div>
