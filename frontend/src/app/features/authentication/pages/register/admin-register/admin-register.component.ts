@@ -15,8 +15,6 @@ export class AdminRegisterComponent {
   fullName = '';
   email = '';
   password = '';
-  adminId = '';
-  department = '';
 
   constructor(private router: Router) {}
 
@@ -25,14 +23,9 @@ export class AdminRegisterComponent {
       alert('Please fill required fields');
       return;
     }
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-
     this.router.navigate(['/register/admin-otp']);
   }
 
-  changeRole() {
-  this.router.navigate(['/home']);
-}
-
+  changeRole() { this.router.navigate(['/register']); }
+  goToHome()   { this.router.navigate(['/home']); }
 }

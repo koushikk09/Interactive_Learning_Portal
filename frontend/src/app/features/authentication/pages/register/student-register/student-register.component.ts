@@ -23,26 +23,13 @@ export class StudentRegisterComponent {
   constructor(private router: Router) {}
 
   register() {
-
-  if (!this.fullName || !this.email || !this.password) {
-    alert('Please fill required fields');
-    return;
+    if (!this.fullName || !this.email || !this.password) {
+      alert('Please fill required fields');
+      return;
+    }
+    this.router.navigate(['/register/student-otp']);
   }
 
-  // Scroll to top
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  // Navigate to Student OTP
-  this.router.navigate(['/register/student-otp'], {
-    state: {
-      fullName: this.fullName,
-      email: this.email
-    }
-  });
-
-}
-
-  goBack() {
-  this.router.navigate(['/home']);
-}
+  goBack() { this.router.navigate(['/register']); }
+  goToHome() { this.router.navigate(['/home']); }
 }

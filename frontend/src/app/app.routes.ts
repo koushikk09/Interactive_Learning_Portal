@@ -1,11 +1,17 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-
   {
     path: '',
     redirectTo: 'home',
     pathMatch: 'full'
+  },
+
+  {
+    path: 'home',
+    loadComponent: () =>
+      import('./features/authentication/pages/landing/landing.component')
+        .then(m => m.LandingComponent)
   },
 
   {
@@ -28,5 +34,4 @@ export const routes: Routes = [
       import('./features/doubt-clarification/doubt.routes')
         .then(m => m.DOUBT_ROUTES)
   }
-
 ];

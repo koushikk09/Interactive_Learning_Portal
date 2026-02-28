@@ -7,12 +7,7 @@ export const authenticationRoutes: Routes = [
     component: AuthLayoutComponent,
     children: [
 
-      {
-        path: 'home',
-        loadComponent: () =>
-          import('./pages/landing/landing.component')
-            .then(m => m.LandingComponent)
-      },
+
 
       {
         path: 'login',

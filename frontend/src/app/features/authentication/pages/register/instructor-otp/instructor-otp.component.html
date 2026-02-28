@@ -1,32 +1,83 @@
-<div class="wrapper">
-  <div class="postcard">
+<div class="page">
 
-    <h2 class="title">Verify OTP</h2>
-    <p class="subtitle">Enter the 6-digit OTP sent to your email</p>
-
-    <div class="otp-container">
-      <input
-        *ngFor="let box of otpArray; let i = index"
-        #otpInput
-        type="text"
-        inputmode="numeric"
-        maxlength="1"
-        (keydown)="onKeyDown($event, i)"
-      />
+  <div class="toast" [class.show]="showToast" [class.success]="toastSuccess" [class.error]="!toastSuccess">
+    <span class="toast-icon">{{ toastSuccess ? '✅' : '❌' }}</span>
+    <div>
+      <div class="toast-title">{{ toastSuccess ? 'Verified Successfully!' : 'Wrong OTP!' }}</div>
+      <div class="toast-sub">{{ toastSuccess ? 'Logging you in...' : 'Please check and try again.' }}</div>
     </div>
-
-    <button
-      class="primary-btn"
-      [class.success]="verified"
-      (click)="verifyOtp()">
-      {{ verified ? '✓ Verified!' : 'Verify' }}
-    </button>
-
-    <button class="secondary-btn" (click)="resendOtp()">
-      Resend OTP
-    </button>
-
-    <button class="back-btn" (click)="goBack()">← Back</button>
-
   </div>
+
+  <div class="left-panel">
+    <div class="brand">
+      <div class="brand-icon">🎓</div>
+      <div>
+        <h2>EduPortal</h2>
+        <span>Learning Platform</span>
+      </div>
+    </div>
+    <div class="info">
+      <div class="role-badge">🔐 OTP Verification</div>
+      <h1>One Last<br/><span class="highlight">Step!</span></h1>
+      <p>We've sent a 6-digit verification code to your registered email address. Please enter it to activate your account.</p>
+      <div class="perks">
+        <div class="perk">✅ Secure Verification</div>
+        <div class="perk">✅ Code valid for 10 mins</div>
+        <div class="perk">✅ Check your spam too</div>
+      </div>
+    </div>
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+    <div class="circle circle-3"></div>
+  </div>
+
+  <div class="right-panel">
+    <div class="form-box">
+
+      <div class="form-header">
+        <!-- Clean SVG Lock Icon -->
+        <div class="svg-icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="3" y="11" width="18" height="12" rx="3" fill="#e0e8ff" stroke="#2563eb" stroke-width="1.5"/>
+            <path d="M7 11V7a5 5 0 0110 0v4" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="12" cy="16" r="1.5" fill="#2563eb"/>
+            <line x1="12" y1="17.5" x2="12" y2="19.5" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2>Verify Your Account</h2>
+        <p>Enter the 6-digit code sent to your email</p>
+      </div>
+
+      <div class="otp-row">
+        <input
+          *ngFor="let box of otpArray; let i = index"
+          #otpInput
+          type="text"
+          inputmode="numeric"
+          maxlength="1"
+          class="otp-box"
+          [class.filled]="otpArray[i] !== ''"
+          [class.success-box]="verified"
+          (keydown)="onKeyDown($event, i)"
+        />
+      </div>
+
+      <button
+        class="primary-btn"
+        [class.success]="verified"
+        (click)="verifyOtp()">
+        {{ verified ? '✓ Verified!' : 'Verify OTP' }}
+      </button>
+
+      <button class="secondary-btn" (click)="resendOtp()">
+        Resend OTP
+      </button>
+
+      <button class="back-btn" (click)="goBack()">
+        ← Back
+      </button>
+
+    </div>
+  </div>
+
 </div>

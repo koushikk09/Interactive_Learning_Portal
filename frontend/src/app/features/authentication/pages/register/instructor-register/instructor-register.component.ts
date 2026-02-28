@@ -12,33 +12,22 @@ import { FormsModule } from '@angular/forms';
 })
 export class InstructorRegisterComponent {
 
-  // form model
   instructor = {
-    name: '',
-    email: '',
-    password: '',
-    qualification: '',
-    specialization: '',
-    experience: '',
-    bio: ''
+    name: '', email: '', password: '',
+    qualification: '', specialization: '',
+    experience: '', bio: ''
   };
 
   constructor(private router: Router) {}
 
   onRegister() {
-    // Basic validation (optional)
-    if (!this.instructor.name ||
-        !this.instructor.email ||
-        !this.instructor.password) {
+    if (!this.instructor.name || !this.instructor.email || !this.instructor.password) {
       alert('Please fill required fields');
       return;
     }
-
-    // Navigate to OTP page
     this.router.navigate(['/register/instructor-otp']);
   }
 
-  changeRole() {
-  this.router.navigate(['/home']);
-}
+  changeRole() { this.router.navigate(['/register']); }
+  goToHome()   { this.router.navigate(['/home']); }
 }

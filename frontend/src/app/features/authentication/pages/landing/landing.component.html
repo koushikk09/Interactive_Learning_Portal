@@ -1,47 +1,192 @@
-<div class="landing-wrapper">
+<div class="page">
 
-  <!-- Header -->
-  <div class="header">
-    <div class="logo">🎓 EduPortal</div>
-    <button class="signin-btn" (click)="goToLogin()">Sign In</button>
-  </div>
-
-  <!-- Hero -->
-  <div class="hero">
-    <h1>Welcome to <span class="highlight">EduPortal</span></h1>
-    <p class="hero-sub">Your all-in-one learning platform. Choose your role to get started.</p>
-  </div>
-
-  <!-- Role Cards -->
-  <div class="cards-container">
-
-    <div class="role-card student" (click)="goToStudentRegister()">
-      <div class="card-icon">🎒</div>
-      <h3>Student</h3>
-      <p>Access your courses, track progress and grow every day.</p>
-      <div class="card-btn">Get Started →</div>
+  <nav class="navbar">
+    <div class="nav-logo">
+      <span class="logo-icon">🎓</span>
+      <span class="logo-text">EduPortal</span>
     </div>
-
-    <div class="role-card teacher" (click)="goToInstructorRegister()">
-      <div class="card-icon">👨‍🏫</div>
-      <h3>Instructor</h3>
-      <p>Create courses, manage students and share your knowledge.</p>
-      <div class="card-btn">Get Started →</div>
+    <div class="nav-links">
+      <a class="nav-link" (click)="scrollTo('how-it-works')">How it Works</a>
+      <a class="nav-link" (click)="scrollTo('courses')">Courses</a>
+      <a class="nav-link" (click)="scrollTo('testimonials')">Reviews</a>
     </div>
-
-    <div class="role-card admin" (click)="goToAdminRegister()">
-      <div class="card-icon">🛡️</div>
-      <h3>Admin</h3>
-      <p>Manage the platform, users and oversee all operations.</p>
-      <div class="card-btn">Get Started →</div>
+    <div class="nav-actions">
+      <button class="btn-login" (click)="goToLogin()">Log In →</button>
+      <button class="btn-register" (click)="goToRegister()">Register</button>
     </div>
+  </nav>
 
-  </div>
+  <section class="hero">
+    <div class="hero-left">
+      <div class="hero-badge">✨ Trusted by 50,000+ Learners</div>
+      <h1>A New Way to Master <span class="highlight">Digital Skills</span></h1>
+      <p>A solution for easy and flexible online learning. Access world-class courses, live sessions and expert mentors — study anywhere, anytime.</p>
+      <div class="hero-btns">
+        <button class="cta-main" (click)="goToRegister()">Get Started</button>
+        <button class="cta-play" (click)="scrollTo('how-it-works')">▶</button>
+        <span class="play-label">See How it Works</span>
+      </div>
+      <div class="hero-checks">
+        <span class="check">✅ Expert Mentors</span>
+        <span class="check">✅ Quality Content</span>
+        <span class="check">✅ Affordable Plans</span>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-illustration">
+        <div class="illustration-bg"></div>
+        <div class="illus-person">👨‍💻</div>
+        <div class="illus-books">📚</div>
+        <div class="float-card fc-1">
+          <span>🏆</span>
+          <div><div class="fc-title">Certificate Earned!</div><div class="fc-sub">Web Dev Pro</div></div>
+        </div>
+        <div class="float-card fc-2">
+          <span>📈</span>
+          <div><div class="fc-title">+127 Points</div><div class="fc-sub">This week</div></div>
+        </div>
+        <div class="float-card fc-3">
+          <span>⭐</span>
+          <div><div class="fc-title">4.9 Rating</div><div class="fc-sub">Top Instructor</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <!-- Footer -->
-  <div class="footer">
-    Already have an account?
-    <span class="signin-link" (click)="goToLogin()">Sign In here</span>
-  </div>
+  <section class="stats-banner">
+    <div class="stat-item"><h3>50K+</h3><p>Active Students</p></div>
+    <div class="divider"></div>
+    <div class="stat-item"><h3>2K+</h3><p>Expert Courses</p></div>
+    <div class="divider"></div>
+    <div class="stat-item"><h3>500+</h3><p>Top Instructors</p></div>
+    <div class="divider"></div>
+    <div class="stat-item"><h3>98%</h3><p>Satisfaction Rate</p></div>
+  </section>
+
+  <section class="how-section" id="how-it-works">
+    <div class="section-label">Our Process</div>
+    <h2 class="section-title">How it <span class="highlight">Works</span></h2>
+    <p class="section-sub">We keep it simple so you can focus entirely on learning and growing.</p>
+    <div class="how-cards">
+      <div *ngFor="let item of howItWorks" [class]="'how-card ' + item.color">
+        <div class="how-icon">{{ item.icon }}</div>
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.desc }}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="access-section">
+    <div class="access-left">
+      <div class="access-illustration">
+        <div class="access-blob"></div>
+        <div class="access-person">👩‍🎓</div>
+        <div class="access-books">📖</div>
+      </div>
+    </div>
+    <div class="access-right">
+      <div class="section-label">Why EduPortal</div>
+      <h2>Access to <span class="highlight">Everything</span><br/>for Everyone</h2>
+      <p>Easy, secure access to world-class digital learning resources should be the standard in education — and we are making that happen.</p>
+      <div class="access-checks">
+        <div class="access-row">
+          <span class="acheck">✅ World-Class Content</span>
+          <span class="acheck">✅ Flexible Schedule</span>
+        </div>
+        <div class="access-row">
+          <span class="acheck">✅ Affordable Pricing</span>
+          <span class="acheck">✅ Job-Relevant Skills</span>
+        </div>
+      </div>
+      <button class="cta-main" (click)="goToRegister()">Get Started →</button>
+    </div>
+  </section>
+
+  <section class="courses-section" id="courses">
+    <div class="courses-header">
+      <div>
+        <div class="section-label">What We Offer</div>
+        <h2 class="section-title">Our Latest <span class="highlight">Courses</span></h2>
+        <p class="section-sub">Choose from 500+ online video courses with new additions published every month.</p>
+      </div>
+      <button class="view-all-btn" (click)="goToRegister()">View All Courses →</button>
+    </div>
+    <div class="courses-grid">
+      <div class="course-card" *ngFor="let c of courses">
+        <div class="course-thumb">
+          <div class="course-icon">{{ c.icon }}</div>
+        </div>
+        <div class="course-body">
+          <div class="course-cat">{{ c.category }}</div>
+          <h3 class="course-title">{{ c.title }}</h3>
+          <div class="course-meta">
+            <span>🕐 {{ c.duration }}</span>
+            <span class="dot">•</span>
+            <span>📖 {{ c.lessons }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="testimonials-section" id="testimonials">
+    <div class="test-header">
+      <div>
+        <div class="section-label">Student Reviews</div>
+        <h2 class="section-title">What Our <span class="highlight">Students</span> Say</h2>
+      </div>
+      <div class="test-nav">
+        <button class="nav-arrow" (click)="prevTestimonial()">‹</button>
+        <button class="nav-arrow active" (click)="nextTestimonial()">›</button>
+      </div>
+    </div>
+    <div class="testimonials-track">
+      <div class="test-card"
+        *ngFor="let t of testimonials; let i = index"
+        [class.active]="i === activeTestimonial"
+        [class.prev]="i === (activeTestimonial - 1 + testimonials.length) % testimonials.length"
+        [class.next]="i === (activeTestimonial + 1) % testimonials.length">
+        <div class="quote-icon">❝</div>
+        <div class="test-top">
+          <div class="test-avatar">{{ t.name[0] }}</div>
+          <div>
+            <div class="test-name">{{ t.name }}</div>
+            <div class="test-loc">{{ t.location }}</div>
+          </div>
+          <div class="quote-mark">❞</div>
+        </div>
+        <p class="test-text">{{ t.text }}</p>
+      </div>
+    </div>
+    <div class="test-dots">
+      <span *ngFor="let t of testimonials; let i = index"
+        class="dot-indicator"
+        [class.active]="i === activeTestimonial"
+        (click)="activeTestimonial = i">
+      </span>
+    </div>
+  </section>
+
+  <section class="final-cta">
+    <div class="cta-blob-1"></div>
+    <div class="cta-blob-2"></div>
+    <div class="cta-inner">
+      <h2>Ready to Start Your<br/><span class="highlight">Learning Journey?</span></h2>
+      <p>Join thousands of students and instructors already transforming education on EduPortal.</p>
+      <div class="cta-row">
+        <button class="cta-main big" (click)="goToRegister()">Get Started Free →</button>
+        <button class="cta-outline" (click)="goToLogin()">Sign In</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-logo">🎓 EduPortal</div>
+    <p>© 2025 EduPortal. Empowering learners worldwide.</p>
+    <div class="footer-links">
+      <span (click)="goToLogin()">Sign In</span>
+      <span (click)="goToRegister()">Register</span>
+    </div>
+  </footer>
 
 </div>

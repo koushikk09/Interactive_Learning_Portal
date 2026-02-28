@@ -1,9 +1,5 @@
 :host {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: block;
+  width: 100%;
   min-height: 100vh;
-
-  /* PURE PURPLE GRADIENT */
-  background: linear-gradient(135deg, #6a11cb, #8e2de2);
 }

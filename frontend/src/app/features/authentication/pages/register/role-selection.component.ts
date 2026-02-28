@@ -28,4 +28,8 @@ export class RoleSelectionComponent {
   goToLogin() {
     this.router.navigate(['/login']);
   }
+
+  goToHome() {
+  this.router.navigate(['/home']);
+}
 }

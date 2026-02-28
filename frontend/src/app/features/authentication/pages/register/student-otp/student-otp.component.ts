@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
 @Component({
-  selector: 'student-admin-otp',
+  selector: 'app-student-otp',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './student-otp.component.html',
@@ -13,6 +13,8 @@ export class StudentOtpComponent {
 
   otpArray: string[] = ['', '', '', '', '', ''];
   verified = false;
+  showToast = false;
+  toastSuccess = false;
 
   @ViewChildren('otpInput') inputs!: QueryList<ElementRef>;
 
@@ -26,9 +28,7 @@ export class StudentOtpComponent {
       event.preventDefault();
       current.value = '';
       this.otpArray[index] = '';
-      if (index > 0) {
-        inputsArr[index - 1].nativeElement.focus();
-      }
+      if (index > 0) inputsArr[index - 1].nativeElement.focus();
       return;
     }
 
@@ -36,25 +36,30 @@ export class StudentOtpComponent {
       event.preventDefault();
       current.value = event.key;
       this.otpArray[index] = event.key;
-      if (index < 5) {
-        inputsArr[index + 1].nativeElement.focus();
-      }
+      if (index < 5) inputsArr[index + 1].nativeElement.focus();
       return;
     }
 
-    // Block everything else
-    if (!['Tab', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    if (!['Tab','ArrowLeft','ArrowRight'].includes(event.key)) {
       event.preventDefault();
     }
   }
 
   verifyOtp() {
     const otp = this.otpArray.join('');
-    if (otp.length === 6 && this.otpArray.every(d => d !== '')) {
-      this.verified = true;
-    } else {
-      alert('Please enter all 6 digits');
+    if (otp.length < 6 || this.otpArray.some(d => d === '')) {
+      this.triggerToast(false);
+      return;
     }
+    // Simulate: any 6-digit OTP passes (connect to backend later)
+    this.verified = true;
+    this.triggerToast(true);
+  }
+
+  triggerToast(success: boolean) {
+    this.toastSuccess = success;
+    this.showToast = true;
+    setTimeout(() => { this.showToast = false; }, 3000);
   }
 
   resendOtp() {
@@ -64,7 +69,5 @@ export class StudentOtpComponent {
     this.inputs.first.nativeElement.focus();
   }
 
-  goBack() {
-    this.router.navigate(['/register/student']);
-  }
+  goBack() { this.router.navigate(['/register/student']); }
 }

@@ -1,24 +1,74 @@
-<div class="wrapper">
+<div class="page">
 
-  <div class="postcard">
+  <div class="left-panel">
+    <div class="brand" (click)="goToHome()">
+      <div class="brand-icon">🎓</div>
+      <div>
+        <h2>EduPortal</h2>
+        <span>Learning Platform</span>
+      </div>
+    </div>
+    <div class="info">
+      <div class="role-badge">🛡️ Admin Registration</div>
+      <h1>Manage & Oversee<br/><span class="highlight">The Platform</span></h1>
+      <p>Admins have full control over users, courses and platform operations.</p>
+      <div class="perks">
+        <div class="perk">✅ Full Platform Access</div>
+        <div class="perk">✅ Manage All Users</div>
+        <div class="perk">✅ Analytics Dashboard</div>
+        <div class="perk">✅ Content Moderation</div>
+      </div>
+    </div>
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+    <div class="circle circle-3"></div>
+  </div>
 
-    <h2>Admin Registration</h2>
-    <p class="subtitle">Enter your administrative details</p>
+  <div class="right-panel">
+    <div class="form-box">
 
-    <input type="text" placeholder="Full Name" [(ngModel)]="fullName" />
+      <div class="form-header">
+        <h2>Admin Registration</h2>
+        <p>Enter your administrative credentials</p>
+      </div>
 
-    <input type="email" placeholder="Official Email" [(ngModel)]="email" />
+      <div class="form-grid">
 
-    <input type="password" placeholder="Password" [(ngModel)]="password" />
+        <div class="input-group full">
+          <label>Full Name</label>
+          <div class="input-wrap">
+            <span class="icon">👤</span>
+            <input type="text" placeholder="Enter your full name" [(ngModel)]="fullName" />
+          </div>
+        </div>
 
-    <button class="primary-btn" (click)="register()">
-      Register
-    </button>
+        <div class="input-group full">
+          <label>Official Email</label>
+          <div class="input-wrap">
+            <span class="icon">✉</span>
+            <input type="email" placeholder="admin@example.com" [(ngModel)]="email" />
+          </div>
+        </div>
 
-    <button class="secondary-btn" (click)="changeRole()">
-      Change Role
-    </button>
+        <div class="input-group full">
+          <label>Password</label>
+          <div class="input-wrap">
+            <span class="icon">🔒</span>
+            <input type="password" placeholder="Create a strong password" [(ngModel)]="password" />
+          </div>
+        </div>
 
+      </div>
+
+      <button class="primary-btn" (click)="register()">
+        Create Account →
+      </button>
+
+      <button class="secondary-btn" (click)="changeRole()">
+        ← Change Role
+      </button>
+
+    </div>
   </div>
 
 </div>

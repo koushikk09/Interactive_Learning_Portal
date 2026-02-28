@@ -1,26 +1,106 @@
-<div class="wrapper">
+<div class="page">
 
-  <div class="postcard">
+  <div class="left-panel">
+    <div class="brand" (click)="goToHome()">
+      <div class="brand-icon">🎓</div>
+      <div>
+        <h2>EduPortal</h2>
+        <span>Learning Platform</span>
+      </div>
+    </div>
+    <div class="info">
+      <div class="role-badge">🎒 Student Registration</div>
+      <h1>Start Your Learning<br/><span class="highlight">Journey Today</span></h1>
+      <p>Join 50,000+ students already learning with expert instructors on EduPortal.</p>
+      <div class="perks">
+        <div class="perk">✅ Access 2000+ Courses</div>
+        <div class="perk">✅ Live Doubt Sessions</div>
+        <div class="perk">✅ Track Your Progress</div>
+        <div class="perk">✅ Earn Certificates</div>
+      </div>
+    </div>
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+    <div class="circle circle-3"></div>
+  </div>
 
-    <h2>Student Registration</h2>
-    <p class="subtitle">Fill in your details</p>
+  <div class="right-panel">
+    <div class="form-box">
 
-    <input type="text" placeholder="Full Name" [(ngModel)]="fullName" />
-    <input type="email" placeholder="Email" [(ngModel)]="email" />
-    <input type="password" placeholder="Password" [(ngModel)]="password" />
-    <input type="text" placeholder="Parent Name" [(ngModel)]="parentName" />
-    <input type="email" placeholder="Parent Email" [(ngModel)]="parentEmail" />
-    <input type="date" [(ngModel)]="dob" />
-    <input type="text" placeholder="Grade Level" [(ngModel)]="grade" />
+      <div class="form-header">
+        <h2>Student Registration</h2>
+        <p>Fill in your details to get started</p>
+      </div>
 
-    <button class="primary-btn" (click)="register()">
-      Register
-    </button>
+      <div class="form-grid">
 
-    <button class="secondary-btn" (click)="goBack()">
-      Change Role
-    </button>
+        <div class="input-group full">
+          <label>Full Name</label>
+          <div class="input-wrap">
+            <span class="icon">👤</span>
+            <input type="text" placeholder="Enter your full name" [(ngModel)]="fullName" />
+          </div>
+        </div>
 
+        <div class="input-group full">
+          <label>Email Address</label>
+          <div class="input-wrap">
+            <span class="icon">✉</span>
+            <input type="email" placeholder="you@example.com" [(ngModel)]="email" />
+          </div>
+        </div>
+
+        <div class="input-group full">
+          <label>Password</label>
+          <div class="input-wrap">
+            <span class="icon">🔒</span>
+            <input type="password" placeholder="Create a strong password" [(ngModel)]="password" />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Parent Name</label>
+          <div class="input-wrap">
+            <span class="icon">👨‍👩‍👦</span>
+            <input type="text" placeholder="Parent's full name" [(ngModel)]="parentName" />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Parent Email</label>
+          <div class="input-wrap">
+            <span class="icon">📧</span>
+            <input type="email" placeholder="parent@example.com" [(ngModel)]="parentEmail" />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Date of Birth</label>
+          <div class="input-wrap">
+            <span class="icon">📅</span>
+            <input type="date" [(ngModel)]="dob" />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Grade Level</label>
+          <div class="input-wrap">
+            <span class="icon">🏫</span>
+            <input type="text" placeholder="e.g. Grade 10 / B.Tech" [(ngModel)]="grade" />
+          </div>
+        </div>
+
+      </div>
+
+      <button class="primary-btn" (click)="register()">
+        Create Account →
+      </button>
+
+      <button class="secondary-btn" (click)="goBack()">
+        ← Change Role
+      </button>
+
+    </div>
   </div>
 
 </div>

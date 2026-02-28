@@ -14,26 +14,22 @@ export class LoginComponent {
 
   email = '';
   password = '';
+  showPassword = false;
+  roles = ['Student', 'Parent', 'Instructor', 'Admin'];
+  selectedRole = 'Student';
 
   constructor(private router: Router) {}
+
+  selectRole(role: string) { this.selectedRole = role; }
+  togglePassword() { this.showPassword = !this.showPassword; }
+  goToHome() { this.router.navigate(['/home']); }
+  goToRegister() { this.router.navigate(['/home']); }
 
   login() {
     if (!this.email || !this.password) {
       alert('Enter email and password');
       return;
     }
-
-    console.log('Login success');
+    console.log('Login:', this.selectedRole, this.email);
   }
-
-  goToRegister() {
-    this.router.navigate(['/home']);
-  }
-
-  roles = ['Student', 'Parent', 'Instructor', 'Admin'];
-selectedRole = 'Student';
-
-selectRole(role: string) {
-  this.selectedRole = role;
-}
 }
