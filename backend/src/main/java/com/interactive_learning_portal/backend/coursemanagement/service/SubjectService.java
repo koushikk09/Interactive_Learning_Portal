@@ -22,4 +22,13 @@ public class SubjectService {
     public List<Subject> getAllSubjects() {
         return repository.findAll();
     }
+
+    public Subject getSubjectById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Subject not found with id: " + id));
+    }
+
+    public List<String> getUniqueSubjects() {
+        return repository.findDistinctSubjectNames();
+    }
 }
