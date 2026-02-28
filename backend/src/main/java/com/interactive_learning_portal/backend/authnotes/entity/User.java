@@ -14,7 +14,7 @@ import java.util.Set;
 @AllArgsConstructor
 public class User {
 
-    @Id   // ✅ REQUIRED
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String email;

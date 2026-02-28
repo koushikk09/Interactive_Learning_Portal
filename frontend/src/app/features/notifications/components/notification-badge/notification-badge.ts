@@ -35,8 +35,8 @@ export class NotificationBadge implements OnInit {
   isOpen = signal(false);
 
   ngOnInit(): void {
-    //this.notificationService.getNotifications();
-    //this.notificationService.startPolling(30000);
+    this.notificationService.getNotifications();
+    this.notificationService.startPolling(30000);
   }
 
   toggleDropdown() {

@@ -1,18 +1,21 @@
 package com.interactive_learning_portal.backend.authnotes.service;
 
-import com.interactive_learning_portal.backend.authnotes.config.JwtUtil;
+import com.interactive_learning_portal.backend.config.JwtUtil;
 import com.interactive_learning_portal.backend.authnotes.dto.*;
 import com.interactive_learning_portal.backend.authnotes.entity.*;
 import com.interactive_learning_portal.backend.authnotes.enums.*;
 import com.interactive_learning_portal.backend.authnotes.repository.*;
+import com.interactive_learning_portal.backend.authnotes.service.EmailService;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Random;
 
 @Service
 @RequiredArgsConstructor
@@ -194,6 +197,7 @@ public class AuthService {
         otpRepo.save(otp);
     }
 
+
     // =====================================================
     // LOGIN (JWT AUTHENTICATION)
     // =====================================================
@@ -221,7 +225,6 @@ public class AuthService {
                 .next()
                 .getName();
 
-        // Teacher approval check
         if (role.equals("TEACHER")) {
             Teacher teacher = teacherRepository.findByUser(user)
                     .orElseThrow(() -> new RuntimeException("Teacher profile missing"));
@@ -232,22 +235,128 @@ public class AuthService {
 
         String token = jwtUtil.generateToken(user.getEmail(), role);
 
-        String redirect;
-
-        switch (role) {
-            case "STUDENT":
-                redirect = "/student/dashboard";
-                break;
-            case "TEACHER":
-                redirect = "/teacher/dashboard";
-                break;
-            case "ADMIN":
-                redirect = "/admin/dashboard";
-                break;
-            default:
-                redirect = "/login";
-        }
+        String redirect = switch (role) {
+            case "STUDENT" -> "/student/dashboard";
+            case "TEACHER" -> "/teacher/dashboard";
+            case "ADMIN" -> "/admin/dashboard";
+            default -> "/login";
+        };
 
         return new LoginResponse(token, role, redirect);
+    }
+
+    // =====================================================
+    // CHANGE PASSWORD
+    // =====================================================
+
+    public String changePassword(Long userId,
+                                 ChangePasswordRequest request) {
+
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (!encoder.matches(
+                request.getOldPassword(),
+                user.getPasswordHash())) {
+
+            throw new RuntimeException("Old password incorrect");
+        }
+
+        if (!request.getNewPassword()
+                .equals(request.getConfirmPassword())) {
+
+            throw new RuntimeException("Passwords do not match");
+        }
+
+        user.setPasswordHash(
+                encoder.encode(request.getNewPassword())
+        );
+
+        userRepo.save(user);
+
+        return "Password changed successfully";
+    }
+
+    // =====================================================
+    // TEACHER APPROVAL EMAIL
+    // =====================================================
+
+    private void sendTeacherApprovalRequestToAdmin(Teacher teacher) {
+
+        List<Admin> admins = adminRepository.findAll();
+
+        for (Admin admin : admins) {
+
+            String approveLink =
+                    "http://localhost:8080/admin/teacher/action?teacherId="
+                            + teacher.getId() + "&action=APPROVE";
+
+            String rejectLink =
+                    "http://localhost:8080/admin/teacher/action?teacherId="
+                            + teacher.getId() + "&action=REJECT";
+
+            String message =
+                    "New Teacher Registration Request\n\n" +
+                            "Name: " + teacher.getUser().getFullName() + "\n" +
+                            "Email: " + teacher.getUser().getEmail() + "\n\n" +
+                            "Approve:\n" + approveLink + "\n\n" +
+                            "Reject:\n" + rejectLink;
+
+            emailService.sendEmail(
+                    admin.getUser().getEmail(),
+                    "Teacher Approval Required",
+                    message
+            );
+        }
+    }
+
+    // =====================================================
+    // CREATE PARENT ACCOUNT
+    // =====================================================
+
+    private void createParentAccountIfNotExists(Student student) {
+
+        String parentEmail = student.getParentEmail();
+        String parentName = student.getParentName();
+
+        String rawPassword =
+                String.format("%08d", new Random().nextInt(100000000));
+
+        User parentUser;
+
+        if (userRepo.existsByEmail(parentEmail)) {
+
+            parentUser = userRepo.findByEmail(parentEmail)
+                    .orElseThrow(() -> new RuntimeException("Parent not found"));
+
+        } else {
+
+            parentUser = new User();
+            parentUser.setEmail(parentEmail);
+            parentUser.setFullName(parentName);
+            parentUser.setPasswordHash(encoder.encode(rawPassword));
+            parentUser.setEmailVerified(true);
+            parentUser.setStatus(UserStatus.ACTIVE);
+
+            Role role = roleRepo.findByName("PARENT");
+            parentUser.getRoles().add(role);
+
+            userRepo.save(parentUser);
+
+            Parent parent = new Parent();
+            parent.setUser(parentUser);
+            parentRepo.save(parent);
+        }
+
+        parentUser.setPasswordHash(encoder.encode(rawPassword));
+        userRepo.save(parentUser);
+
+        emailService.sendEmail(
+                parentEmail,
+                "Parent Account Credentials",
+                "Parent account ready.\n\n"
+                        + "Email: " + parentEmail
+                        + "\nPassword: " + rawPassword
+        );
     }
 }
