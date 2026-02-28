@@ -1,6 +1,6 @@
 package com.interactive_learning_portal.backend.authnotes.service;
 
-import com.interactive_learning_portal.backend.authnotes.repository.OtpRepository;
+import com.interactive_learning_portal.backend.authnotes.repository.VerificationTokenRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 @Slf4j
 public class OtpCleanupService {
-    private final OtpRepository otpRepository;
+    private final VerificationTokenRepository otpRepository;
     @Transactional
     @Scheduled(fixedRate = 120000)
     public void deleteExpiredOtps(){

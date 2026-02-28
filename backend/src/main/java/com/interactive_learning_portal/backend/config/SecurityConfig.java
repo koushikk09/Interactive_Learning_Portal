@@ -24,13 +24,14 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
 
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/api/auth/login",
-                                "/api/auth/register",
-                                "/api/auth/forgot-password",
-                                "/api/auth/reset-password",
-                                "/api/auth/verify-otp"
-                        ).permitAll()
+
+                        // ✅ public auth APIs
+                        .requestMatchers("/api/auth/**").permitAll()
+
+                        // ✅ VERY IMPORTANT — allow email approval links
+                        .requestMatchers("/api/admin/teacher/action").permitAll()
+
+                        // everything else requires login
                         .anyRequest().authenticated()
                 )
 
