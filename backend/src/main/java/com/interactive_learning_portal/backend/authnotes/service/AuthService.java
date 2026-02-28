@@ -1,6 +1,6 @@
 package com.interactive_learning_portal.backend.authnotes.service;
 
-import com.interactive_learning_portal.backend.authnotes.config.JwtUtil;
+import com.interactive_learning_portal.backend.config.JwtUtil;
 import com.interactive_learning_portal.backend.authnotes.dto.*;
 import com.interactive_learning_portal.backend.authnotes.entity.*;
 import com.interactive_learning_portal.backend.authnotes.enums.*;
