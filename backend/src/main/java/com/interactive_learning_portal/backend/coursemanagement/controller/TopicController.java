@@ -1,7 +1,7 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
-import com.example.coursemanagement.entity.Topic;
-import com.example.coursemanagement.service.TopicService;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Topic;
+import com.interactive_learning_portal.backend.coursemanagement.service.TopicService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
