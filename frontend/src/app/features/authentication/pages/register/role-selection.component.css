@@ -1,0 +1,195 @@
+:host {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.page {
+  min-height: 100vh;
+  width: 100%;
+  background: linear-gradient(160deg, #eff6ff 0%, #f5f3ff 50%, #eff6ff 100%);
+  font-family: 'Segoe UI', sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Navbar */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 80px;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid #e8eaf0;
+  box-shadow: 0 2px 15px rgba(37,99,235,0.08);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.nav-logo span:first-child {
+  font-size: 32px;
+}
+.logo-text {
+  color: #2563eb;
+}
+
+.back-btn {
+  background: none;
+  border: 2px solid #2563eb;
+  color: #2563eb;
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.back-btn:hover { background: #2563eb; color: white; }
+
+/* Content */
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+}
+
+/* Header */
+.header { text-align: center; margin-bottom: 50px; }
+
+.badge {
+  display: inline-block;
+  padding: 7px 18px;
+  border-radius: 30px;
+  border: 1px solid rgba(37,99,235,0.3);
+  background: rgba(37,99,235,0.07);
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.header h1 {
+  font-size: 46px;
+  font-weight: 900;
+  color: #0f172a;
+  margin-bottom: 12px;
+  letter-spacing: -1px;
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #6a11cb, #2563eb);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.header p { color: #666; font-size: 16px; }
+
+/* Cards */
+.cards {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 1000px;
+  width: 100%;
+}
+
+.role-card {
+  position: relative;
+  background: white;
+  border: 2px solid rgba(37,99,235,0.08);
+  border-radius: 24px;
+  padding: 40px 32px;
+  width: 290px;
+  cursor: pointer;
+  transition: 0.35s ease;
+  overflow: hidden;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(37,99,235,0.07);
+}
+
+.role-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 25px 50px rgba(37,99,235,0.15);
+}
+
+.role-card.student:hover   { border-color: rgba(106,17,203,0.4); }
+.role-card.instructor:hover { border-color: rgba(236,72,153,0.4); }
+.role-card.admin:hover     { border-color: rgba(37,99,235,0.5); }
+
+/* Glow */
+.card-glow {
+  position: absolute;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0;
+  top: -60px; left: 50%;
+  transform: translateX(-50%);
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+
+.role-card:hover .card-glow { opacity: 0.2; }
+.student-glow    { background: radial-gradient(circle, #6a11cb, transparent); }
+.instructor-glow { background: radial-gradient(circle, #ec4899, transparent); }
+.admin-glow      { background: radial-gradient(circle, #2563eb, transparent); }
+
+.card-icon { font-size: 56px; margin-bottom: 20px; display: block; }
+
+.role-card h3 { font-size: 22px; font-weight: 800; color: #0f172a; margin-bottom: 12px; }
+.role-card p  { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 24px; }
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.tag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+
+.student   .tag { background: rgba(106,17,203,0.08); color: #6a11cb; }
+.instructor .tag { background: rgba(236,72,153,0.08); color: #db2777; }
+.admin     .tag { background: rgba(37,99,235,0.08); color: #2563eb; }
+
+.arrow {
+  font-size: 20px;
+  color: #ccc;
+  transition: 0.3s;
+}
+
+.role-card:hover .arrow { color: #2563eb; transform: translateX(4px); }
+
+/* Sign in note */
+.signin-note {
+  margin-top: 40px;
+  font-size: 14px;
+  color: #888;
+}
+
+.signin-note span {
+  color: #2563eb;
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: 4px;
+}
+
+.signin-note span:hover { text-decoration: underline; }

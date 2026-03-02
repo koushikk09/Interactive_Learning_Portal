@@ -1,0 +1,131 @@
+<div class="login-page">
+
+  <div class="left-panel">
+    <div class="brand" (click)="goToHome()">
+      <div class="brand-icon">🎓</div>
+      <div>
+        <h2>EduPortal</h2>
+        <span>Learning Platform</span>
+      </div>
+    </div>
+    <div class="hero-text">
+      <h1>Transform Your<br/>Learning Experience</h1>
+      <p>Access courses, live classes, tests and interactive tools designed to help you achieve your educational goals.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><h3>50K+</h3><span>Students</span></div>
+      <div class="stat"><h3>2K+</h3><span>Courses</span></div>
+      <div class="stat"><h3>500+</h3><span>Instructors</span></div>
+    </div>
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+    <div class="circle circle-3"></div>
+  </div>
+
+  <div class="right-panel">
+    <div class="form-box">
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to continue your learning journey</p>
+
+      <div class="role-selector">
+        <button
+          *ngFor="let role of roles"
+          [class.active]="selectedRole === role"
+          (click)="selectRole(role)">
+          {{ role }}
+        </button>
+      </div>
+
+      <div class="input-group">
+        <label>Email</label>
+        <div class="input-wrap">
+          <span class="icon">✉</span>
+          <input type="email" placeholder="you@example.com" [(ngModel)]="email" />
+        </div>
+      </div>
+
+      <div class="input-group">
+        <div class="label-row">
+          <label>Password</label>
+          <span class="forgot" (click)="openForgotModal()">Forgot password?</span>
+        </div>
+        <div class="input-wrap">
+          <span class="icon">🔒</span>
+          <input [type]="showPassword ? 'text' : 'password'" placeholder="Enter your password" [(ngModel)]="password" />
+          <span class="eye" (click)="togglePassword()">{{ showPassword ? '🙈' : '👁' }}</span>
+        </div>
+      </div>
+
+      <button class="signin-btn" (click)="login()">Sign In →</button>
+
+      <div class="register-link">
+        Don't have an account?
+        <span (click)="goToRegister()">Register</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORGOT PASSWORD MODAL -->
+  <div class="modal-overlay" *ngIf="showForgotModal" (click)="closeForgotModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+
+      <!-- STEP 1: Enter Email -->
+      <div *ngIf="forgotStep === 1">
+        <button class="modal-close" (click)="closeForgotModal()">✕</button>
+
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" fill="none" width="32" height="32">
+            <rect x="2" y="4" width="20" height="16" rx="3" stroke="#2563eb" stroke-width="1.8"/>
+            <path d="M2 7l10 7 10-7" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <h3>Forgot Password?</h3>
+        <p>No worries! Enter your registered email and we'll send you a reset link.</p>
+
+        <div class="modal-input-group">
+          <label>Registered Email</label>
+          <div class="modal-input-wrap" [class.has-error]="forgotError">
+            <span class="m-icon">✉</span>
+            <input
+              type="email"
+              placeholder="yourname@gmail.com"
+              [(ngModel)]="forgotEmail"
+              (keyup.enter)="sendResetLink()"
+            />
+          </div>
+          <div class="modal-error" *ngIf="forgotError">⚠️ {{ forgotError }}</div>
+        </div>
+
+        <button class="modal-btn" (click)="sendResetLink()">
+          Send Reset Link →
+        </button>
+
+        <button class="modal-back" (click)="closeForgotModal()">
+          ← Back to Login
+        </button>
+      </div>
+
+      <!-- STEP 2: Success -->
+      <div *ngIf="forgotStep === 2" class="success-step">
+        <div class="success-icon">
+          <svg viewBox="0 0 24 24" fill="none" width="48" height="48">
+            <circle cx="12" cy="12" r="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+            <path d="M7 13l3 3 7-7" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <h3>Email Sent!</h3>
+        <p>We've sent a password reset link to</p>
+        <div class="sent-email">{{ forgotEmail }}</div>
+        <p class="small-note">Check your inbox and spam folder. The link expires in 15 minutes.</p>
+
+        <button class="modal-btn" (click)="closeForgotModal()">
+          Back to Login
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

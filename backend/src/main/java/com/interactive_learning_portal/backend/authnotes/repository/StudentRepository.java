@@ -13,9 +13,7 @@ import java.util.Optional;
 public interface StudentRepository
         extends JpaRepository<Student,Long> {
 
-    // ==========================================
     // Fetch Student with User (JOIN FETCH)
-    // ==========================================
     @Query("""
            SELECT s
            FROM Student s
@@ -24,10 +22,7 @@ public interface StudentRepository
            """)
     Optional<Student> findByIdWithUser(Long id);
 
-
-    // ==========================================
     // Find Student using User ID
-    // ==========================================
     @Query("""
            SELECT s
            FROM Student s
