@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-custom-tests',
@@ -9,6 +10,7 @@ import { FormsModule } from '@angular/forms';
   templateUrl: './custom-tests.component.html',
 })
 export class CustomTestsComponent {
+  constructor(private router:Router) {}
 
   subjects = ['Mathematics', 'Science', 'History', 'English', 'Geography'];
 
@@ -39,13 +41,14 @@ export class CustomTestsComponent {
   }
 
   generateTest(): void {
-    console.log({
-      subject: this.selectedSubject,
-      topic: this.selectedTopic,
-      difficulty: this.selectedDifficulty,
-      questions: this.selectedQuestions,
-      timer: this.selectedTimer,
-    });
+    this.router.navigate([
+  'test-generator/exam/custom-test',
+  this.selectedSubject,
+  this.selectedTopic,
+  this.selectedDifficulty,
+  this.selectedQuestions,
+  this.selectedTimer
+]);
     // Hook up your test generation logic here
   }
 }
