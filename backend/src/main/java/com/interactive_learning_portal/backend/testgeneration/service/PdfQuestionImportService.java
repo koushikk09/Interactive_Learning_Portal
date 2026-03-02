@@ -1,0 +1,201 @@
+package com.interactive_learning_portal.backend.testgeneration.service;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.interactive_learning_portal.backend.testgeneration.entity.Question;
+import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
+
+@Service
+public class PdfQuestionImportService {
+
+    private static final Pattern QUESTION_PATTERN = Pattern.compile(
+            "^(?:Q(?:uestion)?\\s*\\d+[\\).:-]?|\\d+[\\).:-])\\s*(.+)$",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern OPTION_PATTERN = Pattern.compile("^([A-D])[\\).:-]\\s*(.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ANSWER_PATTERN = Pattern.compile("^Answer\\s*[:\\-]\\s*([A-D1-4])$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HINT_PATTERN = Pattern.compile("^Hint\\s*[:\\-]\\s*(.+)$", Pattern.CASE_INSENSITIVE);
+
+    private final QuestionService questionService;
+
+    public PdfQuestionImportService(QuestionService questionService) {
+        this.questionService = questionService;
+    }
+
+    public String extractText(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PDF file is required");
+        }
+        String filename = file.getOriginalFilename();
+        if (filename == null || !filename.toLowerCase().endsWith(".pdf")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only PDF files are supported");
+        }
+        try (PDDocument document = PDDocument.load(file.getInputStream())) {
+            PDFTextStripper stripper = new PDFTextStripper();
+            return stripper.getText(document);
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to read PDF", ex);
+        }
+    }
+
+    public List<Question> parseQuestions(String rawText,
+                                         Integer subjectId,
+                                         Integer topicId,
+                                         Integer chapterId,
+                                         String difficulty,
+                                         Integer marks) {
+        if (rawText == null || rawText.isBlank()) {
+            return Collections.emptyList();
+        }
+
+        List<Question> questions = new ArrayList<>();
+        Builder builder = null;
+
+        String[] lines = rawText.split("\\R");
+        for (String rawLine : lines) {
+            String line = rawLine == null ? "" : rawLine.trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+
+            Matcher questionMatcher = QUESTION_PATTERN.matcher(line);
+            if (questionMatcher.find()) {
+                if (builder != null && builder.isValid()) {
+                    questions.add(builder.build(subjectId, topicId, chapterId, difficulty, marks));
+                }
+                builder = new Builder(questionMatcher.group(1).trim());
+                continue;
+            }
+
+            if (builder == null) {
+                continue;
+            }
+
+            Matcher optionMatcher = OPTION_PATTERN.matcher(line);
+            if (optionMatcher.find()) {
+                builder.options.add(optionMatcher.group(2).trim());
+                continue;
+            }
+
+            Matcher answerMatcher = ANSWER_PATTERN.matcher(line);
+            if (answerMatcher.find()) {
+                builder.answerKey = answerMatcher.group(1).toUpperCase();
+                continue;
+            }
+
+            Matcher hintMatcher = HINT_PATTERN.matcher(line);
+            if (hintMatcher.find()) {
+                builder.hint = hintMatcher.group(1).trim();
+                continue;
+            }
+
+            builder.questionText = builder.questionText + " " + line;
+        }
+
+        if (builder != null && builder.isValid()) {
+            questions.add(builder.build(subjectId, topicId, chapterId, difficulty, marks));
+        }
+
+        return questions;
+    }
+
+    public List<Question> importFromPdf(MultipartFile file,
+                                        Integer subjectId,
+                                        Integer topicId,
+                                        Integer chapterId,
+                                        String difficulty,
+                                        Integer marks,
+                                        boolean persist) {
+        String rawText = extractText(file);
+        List<Question> parsed = parseQuestions(rawText, subjectId, topicId, chapterId, difficulty, marks);
+
+        if (parsed.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "No valid MCQ questions found. Expected format: Q1, A)/B)/C)/D), Answer: X"
+            );
+        }
+
+        if (!persist) {
+            return parsed;
+        }
+
+        return questionService.saveQuestions(parsed);
+    }
+
+    private static class Builder {
+        private String questionText;
+        private final List<String> options = new ArrayList<>();
+        private String answerKey;
+        private String hint;
+
+        private Builder(String questionText) {
+            this.questionText = questionText;
+        }
+
+        private boolean isValid() {
+            return questionText != null && !questionText.isBlank() && options.size() >= 2;
+        }
+
+        private Question build(Integer subjectId,
+                               Integer topicId,
+                               Integer chapterId,
+                               String difficulty,
+                               Integer marks) {
+            Question q = new Question();
+            q.setSubjectId(subjectId);
+            q.setTopicId(topicId);
+            q.setChapterId(chapterId);
+            q.setDifficulty((difficulty == null || difficulty.isBlank()) ? "MEDIUM" : difficulty.toUpperCase());
+            q.setQuestionType("MCQ");
+            q.setStatus("ACTIVE");
+            q.setMarks(marks == null || marks < 1 ? 1 : marks);
+            q.setHint(hint);
+            q.setQuestionText(questionText.trim());
+
+            int correctIndex = parseCorrectIndex(answerKey);
+            List<QuestionOption> optionEntities = new ArrayList<>();
+
+            for (int i = 0; i < options.size(); i++) {
+                QuestionOption option = new QuestionOption();
+                option.setOptionText(options.get(i));
+                option.setCorrect(i == correctIndex);
+                option.setQuestion(q);
+                optionEntities.add(option);
+            }
+
+            if (correctIndex < 0 && !optionEntities.isEmpty()) {
+                optionEntities.get(0).setCorrect(true);
+            }
+
+            q.setOptions(optionEntities);
+            return q;
+        }
+
+        private int parseCorrectIndex(String key) {
+            if (key == null || key.isBlank()) {
+                return -1;
+            }
+            String normalized = key.trim().toUpperCase();
+            if (normalized.length() == 1 && normalized.charAt(0) >= 'A' && normalized.charAt(0) <= 'D') {
+                return normalized.charAt(0) - 'A';
+            }
+            if (normalized.length() == 1 && normalized.charAt(0) >= '1' && normalized.charAt(0) <= '4') {
+                return normalized.charAt(0) - '1';
+            }
+            return -1;
+        }
+    }
+}
