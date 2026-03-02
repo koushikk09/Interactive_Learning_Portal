@@ -3,6 +3,7 @@ package com.interactive_learning_portal.backend.authnotes.controller;
 import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
 import com.interactive_learning_portal.backend.authnotes.enums.VerificationStatus;
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
+import com.interactive_learning_portal.backend.authnotes.service.AuthService;
 import com.interactive_learning_portal.backend.authnotes.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,14 +12,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/admin/teacher")
+@RequestMapping("/api/admin")
 @RequiredArgsConstructor
 public class AdminController {
 
     private final TeacherRepository teacherRepository;
     private final EmailService emailService;
+    private final AuthService authService;
 
-    @GetMapping("/action")
+    @GetMapping("/teacher/action")
     public String teacherAction(
             @RequestParam Long teacherId,
             @RequestParam String action) {
@@ -32,19 +34,10 @@ public class AdminController {
         // APPROVE
         if ("APPROVE".equalsIgnoreCase(action)) {
 
-            teacher.setVerificationStatus(VerificationStatus.APPROVED);
-            teacherRepository.save(teacher);
-
-            // SEND APPROVAL MAIL
-            emailService.sendEmail(
-                    teacherEmail,
-                    "Teacher Account Approved",
-                    "Congratulations!\n" +
-                            "Your teacher account has been approved by admin.\n" +
-                            "You can now login to the platform."
-            );
+            authService.activateTeacherAccount(teacherId);
 
             return "Teacher Approved Successfully";
+
         }
 
 

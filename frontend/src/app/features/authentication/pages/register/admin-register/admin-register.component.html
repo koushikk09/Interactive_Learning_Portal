@@ -25,7 +25,9 @@
   </div>
 
   <div class="right-panel">
-    <div class="form-box">
+
+    <!-- REGISTRATION FORM -->
+    <div class="form-box" *ngIf="!emailSent">
 
       <div class="form-header">
         <h2>Admin Registration</h2>
@@ -37,38 +39,61 @@
         <div class="input-group full">
           <label>Full Name</label>
           <div class="input-wrap">
-            <span class="icon">👤</span>
             <input type="text" placeholder="Enter your full name" [(ngModel)]="fullName" />
           </div>
         </div>
 
         <div class="input-group full">
           <label>Official Email</label>
-          <div class="input-wrap">
-            <span class="icon">✉</span>
-            <input type="email" placeholder="admin@example.com" [(ngModel)]="email" />
+          <div class="input-wrap"
+            [class.input-error]="emailError"
+            [class.input-success]="emailTouched && emailValid">
+            <input
+              type="email"
+              placeholder="yourname@gmail.com"
+              [(ngModel)]="email"
+              (blur)="emailTouched = true" />
+            <span class="field-icon" *ngIf="emailTouched && emailValid">✅</span>
+            <span class="field-icon error" *ngIf="emailError">❌</span>
+          </div>
+          <div class="field-hint error" *ngIf="emailError">
+            ⚠️ Email must end with @gmail.com
           </div>
         </div>
 
-        <div class="input-group full">
-          <label>Password</label>
-          <div class="input-wrap">
-            <span class="icon">🔒</span>
-            <input type="password" placeholder="Create a strong password" [(ngModel)]="password" />
-          </div>
-        </div>
+
 
       </div>
 
-      <button class="primary-btn" (click)="register()">
-        Create Account →
-      </button>
-
-      <button class="secondary-btn" (click)="changeRole()">
-        ← Change Role
-      </button>
+      <button class="primary-btn" (click)="register()">Create Account →</button>
+      <button class="secondary-btn" (click)="changeRole()">← Change Role</button>
 
     </div>
-  </div>
 
+    <!-- CHECK EMAIL STATE (shown after register click) -->
+    <div class="email-sent-box" *ngIf="emailSent">
+      <div class="envelope-anim">
+        <svg viewBox="0 0 80 80" fill="none" width="80" height="80">
+          <rect x="4" y="16" width="72" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/>
+          <path d="M4 24l36 26 36-26" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="62" cy="18" r="10" fill="#16a34a"/>
+          <path d="M57 18l3 3 6-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <h2>Check Your Email!</h2>
+      <p class="sent-sub">We've sent a verification link to</p>
+      <div class="sent-email-badge">{{ email }}</div>
+      <p class="sent-note">Click the link in your email to verify your account. The link expires in <strong>15 minutes</strong>.</p>
+
+      <div class="sent-tips">
+        <div class="tip">📬 Check your spam/junk folder</div>
+        <div class="tip">⏱ Link valid for 15 minutes</div>
+      </div>
+
+      <button class="resend-btn" (click)="resend()">Resend Email</button>
+      <button class="secondary-btn" (click)="emailSent = false">← Edit Details</button>
+    </div>
+
+  </div>
 </div>

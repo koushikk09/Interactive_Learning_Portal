@@ -1,4 +1,309 @@
 package com.interactive_learning_portal.backend.liveclass.service;
 
+import com.interactive_learning_portal.backend.liveclass.dto.AttendanceReportResponse;
+import com.interactive_learning_portal.backend.liveclass.dto.LiveClassCountsResponse;
+import com.interactive_learning_portal.backend.liveclass.dto.LiveClassDetailsResponse;
+import com.interactive_learning_portal.backend.liveclass.dto.LiveClassSummaryResponse;
+import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
+import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
+import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
+import com.interactive_learning_portal.backend.liveclass.realtime.LiveClassEventPublisher;
+import com.interactive_learning_portal.backend.liveclass.repository.AttendanceRepository;
+import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
+import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRecordingRepository;
+import com.interactive_learning_portal.backend.liveclass.repository.PollRepository;
+import com.interactive_learning_portal.backend.liveclass.repository.QuizRepository;
+import com.interactive_learning_portal.backend.liveclass.util.RoomIdGenerator;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
 public class LiveClassService {
+
+    private final LiveClassRepository liveRepo;
+    private final AttendanceRepository attendanceRepo;
+    private final LiveClassEventPublisher eventPublisher;
+    private final PollRepository pollRepo;
+    private final QuizRepository quizRepo;
+    private final LiveClassRecordingRepository recordingRepo;
+
+    public LiveClassService(LiveClassRepository liveRepo,
+                            AttendanceRepository attendanceRepo,
+                            LiveClassEventPublisher eventPublisher,
+                            PollRepository pollRepo,
+                            QuizRepository quizRepo,
+                            LiveClassRecordingRepository recordingRepo) {
+        this.liveRepo = liveRepo;
+        this.attendanceRepo = attendanceRepo;
+        this.eventPublisher = eventPublisher;
+        this.pollRepo = pollRepo;
+        this.quizRepo = quizRepo;
+        this.recordingRepo = recordingRepo;
+    }
+
+    public LiveClass createInstantMeeting(LiveClass liveClass) {
+        ensureRoomId(liveClass);
+        liveClass.setScheduledTime(LocalDateTime.now());
+        liveClass.setStatus(LiveClassStatus.UPCOMING);
+        liveClass.setIsLive(Boolean.FALSE);
+        if (liveClass.getDurationMinutes() == null || liveClass.getDurationMinutes() < 1) {
+            liveClass.setDurationMinutes(60);
+        }
+        if (liveClass.getAllowRecording() == null) {
+            liveClass.setAllowRecording(Boolean.FALSE);
+        }
+        LiveClass saved = liveRepo.save(liveClass);
+        eventPublisher.publish("CLASS_CREATED", saved.getId());
+        return saved;
+    }
+
+    public LiveClass scheduleMeeting(LiveClass liveClass) {
+        if (liveClass.getScheduledTime() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Scheduled time required");
+        }
+
+        if (liveClass.getScheduledTime().isBefore(LocalDateTime.now().minusMinutes(1))) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Scheduled time must be future");
+        }
+
+        ensureRoomId(liveClass);
+        if (liveClass.getDurationMinutes() == null || liveClass.getDurationMinutes() < 1) {
+            liveClass.setDurationMinutes(60);
+        }
+        if (liveClass.getAllowRecording() == null) {
+            liveClass.setAllowRecording(Boolean.FALSE);
+        }
+        liveClass.setStatus(LiveClassStatus.UPCOMING);
+        liveClass.setIsLive(Boolean.FALSE);
+        LiveClass saved = liveRepo.save(liveClass);
+        eventPublisher.publish("CLASS_CREATED", saved.getId());
+        return saved;
+    }
+
+    public LiveClass startMeeting(Long id) {
+        LiveClass liveClass = getById(id);
+
+        if (liveClass.getStatus() == LiveClassStatus.COMPLETED || liveClass.getStatus() == LiveClassStatus.CANCELLED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Completed or cancelled class cannot be started");
+        }
+
+        liveClass.setStatus(LiveClassStatus.ONGOING);
+        liveClass.setIsLive(Boolean.TRUE);
+        LiveClass saved = liveRepo.save(liveClass);
+        eventPublisher.publish("CLASS_STARTED", saved.getId());
+        return saved;
+    }
+
+    public LiveClass endMeeting(Long id) {
+        LiveClass liveClass = getById(id);
+
+        if (liveClass.getStatus() != LiveClassStatus.ONGOING && !Boolean.TRUE.equals(liveClass.getIsLive())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Only live class can be ended");
+        }
+
+        liveClass.setStatus(LiveClassStatus.COMPLETED);
+        liveClass.setIsLive(Boolean.FALSE);
+        LiveClass saved = liveRepo.save(liveClass);
+        eventPublisher.publish("CLASS_ENDED", saved.getId());
+        return saved;
+    }
+
+    public void deleteScheduledLiveClass(Long id) {
+        LiveClass liveClass = getById(id);
+
+        if (liveClass.getStatus() != LiveClassStatus.UPCOMING || Boolean.TRUE.equals(liveClass.getIsLive())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Only non-live UPCOMING class can be deleted");
+        }
+
+        liveRepo.delete(liveClass);
+        eventPublisher.publish("CLASS_DELETED", id);
+    }
+
+    public LiveClass updateMeeting(Long id, LiveClass request) {
+        LiveClass existing = getById(id);
+
+        if (existing.getStatus() != LiveClassStatus.UPCOMING || Boolean.TRUE.equals(existing.getIsLive())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Only non-live UPCOMING class can be updated");
+        }
+
+        if (request.getCourseId() != null) existing.setCourseId(request.getCourseId());
+        if (request.getSubjectId() != null) existing.setSubjectId(request.getSubjectId());
+        if (request.getTeacherId() != null) existing.setTeacherId(request.getTeacherId());
+        if (request.getTitle() != null && !request.getTitle().isBlank()) existing.setTitle(request.getTitle());
+        if (request.getScheduledTime() != null) {
+            if (request.getScheduledTime().isBefore(LocalDateTime.now().minusMinutes(1))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Scheduled time must be future");
+            }
+            existing.setScheduledTime(request.getScheduledTime());
+        }
+        if (request.getDurationMinutes() != null && request.getDurationMinutes() > 0) {
+            existing.setDurationMinutes(request.getDurationMinutes());
+        }
+        if (request.getMeetingLink() != null && !request.getMeetingLink().isBlank()) {
+            existing.setMeetingLink(request.getMeetingLink());
+        }
+        if (request.getAllowRecording() != null) {
+            existing.setAllowRecording(request.getAllowRecording());
+        }
+
+        return liveRepo.save(existing);
+    }
+
+    public AttendanceReportResponse getAttendanceReport(Long liveClassId) {
+        getById(liveClassId);
+
+        long total = attendanceRepo.countByLiveClass_Id(liveClassId);
+        long present = attendanceRepo.countByLiveClass_IdAndStatus(
+                liveClassId, AttendanceStatus.PRESENT);
+        long left = attendanceRepo.countByLiveClass_IdAndStatus(
+                liveClassId, AttendanceStatus.LEFT);
+        long absent = attendanceRepo.countByLiveClass_IdAndStatus(
+                liveClassId, AttendanceStatus.ABSENT);
+
+        return new AttendanceReportResponse(
+                liveClassId,
+                total,
+                present,
+                left,
+                absent
+        );
+    }
+
+    public AttendanceReportResponse getAttendanceReportByCourse(Long courseId) {
+        List<LiveClass> classes = liveRepo.findByCourseId(courseId);
+
+        if (classes.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "No classes found for this course");
+        }
+
+        long totalStudents = 0;
+        long totalPresent = 0;
+        long totalLeft = 0;
+        long totalAbsent = 0;
+
+        for (LiveClass liveClass : classes) {
+            Long id = liveClass.getId();
+            totalStudents += attendanceRepo.countByLiveClass_Id(id);
+            totalPresent += attendanceRepo.countByLiveClass_IdAndStatus(id, AttendanceStatus.PRESENT);
+            totalLeft += attendanceRepo.countByLiveClass_IdAndStatus(id, AttendanceStatus.LEFT);
+            totalAbsent += attendanceRepo.countByLiveClass_IdAndStatus(id, AttendanceStatus.ABSENT);
+        }
+
+        return new AttendanceReportResponse(
+                courseId,
+                totalStudents,
+                totalPresent,
+                totalLeft,
+                totalAbsent
+        );
+    }
+
+    public LiveClass getById(Long id) {
+        return liveRepo.findById(id)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Live class not found"));
+    }
+
+    public List<LiveClass> getAll() {
+        return liveRepo.findAll();
+    }
+
+    public List<LiveClass> getUpcoming() {
+        return liveRepo.findByStatus(LiveClassStatus.UPCOMING);
+    }
+
+    public List<LiveClass> getOngoing() {
+        return liveRepo.findByStatus(LiveClassStatus.ONGOING);
+    }
+
+    public List<LiveClass> getCompleted() {
+        return liveRepo.findByStatus(LiveClassStatus.COMPLETED);
+    }
+
+    public LiveClassCountsResponse getCounts(Long liveClassId) {
+        getById(liveClassId);
+        long pollCount = pollRepo.countByLiveClass_Id(liveClassId);
+        long quizCount = quizRepo.countByClassId(liveClassId);
+        long activeQuizCount = quizRepo.countByClassIdAndIsActiveTrue(liveClassId);
+        return new LiveClassCountsResponse(liveClassId, pollCount, quizCount, activeQuizCount);
+    }
+
+    public LiveClassSummaryResponse getSessionSummary(Long liveClassId) {
+        LiveClass liveClass = getById(liveClassId);
+        return toSummary(liveClass);
+    }
+
+    public LiveClassDetailsResponse getSessionDetails(Long liveClassId) {
+        LiveClass liveClass = getById(liveClassId);
+
+        LiveClassDetailsResponse response = new LiveClassDetailsResponse();
+        response.setSummary(toSummary(liveClass));
+
+        response.setTotalAttendance(attendanceRepo.countByLiveClass_Id(liveClassId));
+        response.setPresentCount(attendanceRepo.countByLiveClass_IdAndStatus(liveClassId, AttendanceStatus.PRESENT));
+        response.setLeftCount(attendanceRepo.countByLiveClass_IdAndStatus(liveClassId, AttendanceStatus.LEFT));
+        response.setAbsentCount(attendanceRepo.countByLiveClass_IdAndStatus(liveClassId, AttendanceStatus.ABSENT));
+        response.setRecordingCount(recordingRepo.countByLiveClass_Id(liveClassId));
+        response.setTotalAttended(liveClass.getTotalAttended());
+        response.setAttendancePercentage(liveClass.getAttendancePercentage());
+
+        return response;
+    }
+
+    public List<LiveClassSummaryResponse> getSessionSummaries(LiveClassStatus status) {
+        List<LiveClass> classes = status == null ? liveRepo.findAll() : liveRepo.findByStatus(status);
+        return classes.stream().map(this::toSummary).toList();
+    }
+
+    private LiveClassSummaryResponse toSummary(LiveClass liveClass) {
+        Long liveClassId = liveClass.getId();
+        LiveClassSummaryResponse summary = new LiveClassSummaryResponse();
+        summary.setLiveClassId(liveClassId);
+        summary.setTitle(liveClass.getTitle());
+        summary.setCourseId(liveClass.getCourseId());
+        summary.setSubjectId(liveClass.getSubjectId());
+        summary.setTeacherId(liveClass.getTeacherId());
+        summary.setStatus(liveClass.getStatus());
+        summary.setScheduledTime(liveClass.getScheduledTime());
+        summary.setDurationMinutes(liveClass.getDurationMinutes());
+        summary.setIsLive(liveClass.getIsLive());
+        summary.setPollCount(pollRepo.countByLiveClass_Id(liveClassId));
+        summary.setQuizCount(quizRepo.countByClassId(liveClassId));
+        summary.setActiveQuizCount(quizRepo.countByClassIdAndIsActiveTrue(liveClassId));
+
+        if (liveClass.getStatus() == LiveClassStatus.ONGOING && liveClass.getScheduledTime() != null) {
+            long minutes = Math.max(0, Duration.between(liveClass.getScheduledTime(), LocalDateTime.now()).toMinutes());
+            summary.setStartedMinutesAgo(minutes);
+        }
+
+        return summary;
+    }
+
+    private void ensureRoomId(LiveClass liveClass) {
+        if (liveClass.getMeetingLink() == null || liveClass.getMeetingLink().isBlank()) {
+            liveClass.setMeetingLink(RoomIdGenerator.generate());
+        }
+    }
 }
+
