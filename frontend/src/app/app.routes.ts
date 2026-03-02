@@ -28,5 +28,24 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/doubt-clarification/doubt.routes')
         .then(m => m.DOUBT_ROUTES)
+  },
+  {
+    path: 'buy-courses',
+    loadComponent: () =>
+      import('./features/course-management/student/components/buy-courses/buy-courses')
+        .then(m => m.BuyCoursesComponent)
+  },
+  {
+    path: 'my-courses',
+    loadComponent: () =>
+      import('./features/course-management/student/components/my-courses/my-courses')
+        .then(m => m.MyCoursesComponent),
+    
+    },
+  {
+    path:'course/:courseId',
+    loadComponent: () =>
+      import('./features/course-management/student/components/subject/subject')
+        .then(m => m.SubjectsComponent)
   }
 ];
