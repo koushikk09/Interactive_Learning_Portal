@@ -29,4 +29,5 @@ export const routes: Routes = [
       import('./features/doubt-clarification/doubt.routes')
         .then(m => m.DOUBT_ROUTES)
   }
+  
 ];
