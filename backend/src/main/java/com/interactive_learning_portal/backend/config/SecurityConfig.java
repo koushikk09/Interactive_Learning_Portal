@@ -25,10 +25,10 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // ✅ public auth APIs
+                        //  public auth APIs
                         .requestMatchers("/api/auth/**").permitAll()
 
-                        // ✅ VERY IMPORTANT — allow email approval links
+                        // allow email approval links
                         .requestMatchers("/api/admin/teacher/action").permitAll()
 
                         // everything else requires login
