@@ -18,6 +18,7 @@ export class AdminRegisterComponent {
 
   showPasswordRules = false;
   emailTouched = false;
+  emailSent = false;  // toggles check-email state
 
   constructor(private router: Router) {}
 
@@ -53,7 +54,13 @@ export class AdminRegisterComponent {
       alert('Please follow all password rules');
       return;
     }
-    this.router.navigate(['/register/admin-otp']);
+    // TODO: Call backend API to register and send verification email
+    this.emailSent = true;
+  }
+
+  resend() {
+    // TODO: Call backend resend API
+    alert('Verification email resent to ' + this.email);
   }
 
   changeRole() { this.router.navigate(['/register']); }
