@@ -91,6 +91,8 @@ export const routes: Routes = [
       .then(m => m.ParentDashboardComponent)
 },
 
+
+
 {
     path: '**',
     redirectTo: 'home'

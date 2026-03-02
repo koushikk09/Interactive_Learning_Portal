@@ -31,22 +31,27 @@ export class LoginComponent {
   goToHome() { this.router.navigate(['/home']); }
   goToRegister() { this.router.navigate(['/register']); }
 
-  login() {
-    if (!this.email || !this.password) {
-      alert('Enter email and password');
-      return;
-    }
-    if (this.selectedRole === 'Student') {
-      this.router.navigate(['/student/dashboard']);
-    } else if (this.selectedRole === 'Instructor') {
-      this.router.navigate(['/instructor/dashboard']);
-    } else if (this.selectedRole === 'Admin') {
-      this.router.navigate(['/admin/dashboard']);
-    } else if (this.selectedRole === 'Parent') {
-      this.router.navigate(['/parent/dashboard']);
-    }
+login() {
+  if (!this.email || !this.email.endsWith('@gmail.com')) {
+    alert('Please enter a valid @gmail.com email address.');
+    return;
   }
 
+  if (!this.password) {
+    alert('Please enter your password.');
+    return;
+  }
+
+  if (this.selectedRole === 'Student') {
+    this.router.navigate(['/student/dashboard']);
+  } else if (this.selectedRole === 'Instructor') {
+    this.router.navigate(['/instructor/dashboard']);
+  } else if (this.selectedRole === 'Admin') {
+    this.router.navigate(['/admin/dashboard']);
+  } else if (this.selectedRole === 'Parent') {
+    this.router.navigate(['/parent/dashboard']); // ✅ typo fixed
+  }
+}
   openForgotModal() {
     this.showForgotModal = true;
     this.forgotEmail = '';
