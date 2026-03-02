@@ -1,0 +1,247 @@
+package com.interactive_learning_portal.backend.testgeneration.service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
+import com.interactive_learning_portal.backend.testgeneration.entity.Test;
+import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
+import com.interactive_learning_portal.backend.testgeneration.entity.TestAttemptQuestion;
+import com.interactive_learning_portal.backend.testgeneration.entity.TestQuestion;
+import com.interactive_learning_portal.backend.testgeneration.enums.Status;
+import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
+import com.interactive_learning_portal.backend.testgeneration.repository.TestAttemptQuestionRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.TestAttemptRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.TestRepository;
+
+@Service
+public class TestAttemptService {
+
+    private final TestAttemptRepository testAttemptRepository;
+    private final TestAttemptQuestionRepository attemptQuestionRepository;
+    private final TestRepository testRepository;
+
+    public TestAttemptService(
+            TestAttemptRepository testAttemptRepository,
+            TestAttemptQuestionRepository attemptQuestionRepository,
+            TestRepository testRepository) {
+
+        this.testAttemptRepository = testAttemptRepository;
+        this.attemptQuestionRepository = attemptQuestionRepository;
+        this.testRepository = testRepository;
+    }
+
+    @Transactional
+    public TestAttempt startTestAttempt(Long testId) {
+        Test test = testRepository.findById(testId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
+
+        if (test.getTestQuestions() == null || test.getTestQuestions().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test has no questions");
+        }
+
+        TestAttempt attempt = new TestAttempt();
+        attempt.setTestId(testId);
+        attempt.setStatus(Status.IN_PROGRESS);
+        attempt.setStartedAt(LocalDateTime.now());
+
+        TestAttempt savedAttempt = testAttemptRepository.save(attempt);
+
+        for (TestQuestion tq : test.getTestQuestions()) {
+            TestAttemptQuestion aq = new TestAttemptQuestion();
+            aq.setTestAttempt(savedAttempt);
+            aq.setQuestion(tq.getQuestion());
+            if (test.getTestType() == TestType.CUSTOM) {
+                aq.setHint(null);
+            } else {
+                aq.setHint(tq.getQuestion().getHint());
+            }
+            aq.setCorrect(false);
+            attemptQuestionRepository.save(aq);
+        }
+
+        savedAttempt.setTestAttemptQuestions(
+                attemptQuestionRepository.findByTestAttemptId(savedAttempt.getId())
+        );
+
+        return testAttemptRepository.save(savedAttempt);
+    }
+
+    public TestAttemptQuestion submitAnswer(
+            Long attemptId,
+            Long attemptQuestionId,
+            Long selectedOptionId) {
+
+        TestAttemptQuestion attemptQuestion = attemptQuestionRepository.findById(attemptQuestionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt question not found"));
+
+        if (attemptQuestion.getTestAttempt() == null || !attemptId.equals(attemptQuestion.getTestAttempt().getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question does not belong to this attempt");
+        }
+
+        Test test = testRepository.findById(attemptQuestion.getTestAttempt().getTestId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
+
+        validateDurationForAnswer(attemptQuestion.getTestAttempt(), test);
+
+        if (attemptQuestion.getQuestion() == null
+                || attemptQuestion.getQuestion().getOptions() == null
+                || attemptQuestion.getQuestion().getOptions().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question options not found");
+        }
+
+        attemptQuestion.setSelectedOptionId(selectedOptionId);
+        attemptQuestion.setCorrect(false);
+
+        boolean optionFound = false;
+        for (QuestionOption option : attemptQuestion.getQuestion().getOptions()) {
+            if (option.getId() != null && option.getId().equals(selectedOptionId)) {
+                if (test.getTestType() == TestType.PRACTICE) {
+                    attemptQuestion.setCorrect(option.isCorrect());
+                    updatePracticeRunningScore(attemptQuestion.getTestAttempt().getId());
+                }
+                optionFound = true;
+                break;
+            }
+        }
+
+        if (!optionFound) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected option does not belong to this question");
+        }
+
+        return attemptQuestionRepository.save(attemptQuestion);
+    }
+
+    public TestAttempt submitTest(Long attemptId) {
+        TestAttempt attempt = testAttemptRepository.findById(attemptId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
+
+        Test test = testRepository.findById(attempt.getTestId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
+        validateDurationForSubmission(attempt, test);
+
+        List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
+
+        for (TestAttemptQuestion question : questions) {
+            question.setCorrect(isAnswerCorrect(question));
+        }
+        attemptQuestionRepository.saveAll(questions);
+
+        int score = questions.stream()
+                .filter(TestAttemptQuestion::isCorrect)
+                .mapToInt(q -> {
+                    Integer marks = q.getQuestion() != null ? q.getQuestion().getMarks() : null;
+                    return marks != null ? marks : 1;
+                })
+                .sum();
+
+        attempt.setScore(score);
+        attempt.setStatus(Status.COMPLETED);
+        attempt.setCompletedAt(LocalDateTime.now());
+
+        return testAttemptRepository.save(attempt);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TestAttempt> getAttemptHistory() {
+        return testAttemptRepository.findAllWithQuestions();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TestAttemptQuestion> getQuestionsForAttempt(Long attemptId) {
+        return attemptQuestionRepository.findByTestAttemptId(attemptId);
+    }
+
+    public String getHint(Long attemptQuestionId) {
+        TestAttemptQuestion question = attemptQuestionRepository.findById(attemptQuestionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt question not found"));
+        rejectHintForCustom(question);
+        return question.getHint();
+    }
+
+    public String getHint(Long attemptId, Long attemptQuestionId) {
+        TestAttemptQuestion question = attemptQuestionRepository.findById(attemptQuestionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt question not found"));
+
+        if (question.getTestAttempt() == null || !attemptId.equals(question.getTestAttempt().getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt question not found for this attempt");
+        }
+        rejectHintForCustom(question);
+
+        return question.getHint();
+    }
+
+    private void validateDurationForAnswer(TestAttempt attempt, Test test) {
+        Integer durationMinutes = test.getDurationMinutes();
+        if (durationMinutes == null || attempt.getStartedAt() == null) {
+            return;
+        }
+        LocalDateTime allowedUntil = attempt.getStartedAt().plusMinutes(durationMinutes);
+        if (LocalDateTime.now().isAfter(allowedUntil)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Time limit exceeded for this test");
+        }
+    }
+
+    private void validateDurationForSubmission(TestAttempt attempt, Test test) {
+        Integer durationMinutes = test.getDurationMinutes();
+        if (durationMinutes == null || attempt.getStartedAt() == null) {
+            return;
+        }
+        LocalDateTime allowedUntil = attempt.getStartedAt().plusMinutes(durationMinutes);
+        if (LocalDateTime.now().isAfter(allowedUntil)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot submit after timer expires");
+        }
+    }
+
+    private void updatePracticeRunningScore(Long attemptId) {
+        List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
+        int runningScore = questions.stream()
+                .filter(TestAttemptQuestion::isCorrect)
+                .mapToInt(q -> {
+                    Integer marks = q.getQuestion() != null ? q.getQuestion().getMarks() : null;
+                    return marks != null ? marks : 1;
+                })
+                .sum();
+
+        TestAttempt attempt = testAttemptRepository.findById(attemptId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
+        attempt.setScore(runningScore);
+        testAttemptRepository.save(attempt);
+    }
+
+    private boolean isAnswerCorrect(TestAttemptQuestion attemptQuestion) {
+        if (attemptQuestion.getSelectedOptionId() == null
+                || attemptQuestion.getQuestion() == null
+                || attemptQuestion.getQuestion().getOptions() == null) {
+            return false;
+        }
+        for (QuestionOption option : attemptQuestion.getQuestion().getOptions()) {
+            if (option.getId() != null
+                    && option.getId().equals(attemptQuestion.getSelectedOptionId())
+                    && option.isCorrect()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void rejectHintForCustom(TestAttemptQuestion question) {
+        if (question.getTestAttempt() == null) {
+            return;
+        }
+        Long testId = question.getTestAttempt().getTestId();
+        if (testId == null) {
+            return;
+        }
+        Test test = testRepository.findById(testId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
+        if (test.getTestType() == TestType.CUSTOM) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hints are not available for custom tests");
+        }
+    }
+}

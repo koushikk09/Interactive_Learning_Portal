@@ -1,0 +1,60 @@
+<div class="page">
+
+  <div class="left-panel">
+    <div class="brand" (click)="goToHome()">
+      <div class="brand-icon">🎓</div>
+      <div>
+        <h2>EduPortal</h2>
+        <span>Learning Platform</span>
+      </div>
+    </div>
+    <div class="info">
+      <div class="role-badge">✅ Email Verified</div>
+      <h1>You're All<br/><span class="highlight">Set!</span></h1>
+      <p>Your account has been successfully verified. Welcome to EduPortal — your learning journey starts now.</p>
+      <div class="perks">
+        <div class="perk">✅ Account Activated</div>
+        <div class="perk">✅ Access All Features</div>
+        <div class="perk">✅ Start Learning Today</div>
+      </div>
+    </div>
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+    <div class="circle circle-3"></div>
+  </div>
+
+  <div class="right-panel">
+    <div class="card" [class.animate]="animated">
+
+      <!-- Green tick circle -->
+      <div class="tick-wrap">
+        <svg class="tick-svg" viewBox="0 0 100 100" fill="none">
+          <circle class="tick-circle" cx="50" cy="50" r="46" stroke="#16a34a" stroke-width="5" fill="#f0fdf4"/>
+          <path class="tick-path" d="M28 52l14 15 30-30" stroke="#16a34a" stroke-width="6"
+            stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <h2>Email Verified!</h2>
+      <p class="sub">Your account is now active and ready to use.</p>
+
+      <div class="email-badge">
+        <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+          <rect x="2" y="4" width="20" height="16" rx="3" stroke="#16a34a" stroke-width="1.8"/>
+          <path d="M2 7l10 7 10-7" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        {{ email }}
+      </div>
+
+      <div class="divider"></div>
+
+      <button class="login-btn" (click)="goToLogin()">
+        Go to Login →
+      </button>
+
+      <p class="home-link" (click)="goToHome()">← Back to Home</p>
+
+    </div>
+  </div>
+
+</div>

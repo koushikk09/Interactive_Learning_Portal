@@ -24,4 +24,14 @@ public class SubjectController {
     public List<Subject> getAllSubjects() {
         return service.getAllSubjects();
     }
+
+    @GetMapping("/{id}")
+    public Subject getSubjectById(@PathVariable Long id) {
+        return service.getSubjectById(id);
+    }
+
+    @GetMapping("/unique")
+    public List<String> getUniqueSubjects() {
+        return service.getUniqueSubjects();
+    }
 }

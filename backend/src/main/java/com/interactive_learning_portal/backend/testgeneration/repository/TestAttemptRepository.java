@@ -1,0 +1,19 @@
+package com.interactive_learning_portal.backend.testgeneration.repository;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
+
+public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> {
+
+    @Query("""
+            select distinct ta
+            from TestAttempt ta
+            left join fetch ta.testAttemptQuestions taq
+            left join fetch taq.question q
+            """)
+    List<TestAttempt> findAllWithQuestions();
+}

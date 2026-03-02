@@ -28,39 +28,53 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain)
             throws ServletException, IOException {
+        String path = request.getRequestURI();
 
-        final String authHeader = request.getHeader("Authorization");
+        //String path = request.getRequestURI();
 
-        String token = null;
-        String email = null;
+// PUBLIC endpoints only
+        if (path.equals("/api/auth/login")
+                || path.equals("/api/auth/register/student")
+                || path.equals("/api/auth/register/teacher")
+                || path.equals("/api/auth/register/admin")
+                || path.startsWith("/api/auth/verify-email")
+                || path.equals("/api/auth/forgot-password")
+                || path.equals("/api/auth/reset-password")
+                || path.startsWith("/api/admin/teacher/action")) {
 
-        // check Bearer token
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            token = authHeader.substring(7);
-            email = jwtUtil.extractEmail(token);
+            filterChain.doFilter(request, response);
+            return;
         }
+        String authHeader = request.getHeader("Authorization");
 
-        // authenticate user
-        if (email != null &&
-                SecurityContextHolder.getContext().getAuthentication() == null) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
 
-            UserDetails userDetails =
-                    userDetailsService.loadUserByUsername(email);
+            String token = authHeader.substring(7);
+            String email = jwtUtil.extractEmail(token);
 
-            UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities()
-                    );
+            // authenticate only if not already authenticated
+            if (email != null &&
+                    SecurityContextHolder.getContext().getAuthentication() == null) {
 
-            authToken.setDetails(
-                    new WebAuthenticationDetailsSource()
-                            .buildDetails(request)
-            );
+                UserDetails userDetails =
+                        userDetailsService.loadUserByUsername(email);
 
-            SecurityContextHolder.getContext()
-                    .setAuthentication(authToken);
+                UsernamePasswordAuthenticationToken authToken =
+                        new UsernamePasswordAuthenticationToken(
+                                userDetails,
+                                null,
+                                userDetails.getAuthorities()
+                        );
+
+                authToken.setDetails(
+                        new WebAuthenticationDetailsSource()
+                                .buildDetails(request)
+                );
+
+                SecurityContextHolder
+                        .getContext()
+                        .setAuthentication(authToken);
+            }
         }
 
         filterChain.doFilter(request, response);

@@ -1,11 +1,10 @@
 package com.interactive_learning_portal.backend.authnotes.service;
 
-import com.interactive_learning_portal.backend.config.JwtUtil;
 import com.interactive_learning_portal.backend.authnotes.dto.*;
 import com.interactive_learning_portal.backend.authnotes.entity.*;
 import com.interactive_learning_portal.backend.authnotes.enums.*;
 import com.interactive_learning_portal.backend.authnotes.repository.*;
-import com.interactive_learning_portal.backend.authnotes.service.EmailService;
+import com.interactive_learning_portal.backend.config.JwtUtil;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +13,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Random;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,185 +24,297 @@ public class AuthService {
     private final UserRepository userRepo;
     private final RoleRepository roleRepo;
     private final StudentRepository studentRepo;
-    private final ParentRepository parentRepo;
-    private final TeacherRepository teacherRepository;
-    private final AdminRepository adminRepository;
-    private final OtpRepository otpRepo;
-
+    private final TeacherRepository teacherRepo;
+    private final AdminRepository adminRepo;
+    private final VerificationTokenRepository verificationTokenRepo;
+    private final PasswordResetTokenRepository tokenRepo;
     private final PasswordEncoder encoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
-
-    private final OtpService otpService;
     private final EmailService emailService;
+    private final ParentRepository parentRepo;
 
-    // =====================================================
-    // STUDENT REGISTRATION
-    // =====================================================
+    // ================= RANDOM PASSWORD =================
+    private String generatePassword() {
 
-    @Transactional
-    public void registerStudent(StudentRegisterRequest req) {
+        String chars =
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
-        if (userRepo.existsByEmail(req.email))
-            throw new RuntimeException("Student already exists");
+        SecureRandom random = new SecureRandom();
+        StringBuilder pass = new StringBuilder();
 
-        User studentUser = new User();
-        studentUser.setEmail(req.email);
-        studentUser.setFullName(req.fullName);
-        studentUser.setPasswordHash(encoder.encode(req.password));
-        studentUser.setStatus(UserStatus.PENDING);
-        studentUser.setEmailVerified(false);
+        for(int i=0;i<10;i++)
+            pass.append(chars.charAt(random.nextInt(chars.length())));
 
-        Role role = roleRepo.findByName("STUDENT");
-        studentUser.getRoles().add(role);
+        return pass.toString();
+    }
 
-        userRepo.save(studentUser);
+    // ================= CREATE TOKEN =================
+    private String createToken(User user) {
 
-        // OTP generation
-        String otp = otpService.generateOtp(
-                studentUser,
-                OtpPurpose.EMAIL_VERIFICATION
+        String token = UUID.randomUUID().toString();
+
+        VerificationToken vt = new VerificationToken();
+        vt.setUser(user);
+        vt.setToken(token);
+        vt.setPurpose(OtpPurpose.EMAIL_VERIFICATION);
+        vt.setVerified(false);
+        vt.setExpiresAt(LocalDateTime.now().plusMinutes(30));
+
+        verificationTokenRepo.save(vt);
+
+        return token;
+    }
+
+    private void sendVerificationMail(String email, String token){
+
+        String link =
+                "http://localhost:8080/api/auth/verify-email?token=" + token;
+
+        emailService.sendEmail(
+                email,
+                "Verify Account",
+                "Click to verify:\n\n" + link
         );
+    }
 
-        emailService.sendOtp(studentUser.getEmail(), otp);
+    // ================= STUDENT REGISTER =================
+    @Transactional
+    public void registerStudent(StudentRegisterRequest req){
+
+        if(userRepo.existsByEmail(req.getEmail()))
+            throw new RuntimeException("User already exists");
+
+        User user = new User();
+        user.setEmail(req.getEmail());
+        user.setFullName(req.getFullName());
+        user.setPasswordHash("TEMP");
+        user.setStatus(UserStatus.PENDING);
+        user.setEmailVerified(false);
+
+        user.getRoles().add(roleRepo.findByName("STUDENT"));
+        userRepo.save(user);
 
         Student student = new Student();
-        student.setUser(studentUser);
-        student.setParentName(req.parentName);
-        student.setParentEmail(req.parentEmail);
-        student.setDateOfBirth(req.dateOfBirth);
-        student.setGradeLevel(req.gradeLevel);
+        student.setUser(user);
+        student.setParentName(req.getParentName());
+        student.setParentEmail(req.getParentEmail());
+        student.setDateOfBirth(req.getDateOfBirth());
+        student.setGradeLevel(req.getGradeLevel());
 
         studentRepo.save(student);
 
-        // create parent if not exists
-        if (!userRepo.existsByEmail(req.parentEmail)) {
+        sendVerificationMail(user.getEmail(), createToken(user));
+    }
+    private void createParentAccountAfterStudentVerification(Student student) {
 
-            User parentUser = new User();
-            parentUser.setEmail(req.parentEmail);
-            parentUser.setFullName(req.parentName);
-            parentUser.setPasswordHash(encoder.encode("Temp@123"));
-            parentUser.setStatus(UserStatus.PENDING);
+        String parentEmail = student.getParentEmail();
+        String parentName = student.getParentName();
 
-            Role parentRole = roleRepo.findByName("PARENT");
-            parentUser.getRoles().add(parentRole);
+        if (userRepo.existsByEmail(parentEmail))
+            return;
 
-            userRepo.save(parentUser);
+        String rawPassword = generatePassword();
 
-            Parent parent = new Parent();
-            parent.setUser(parentUser);
-            parentRepo.save(parent);
-        }
+        User parentUser = new User();
+        parentUser.setEmail(parentEmail);
+        parentUser.setFullName(parentName);
+        parentUser.setPasswordHash(encoder.encode(rawPassword));
+        parentUser.setEmailVerified(true);
+        parentUser.setStatus(UserStatus.ACTIVE);
+
+        parentUser.getRoles().add(roleRepo.findByName("PARENT"));
+
+        userRepo.save(parentUser);
+
+        Parent parent = new Parent();
+        parent.setUser(parentUser);
+        parentRepo.save(parent);
+
+        emailService.sendEmail(
+                parentEmail,
+                "Parent Account Created",
+                "Parent account created successfully.\n\n" +
+                        "Email: " + parentEmail +
+                        "\nPassword: " + rawPassword
+        );
     }
 
-    // =====================================================
-    // TEACHER REGISTRATION
-    // =====================================================
-
+    // ================= TEACHER REGISTER =================
     @Transactional
-    public void registerTeacher(TeacherRegisterRequest req) {
+    public void registerTeacher(TeacherRegisterRequest req){
 
-        if (userRepo.existsByEmail(req.getEmail()))
-            throw new RuntimeException("Teacher already exists");
+        if(userRepo.existsByEmail(req.getEmail()))
+            throw new RuntimeException("Teacher exists");
 
-        User teacherUser = new User();
-        teacherUser.setEmail(req.getEmail());
-        teacherUser.setFullName(req.getFullName());
-        teacherUser.setPasswordHash(encoder.encode(req.getPassword()));
-        teacherUser.setStatus(UserStatus.PENDING);
-        teacherUser.setEmailVerified(false);
+        User user = new User();
+        user.setEmail(req.getEmail());
+        user.setFullName(req.getFullName());
+        user.setPasswordHash("TEMP");
+        user.setStatus(UserStatus.PENDING);
+        user.setEmailVerified(false);
 
-        Role role = roleRepo.findByName("TEACHER");
-        teacherUser.getRoles().add(role);
-
-        userRepo.save(teacherUser);
-
-        String otp = otpService.generateOtp(
-                teacherUser,
-                OtpPurpose.EMAIL_VERIFICATION
-        );
-
-        emailService.sendOtp(teacherUser.getEmail(), otp);
+        user.getRoles().add(roleRepo.findByName("TEACHER"));
+        userRepo.save(user);
 
         Teacher teacher = new Teacher();
-        teacher.setUser(teacherUser);
+        teacher.setUser(user);
         teacher.setVerificationStatus(VerificationStatus.PENDING);
         teacher.setQualification(req.getQualification());
         teacher.setSpecialization(req.getSpecialization());
         teacher.setExperienceYears(req.getExperienceYears());
         teacher.setBio(req.getBio());
 
-        teacherRepository.save(teacher);
+        teacherRepo.save(teacher);
+
+        sendVerificationMail(user.getEmail(), createToken(user));
     }
 
-    // =====================================================
-    // ADMIN REGISTRATION
-    // =====================================================
-
+    // ================= ADMIN REGISTER =================
     @Transactional
-    public void registerAdmin(AdminRegisterRequest req) {
+    public void registerAdmin(AdminRegisterRequest req){
 
-        if (userRepo.existsByEmail(req.getEmail()))
-            throw new RuntimeException("Admin already exists");
+        User admin = new User();
+        admin.setEmail(req.getEmail());
+        admin.setFullName(req.getFullName());
+        admin.setPasswordHash(encoder.encode(req.getPassword()));
+        admin.setStatus(UserStatus.ACTIVE);
+        admin.setEmailVerified(true);
 
-        User adminUser = new User();
-        adminUser.setEmail(req.getEmail());
-        adminUser.setFullName(req.getFullName());
-        adminUser.setPasswordHash(encoder.encode(req.getPassword()));
-        adminUser.setStatus(UserStatus.ACTIVE);
-        adminUser.setEmailVerified(true);
+        admin.getRoles().add(roleRepo.findByName("ADMIN"));
+        userRepo.save(admin);
 
-        Role role = roleRepo.findByName("ADMIN");
-        adminUser.getRoles().add(role);
-
-        userRepo.save(adminUser);
-
-        Admin admin = new Admin();
-        admin.setUser(adminUser);
-
-        adminRepository.save(admin);
+        Admin a = new Admin();
+        a.setUser(admin);
+        adminRepo.save(a);
     }
 
-    // =====================================================
-    // VERIFY OTP
-    // =====================================================
+    private void sendTeacherApprovalRequestToAdmin(Teacher teacher) {
 
+        // get all admins
+        var admins = adminRepo.findAll();
+
+        for (Admin admin : admins) {
+
+            String approveLink =
+                    "http://localhost:8080/api/admin/teacher/action?teacherId="
+                            + teacher.getId() + "&action=APPROVE";
+
+            String rejectLink =
+                    "http://localhost:8080/api/admin/teacher/action?teacherId="
+                            + teacher.getId() + "&action=REJECT";
+
+            String message =
+                    "New Teacher Registration Request\n\n" +
+                            "Name: " + teacher.getUser().getFullName() + "\n" +
+                            "Email: " + teacher.getUser().getEmail() + "\n\n" +
+                            "Approve Teacher:\n" + approveLink + "\n\n" +
+                            "Reject Teacher:\n" + rejectLink;
+
+            emailService.sendEmail(
+                    admin.getUser().getEmail(),
+                    "Teacher Approval Required",
+                    message
+            );
+        }
+    }
     @Transactional
-    public void verifyOtp(String email, String otpCode) {
+    public void activateTeacherAccount(Long teacherId){
 
-        User user = userRepo.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        Teacher teacher =
+                teacherRepo.findById(teacherId)
+                        .orElseThrow();
 
-        OtpVerification otp = otpRepo
-                .findTopByUserAndOtpCodeAndPurposeOrderByCreatedAtDesc(
-                        user,
-                        otpCode,
-                        OtpPurpose.EMAIL_VERIFICATION
-                )
-                .orElseThrow(() -> new RuntimeException("Invalid OTP"));
+        teacher.setVerificationStatus(VerificationStatus.APPROVED);
 
-        if (otp.getVerified())
-            throw new RuntimeException("OTP already used");
+        User user = teacher.getUser();
 
-        if (otp.getExpiresAt().isBefore(java.time.LocalDateTime.now()))
-            throw new RuntimeException("OTP expired");
+        String rawPassword = generatePassword();
 
-        otp.setVerified(true);
-        otp.setOtpCode(null);
-
-        user.setEmailVerified(true);
+        user.setPasswordHash(encoder.encode(rawPassword));
         user.setStatus(UserStatus.ACTIVE);
 
         userRepo.save(user);
-        otpRepo.save(otp);
+        teacherRepo.save(teacher);
+
+        emailService.sendEmail(
+                user.getEmail(),
+                "Teacher Approved",
+                "You are approved.\nPassword: " + rawPassword
+        );
+    }
+    // ================= VERIFY EMAIL =================
+    // ================= VERIFY EMAIL =================
+    @Transactional
+    public String verifyEmail(String token){
+
+        VerificationToken verificationToken =
+                verificationTokenRepo.findByToken(token)
+                        .orElseThrow(() ->
+                                new RuntimeException("Invalid link"));
+
+        // check expiry
+        if (verificationToken.getExpiresAt()
+                .isBefore(LocalDateTime.now())) {
+            throw new RuntimeException("Link expired");
+        }
+
+        User user = verificationToken.getUser();
+
+        String role =
+                user.getRoles().iterator().next().getName();
+
+        // mark token used
+        verificationToken.setVerified(true);
+        verificationTokenRepo.save(verificationToken);
+
+        user.setEmailVerified(true);
+
+        // ================= STUDENT =================
+        if (role.equals("STUDENT")) {
+
+            String rawPassword = generatePassword();
+
+            user.setPasswordHash(encoder.encode(rawPassword));
+            user.setStatus(UserStatus.ACTIVE);
+            userRepo.save(user);
+
+            emailService.sendEmail(
+                    user.getEmail(),
+                    "Student Account Activated",
+                    "Password: " + rawPassword
+            );
+
+            // create parent after verification
+            Student student =
+                    studentRepo.findByUserId(user.getId())
+                            .orElseThrow();
+
+            createParentAccountAfterStudentVerification(student);
+
+            return "Student verified. Credentials sent.";
+        }
+
+        // ================= TEACHER =================
+        if (role.equals("TEACHER")) {
+
+            userRepo.save(user);
+
+            Teacher teacher =
+                    teacherRepo.findByUser(user)
+                            .orElseThrow();
+
+            sendTeacherApprovalRequestToAdmin(teacher);
+
+            return "Email verified. Await admin approval.";
+        }
+
+        return "Verification completed.";
     }
 
 
-    // =====================================================
-    // LOGIN (JWT AUTHENTICATION)
-    // =====================================================
-
-    public LoginResponse login(LoginRequest request) {
+    // ================= LOGIN =================
+    public LoginResponse login(LoginRequest request){
 
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
@@ -212,64 +324,131 @@ public class AuthService {
         );
 
         User user = userRepo.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow();
 
-        if (!user.getEmailVerified())
-            throw new RuntimeException("Please verify email first");
+        String role =
+                user.getRoles().iterator().next().getName();
 
-        if (user.getStatus() != UserStatus.ACTIVE)
-            throw new RuntimeException("Account not active");
+        String token =
+                jwtUtil.generateToken(user.getEmail(), role);
 
-        String role = user.getRoles()
-                .iterator()
-                .next()
-                .getName();
+        String redirectUrl;
+        switch (role) {
+            case "STUDENT":
+                redirectUrl = "/dashboard/student";
+                break;
 
-        if (role.equals("TEACHER")) {
-            Teacher teacher = teacherRepository.findByUser(user)
-                    .orElseThrow(() -> new RuntimeException("Teacher profile missing"));
+            case "TEACHER":
+                redirectUrl = "/dashboard/teacher";
+                break;
 
-            if (teacher.getVerificationStatus() != VerificationStatus.APPROVED)
-                throw new RuntimeException("Teacher not approved by admin");
+            case "ADMIN":
+                redirectUrl = "/dashboard/admin";
+                break;
+
+            case "PARENT":
+                redirectUrl = "/dashboard/parent";
+                break;
+
+            default:
+                redirectUrl = "/dashboard";
         }
 
-        String token = jwtUtil.generateToken(user.getEmail(), role);
-
-        String redirect = switch (role) {
-            case "STUDENT" -> "/student/dashboard";
-            case "TEACHER" -> "/teacher/dashboard";
-            case "ADMIN" -> "/admin/dashboard";
-            default -> "/login";
-        };
-
-        return new LoginResponse(token, role, redirect);
+        return new LoginResponse(token, role, redirectUrl);
     }
 
-    // =====================================================
-    // CHANGE PASSWORD
-    // =====================================================
+    // ================= FORGOT PASSWORD =================
+    @Transactional
+    public String forgotPassword(String email){
 
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        String token = UUID.randomUUID().toString();
+
+        PasswordResetToken resetToken = new PasswordResetToken();
+        resetToken.setEmail(email);
+        resetToken.setToken(token);
+        resetToken.setExpiryDate(LocalDateTime.now().plusMinutes(15));
+        resetToken.setUsed(false);
+
+        tokenRepo.deleteByExpiryDateBefore(LocalDateTime.now());
+        tokenRepo.save(resetToken);
+
+        String link =
+                "http://localhost:4200/reset-password?token=" + token;
+
+        emailService.sendEmail(
+                email,
+                "Reset Password",
+                "Click below link to reset password:\n\n" + link
+        );
+
+        return "Reset link sent to email";
+    }
+
+    // ================= RESET PASSWORD =================
+    @Transactional
+    public String resetPassword(ResetPasswordRequest req){
+
+        PasswordResetToken token =
+                tokenRepo.findByToken(req.getToken())
+                        .orElseThrow(() ->
+                                new RuntimeException("Invalid link"));
+
+        if(token.isUsed())
+            throw new RuntimeException("Link already used");
+
+        if(token.getExpiryDate().isBefore(LocalDateTime.now()))
+            throw new RuntimeException("Link expired");
+
+        if(!req.getNewPassword().equals(req.getConfirmPassword()))
+            throw new RuntimeException("Passwords mismatch");
+
+        User user = userRepo.findByEmail(token.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setPasswordHash(
+                encoder.encode(req.getNewPassword())
+        );
+
+        userRepo.save(user);
+
+        token.setUsed(true);
+        tokenRepo.save(token);
+
+        return "Password reset successful";
+    }
+    //change password
     public String changePassword(Long userId,
-                                 ChangePasswordRequest request) {
+                                 ChangePasswordRequest req){
 
         User user = userRepo.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (!encoder.matches(
-                request.getOldPassword(),
+        // check old password
+        if(!encoder.matches(req.getOldPassword(),
                 user.getPasswordHash())) {
 
             throw new RuntimeException("Old password incorrect");
         }
 
-        if (!request.getNewPassword()
-                .equals(request.getConfirmPassword())) {
+        // confirm password match
+        if(!req.getNewPassword()
+                .equals(req.getConfirmPassword())) {
 
             throw new RuntimeException("Passwords do not match");
         }
 
+        // prevent same password reuse (optional best practice)
+        if(encoder.matches(req.getNewPassword(),
+                user.getPasswordHash())) {
+
+            throw new RuntimeException("New password cannot be same as old password");
+        }
+
         user.setPasswordHash(
-                encoder.encode(request.getNewPassword())
+                encoder.encode(req.getNewPassword())
         );
 
         userRepo.save(user);
@@ -277,86 +456,4 @@ public class AuthService {
         return "Password changed successfully";
     }
 
-    // =====================================================
-    // TEACHER APPROVAL EMAIL
-    // =====================================================
-
-    private void sendTeacherApprovalRequestToAdmin(Teacher teacher) {
-
-        List<Admin> admins = adminRepository.findAll();
-
-        for (Admin admin : admins) {
-
-            String approveLink =
-                    "http://localhost:8080/admin/teacher/action?teacherId="
-                            + teacher.getId() + "&action=APPROVE";
-
-            String rejectLink =
-                    "http://localhost:8080/admin/teacher/action?teacherId="
-                            + teacher.getId() + "&action=REJECT";
-
-            String message =
-                    "New Teacher Registration Request\n\n" +
-                            "Name: " + teacher.getUser().getFullName() + "\n" +
-                            "Email: " + teacher.getUser().getEmail() + "\n\n" +
-                            "Approve:\n" + approveLink + "\n\n" +
-                            "Reject:\n" + rejectLink;
-
-            emailService.sendEmail(
-                    admin.getUser().getEmail(),
-                    "Teacher Approval Required",
-                    message
-            );
-        }
-    }
-
-    // =====================================================
-    // CREATE PARENT ACCOUNT
-    // =====================================================
-
-    private void createParentAccountIfNotExists(Student student) {
-
-        String parentEmail = student.getParentEmail();
-        String parentName = student.getParentName();
-
-        String rawPassword =
-                String.format("%08d", new Random().nextInt(100000000));
-
-        User parentUser;
-
-        if (userRepo.existsByEmail(parentEmail)) {
-
-            parentUser = userRepo.findByEmail(parentEmail)
-                    .orElseThrow(() -> new RuntimeException("Parent not found"));
-
-        } else {
-
-            parentUser = new User();
-            parentUser.setEmail(parentEmail);
-            parentUser.setFullName(parentName);
-            parentUser.setPasswordHash(encoder.encode(rawPassword));
-            parentUser.setEmailVerified(true);
-            parentUser.setStatus(UserStatus.ACTIVE);
-
-            Role role = roleRepo.findByName("PARENT");
-            parentUser.getRoles().add(role);
-
-            userRepo.save(parentUser);
-
-            Parent parent = new Parent();
-            parent.setUser(parentUser);
-            parentRepo.save(parent);
-        }
-
-        parentUser.setPasswordHash(encoder.encode(rawPassword));
-        userRepo.save(parentUser);
-
-        emailService.sendEmail(
-                parentEmail,
-                "Parent Account Credentials",
-                "Parent account ready.\n\n"
-                        + "Email: " + parentEmail
-                        + "\nPassword: " + rawPassword
-        );
-    }
 }
