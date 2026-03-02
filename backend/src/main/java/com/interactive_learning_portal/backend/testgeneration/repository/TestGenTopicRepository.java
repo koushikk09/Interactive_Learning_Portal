@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 import com.interactive_learning_portal.backend.testgeneration.entity.Topic;
 
 @Repository
-public interface TopicRepository extends JpaRepository<Topic, Long> {
+public interface TestGenTopicRepository extends JpaRepository<Topic, Long> {
 
     List<Topic> findBySubjectId(Long subjectId);
 

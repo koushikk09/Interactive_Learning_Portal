@@ -11,7 +11,7 @@ import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 
 
 @Repository
-public interface SubjectRepository extends JpaRepository<Subject, Long> {
+public interface CourseSubjectRepository extends JpaRepository<Subject, Long> {
 
     @Query("SELECT DISTINCT s.name FROM Subject s")
     List<String> findDistinctSubjectNames();
