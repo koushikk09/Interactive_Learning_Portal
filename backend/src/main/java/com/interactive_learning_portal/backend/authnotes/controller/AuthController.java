@@ -1,13 +1,12 @@
 package com.interactive_learning_portal.backend.authnotes.controller;
 
 import com.interactive_learning_portal.backend.authnotes.dto.*;
+import com.interactive_learning_portal.backend.authnotes.service.AuthService;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import com.interactive_learning_portal.backend.authnotes.service.*;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import com.interactive_learning_portal.backend.authnotes.service.AuthService;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -17,21 +16,29 @@ public class AuthController {
 
     private final AuthService authService;
 
+    // ================= STUDENT REGISTER =================
     @PostMapping("/register/student")
     public ResponseEntity<String> registerStudent(
             @RequestBody StudentRegisterRequest request) {
 
         authService.registerStudent(request);
-        return ResponseEntity.ok("Student Registered Successfully");
+        return ResponseEntity.ok(
+                "Student registered. Verify email to activate account."
+        );
     }
+
+    // ================= TEACHER REGISTER =================
     @PostMapping("/register/teacher")
     public ResponseEntity<String> registerTeacher(
             @RequestBody TeacherRegisterRequest request) {
 
         authService.registerTeacher(request);
-        return ResponseEntity.ok("Teacher Registered - Awaiting Admin Approval");
+        return ResponseEntity.ok(
+                "Teacher registered. Verify email and wait for admin approval."
+        );
     }
 
+    // ================= ADMIN REGISTER =================
     @PostMapping("/register/admin")
     public ResponseEntity<String> registerAdmin(
             @RequestBody AdminRegisterRequest request) {
@@ -39,23 +46,28 @@ public class AuthController {
         authService.registerAdmin(request);
         return ResponseEntity.ok("Admin Registered Successfully");
     }
+
+    // ================= EMAIL VERIFICATION =================
+    @GetMapping("/verify-email")
+    public ResponseEntity<String> verifyEmail(
+            @RequestParam String token) {
+
+        return ResponseEntity.ok(
+                authService.verifyEmail(token)
+        );
+    }
+
+    // ================= LOGIN =================
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request){
+    public ResponseEntity<LoginResponse> login(
+            @RequestBody LoginRequest request){
+
         return ResponseEntity.ok(authService.login(request));
     }
-    @PostMapping("/verify-otp")
-    public ResponseEntity<String> verifyOtp(
-            @RequestBody VerifyOtpRequest request) {
 
-        authService.verifyOtp(
-                request.getEmail(),
-                request.getOtp()
-        );
-
-        return ResponseEntity.ok("Email verified successfully");
-    }
+    // ================= CHANGE PASSWORD =================
     @PostMapping("/change-password")
-    public ResponseEntity<?> changePassword(
+    public ResponseEntity<String> changePassword(
             @RequestBody ChangePasswordRequest request,
             Authentication authentication) {
 
@@ -68,14 +80,24 @@ public class AuthController {
                 authService.changePassword(userId, request)
         );
     }
+
+    // ================= FORGOT PASSWORD =================
     @PostMapping("/forgot-password")
-    public ResponseEntity<String> forgotPassword(@RequestParam String email){
-        return ResponseEntity.ok(authService.forgotPassword(email));
+    public ResponseEntity<String> forgotPassword(
+            @RequestParam String email){
+
+        return ResponseEntity.ok(
+                authService.forgotPassword(email)
+        );
     }
 
+    // ================= RESET PASSWORD =================
     @PostMapping("/reset-password")
-    public ResponseEntity<String> resetPassword(@RequestBody ResetPasswordRequest request){
-        return ResponseEntity.ok(authService.resetPassword(request));
-    }
+    public ResponseEntity<String> resetPassword(
+            @RequestBody ResetPasswordRequest request){
 
+        return ResponseEntity.ok(
+                authService.resetPassword(request)
+        );
+    }
 }
