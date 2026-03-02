@@ -31,4 +31,8 @@ public class SubjectService {
     public List<String> getUniqueSubjects() {
         return repository.findDistinctSubjectNames();
     }
+    public Subject getSubjectEntityById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Subject not found with id: " + id));
+    }
 }
