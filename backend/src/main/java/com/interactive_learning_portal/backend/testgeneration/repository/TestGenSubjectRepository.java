@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 import com.interactive_learning_portal.backend.testgeneration.entity.Subject;
 
 @Repository
-public interface SubjectRepository extends JpaRepository<Subject, Long> {
+public interface TestGenSubjectRepository extends JpaRepository<Subject, Long> {
 
     Optional<Subject> findByNameIgnoreCase(String name);
 }

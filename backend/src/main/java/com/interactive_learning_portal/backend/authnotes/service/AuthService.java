@@ -357,29 +357,103 @@ public class AuthService {
         return new LoginResponse(token, role, redirectUrl);
     }
 
-    // ================= CHANGE PASSWORD =================
-    public String changePassword(Long id, ChangePasswordRequest req){
+    // ================= FORGOT PASSWORD =================
+    @Transactional
+    public String forgotPassword(String email){
 
-        User user = userRepo.findById(id).orElseThrow();
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if(!encoder.matches(req.getOldPassword(), user.getPasswordHash()))
-            throw new RuntimeException("Wrong old password");
+        String token = UUID.randomUUID().toString();
+
+        PasswordResetToken resetToken = new PasswordResetToken();
+        resetToken.setEmail(email);
+        resetToken.setToken(token);
+        resetToken.setExpiryDate(LocalDateTime.now().plusMinutes(15));
+        resetToken.setUsed(false);
+
+        tokenRepo.deleteByExpiryDateBefore(LocalDateTime.now());
+        tokenRepo.save(resetToken);
+
+        String link =
+                "http://localhost:4200/reset-password?token=" + token;
+
+        emailService.sendEmail(
+                email,
+                "Reset Password",
+                "Click below link to reset password:\n\n" + link
+        );
+
+        return "Reset link sent to email";
+    }
+
+    // ================= RESET PASSWORD =================
+    @Transactional
+    public String resetPassword(ResetPasswordRequest req){
+
+        PasswordResetToken token =
+                tokenRepo.findByToken(req.getToken())
+                        .orElseThrow(() ->
+                                new RuntimeException("Invalid link"));
+
+        if(token.isUsed())
+            throw new RuntimeException("Link already used");
+
+        if(token.getExpiryDate().isBefore(LocalDateTime.now()))
+            throw new RuntimeException("Link expired");
 
         if(!req.getNewPassword().equals(req.getConfirmPassword()))
             throw new RuntimeException("Passwords mismatch");
 
-        user.setPasswordHash(encoder.encode(req.getNewPassword()));
+        User user = userRepo.findByEmail(token.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setPasswordHash(
+                encoder.encode(req.getNewPassword())
+        );
+
         userRepo.save(user);
 
-        return "Password changed";
-    }
+        token.setUsed(true);
+        tokenRepo.save(token);
 
-    // ================= FORGOT PASSWORD =================
-    public String forgotPassword(String email){
-        return "Reset link sent";
-    }
-
-    public String resetPassword(ResetPasswordRequest req){
         return "Password reset successful";
     }
+    //change password
+    public String changePassword(Long userId,
+                                 ChangePasswordRequest req){
+
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // check old password
+        if(!encoder.matches(req.getOldPassword(),
+                user.getPasswordHash())) {
+
+            throw new RuntimeException("Old password incorrect");
+        }
+
+        // confirm password match
+        if(!req.getNewPassword()
+                .equals(req.getConfirmPassword())) {
+
+            throw new RuntimeException("Passwords do not match");
+        }
+
+        // prevent same password reuse (optional best practice)
+        if(encoder.matches(req.getNewPassword(),
+                user.getPasswordHash())) {
+
+            throw new RuntimeException("New password cannot be same as old password");
+        }
+
+        user.setPasswordHash(
+                encoder.encode(req.getNewPassword())
+        );
+
+        userRepo.save(user);
+
+        return "Password changed successfully";
+    }
+
 }
