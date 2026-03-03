@@ -80,6 +80,12 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         Quiz quiz = quizRepository.findById(attempt.getQuizId())
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
 
+        LocalDateTime submissionDeadline = attempt.getStartedAt()
+                .plusMinutes(quiz.getDurationMinutes());
+        if (LocalDateTime.now().isAfter(submissionDeadline)) {
+            throw new IllegalArgumentException("Quiz time is over. Submission window closed.");
+        }
+
         List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(attempt.getQuizId());
         if (questions.isEmpty()) {
             throw new IllegalArgumentException("Quiz has no questions");

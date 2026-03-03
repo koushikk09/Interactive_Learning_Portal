@@ -45,6 +45,9 @@ public class Quiz {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
+    @Column(name = "live_class_ended", nullable = false)
+    private Boolean liveClassEnded = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -55,6 +58,9 @@ public class Quiz {
         }
         if (isActive == null) {
             isActive = true;
+        }
+        if (liveClassEnded == null) {
+            liveClassEnded = false;
         }
     }
 
@@ -160,6 +166,14 @@ public class Quiz {
 
     public void setIsActive(Boolean active) {
         isActive = active;
+    }
+
+    public Boolean getLiveClassEnded() {
+        return liveClassEnded;
+    }
+
+    public void setLiveClassEnded(Boolean liveClassEnded) {
+        this.liveClassEnded = liveClassEnded;
     }
 
     public LocalDateTime getCreatedAt() {

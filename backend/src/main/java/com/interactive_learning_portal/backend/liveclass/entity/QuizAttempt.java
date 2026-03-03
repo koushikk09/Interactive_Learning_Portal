@@ -42,10 +42,16 @@ public class QuizAttempt {
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
+    @Column(name = "started_at", nullable = false, updatable = false)
+    private LocalDateTime startedAt;
+
     @PrePersist
     void onCreate() {
         if (score == null) {
             score = 0;
+        }
+        if (startedAt == null) {
+            startedAt = LocalDateTime.now();
         }
     }
 
@@ -125,5 +131,13 @@ public class QuizAttempt {
 
     public void setSubmittedAt(LocalDateTime submittedAt) {
         this.submittedAt = submittedAt;
+    }
+
+    public LocalDateTime getStartedAt() {
+        return startedAt;
+    }
+
+    public void setStartedAt(LocalDateTime startedAt) {
+        this.startedAt = startedAt;
     }
 }
