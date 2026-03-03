@@ -3,6 +3,7 @@ package com.interactive_learning_portal.backend.config;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -25,6 +26,9 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        // allow CORS preflight
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                         //  public auth APIs
                         .requestMatchers("/api/auth/**").permitAll()
 
@@ -36,6 +40,16 @@ public class SecurityConfig {
                                 "/api/student/subjects",
                                 "/api/student/topics",
                                 "/api/student/chapters"
+                        ).permitAll()
+
+                        // public test-generation APIs (practice/custom/attempt/question flows)
+                        .requestMatchers(
+                                "/api/tests/**",
+                                "/api/student/tests/**",
+                                "/api/attempts/**",
+                                "/api/student/attempts/**",
+                                "/api/questions/**",
+                                "/api/teacher/questions/**"
                         ).permitAll()
 
                         // everything else requires login
