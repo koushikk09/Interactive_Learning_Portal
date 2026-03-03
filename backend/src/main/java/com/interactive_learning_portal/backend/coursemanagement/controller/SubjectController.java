@@ -1,37 +1,38 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
-import org.springframework.web.bind.annotation.*;
 import com.interactive_learning_portal.backend.coursemanagement.service.SubjectService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/subjects")
+@RequiredArgsConstructor
+@CrossOrigin(origins = "*")
 public class SubjectController {
 
     private final SubjectService service;
 
-    public SubjectController(SubjectService service) {
-        this.service = service;
-    }
-
     @PostMapping
-    public Subject createSubject(@RequestBody Subject subject) {
-        return service.saveSubject(subject);
+    public ResponseEntity<Subject> createSubject(@RequestBody Subject subject) {
+        return ResponseEntity.ok(service.saveSubject(subject));
     }
 
     @GetMapping
-    public List<Subject> getAllSubjects() {
-        return service.getAllSubjects();
+    public ResponseEntity<List<Subject>> getAllSubjects() {
+        return ResponseEntity.ok(service.getAllSubjects());
+    }
+        //ROSHINI ADDED THESE 2 API's AS THEY ARE REQUIRED FOR FRONTEND TO FETCH SUBJECTS
+    @GetMapping("/unique")
+    public ResponseEntity<List<String>> getUniqueSubjects() {
+        return ResponseEntity.ok(service.getUniqueSubjects());
     }
 
     @GetMapping("/{id}")
-    public Subject getSubjectById(@PathVariable Long id) {
-        return service.getSubjectById(id);
-    }
-
-    @GetMapping("/unique")
-    public List<String> getUniqueSubjects() {
-        return service.getUniqueSubjects();
+    public ResponseEntity<Subject> getSubjectById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getSubjectById(id));
     }
 }

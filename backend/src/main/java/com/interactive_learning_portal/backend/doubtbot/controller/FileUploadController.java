@@ -19,7 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 @RestController
-@RequestMapping("/api/files")
+@RequestMapping("/api/doubts/files")
 @RequiredArgsConstructor
 @Slf4j
 @CrossOrigin(origins = "*")
@@ -34,7 +34,7 @@ public class FileUploadController {
             @RequestParam("file") MultipartFile file,
             @RequestParam("doubtId") Long doubtId) {
 
-        log.info("POST /api/files/upload - Uploading file for doubt: {}", doubtId);
+        log.info("POST /api/doubts/files/upload - Uploading file for doubt: {}", doubtId);
         try {
             DoubtAttachmentDTO dto = doubtAttachmentService.uploadFile(file, doubtId);
             return ResponseEntity.ok(ApiResponse.success("File uploaded successfully", dto));
@@ -59,7 +59,7 @@ public class FileUploadController {
     @GetMapping("/download/{filename:.+}")
     public ResponseEntity<Resource> downloadFile(@PathVariable String filename) {
 
-        log.info("GET /api/files/download/{}", filename);
+        log.info("GET /api/doubts/files/download/{}", filename);
         try {
             Path filePath = Paths.get("uploads").resolve(filename).normalize();
             Resource resource = new UrlResource(filePath.toUri());

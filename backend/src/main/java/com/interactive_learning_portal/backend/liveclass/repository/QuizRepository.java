@@ -1,24 +1,21 @@
 package com.interactive_learning_portal.backend.liveclass.repository;
 
 import com.interactive_learning_portal.backend.liveclass.entity.Quiz;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface QuizRepository extends JpaRepository<Quiz, Long> {
 
-    List<Quiz> findByClassIdAndIsActiveTrue(Long classId);
+    List<Quiz> findByCourse_IdAndIsActiveTrue(Long courseId);
 
-    List<Quiz> findByClassIdOrderByCreatedAtDesc(Long classId);
+    List<Quiz> findByCourse_IdOrderByCreatedAtDesc(Long courseId);
 
-    Optional<Quiz> findFirstByClassIdOrderByCreatedAtDesc(Long classId);
+    Optional<Quiz> findFirstByCourse_IdOrderByCreatedAtDesc(Long courseId);
 
-    Optional<Quiz> findTopByClassIdOrderByQuizIdDesc(Long classId);
+    Optional<Quiz> findTopByCourse_IdOrderByIdDesc(Long courseId);
 
-    long countByClassId(Long classId);
+    long countByCourse_Id(Long courseId);
 
-    long countByClassIdAndIsActiveTrue(Long classId);
+    long countByCourse_IdAndIsActiveTrue(Long courseId);
 }
-
-

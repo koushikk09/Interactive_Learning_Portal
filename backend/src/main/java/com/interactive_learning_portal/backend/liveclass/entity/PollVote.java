@@ -1,5 +1,7 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.interactive_learning_portal.backend.authnotes.entity.Student;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -18,8 +20,10 @@ public class PollVote {
     @JoinColumn(name = "poll_id", nullable = false)
     private Poll poll;
 
-    @Column(name = "student_id", nullable = false)
-    private Long studentId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "student_id", nullable = false)
+    private Student student;
 
     @Column(name = "selected_option", nullable = false, length = 255)
     private String selectedOption;
@@ -39,12 +43,27 @@ public class PollVote {
         this.poll = poll;
     }
 
+    public Student getStudent() {
+        return student;
+    }
+
+    public void setStudent(Student student) {
+        this.student = student;
+    }
+
     public Long getStudentId() {
-        return studentId;
+        return student != null ? student.getId() : null;
     }
 
     public void setStudentId(Long studentId) {
-        this.studentId = studentId;
+        if (studentId == null) {
+            this.student = null;
+            return;
+        }
+        if (this.student == null) {
+            this.student = new Student();
+        }
+        this.student.setId(studentId);
     }
 
     public String getSelectedOption() {

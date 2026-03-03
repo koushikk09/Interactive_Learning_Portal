@@ -31,7 +31,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/admin/teacher/action").permitAll()
-                        .anyRequest().authenticated()
+                        .requestMatchers("/api/doubts/**").permitAll()
+                        .anyRequest().permitAll()
                 )
 
                 .addFilterBefore(jwtFilter,
