@@ -3,29 +3,25 @@ package com.interactive_learning_portal.backend.testgeneration.service;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.interactive_learning_portal.backend.coursemanagement.entity.Chapter;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Topic;
-import com.interactive_learning_portal.backend.coursemanagement.repository.ChapterRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
-import com.interactive_learning_portal.backend.coursemanagement.repository.TopicRepository;
 
 @Service
 public class CatalogService {
 
     private final SubjectRepository subjectRepository;
-    private final TopicRepository topicRepository;
-    private final ChapterRepository chapterRepository;
+    private final JdbcTemplate jdbcTemplate;
 
     public CatalogService(SubjectRepository subjectRepository,
-            TopicRepository topicRepository,
-            ChapterRepository chapterRepository) {
+            JdbcTemplate jdbcTemplate) {
         this.subjectRepository = subjectRepository;
-        this.topicRepository = topicRepository;
-        this.chapterRepository = chapterRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     public List<Subject> getAllSubjects() {
@@ -34,12 +30,39 @@ public class CatalogService {
 
     public List<Topic> getTopicsBySubject(Long subjectId) {
         validateSubject(subjectId);
-        return topicRepository.findBySubject_Id(subjectId);
+        return jdbcTemplate.query(
+                "SELECT t.id, t.title " +
+                        "FROM TOPICS t " +
+                        "JOIN CHAPTERS c ON c.id = t.chapter_id " +
+                        "WHERE c.subject_id = ? " +
+                        "ORDER BY t.id",
+                (rs, rowNum) -> {
+                    Topic topic = new Topic();
+                    topic.setId(rs.getLong("id"));
+                    topic.setTitle(rs.getString("title"));
+                    return topic;
+                },
+                subjectId
+        );
     }
 
     public List<Chapter> getChaptersByTopic(Long subjectId, Long topicId) {
         validateSubjectAndTopic(subjectId, topicId);
-        return chapterRepository.findByTopic_Id(topicId);
+        return jdbcTemplate.query(
+                "SELECT c.id, c.title " +
+                        "FROM CHAPTERS c " +
+                        "JOIN TOPICS t ON t.chapter_id = c.id " +
+                        "WHERE t.id = ? AND c.subject_id = ? " +
+                        "ORDER BY c.id",
+                (rs, rowNum) -> {
+                    Chapter chapter = new Chapter();
+                    chapter.setId(rs.getLong("id"));
+                    chapter.setTitle(rs.getString("title"));
+                    return chapter;
+                },
+                topicId,
+                subjectId
+        );
     }
 
     public List<Chapter> getChaptersBySubjectAndTopic(Long subjectId, Long topicId) {
@@ -55,13 +78,31 @@ public class CatalogService {
 
     public Topic validateSubjectAndTopic(Long subjectId, Long topicId) {
         Subject subject = validateSubject(subjectId);
-        Topic topic = topicRepository.findById(topicId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                "Invalid topicId: " + topicId));
-        if (topic.getSubject() == null || !topic.getSubject().getId().equals(subject.getId())) {
+        Integer topicCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM TOPICS WHERE id = ?",
+                Integer.class,
+                topicId
+        );
+        if (topicCount == null || topicCount == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid topicId: " + topicId);
+        }
+
+        Integer scopedTopicCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) " +
+                        "FROM TOPICS t " +
+                        "JOIN CHAPTERS c ON c.id = t.chapter_id " +
+                        "WHERE t.id = ? AND c.subject_id = ?",
+                Integer.class,
+                topicId,
+                subject.getId()
+        );
+        if (scopedTopicCount == null || scopedTopicCount == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Topic does not belong to subject");
         }
+
+        Topic topic = new Topic();
+        topic.setId(topicId);
+        topic.setSubject(subject);
         return topic;
     }
 
@@ -70,17 +111,36 @@ public class CatalogService {
             Long chapterId) {
         validateSubjectAndTopic(subjectId, topicId);
 
-        Chapter chapter = chapterRepository.findById(chapterId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                "Invalid chapterId: " + chapterId));
+        Integer chapterCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM CHAPTERS WHERE id = ?",
+                Integer.class,
+                chapterId
+        );
+        if (chapterCount == null || chapterCount == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid chapterId: " + chapterId);
+        }
 
-        if (chapter.getTopic() == null || !chapter.getTopic().getId().equals(topicId)) {
+        List<Chapter> chapters = jdbcTemplate.query(
+                "SELECT c.id, c.title " +
+                        "FROM CHAPTERS c " +
+                        "JOIN TOPICS t ON t.chapter_id = c.id " +
+                        "WHERE c.id = ? AND t.id = ? AND c.subject_id = ?",
+                (rs, rowNum) -> {
+                    Chapter chapter = new Chapter();
+                    chapter.setId(rs.getLong("id"));
+                    chapter.setTitle(rs.getString("title"));
+                    return chapter;
+                },
+                chapterId,
+                topicId,
+                subjectId
+        );
+        if (chapters.isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Chapter does not belong to topic");
         }
 
-        return chapter;
+        return chapters.get(0);
     }
 }

@@ -1,6 +1,7 @@
 package com.interactive_learning_portal.backend.config;
 
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetailsService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,17 +31,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String path = request.getRequestURI();
 
-        //String path = request.getRequestURI();
-
-// PUBLIC endpoints only
-        if (path.equals("/api/auth/login")
-                || path.equals("/api/auth/register/student")
-                || path.equals("/api/auth/register/teacher")
-                || path.equals("/api/auth/register/admin")
-                || path.startsWith("/api/auth/verify-email")
-                || path.equals("/api/auth/forgot-password")
-                || path.equals("/api/auth/reset-password")
-                || path.startsWith("/api/admin/teacher/action")) {
+        // Public endpoints should bypass token parsing completely.
+        if (isPublicPath(path)) {
 
             filterChain.doFilter(request, response);
             return;
@@ -50,7 +42,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
 
             String token = authHeader.substring(7);
-            String email = jwtUtil.extractEmail(token);
+            String email;
+            try {
+                email = jwtUtil.extractEmail(token);
+            } catch (JwtException | IllegalArgumentException ex) {
+                // Invalid/expired token => let Spring Security return unauthorized for protected endpoints.
+                SecurityContextHolder.clearContext();
+                filterChain.doFilter(request, response);
+                return;
+            }
 
             // authenticate only if not already authenticated
             if (email != null &&
@@ -78,5 +78,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isPublicPath(String path) {
+        return path.equals("/api/auth/login")
+                || path.equals("/api/auth/register/student")
+                || path.equals("/api/auth/register/teacher")
+                || path.equals("/api/auth/register/admin")
+                || path.startsWith("/api/auth/verify-email")
+                || path.equals("/api/auth/forgot-password")
+                || path.equals("/api/auth/reset-password")
+                || path.startsWith("/api/admin/teacher/action")
+                || path.equals("/api/student/subjects")
+                || path.equals("/api/student/topics")
+                || path.equals("/api/student/chapters");
     }
 }

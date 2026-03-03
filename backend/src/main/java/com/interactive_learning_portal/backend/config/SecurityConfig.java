@@ -10,7 +10,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @RequiredArgsConstructor
@@ -31,6 +30,13 @@ public class SecurityConfig {
 
                         // allow email approval links
                         .requestMatchers("/api/admin/teacher/action").permitAll()
+
+                        // public catalog APIs used by test generation
+                        .requestMatchers(
+                                "/api/student/subjects",
+                                "/api/student/topics",
+                                "/api/student/chapters"
+                        ).permitAll()
 
                         // everything else requires login
                         .anyRequest().authenticated()

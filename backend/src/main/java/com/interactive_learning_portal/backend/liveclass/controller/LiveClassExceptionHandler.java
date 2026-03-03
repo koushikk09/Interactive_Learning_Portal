@@ -14,7 +14,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = "com.interactive_learning_portal.backend.liveclass")
 public class LiveClassExceptionHandler {
 
     @ExceptionHandler(NoSuchElementException.class)
