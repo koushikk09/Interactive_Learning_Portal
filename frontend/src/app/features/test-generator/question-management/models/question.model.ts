@@ -20,9 +20,9 @@ export interface BaseQuestion {
   difficulty: DifficultyLevel;
   questionType: QuestionType;
   hint?: string;
-  solutionType?: SolutionType;
-  solutionText?: string;
-  solutionFileUrl?: string; 
+ // solutionType?: SolutionType;
+ // solutionText?: string;
+ // solutionFileUrl?: string; 
 }
 
 

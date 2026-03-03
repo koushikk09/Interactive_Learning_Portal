@@ -34,25 +34,22 @@ export class CreateQuestionComponent {
     questionType: ['MCQ', Validators.required],
 
     hint: [''],
-
+    solution: [''],
 
     // Option based
     options: this.fb.array([]),
-
-    
 
     // Boolean
     correctAnswer: [null],
 
     // Numerical
     minAnswer: [null],
-    maxAnswer: [null],
-     solutionType: ['TEXT'],
-  solutionText: [''],
-  solutionFile: [null]
+    maxAnswer: [null]
   });
 
   constructor() {
+
+    this.initializeOptions();
    
     this.handleQuestionTypeChanges();
   }
@@ -103,12 +100,7 @@ export class CreateQuestionComponent {
       }
     });
   }
-onFileSelected(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0];
-  if (file) {
-    this.form.patchValue({ solutionFile: file });
-  }
-}
+
   /* ---------------- SUBMIT ---------------- */
 
   submit() {
@@ -126,7 +118,7 @@ onFileSelected(event: Event) {
       difficulty: this.form.value.difficulty,
       questionType: type,
       hint: this.form.value.hint,
-     
+      solution:this.form.value.solution,
     };
 
     if (type === 'MCQ' || type === 'MSQ') {
@@ -141,13 +133,6 @@ onFileSelected(event: Event) {
       payload.minAnswer = this.form.value.minAnswer;
       payload.maxAnswer = this.form.value.maxAnswer;
     }
-    if (this.form.value.solutionType === 'TEXT') {
-  payload.solutionText = this.form.value.solutionText;
-}
-
-if (this.form.value.solutionType === 'FILE') {
-  payload.solutionFile = this.form.value.solutionFile;
-}
 
     this.questionService.createQuestion(payload).subscribe({
       next: () => {
@@ -156,7 +141,7 @@ if (this.form.value.solutionType === 'FILE') {
           difficulty: 'EASY',
           questionType: 'MCQ',
           marks: 1,
-          status: 'ACTIVE'
+          
         });
         this.options.clear();
         this.initializeOptions();

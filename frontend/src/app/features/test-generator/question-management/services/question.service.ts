@@ -16,5 +16,10 @@ export class QuestionService {
     console.log('Creating question:', question);
     return this.http.post<Question>(this.apiUrl, question);
   }
-  
+  deleteQuestion(id: number) {
+  return this.http.delete(`/api/questions/${id}`);
+  }
+  bulkUpload(formData: FormData): Observable<any> {
+    return this.http.post(`${this.apiUrl}/bulk-upload`, formData);
+  }
 }

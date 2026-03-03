@@ -96,7 +96,7 @@
       <!-- ================= HINT ================= -->
 
       <div>
-        <label class="block text-sm font-medium mb-2">Hint (Optional)</label>
+        <label class="block text-sm font-medium mb-2">Hint </label>
         <textarea
           formControlName="hint"
           rows="2"
@@ -195,58 +195,15 @@
 
         </div>
       }
-      <!-- ================= SOLUTION ================= -->
 
-<div class="space-y-4">
-
-  <label class="block text-sm font-semibold">
-    Solution
-  </label>
-
-  <!-- Toggle -->
-  <div class="flex gap-6 text-sm">
-
-    <label class="flex items-center gap-2">
-      <input
-        type="radio"
-        value="TEXT"
-        formControlName="solutionType">
-      Text
-    </label>
-
-    <label class="flex items-center gap-2">
-      <input
-        type="radio"
-        value="FILE"
-        formControlName="solutionType">
-      Upload File
-    </label>
-
-  </div>
-
-  <!-- TEXT MODE -->
-  @if (form.get('solutionType')?.value === 'TEXT') {
-
-    <textarea
-      formControlName="solutionText"
-      rows="3"
-      placeholder="Enter solution explanation"
-      class="w-full rounded-lg border p-3 focus:ring-2 focus:ring-blue-500">
-    </textarea>
-
-  }
-
-  <!-- FILE MODE -->
-  @if (form.get('solutionType')?.value === 'FILE') {
-
-    <input
-      type="file"
-      (change)="onFileSelected($event)"
-      class="w-full border rounded-lg p-2 bg-gray-50">
-
-  }
-
-</div>
+       <div>
+        <label class="block text-sm font-medium mb-2">Solution</label>
+        <textarea
+          formControlName="solution"
+          rows="3"
+          class="w-full rounded-lg border p-3 focus:ring-2 focus:ring-blue-500">
+        </textarea>
+      </div>
 
       <!-- ================= SUBMIT ================= -->
 
