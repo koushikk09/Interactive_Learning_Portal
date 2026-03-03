@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/responses")
+@RequestMapping("/api/doubts/responses")
 @RequiredArgsConstructor
 @Slf4j
 @CrossOrigin(origins = "*")
@@ -28,7 +28,7 @@ public class DoubtResponseController {
     public ResponseEntity<ApiResponse<DoubtResponseDTO>> createResponse(
             @Valid @RequestBody CreateResponseRequest request) {
 
-        log.info("POST /api/responses - Creating response for doubt: {}", request.getDoubtId());
+        log.info("POST /api/doubts/responses - Creating response for doubt: {}", request.getDoubtId());
         try {
             DoubtResponseDTO response = doubtResponseService.createResponse(request);
             return ResponseEntity.status(HttpStatus.CREATED)
@@ -46,7 +46,7 @@ public class DoubtResponseController {
     public ResponseEntity<ApiResponse<List<DoubtResponseDTO>>> getResponsesByDoubtId(
             @PathVariable Long doubtId) {
 
-        log.info("GET /api/responses/doubt/{}", doubtId);
+        log.info("GET /api/doubts/responses/doubt/{}", doubtId);
         try {
             List<DoubtResponseDTO> responses = doubtResponseService.getResponsesByDoubtId(doubtId);
             return ResponseEntity.ok(ApiResponse.success("Responses fetched successfully", responses));
@@ -64,7 +64,7 @@ public class DoubtResponseController {
             @PathVariable Long responseId,
             @RequestParam Boolean isHelpful) {
 
-        log.info("PUT /api/responses/{}/helpful={}", responseId, isHelpful);
+        log.info("PUT /api/doubts/responses/{}/helpful={}", responseId, isHelpful);
         try {
             DoubtResponseDTO response = doubtResponseService.markAsHelpful(responseId, isHelpful);
             return ResponseEntity.ok(ApiResponse.success("Response updated successfully", response));

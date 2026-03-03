@@ -8,7 +8,7 @@ import java.util.List;
 public interface QuizAnswerRepository extends JpaRepository<QuizAnswer, Long> {
 
     // Fetch all answers for an attempt
-    List<QuizAnswer> findByAttemptId(Long attemptId);
+    List<QuizAnswer> findByAttempt_Id(Long attemptId);
 }
 
 

@@ -12,7 +12,7 @@ export class SubjectApi {
 
   getAllSubjects(): Observable<Subject[]> {
     return this.http
-      .get<ApiResponse<Subject[]>>(this.baseUrl)
+      .get<ApiResponse<Subject[]>>(`${this.baseUrl}/unique`)
       .pipe(map(res => res.data));
   }
 
