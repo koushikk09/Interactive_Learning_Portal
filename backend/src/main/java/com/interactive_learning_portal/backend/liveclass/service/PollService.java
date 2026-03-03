@@ -83,7 +83,7 @@ public class PollService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid option selected");
         }
 
-        PollVote vote = voteRepository.findByPoll_IdAndStudentId(pollId, request.getStudentId())
+        PollVote vote = voteRepository.findByPoll_IdAndStudent_Id(pollId, request.getStudentId())
                 .orElseGet(PollVote::new);
         vote.setPoll(poll);
         vote.setStudentId(request.getStudentId());

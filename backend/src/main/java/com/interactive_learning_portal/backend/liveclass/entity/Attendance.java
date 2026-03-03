@@ -1,5 +1,7 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.interactive_learning_portal.backend.authnotes.entity.Student;
 import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
 import jakarta.persistence.*;
 
@@ -19,8 +21,10 @@ public class Attendance {
     @JoinColumn(name = "live_class_id", nullable = false)
     private LiveClass liveClass;
 
-    @Column(name = "student_id", nullable = false)
-    private Long studentId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "student_id", nullable = false)
+    private Student student;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "attendance_status", nullable = false)
@@ -30,9 +34,9 @@ public class Attendance {
     public Attendance() {
     }
 
-    public Attendance(LiveClass liveClass, Long studentId, AttendanceStatus status) {
+    public Attendance(LiveClass liveClass, Student student, AttendanceStatus status) {
         this.liveClass = liveClass;
-        this.studentId = studentId;
+        this.student = student;
         this.status = status;
     }
 
@@ -49,12 +53,27 @@ public class Attendance {
         this.liveClass = liveClass;
     }
 
+    public Student getStudent() {
+        return student;
+    }
+
+    public void setStudent(Student student) {
+        this.student = student;
+    }
+
     public Long getStudentId() {
-        return studentId;
+        return student != null ? student.getId() : null;
     }
 
     public void setStudentId(Long studentId) {
-        this.studentId = studentId;
+        if (studentId == null) {
+            this.student = null;
+            return;
+        }
+        if (this.student == null) {
+            this.student = new Student();
+        }
+        this.student.setId(studentId);
     }
 
     public AttendanceStatus getStatus() {

@@ -187,7 +187,7 @@ public class LiveClassService {
     }
 
     public AttendanceReportResponse getAttendanceReportByCourse(Long courseId) {
-        List<LiveClass> classes = liveRepo.findByCourseId(courseId);
+        List<LiveClass> classes = liveRepo.findByCourse_Id(courseId);
 
         if (classes.isEmpty()) {
             throw new ResponseStatusException(
@@ -242,10 +242,11 @@ public class LiveClassService {
     }
 
     public LiveClassCountsResponse getCounts(Long liveClassId) {
-        getById(liveClassId);
+        LiveClass liveClass = getById(liveClassId);
         long pollCount = pollRepo.countByLiveClass_Id(liveClassId);
-        long quizCount = quizRepo.countByClassId(liveClassId);
-        long activeQuizCount = quizRepo.countByClassIdAndIsActiveTrue(liveClassId);
+        Long courseId = liveClass.getCourseId();
+        long quizCount = courseId == null ? 0 : quizRepo.countByCourse_Id(courseId);
+        long activeQuizCount = courseId == null ? 0 : quizRepo.countByCourse_IdAndIsActiveTrue(courseId);
         return new LiveClassCountsResponse(liveClassId, pollCount, quizCount, activeQuizCount);
     }
 
@@ -289,8 +290,9 @@ public class LiveClassService {
         summary.setDurationMinutes(liveClass.getDurationMinutes());
         summary.setIsLive(liveClass.getIsLive());
         summary.setPollCount(pollRepo.countByLiveClass_Id(liveClassId));
-        summary.setQuizCount(quizRepo.countByClassId(liveClassId));
-        summary.setActiveQuizCount(quizRepo.countByClassIdAndIsActiveTrue(liveClassId));
+        Long courseId = liveClass.getCourseId();
+        summary.setQuizCount(courseId == null ? 0 : quizRepo.countByCourse_Id(courseId));
+        summary.setActiveQuizCount(courseId == null ? 0 : quizRepo.countByCourse_IdAndIsActiveTrue(courseId));
 
         if (liveClass.getStatus() == LiveClassStatus.ONGOING && liveClass.getScheduledTime() != null) {
             long minutes = Math.max(0, Duration.between(liveClass.getScheduledTime(), LocalDateTime.now()).toMinutes());
