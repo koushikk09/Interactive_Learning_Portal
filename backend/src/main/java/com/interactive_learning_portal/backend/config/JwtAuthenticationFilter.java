@@ -30,14 +30,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String path = request.getRequestURI();
 
-        // ✅ Public endpoints (skip JWT)
-        if (path.startsWith("/api/auth/")
+        //String path = request.getRequestURI();
+
+// PUBLIC endpoints only
+        if (path.equals("/api/auth/login")
+                || path.equals("/api/auth/register/student")
+                || path.equals("/api/auth/register/teacher")
+                || path.equals("/api/auth/register/admin")
+                || path.startsWith("/api/auth/verify-email")
+                || path.equals("/api/auth/forgot-password")
+                || path.equals("/api/auth/reset-password")
                 || path.startsWith("/api/admin/teacher/action")) {
 
             filterChain.doFilter(request, response);
             return;
         }
-
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {

@@ -9,20 +9,20 @@ import org.springframework.web.server.ResponseStatusException;
 import com.interactive_learning_portal.backend.testgeneration.entity.Chapter;
 import com.interactive_learning_portal.backend.testgeneration.entity.Subject;
 import com.interactive_learning_portal.backend.testgeneration.entity.Topic;
-import com.interactive_learning_portal.backend.testgeneration.repository.ChapterRepository;
-import com.interactive_learning_portal.backend.testgeneration.repository.SubjectRepository;
-import com.interactive_learning_portal.backend.testgeneration.repository.TopicRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.TestGenChapterRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.TestGenSubjectRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.TestGenTopicRepository;
 
 @Service
 public class CatalogService {
 
-    private final SubjectRepository subjectRepository;
-    private final TopicRepository topicRepository;
-    private final ChapterRepository chapterRepository;
+    private final TestGenSubjectRepository subjectRepository;
+    private final TestGenTopicRepository topicRepository;
+    private final TestGenChapterRepository chapterRepository;
 
-    public CatalogService(SubjectRepository subjectRepository,
-                          TopicRepository topicRepository,
-                          ChapterRepository chapterRepository) {
+    public CatalogService(TestGenSubjectRepository subjectRepository,
+                          TestGenTopicRepository topicRepository,
+                          TestGenChapterRepository chapterRepository) {
         this.subjectRepository = subjectRepository;
         this.topicRepository = topicRepository;
         this.chapterRepository = chapterRepository;

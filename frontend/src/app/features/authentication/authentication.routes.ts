@@ -30,12 +30,7 @@ export const authenticationRoutes: Routes = [
             .then(m => m.StudentRegisterComponent)
       },
 
-      {
-        path: 'register/student-otp',
-        loadComponent: () =>
-          import('./pages/register/student-otp/student-otp.component')
-            .then(m => m.StudentOtpComponent)
-      },
+
 
       {
         path: 'register/instructor',
@@ -44,12 +39,6 @@ export const authenticationRoutes: Routes = [
             .then(m => m.InstructorRegisterComponent)
       },
 
-      {
-        path: 'register/instructor-otp',
-        loadComponent: () =>
-          import('./pages/register/instructor-otp/instructor-otp.component')
-            .then(m => m.InstructorOtpComponent)
-      },
 
       {
         path: 'register/admin',
@@ -58,12 +47,7 @@ export const authenticationRoutes: Routes = [
             .then(m => m.AdminRegisterComponent)
       },
 
-      {
-        path: 'register/admin-otp',
-        loadComponent: () =>
-          import('./pages/register/admin-otp/admin-otp.component')
-            .then(m => m.AdminOtpComponent)
-      },
+
 
       {
         path: '**',

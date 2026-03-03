@@ -1,8 +1,8 @@
 package com.interactive_learning_portal.backend.doubtbot.repository;
 
 import com.interactive_learning_portal.backend.doubtbot.entity.Doubt;
-import com.interactive_learning_portal.backend.doubtbot.entity.DoubtStatus;
-import org.springframework.data.jpa.repository.*;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -12,40 +12,44 @@ import java.util.Optional;
 @Repository
 public interface DoubtRepository extends JpaRepository<Doubt, Long> {
 
-    // 🔹 Find all doubts by student
+    // ── Student queries ─────────────────────────────────────────────────────
+
     List<Doubt> findByStudentIdOrderByCreatedAtDesc(Long studentId);
 
-    // 🔹 Find doubts by student & subject
     List<Doubt> findByStudentIdAndSubjectIdOrderByCreatedAtDesc(Long studentId, Long subjectId);
 
-    // 🔹 Find doubts by subject (for teacher dashboard)
+    // ── Subject queries (teacher view) ──────────────────────────────────────
+
     List<Doubt> findBySubjectIdOrderByCreatedAtDesc(Long subjectId);
 
-    // 🔹 Find doubts by subject & status
-    List<Doubt> findBySubjectIdAndStatusOrderByCreatedAtDesc(Long subjectId, DoubtStatus status);
+    List<Doubt> findBySubjectIdAndStatusOrderByCreatedAtDesc(
+            Long subjectId, Doubt.DoubtStatus status);
 
-    // 🔹 Fetch doubt with student, subject, attachments
-    @Query("""
-        SELECT d FROM Doubt d
-        LEFT JOIN FETCH d.student s
-        LEFT JOIN FETCH s.user
-        LEFT JOIN FETCH d.subject
-        LEFT JOIN FETCH d.attachments
-        WHERE d.id = :doubtId
-    """)
+    // ── Detail fetch with attachments (avoids N+1) ──────────────────────────
+
+    @Query("SELECT d FROM Doubt d " +
+            "LEFT JOIN FETCH d.attachments " +
+            "WHERE d.id = :doubtId")
     Optional<Doubt> findByIdWithDetails(@Param("doubtId") Long doubtId);
 
-    // 🔹 Get unique student IDs who asked doubts in a subject
-    @Query("""
-        SELECT DISTINCT d.student.id
-        FROM Doubt d
-        WHERE d.subject.id = :subjectId
-    """)
+    // ── Analytics ───────────────────────────────────────────────────────────
+
+    @Query("SELECT DISTINCT d.studentId FROM Doubt d WHERE d.subjectId = :subjectId")
     List<Long> findDistinctStudentIdsBySubjectId(@Param("subjectId") Long subjectId);
 
-    // 🔹 Count total doubts by student
-    Long countByStudentId(Long studentId);
+    // Count unread responses for a student (across all subjects)
+    @Query("SELECT COUNT(dr) FROM DoubtResponse dr " +
+            "JOIN dr.doubt d " +
+            "WHERE d.studentId = :studentId AND dr.isRead = false")
+    Long countUnreadResponsesByStudentId(@Param("studentId") Long studentId);
 
-    // 🔹 Count open doubts by student
-    Long countByStudentIdAndStatus(Long studentId, DoubtStatus status);
+    // Count unread responses for a student filtered by subject
+    @Query("SELECT COUNT(dr) FROM DoubtResponse dr " +
+            "JOIN dr.doubt d " +
+            "WHERE d.studentId = :studentId " +
+            "AND d.subjectId = :subjectId " +
+            "AND dr.isRead = false")
+    Long countUnreadResponsesByStudentIdAndSubjectId(
+            @Param("studentId") Long studentId,
+            @Param("subjectId") Long subjectId);
 }

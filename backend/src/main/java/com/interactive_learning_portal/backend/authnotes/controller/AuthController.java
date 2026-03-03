@@ -65,7 +65,25 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
-    // ================= CHANGE PASSWORD =================
+    // ================= FORGOT PASSWORD =================
+    @PostMapping("/forgot-password")
+    public ResponseEntity<String> forgotPassword(
+            @RequestBody ForgotPasswordRequest request){
+
+        return ResponseEntity.ok(
+                authService.forgotPassword(request.getEmail())
+        );
+    }
+
+    // ================= RESET PASSWORD =================
+    @PostMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(
+            @RequestBody ResetPasswordRequest request){
+
+        return ResponseEntity.ok(
+                authService.resetPassword(request)
+        );
+    }
     @PostMapping("/change-password")
     public ResponseEntity<String> changePassword(
             @RequestBody ChangePasswordRequest request,
@@ -78,26 +96,6 @@ public class AuthController {
 
         return ResponseEntity.ok(
                 authService.changePassword(userId, request)
-        );
-    }
-
-    // ================= FORGOT PASSWORD =================
-    @PostMapping("/forgot-password")
-    public ResponseEntity<String> forgotPassword(
-            @RequestParam String email){
-
-        return ResponseEntity.ok(
-                authService.forgotPassword(email)
-        );
-    }
-
-    // ================= RESET PASSWORD =================
-    @PostMapping("/reset-password")
-    public ResponseEntity<String> resetPassword(
-            @RequestBody ResetPasswordRequest request){
-
-        return ResponseEntity.ok(
-                authService.resetPassword(request)
         );
     }
 }

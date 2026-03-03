@@ -1,0 +1,73 @@
+<div class="page">
+
+  <h2>Buy Courses</h2>
+  <p class="subtitle">
+    Choose the perfect course package to accelerate your exam preparation
+  </p>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button 
+      [class.active]="selectedTab===PackageCategory.SUBJECT" 
+      (click)="selectTab(PackageCategory.SUBJECT)">
+      Subject-wise Courses
+    </button>
+
+    <button 
+      [class.active]="selectedTab===PackageCategory.COMPLETE" 
+      (click)="selectTab(PackageCategory.COMPLETE)">
+      Complete Course Packages
+    </button>
+
+    <button 
+      [class.active]="selectedTab===PackageCategory.PRACTICE" 
+      (click)="selectTab(PackageCategory.PRACTICE)">
+      Practice Question Packages
+    </button>
+  </div>
+
+  <!-- Course Cards -->
+  <div class="course-grid">
+    <div 
+      *ngFor="let pack of filteredPackages"
+      class="course-card"
+      [class.popular]="pack.mostPopular">
+
+      <div class="popular-label" *ngIf="pack.mostPopular">
+        Most Popular
+      </div>
+
+      <div class="card-header" 
+           [ngClass]="{
+              'blue': pack.examType==='JEE',
+              'purple': pack.subject==='Chemistry',
+              'green': pack.subject==='Biology'
+           }">
+        <span class="badge">{{ pack.examType }}</span>
+        <h3>{{ pack.title }}</h3>
+        <small>{{ pack.subject }}</small>
+      </div>
+
+      <div class="card-body">
+
+        <div class="price">
+          <span class="old">₹{{ pack.originalPrice }}</span>
+          <span class="new">₹{{ pack.price }}</span>
+        </div>
+
+        <p>{{ pack.durationMonths }} months access</p>
+
+        <button class="buy-btn" (click)="buyCourse(pack.id)">
+          🛒 Buy Now
+        </button>
+
+        <ul>
+          <li *ngFor="let f of pack.features">✔ {{ f }}</li>
+        </ul>
+
+      </div>
+
+    </div>
+  </div>
+
+</div>
