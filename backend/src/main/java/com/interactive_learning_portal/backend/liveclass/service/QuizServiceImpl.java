@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -39,14 +40,28 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     public Quiz createQuiz(Long classId, Long teacherId, CreateQuizRequest request) {
-        Quiz quiz = new Quiz();
+        Quiz quiz = quizRepository.findTopByCourse_IdOrderByIdDesc(classId)
+                .orElseGet(Quiz::new);
+
         quiz.setClassId(classId);
         quiz.setTeacherId(teacherId);
         quiz.setTitle(request.getTitle());
         quiz.setTotalMarks(request.getTotalMarks() == null ? 0 : request.getTotalMarks());
         quiz.setDurationMinutes(request.getDurationMinutes());
         quiz.setIsActive(false);
-        return quizRepository.save(quiz);
+        quiz.setLiveClassEnded(false);
+
+        try {
+            return quizRepository.save(quiz);
+        } catch (DataIntegrityViolationException ex) {
+            Quiz existingQuiz = quizRepository.findTopByCourse_IdOrderByIdDesc(classId)
+                    .orElseThrow(() -> ex);
+            existingQuiz.setTeacherId(teacherId);
+            existingQuiz.setTitle(request.getTitle());
+            existingQuiz.setTotalMarks(request.getTotalMarks() == null ? 0 : request.getTotalMarks());
+            existingQuiz.setDurationMinutes(request.getDurationMinutes());
+            return quizRepository.save(existingQuiz);
+        }
     }
 
     @Override
@@ -96,6 +111,10 @@ public class QuizServiceImpl implements QuizService {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
 
+        if (!Boolean.TRUE.equals(quiz.getLiveClassEnded())) {
+            quiz.setLiveClassEnded(true);
+        }
+
         List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quizId);
         if (questions.isEmpty()) {
             throw new IllegalArgumentException("Add at least one question before activation");
@@ -109,8 +128,10 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     public void markLiveClassEnded(Long quizId) {
-        quizRepository.findById(quizId)
+        Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
+        quiz.setLiveClassEnded(true);
+        quizRepository.save(quiz);
     }
 
     @Override
