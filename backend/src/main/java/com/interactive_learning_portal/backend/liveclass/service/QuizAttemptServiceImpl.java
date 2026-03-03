@@ -50,54 +50,37 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
 
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
-        List<QuizQuestion> questions = quizQuestionRepository.findByQuizId(quizId);
+        List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quizId);
         if (questions.isEmpty()) {
             throw new IllegalArgumentException("Quiz has no questions");
         }
 
-        if (quizAttemptRepository.existsByQuizIdAndStudentId(
-                quizId, studentId)) {
-            throw new IllegalStateException(
-                    "Quiz already attempted"
-            );
+        if (quizAttemptRepository.existsByQuiz_IdAndStudent_Id(quizId, studentId)) {
+            throw new IllegalStateException("Quiz already attempted");
         }
 
         QuizAttempt attempt = new QuizAttempt();
-        attempt.setQuizId(quizId);
+        attempt.setQuiz(quiz);
         attempt.setStudentId(studentId);
         attempt.setScore(0);
         attempt.setSubmittedAt(null);
-
         return quizAttemptRepository.save(attempt);
     }
 
     @Override
-    public QuizResultResponse submitQuiz(Long attemptId,
-                                         SubmitQuizRequest request) {
+    public QuizResultResponse submitQuiz(Long attemptId, SubmitQuizRequest request) {
 
         QuizAttempt attempt = quizAttemptRepository.findById(attemptId)
-                .orElseThrow(() ->
-                        new NoSuchElementException("Attempt not found"));
+                .orElseThrow(() -> new NoSuchElementException("Attempt not found"));
 
         if (attempt.getSubmittedAt() != null) {
-            throw new IllegalStateException(
-                    "Quiz already submitted"
-            );
+            throw new IllegalStateException("Quiz already submitted");
         }
 
         Quiz quiz = quizRepository.findById(attempt.getQuizId())
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
 
-        LocalDateTime submissionDeadline = attempt.getStartedAt()
-                .plusMinutes(quiz.getDurationMinutes());
-        if (LocalDateTime.now().isAfter(submissionDeadline)) {
-            throw new IllegalArgumentException("Quiz time is over. Submission window closed.");
-        }
-
-        List<QuizQuestion> questions =
-                quizQuestionRepository.findByQuizId(
-                        attempt.getQuizId()
-                );
+        List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(attempt.getQuizId());
         if (questions.isEmpty()) {
             throw new IllegalArgumentException("Quiz has no questions");
         }
@@ -114,41 +97,27 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
             }
 
             QuizQuestion question = questions.stream()
-                    .filter(q -> q.getQuestionId()
-                            .equals(answerDto.getQuestionId()))
+                    .filter(q -> q.getQuestionId().equals(answerDto.getQuestionId()))
                     .findFirst()
-                    .orElseThrow(() ->
-                            new NoSuchElementException(
-                                    "Question not found"));
+                    .orElseThrow(() -> new NoSuchElementException("Question not found"));
 
-            QuizOption option = quizOptionRepository
-                    .findById(answerDto.getSelectedOptionId())
-                    .orElseThrow(() ->
-                            new NoSuchElementException(
-                                    "Option not found"));
+            QuizOption option = quizOptionRepository.findById(answerDto.getSelectedOptionId())
+                    .orElseThrow(() -> new NoSuchElementException("Option not found"));
 
-            if (!option.getQuestionId()
-                    .equals(question.getQuestionId())) {
-                throw new IllegalArgumentException(
-                        "Option does not belong to question"
-                );
+            if (option.getQuestion() == null || !option.getQuestion().getId().equals(question.getQuestionId())) {
+                throw new IllegalArgumentException("Option does not belong to question");
             }
 
-            boolean isCorrect =
-                    Boolean.TRUE.equals(option.getIsCorrect());
-
+            boolean isCorrect = Boolean.TRUE.equals(option.getIsCorrect());
             if (isCorrect) {
                 score += question.getMarks();
             }
 
             QuizAnswer answer = new QuizAnswer();
-            answer.setAttemptId(attemptId);
-            answer.setQuestionId(question.getQuestionId());
-            answer.setSelectedOptionId(
-                    option.getOptionId()
-            );
+            answer.setAttempt(attempt);
+            answer.setQuestion(question);
+            answer.setSelectedOption(option);
             answer.setIsCorrect(isCorrect);
-
             quizAnswerRepository.save(answer);
         }
 
@@ -158,13 +127,10 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
 
         QuizResultResponse response = new QuizResultResponse();
         response.setAttemptId(attemptId);
-        response.setQuizId(attempt.getQuizId());
+        response.setQuizId(quiz.getId());
         response.setStudentId(attempt.getStudentId());
         response.setScore(score);
         response.setSubmittedAt(attempt.getSubmittedAt());
-
         return response;
     }
 }
-
-
