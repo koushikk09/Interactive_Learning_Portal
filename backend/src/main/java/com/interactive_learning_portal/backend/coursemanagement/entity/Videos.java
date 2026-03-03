@@ -34,7 +34,7 @@ public class Videos {
 
     private Long teacherId;
 
-    @JsonBackReference
+    @JsonBackReference(value = "topic-videos")
     @ManyToOne
     @JoinColumn(name = "topic_id")
     private Topic topic;

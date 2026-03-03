@@ -8,13 +8,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.interactive_learning_portal.backend.testgeneration.entity.Chapter;
-import com.interactive_learning_portal.backend.testgeneration.entity.Subject;
-import com.interactive_learning_portal.backend.testgeneration.entity.Topic;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Chapter;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Topic;
 import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
 
 @RestController
-@RequestMapping({"/api/student", "/api"})
+@RequestMapping({ "/api/student", "/api" })
 public class CatalogController {
 
     private final CatalogService catalogService;

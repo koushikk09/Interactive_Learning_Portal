@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+
 @Entity
 @Table(name = "COURSES")
 public class Course {
@@ -29,6 +31,7 @@ public class Course {
 
     private LocalDateTime updatedAt;
 
+    @JsonManagedReference(value = "course-subject")
     @OneToMany(mappedBy = "course", cascade = CascadeType.ALL)
     private List<Subject> subjects;
 

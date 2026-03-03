@@ -9,7 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.interactive_learning_portal.backend.testgeneration.entity.Chapter;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Chapter;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestQuestion;
@@ -27,145 +27,82 @@ public class TestGenerationService {
     private final CatalogService catalogService;
 
     public TestGenerationService(QuestionRepository questionRepository,
-                                 TestRepository testRepository,
-                                 CatalogService catalogService) {
+            TestRepository testRepository,
+            CatalogService catalogService) {
         this.questionRepository = questionRepository;
         this.testRepository = testRepository;
         this.catalogService = catalogService;
     }
 
     public Test createPracticeTest(String testName,
-                                   Long subjectId,
-                                   Long topicId,
-                                   Long chapterId,
-                                   Integer questionCount) {
-        if (questionCount == null) {
+            Long subjectId,
+            Long topicId,
+            Long chapterId,
+            Integer questionCount) {
+
+        if (questionCount == null || questionCount <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount is required");
         }
 
-        Chapter chapter = catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
-        int requestedCount = questionCount;
+        Chapter chapter =
+                catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
 
-        List<Question> questions = questionRepository.findBySubjectIdAndTopicIdAndChapterId(
-                subjectId,
-                topicId,
-                Math.toIntExact(chapterId)
-        );
+        List<Question> questions =
+                questionRepository.findBySubjectIdAndTopicIdAndChapterId(
+                        subjectId,
+                        topicId,
+                        Math.toIntExact(chapter.getId()));
 
         if (questions.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions found for subject/topic/chapter");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions found");
         }
-        if (requestedCount > questions.size()) {
+
+        if (questionCount > questions.size()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Requested questionCount exceeds available questions: " + questions.size()
-            );
+                    "Requested questionCount exceeds available questions");
         }
 
-        if (questions.size() > requestedCount) {
-            questions = questions.subList(0, requestedCount);
-        }
+        questions = questions.subList(0, questionCount);
 
-        Test test = new Test();
-        test.setTestName(testName);
-        test.setTestType(TestType.PRACTICE);
-        test.setStatus(Status.ACTIVE);
-        test.setCreatedAt(LocalDateTime.now());
-        test.setDurationMinutes(null);
-        test.setChapterId(chapterId);
-        test.setChapterName(chapter.getName());
-
-        int totalMarks = questions.stream()
-                .mapToInt(q -> {
-                    Integer marks = q.getMarks();
-                    return marks != null ? marks : 1;
-                })
-                .sum();
-
-        test.setTotalMarks(totalMarks);
-
-        List<TestQuestion> testQuestions = questions.stream()
-                .map(q -> {
-                    TestQuestion tq = new TestQuestion();
-                    tq.setQuestion(q);
-                    tq.setTest(test);
-                    return tq;
-                })
-                .collect(Collectors.toList());
-
-        test.setTestQuestions(testQuestions);
-
-        return testRepository.save(test);
+        return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, null);
     }
 
     public Test createCustomTest(String testName,
-                                 Long subjectId,
-                                 Long topicId,
-                                 Long chapterId,
-                                 Difficulty difficulty,
-                                 Integer questionCount,
-                                 Integer durationMinutes) {
-        if (questionCount == null) {
+            Long subjectId,
+            Long topicId,
+            Long chapterId,
+            Difficulty difficulty,
+            Integer questionCount,
+            Integer durationMinutes) {
+        if (difficulty == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "difficulty is required");
+        }
+        if (questionCount == null || questionCount <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount is required");
         }
-        if (durationMinutes == null) {
+        if (durationMinutes == null || durationMinutes <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "durationMinutes is required");
         }
 
-        Chapter chapter = catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
-        int requestedCount = questionCount;
-        int durationMins = durationMinutes;
+        Chapter chapter =
+                catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
 
-        List<Question> questions = questionRepository.findBySubjectIdAndTopicIdAndChapterIdAndDifficulty(
-                subjectId,
-                topicId,
-                Math.toIntExact(chapterId),
-                difficulty.name()
-        );
+        List<Question> questions =
+                questionRepository.findBySubjectIdAndTopicIdAndChapterIdAndDifficulty(
+                        subjectId,
+                        topicId,
+                        Math.toIntExact(chapter.getId()),
+                        difficulty.name());
 
         if (questions.isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "No questions found for subject/topic/chapter/difficulty"
-            );
-        }
-        if (requestedCount > questions.size()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Requested questionCount exceeds available questions: " + questions.size()
-            );
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions found");
         }
 
         Collections.shuffle(questions);
-        questions = questions.subList(0, requestedCount);
+        questions = questions.subList(0, Math.min(questionCount, questions.size()));
 
-        Test test = new Test();
-        test.setTestName(testName);
-        test.setTestType(TestType.CUSTOM);
-        test.setStatus(Status.ACTIVE);
-        test.setCreatedAt(LocalDateTime.now());
-        test.setDurationMinutes(durationMins);
-        test.setChapterId(chapterId);
-        test.setChapterName(chapter.getName());
-
-        List<TestQuestion> testQuestions = questions.stream()
-                .map(q -> {
-                    TestQuestion tq = new TestQuestion();
-                    tq.setQuestion(q);
-                    tq.setTest(test);
-                    return tq;
-                })
-                .collect(Collectors.toList());
-
-        int totalMarks = testQuestions.stream()
-                .map(TestQuestion::getQuestion)
-                .mapToInt(q -> q.getMarks() != null ? q.getMarks() : 1)
-                .sum();
-
-        test.setTotalMarks(totalMarks);
-        test.setTestQuestions(testQuestions);
-
-        return testRepository.save(test);
+        return buildAndSaveTest(testName, TestType.CUSTOM, chapter, questions, durationMinutes);
     }
 
     public List<Test> getAllTests() {
@@ -175,5 +112,39 @@ public class TestGenerationService {
     public Test getTestById(Long testId) {
         return testRepository.findById(testId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
+    }
+
+    private Test buildAndSaveTest(String testName,
+            TestType testType,
+            Chapter chapter,
+            List<Question> questions,
+            Integer durationMinutes) {
+
+        Test test = new Test();
+        test.setTestName(testName);
+        test.setTestType(testType);
+        test.setStatus(Status.ACTIVE);
+        test.setCreatedAt(LocalDateTime.now());
+        test.setDurationMinutes(durationMinutes);
+        test.setChapterId(chapter.getId());
+        test.setChapterName(chapter.getTitle());
+
+        List<TestQuestion> testQuestions = questions.stream()
+                .map(q -> {
+                    TestQuestion tq = new TestQuestion();
+                    tq.setQuestion(q);
+                    tq.setTest(test);
+                    return tq;
+                })
+                .collect(Collectors.toList());
+
+        int totalMarks = questions.stream()
+                .mapToInt(q -> q.getMarks() != null ? q.getMarks() : 1)
+                .sum();
+
+        test.setTotalMarks(totalMarks);
+        test.setTestQuestions(testQuestions);
+
+        return testRepository.save(test);
     }
 }

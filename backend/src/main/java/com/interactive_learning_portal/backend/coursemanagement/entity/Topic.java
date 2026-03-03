@@ -1,10 +1,21 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "TOPICS")
@@ -30,12 +41,16 @@ public class Topic {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    @JsonBackReference
+    @JsonBackReference(value = "subject-topic")
     @ManyToOne
-    @JoinColumn(name = "chapter_id")
-    private Chapter chapter;
+    @JoinColumn(name = "subject_id", nullable = false)
+    private Subject subject;
 
-    @JsonManagedReference
+    @JsonManagedReference(value = "topic-chapters")
+    @OneToMany(mappedBy = "topic", cascade = CascadeType.ALL)
+    private List<Chapter> chapters;
+
+    @JsonManagedReference(value = "topic-videos")
     @OneToMany(mappedBy = "topic", cascade = CascadeType.ALL)
     private List<Videos> videos;
 
@@ -71,8 +86,11 @@ public class Topic {
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
-    public Chapter getChapter() { return chapter; }
-    public void setChapter(Chapter chapter) { this.chapter = chapter; }
+    public Subject getSubject() { return subject; }
+    public void setSubject(Subject subject) { this.subject = subject; }
+
+    public List<Chapter> getChapters() { return chapters; }
+    public void setChapters(List<Chapter> chapters) { this.chapters = chapters; }
 
     public List<Videos> getVideos() { return videos; }
     public void setVideos(List<Videos> videos) { this.videos = videos; }

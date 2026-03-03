@@ -1,8 +1,21 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "SUBJECTS")
@@ -12,29 +25,27 @@ public class Subject {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true)
     private String name;
 
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    private String iconUrl;
-
-    private Integer displayOrder;
-
     private Boolean isActive = true;
 
     private LocalDateTime createdAt;
-
     private LocalDateTime updatedAt;
 
+    @JsonBackReference(value = "course-subject")
     @ManyToOne
     @JoinColumn(name = "course_id")
     private Course course;
 
-    @OneToMany(mappedBy = "subject", cascade = CascadeType.ALL)
-    private List<Chapter> chapters;
+    @JsonManagedReference(value = "subject-topic")
+    @OneToMany(mappedBy = "subject", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Topic> topics;
 
-    // ===== Getters and Setters =====
+    // ===== Getters & Setters =====
 
     public Long getId() {
         return id;
@@ -58,22 +69,6 @@ public class Subject {
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public String getIconUrl() {
-        return iconUrl;
-    }
-
-    public void setIconUrl(String iconUrl) {
-        this.iconUrl = iconUrl;
-    }
-
-    public Integer getDisplayOrder() {
-        return displayOrder;
-    }
-
-    public void setDisplayOrder(Integer displayOrder) {
-        this.displayOrder = displayOrder;
     }
 
     public Boolean getIsActive() {
@@ -108,11 +103,11 @@ public class Subject {
         this.course = course;
     }
 
-    public List<Chapter> getChapters() {
-        return chapters;
+    public List<Topic> getTopics() {
+        return topics;
     }
 
-    public void setChapters(List<Chapter> chapters) {
-        this.chapters = chapters;
+    public void setTopics(List<Topic> topics) {
+        this.topics = topics;
     }
 }

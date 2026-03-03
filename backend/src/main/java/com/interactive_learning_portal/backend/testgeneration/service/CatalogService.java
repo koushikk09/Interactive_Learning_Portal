@@ -6,23 +6,23 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.interactive_learning_portal.backend.testgeneration.entity.Chapter;
-import com.interactive_learning_portal.backend.testgeneration.entity.Subject;
-import com.interactive_learning_portal.backend.testgeneration.entity.Topic;
-import com.interactive_learning_portal.backend.testgeneration.repository.TestGenChapterRepository;
-import com.interactive_learning_portal.backend.testgeneration.repository.TestGenSubjectRepository;
-import com.interactive_learning_portal.backend.testgeneration.repository.TestGenTopicRepository;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Chapter;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Topic;
+import com.interactive_learning_portal.backend.coursemanagement.repository.ChapterRepository;
+import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
+import com.interactive_learning_portal.backend.coursemanagement.repository.TopicRepository;
 
 @Service
 public class CatalogService {
 
-    private final TestGenSubjectRepository subjectRepository;
-    private final TestGenTopicRepository topicRepository;
-    private final TestGenChapterRepository chapterRepository;
+    private final SubjectRepository subjectRepository;
+    private final TopicRepository topicRepository;
+    private final ChapterRepository chapterRepository;
 
-    public CatalogService(TestGenSubjectRepository subjectRepository,
-                          TestGenTopicRepository topicRepository,
-                          TestGenChapterRepository chapterRepository) {
+    public CatalogService(SubjectRepository subjectRepository,
+            TopicRepository topicRepository,
+            ChapterRepository chapterRepository) {
         this.subjectRepository = subjectRepository;
         this.topicRepository = topicRepository;
         this.chapterRepository = chapterRepository;
@@ -33,39 +33,52 @@ public class CatalogService {
     }
 
     public List<Topic> getTopicsBySubject(Long subjectId) {
-        if (!subjectRepository.existsById(subjectId)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid subjectId: " + subjectId);
-        }
-        return topicRepository.findBySubjectId(subjectId);
+        validateSubject(subjectId);
+        return topicRepository.findBySubject_Id(subjectId);
+    }
+
+    public List<Chapter> getChaptersByTopic(Long subjectId, Long topicId) {
+        validateSubjectAndTopic(subjectId, topicId);
+        return chapterRepository.findByTopic_Id(topicId);
     }
 
     public List<Chapter> getChaptersBySubjectAndTopic(Long subjectId, Long topicId) {
-        validateSubjectAndTopic(subjectId, topicId);
-        return chapterRepository.findBySubjectIdAndTopicId(subjectId, topicId);
+        return getChaptersByTopic(subjectId, topicId);
     }
 
-    public void validateSubjectAndTopic(Long subjectId, Long topicId) {
-        if (!subjectRepository.existsById(subjectId)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid subjectId: " + subjectId);
-        }
+    public Subject validateSubject(Long subjectId) {
+        return subjectRepository.findById(subjectId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "Invalid subjectId: " + subjectId));
+    }
+
+    public Topic validateSubjectAndTopic(Long subjectId, Long topicId) {
+        Subject subject = validateSubject(subjectId);
         Topic topic = topicRepository.findById(topicId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid topicId: " + topicId));
-        if (!subjectId.equals(topic.getSubjectId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "topicId does not belong to subjectId");
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "Invalid topicId: " + topicId));
+        if (topic.getSubject() == null || !topic.getSubject().getId().equals(subject.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Topic does not belong to subject");
         }
+        return topic;
     }
 
-    public Chapter validateSubjectTopicAndChapter(Long subjectId, Long topicId, Long chapterId) {
+    public Chapter validateSubjectTopicAndChapter(Long subjectId,
+            Long topicId,
+            Long chapterId) {
         validateSubjectAndTopic(subjectId, topicId);
 
         Chapter chapter = chapterRepository.findById(chapterId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid chapterId: " + chapterId));
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "Invalid chapterId: " + chapterId));
 
-        if (!subjectId.equals(chapter.getSubjectId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "chapterId does not belong to subjectId");
-        }
-        if (!topicId.equals(chapter.getTopicId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "chapterId does not belong to topicId");
+        if (chapter.getTopic() == null || !chapter.getTopic().getId().equals(topicId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Chapter does not belong to topic");
         }
 
         return chapter;

@@ -28,52 +28,50 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain)
             throws ServletException, IOException {
-        String path = request.getRequestURI();
 
-        //String path = request.getRequestURI();
+        String path = request.getServletPath();
 
-// PUBLIC endpoints only
-        if (path.equals("/api/auth/login")
-                || path.equals("/api/auth/register/student")
-                || path.equals("/api/auth/register/teacher")
-                || path.equals("/api/auth/register/admin")
-                || path.startsWith("/api/auth/verify-email")
-                || path.equals("/api/auth/forgot-password")
-                || path.equals("/api/auth/reset-password")
+        // 🔥 Skip ALL public endpoints
+        if (path.startsWith("/api/auth/")
                 || path.startsWith("/api/admin/teacher/action")) {
-
             filterChain.doFilter(request, response);
             return;
         }
+
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
 
             String token = authHeader.substring(7);
-            String email = jwtUtil.extractEmail(token);
 
-            // authenticate only if not already authenticated
-            if (email != null &&
-                    SecurityContextHolder.getContext().getAuthentication() == null) {
+            try {
+                String email = jwtUtil.extractEmail(token);
 
-                UserDetails userDetails =
-                        userDetailsService.loadUserByUsername(email);
+                if (email != null &&
+                        SecurityContextHolder.getContext().getAuthentication() == null) {
 
-                UsernamePasswordAuthenticationToken authToken =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                userDetails.getAuthorities()
-                        );
+                    UserDetails userDetails =
+                            userDetailsService.loadUserByUsername(email);
 
-                authToken.setDetails(
-                        new WebAuthenticationDetailsSource()
-                                .buildDetails(request)
-                );
+                    UsernamePasswordAuthenticationToken authToken =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails,
+                                    null,
+                                    userDetails.getAuthorities()
+                            );
 
-                SecurityContextHolder
-                        .getContext()
-                        .setAuthentication(authToken);
+                    authToken.setDetails(
+                            new WebAuthenticationDetailsSource()
+                                    .buildDetails(request)
+                    );
+
+                    SecurityContextHolder.getContext()
+                            .setAuthentication(authToken);
+                }
+
+            } catch (Exception e) {
+                // Invalid token → just continue without authentication
+                SecurityContextHolder.clearContext();
             }
         }
 
