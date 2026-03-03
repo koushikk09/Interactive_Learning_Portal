@@ -22,6 +22,10 @@ export const TEST_GENERATOR_ROUTES: Routes = [
   {
     path: 'exam/custom-test/:subject/:topic/:difficulty/:questions/:timer',
     component: CustomTestsAttempt
-  }
+  },
+  {
+    path: 'create-question',
+    loadComponent: () => import('./question-management/pages/question-creation/create-question.component/create-question.component').then(m => m.CreateQuestionComponent)
+  },
 ];
 

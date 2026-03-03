@@ -1,0 +1,263 @@
+<div class="min-h-screen bg-gray-100 py-10 px-4">
+  <div class="max-w-3xl mx-auto bg-white shadow-xl rounded-2xl p-8">
+
+    <h2 class="text-2xl font-bold mb-6 text-gray-800">
+      Create Question
+    </h2>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-6">
+
+      <!-- ================= BASIC DETAILS ================= -->
+
+      <div class="grid grid-cols-2 gap-4">
+
+        <div>
+          <label class="block text-sm font-medium mb-2">Course Name</label>
+          <input
+            type="text"
+            formControlName="courseName"
+            class="w-full rounded-lg border p-2">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-2">Subject Name</label>
+          <input
+            type="text"
+            formControlName="subjectName"
+            class="w-full rounded-lg border p-2">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-2">Chapter Name</label>
+          <input
+            type="text"
+            formControlName="chapterName"
+            class="w-full rounded-lg border p-2">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-2">Topic Name</label>
+          <input
+            type="text"
+            formControlName="topicName"
+            class="w-full rounded-lg border p-2">
+        </div>
+
+      </div>
+
+      <!-- ================= QUESTION TEXT ================= -->
+
+      <div>
+        <label class="block text-sm font-medium mb-2">Question Text</label>
+        <textarea
+          formControlName="questionText"
+          rows="3"
+          class="w-full rounded-lg border p-3 focus:ring-2 focus:ring-blue-500">
+        </textarea>
+      </div>
+
+      <!-- ================= MARKS ================= -->
+
+      <div>
+        <label class="block text-sm font-medium mb-2">Marks</label>
+        <input
+          type="number"
+          formControlName="marks"
+          class="w-full rounded-lg border p-2">
+      </div>
+
+      <!-- ================= DIFFICULTY ================= -->
+
+      <div>
+        <label class="block text-sm font-medium mb-2">Difficulty</label>
+        <select
+          formControlName="difficulty"
+          class="w-full rounded-lg border p-2">
+          <option value="EASY">Easy</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="HARD">Hard</option>
+        </select>
+      </div>
+
+      <!-- ================= QUESTION TYPE ================= -->
+
+      <div>
+        <label class="block text-sm font-medium mb-2">Question Type</label>
+        <select
+          formControlName="questionType"
+          class="w-full rounded-lg border p-2">
+          <option value="MCQ">MCQ</option>
+          <option value="MSQ">MSQ</option>
+          <option value="BOOLEAN">True / False</option>
+          <option value="NUMERICAL">Numerical</option>
+        </select>
+      </div>
+
+      <!-- ================= HINT ================= -->
+
+      <div>
+        <label class="block text-sm font-medium mb-2">Hint (Optional)</label>
+        <textarea
+          formControlName="hint"
+          rows="2"
+          class="w-full rounded-lg border p-2">
+        </textarea>
+      </div>
+
+      <!-- ================= MCQ / MSQ ================= -->
+
+      @if (form.get('questionType')?.value === 'MCQ'
+         || form.get('questionType')?.value === 'MSQ') {
+
+        <div formArrayName="options" class="space-y-4">
+
+          <div class="flex justify-between items-center">
+            <h3 class="font-semibold text-lg">Options</h3>
+            <button
+              type="button"
+              (click)="addOption()"
+              class="bg-blue-600 text-white px-4 py-1 rounded-lg">
+              + Add Option
+            </button>
+          </div>
+
+          @for (option of options.controls; let i = $index; track i) {
+
+            <div
+              [formGroupName]="i"
+              class="flex items-center gap-3 bg-gray-50 p-4 rounded-xl border">
+
+              <input
+                type="text"
+                formControlName="optionText"
+                placeholder="Option text"
+                class="flex-1 rounded-lg border p-2">
+
+              <input
+                type="checkbox"
+                formControlName="correct">
+
+              <button
+                type="button"
+                (click)="removeOption(i)"
+                class="text-red-500 font-bold">
+                ✕
+              </button>
+
+            </div>
+          }
+
+        </div>
+      }
+
+      <!-- ================= BOOLEAN ================= -->
+
+      @if (form.get('questionType')?.value === 'BOOLEAN') {
+
+        <div>
+          <label class="block text-sm font-medium mb-2">
+            Correct Answer
+          </label>
+          <select
+            formControlName="correctAnswer"
+            class="w-full rounded-lg border p-2">
+            <option [ngValue]="true">True</option>
+            <option [ngValue]="false">False</option>
+          </select>
+        </div>
+      }
+
+      <!-- ================= NUMERICAL ================= -->
+
+      @if (form.get('questionType')?.value === 'NUMERICAL') {
+
+        <div class="grid grid-cols-2 gap-4">
+
+          <div>
+            <label class="block text-sm font-medium mb-2">
+              Min Answer
+            </label>
+            <input
+              type="number"
+              formControlName="minAnswer"
+              class="w-full rounded-lg border p-2">
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">
+              Max Answer
+            </label>
+            <input
+              type="number"
+              formControlName="maxAnswer"
+              class="w-full rounded-lg border p-2">
+          </div>
+
+        </div>
+      }
+      <!-- ================= SOLUTION ================= -->
+
+<div class="space-y-4">
+
+  <label class="block text-sm font-semibold">
+    Solution
+  </label>
+
+  <!-- Toggle -->
+  <div class="flex gap-6 text-sm">
+
+    <label class="flex items-center gap-2">
+      <input
+        type="radio"
+        value="TEXT"
+        formControlName="solutionType">
+      Text
+    </label>
+
+    <label class="flex items-center gap-2">
+      <input
+        type="radio"
+        value="FILE"
+        formControlName="solutionType">
+      Upload File
+    </label>
+
+  </div>
+
+  <!-- TEXT MODE -->
+  @if (form.get('solutionType')?.value === 'TEXT') {
+
+    <textarea
+      formControlName="solutionText"
+      rows="3"
+      placeholder="Enter solution explanation"
+      class="w-full rounded-lg border p-3 focus:ring-2 focus:ring-blue-500">
+    </textarea>
+
+  }
+
+  <!-- FILE MODE -->
+  @if (form.get('solutionType')?.value === 'FILE') {
+
+    <input
+      type="file"
+      (change)="onFileSelected($event)"
+      class="w-full border rounded-lg p-2 bg-gray-50">
+
+  }
+
+</div>
+
+      <!-- ================= SUBMIT ================= -->
+
+      <button
+        type="submit"
+        [disabled]="form.invalid"
+        class="w-full bg-green-600 text-white py-3 rounded-xl font-semibold">
+        Create Question
+      </button>
+
+    </form>
+
+  </div>
+</div>
