@@ -1,10 +1,21 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonBackReference;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.Data;
 
 @Entity
+@Data
 @Table(name = "CHAPTERS")
 public class Chapter {
 
@@ -17,20 +28,15 @@ public class Chapter {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    private Integer displayOrder;
-
     private Boolean isActive = true;
 
     private LocalDateTime createdAt;
-
     private LocalDateTime updatedAt;
 
+    @JsonBackReference(value = "topic-chapters")
     @ManyToOne
-    @JoinColumn(name = "subject_id")
-    private Subject subject;
+    @JoinColumn(name = "topic_id", nullable = false)
+    private Topic topic;
 
-    @OneToMany(mappedBy = "chapter", cascade = CascadeType.ALL)
-    private List<Topic> topics;
-
-    // Getters and Setters
+    // Getters & Setters
 }
