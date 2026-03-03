@@ -22,16 +22,12 @@ export class StudentRegisterComponent {
 
   showPasswordRules = false;
   emailTouched = false;
+  emailSent = false; // toggles check-email state
 
   constructor(private router: Router) {}
 
-  get emailValid() {
-    return this.email.endsWith('@gmail.com');
-  }
-
-  get emailError() {
-    return this.emailTouched && this.email.length > 0 && !this.emailValid;
-  }
+  get emailValid() { return this.email.endsWith('@gmail.com'); }
+  get emailError() { return this.emailTouched && this.email.length > 0 && !this.emailValid; }
 
   get rules() {
     return {
@@ -62,7 +58,13 @@ export class StudentRegisterComponent {
       alert('Please follow all password rules');
       return;
     }
-    this.router.navigate(['/register/student-otp']);
+    // TODO: Call backend API to register and send verification email
+    this.emailSent = true;
+  }
+
+  resend() {
+    // TODO: Call backend resend API
+    alert('Verification email resent to ' + this.email);
   }
 
   goBack()   { this.router.navigate(['/register']); }

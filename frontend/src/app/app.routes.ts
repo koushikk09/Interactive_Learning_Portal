@@ -7,16 +7,33 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/doubt-clarification/doubt.routes')
         .then(m => m.DOUBT_ROUTES)
-  }
+  },
+  {
 
-,
+    path: 'buy-courses',
+    loadComponent: () =>
+      import('./features/course-management/student/components/buy-courses/buy-courses')
+        .then(m => m.BuyCoursesComponent)
+  },
+  {
+    path: 'my-courses',
+    loadComponent: () =>
+      import('./features/course-management/student/components/my-courses/my-courses')
+        .then(m => m.MyCoursesComponent),
+    
+    },
+  {
+    path:'course/:courseId',
+    loadComponent: () =>
+      import('./features/course-management/student/components/subject/subject')
+        .then(m => m.SubjectsComponent)
+  },
   {
     path: 'test-generator',
     loadChildren: () =>
       import('./features/test-generator/test-generator.routes')
         .then(m => m.TEST_GENERATOR_ROUTES)
   },
-
   {
     path: '',
     redirectTo: 'home',
@@ -58,44 +75,32 @@ export const routes: Routes = [
       import('./features/authentication/pages/register/admin-register/admin-register.component')
         .then(m => m.AdminRegisterComponent)
   },
+
+  // ✅ NEW: Email verification success page
+  // Backend should redirect to this URL after user clicks the email link
+  // e.g. https://yoursite.com/verify-email?email=user@gmail.com
   {
-    path: 'register/student-otp',
+    path: 'verify-email',
     loadComponent: () =>
-      import('./features/authentication/pages/register/student-otp/student-otp.component')
-        .then(m => m.StudentOtpComponent)
+      import('./features/authentication/pages/email-verified/email-verified.component')
+        .then(m => m.EmailVerifiedComponent)
   },
-  {
-    path: 'register/instructor-otp',
-    loadComponent: () =>
-      import('./features/authentication/pages/register/instructor-otp/instructor-otp.component')
-        .then(m => m.InstructorOtpComponent)
-  },
-  {
-    path: 'register/admin-otp',
-    loadComponent: () =>
-      import('./features/authentication/pages/register/admin-otp/admin-otp.component')
-        .then(m => m.AdminOtpComponent)
-  },
+
   {
     path: 'student/dashboard',
     loadComponent: () =>
       import('./features/dashboards/student-dashboard/student-dashboard.component')
         .then(m => m.StudentDashboardComponent)
   },
-
+  {
+    path: 'parent/dashboard',
+    loadComponent: () =>
+      import('./features/dashboards/parent-dashboard/parent-dashboard.component')
+        .then(m => m.ParentDashboardComponent)
+  },
 
   {
-  path: 'parent/dashboard',
-  loadComponent: () =>
-    import('./features/dashboards/parent-dashboard/parent-dashboard.component')
-      .then(m => m.ParentDashboardComponent)
-},
-
-
-
-{
     path: '**',
     redirectTo: 'home'
   }
-
 ];
