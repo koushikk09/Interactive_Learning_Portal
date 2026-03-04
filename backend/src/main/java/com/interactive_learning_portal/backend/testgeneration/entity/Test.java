@@ -1,5 +1,6 @@
 package com.interactive_learning_portal.backend.testgeneration.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -8,6 +9,7 @@ import com.interactive_learning_portal.backend.testgeneration.enums.Status;
 import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -16,6 +18,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 @Entity
 @Table(name = "tests")
@@ -25,21 +28,45 @@ public class Test {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String testName;
+    @Column(name = "course_id")
+    private Long courseId;
+
+    @Column(name = "test_type_id")
+    private Long testTypeId;
+
+    @Column(name = "title")
+    private String title;
 
     @Enumerated(EnumType.STRING)
-    private TestType testType;
-
-    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
     private Status status;
 
-    private Long chapterId;
-    private String chapterName;
+    @Column(name = "total_questions")
+    private Integer totalQuestions;
 
-    private Integer totalMarks;
+    @Column(name = "total_marks", precision = 6, scale = 2)
+    private BigDecimal totalMarks;
+
+    @Column(name = "duration_minutes")
     private Integer durationMinutes;
 
+    @Column(name = "created_by")
+    private Long createdBy;
+
+    @Column(name = "created_role")
+    private String createdRole;
+
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    @Transient
+    private Long chapterId;
+
+    @Transient
+    private String chapterName;
+
+    @Transient
+    private TestType testType;
 
     @OneToMany(mappedBy = "test", cascade = CascadeType.ALL)
     @JsonManagedReference
@@ -47,26 +74,71 @@ public class Test {
 
     public Long getId() { return id; }
 
-    public String getTestName() { return testName; }
-    public void setTestName(String testName) { this.testName = testName; }
+    public Long getCourseId() { return courseId; }
+    public void setCourseId(Long courseId) { this.courseId = courseId; }
 
-    public TestType getTestType() { return testType; }
-    public void setTestType(TestType testType) { this.testType = testType; }
+    public Long getTestTypeId() { return testTypeId; }
+    public void setTestTypeId(Long testTypeId) { this.testTypeId = testTypeId; }
+
+    public TestType getTestType() {
+        if (testType != null) {
+            return testType;
+        }
+        if (testTypeId == null) {
+            return null;
+        }
+        return switch (testTypeId.intValue()) {
+            case 1 -> TestType.PRACTICE;
+            case 2 -> TestType.CUSTOM;
+            case 3 -> TestType.EXAM;
+            default -> null;
+        };
+    }
+
+    public void setTestType(TestType testType) {
+        this.testType = testType;
+        if (testType == null) {
+            this.testTypeId = null;
+            return;
+        }
+        this.testTypeId = switch (testType) {
+            case PRACTICE -> 1L;
+            case CUSTOM -> 2L;
+            case EXAM -> 3L;
+        };
+    }
+
+    public String getTestName() { return title; }
+    public void setTestName(String testName) { this.title = testName; }
+
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
 
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
+
+    public Integer getTotalQuestions() { return totalQuestions; }
+    public void setTotalQuestions(Integer totalQuestions) { this.totalQuestions = totalQuestions; }
+
+    public Integer getTotalMarks() { return totalMarks == null ? null : totalMarks.intValue(); }
+    public void setTotalMarks(Integer totalMarks) {
+        this.totalMarks = totalMarks == null ? null : BigDecimal.valueOf(totalMarks);
+    }
+
+    public Integer getDurationMinutes() { return durationMinutes; }
+    public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; }
+
+    public Long getCreatedBy() { return createdBy; }
+    public void setCreatedBy(Long createdBy) { this.createdBy = createdBy; }
+
+    public String getCreatedRole() { return createdRole; }
+    public void setCreatedRole(String createdRole) { this.createdRole = createdRole; }
 
     public Long getChapterId() { return chapterId; }
     public void setChapterId(Long chapterId) { this.chapterId = chapterId; }
 
     public String getChapterName() { return chapterName; }
     public void setChapterName(String chapterName) { this.chapterName = chapterName; }
-
-    public Integer getTotalMarks() { return totalMarks; }
-    public void setTotalMarks(Integer totalMarks) { this.totalMarks = totalMarks; }
-
-    public Integer getDurationMinutes() { return durationMinutes; }
-    public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

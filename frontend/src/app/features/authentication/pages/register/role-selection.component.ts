@@ -14,15 +14,31 @@ export class RoleSelectionComponent {
   constructor(private router: Router) {}
 
   goToStudent() {
-    this.router.navigate(['/register/student']);
+    // Add a small delay for animation effect
+    const card = document.querySelector('.role-card.student');
+    card?.classList.add('clicked');
+
+    setTimeout(() => {
+      this.router.navigate(['/register/student']);
+    }, 200);
   }
 
   goToInstructor() {
-    this.router.navigate(['/register/instructor']);
+    const card = document.querySelector('.role-card.instructor');
+    card?.classList.add('clicked');
+
+    setTimeout(() => {
+      this.router.navigate(['/register/instructor']);
+    }, 200);
   }
 
   goToAdmin() {
-    this.router.navigate(['/register/admin']);
+    const card = document.querySelector('.role-card.admin');
+    card?.classList.add('clicked');
+
+    setTimeout(() => {
+      this.router.navigate(['/register/admin']);
+    }, 200);
   }
 
   goToLogin() {
@@ -30,6 +46,6 @@ export class RoleSelectionComponent {
   }
 
   goToHome() {
-  this.router.navigate(['/home']);
-}
+    this.router.navigate(['/home']);
+  }
 }
