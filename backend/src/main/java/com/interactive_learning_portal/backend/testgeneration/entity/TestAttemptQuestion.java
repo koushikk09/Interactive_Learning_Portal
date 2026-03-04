@@ -98,10 +98,7 @@ public class TestAttemptQuestion {
     }
 
     public String getHint() {
-        if (hint != null) {
-            return hint;
-        }
-        return question != null ? question.getHint() : null;
+        return hint;
     }
 
     public void setHint(String hint) {
