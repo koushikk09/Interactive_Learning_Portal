@@ -8,10 +8,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// ✅ FIX 2: Removed @CrossOrigin("*") — conflicts with CorsConfig which sets
+// allowCredentials=true. Wildcard + credentials = browser blocks request.
+// Global CorsConfig already handles CORS correctly for all endpoints.
 @RestController
 @RequestMapping("/api/subjects")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class SubjectController {
 
     private final SubjectService service;
@@ -25,7 +27,7 @@ public class SubjectController {
     public ResponseEntity<List<Subject>> getAllSubjects() {
         return ResponseEntity.ok(service.getAllSubjects());
     }
-        //ROSHINI ADDED THESE 2 API's AS THEY ARE REQUIRED FOR FRONTEND TO FETCH SUBJECTS
+
     @GetMapping("/unique")
     public ResponseEntity<List<String>> getUniqueSubjects() {
         return ResponseEntity.ok(service.getUniqueSubjects());

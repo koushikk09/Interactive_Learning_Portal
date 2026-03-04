@@ -44,7 +44,14 @@ public class SecurityConfig {
                                 "/api/questions/**",
                                 "/api/teacher/questions/**"
                         ).permitAll()
+
+                        // ✅ ADDED: these were missing — causing 403
+                        .requestMatchers("/api/subjects/**").permitAll()
+                        .requestMatchers("/api/courses/**").permitAll()
                         .requestMatchers("/api/doubts/**").permitAll()
+                        .requestMatchers("/api/responses/**").permitAll()
+                        .requestMatchers("/api/files/**").permitAll()
+
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
