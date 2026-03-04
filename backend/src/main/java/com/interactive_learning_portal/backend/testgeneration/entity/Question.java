@@ -77,6 +77,9 @@ public class Question {
     @Transient
     private String chapterName;
 
+    @Transient
+    private String courseName;
+
     @NotEmpty(message = "options must contain at least one option")
     @Valid
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
@@ -196,6 +199,14 @@ public class Question {
 
     public void setChapterName(String chapterName) {
         this.chapterName = chapterName;
+    }
+
+    public String getCourseName() {
+        return courseName;
+    }
+
+    public void setCourseName(String courseName) {
+        this.courseName = courseName;
     }
 
     public List<QuestionOption> getOptions() {

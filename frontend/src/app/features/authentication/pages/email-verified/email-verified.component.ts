@@ -17,23 +17,26 @@ export class EmailVerifiedComponent implements OnInit {
   constructor(private router: Router, private route: ActivatedRoute) {}
 
   ngOnInit() {
-    // Get email from query param e.g. /verify-email?email=user@gmail.com
+
     this.route.queryParams.subscribe(params => {
-      this.email = params['email'] || 'your email';
+      if (params['email']) {
+        this.email = params['email'];
+      } else {
+        // If someone directly opens /verify-email without param
+        this.router.navigate(['/home']);
+      }
     });
 
-    // Trigger card animation
-    setTimeout(() => { this.animated = true; }, 100);
+    setTimeout(() => {
+      this.animated = true;
+    }, 100);
   }
 
-  goToLogin() { this.router.navigate(['/login']); }
-  goToHome()  { this.router.navigate(['/home']); }
+  goToLogin() {
+    this.router.navigate(['/login']);
+  }
+
+  goToHome() {
+    this.router.navigate(['/home']);
+  }
 }
-
-
-
-
-
-
-
-
