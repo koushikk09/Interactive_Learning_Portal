@@ -14,55 +14,66 @@ export class AdminRegisterComponent {
 
   fullName = '';
   email = '';
-  password = '';
-
-  showPasswordRules = false;
   emailTouched = false;
-  emailSent = false;  // toggles check-email state
+  emailSent = false;
 
   constructor(private router: Router) {}
 
-  get emailValid() { return this.email.endsWith('@gmail.com'); }
-  get emailError() { return this.emailTouched && this.email.length > 0 && !this.emailValid; }
-
-  get rules() {
-    return {
-      hasUpper:   /[A-Z]/.test(this.password),
-      hasLower:   /[a-z]/.test(this.password),
-      hasNumber:  /[0-9]/.test(this.password),
-      hasSpecial: /[!@#$%^&*(),.?":{}|<>]/.test(this.password),
-      hasLength:  this.password.length >= 8
-    };
+  get emailValid() {
+    return this.email.endsWith('@gmail.com');
   }
 
-  get passwordValid() {
-    const r = this.rules;
-    return r.hasUpper && r.hasLower && r.hasNumber && r.hasSpecial && r.hasLength;
+  get emailError() {
+    return this.emailTouched && this.email.length > 0 && !this.emailValid;
   }
 
   register() {
     this.emailTouched = true;
-    if (!this.fullName || !this.email || !this.password) {
-      alert('Please fill all required fields');
+
+    // Check for full name
+    if (!this.fullName || !this.fullName.trim()) {
+      alert('Please enter your full name');
       return;
     }
+
+    // Check for email
+    if (!this.email || !this.email.trim()) {
+      alert('Please enter your email address');
+      return;
+    }
+
+    // Validate email format
     if (!this.emailValid) {
       alert('Email must end with @gmail.com');
       return;
     }
-    if (!this.passwordValid) {
-      alert('Please follow all password rules');
-      return;
-    }
-    // TODO: Call backend API to register and send verification email
+
+    // If you want to navigate to email-verified component instead of showing the inline email sent UI
+    // Uncomment the line below and remove this.emailSent = true
+
+    // this.router.navigate(['/email-verified'], {
+    //   queryParams: { email: this.email }
+    // });
+
+    // For now, this shows your inline email sent UI
     this.emailSent = true;
+
+    // Optional: Log the registration data
+    console.log('Admin registration attempted:', {
+      fullName: this.fullName,
+      email: this.email
+    });
   }
 
   resend() {
-    // TODO: Call backend resend API
     alert('Verification email resent to ' + this.email);
   }
 
-  changeRole() { this.router.navigate(['/register']); }
-  goToHome()   { this.router.navigate(['/home']); }
+  changeRole() {
+    this.router.navigate(['/register']);
+  }
+
+  goToHome() {
+    this.router.navigate(['/home']);
+  }
 }

@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonManagedReference;
-
 @Entity
 @Table(name = "COURSES")
 public class Course {
@@ -31,8 +29,7 @@ public class Course {
 
     private LocalDateTime updatedAt;
 
-    @JsonManagedReference(value = "course-subject")
-    @OneToMany(mappedBy = "course", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Subject> subjects;
 
     // ===== Getters and Setters =====
@@ -41,12 +38,12 @@ public class Course {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     public String getTitle() {
         return title;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public void setTitle(String title) {
@@ -57,12 +54,12 @@ public class Course {
         return description;
     }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
     public String getThumbnailUrl() {
         return thumbnailUrl;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public void setThumbnailUrl(String thumbnailUrl) {
@@ -73,12 +70,12 @@ public class Course {
         return publishedAt;
     }
 
-    public void setPublishedAt(LocalDateTime publishedAt) {
-        this.publishedAt = publishedAt;
-    }
-
     public Long getCreatedBy() {
         return createdBy;
+    }
+
+    public void setPublishedAt(LocalDateTime publishedAt) {
+        this.publishedAt = publishedAt;
     }
 
     public void setCreatedBy(Long createdBy) {
@@ -97,12 +94,12 @@ public class Course {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 
     public void setUpdatedAt(LocalDateTime updatedAt) {

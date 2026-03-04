@@ -10,26 +10,37 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.SubmitAnswerRequest;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttemptQuestion;
+import com.interactive_learning_portal.backend.testgeneration.entity.Test;
+import com.interactive_learning_portal.backend.testgeneration.service.TestGenerationService;
 import com.interactive_learning_portal.backend.testgeneration.service.TestAttemptService;
 
 @RestController
-@RequestMapping({"/api/student/attempts", "/api/attempts"})
+@RequestMapping("/api/student/attempts")
 public class TestAttemptController {
 
     private final TestAttemptService attemptService;
+    private final TestGenerationService testGenerationService;
 
-    public TestAttemptController(TestAttemptService attemptService) {
+    public TestAttemptController(TestAttemptService attemptService, TestGenerationService testGenerationService) {
         this.attemptService = attemptService;
+        this.testGenerationService = testGenerationService;
     }
 
     @PostMapping("/start/{testId}")
     public ResponseEntity<TestAttempt> startTest(@PathVariable Long testId) {
         return ResponseEntity.ok(attemptService.startTestAttempt(testId));
+    }
+
+    @PostMapping("/start")
+    public ResponseEntity<TestAttempt> startTestByNumber(@RequestParam Integer testNumber) {
+        Test test = testGenerationService.getTestByNumber(testNumber);
+        return ResponseEntity.ok(attemptService.startTestAttempt(test.getId()));
     }
 
     @GetMapping("/{attemptId}/questions")

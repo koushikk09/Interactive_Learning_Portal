@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { AuthService } from '../../auth.service';
 
 @Component({
   selector: 'app-login',
@@ -15,43 +16,83 @@ export class LoginComponent {
   email = '';
   password = '';
   showPassword = false;
-  roles = ['Student', 'Parent', 'Instructor', 'Admin'];
-  selectedRole = 'Student';
 
-  // Forgot password
   showForgotModal = false;
   forgotEmail = '';
-  forgotStep = 1; // 1 = enter email, 2 = success
+  forgotStep = 1;
   forgotError = '';
 
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private authService: AuthService
+  ) {}
 
-  selectRole(role: string) { this.selectedRole = role; }
-  togglePassword() { this.showPassword = !this.showPassword; }
-  goToHome() { this.router.navigate(['/home']); }
-  goToRegister() { this.router.navigate(['/register']); }
-
-login() {
-  if (!this.email || !this.email.endsWith('@gmail.com')) {
-    alert('Please enter a valid @gmail.com email address.');
-    return;
+  togglePassword() {
+    this.showPassword = !this.showPassword;
   }
 
-  if (!this.password) {
-    alert('Please enter your password.');
-    return;
+  goToHome() {
+    this.router.navigate(['/']);
   }
 
-  if (this.selectedRole === 'Student') {
-    this.router.navigate(['/student/dashboard']);
-  } else if (this.selectedRole === 'Instructor') {
-    this.router.navigate(['/instructor/dashboard']);
-  } else if (this.selectedRole === 'Admin') {
-    this.router.navigate(['/admin/dashboard']);
-  } else if (this.selectedRole === 'Parent') {
-    this.router.navigate(['/parent/dashboard']); // ✅ typo fixed
+  goToRegister() {
+    this.router.navigate(['/register/student']);
   }
-}
+
+  // ✅ FINAL LOGIN METHOD
+  login() {
+
+    console.log("LOGIN CLICKED");
+
+    if (!this.email || !this.password) {
+      alert("Please enter email and password");
+      return;
+    }
+
+    this.authService.login({
+      email: this.email,
+      password: this.password
+    }).subscribe({
+      next: (response: any) => {
+
+        console.log("BACKEND RESPONSE:", response);
+
+        // ✅ Save JWT
+        localStorage.setItem('token', response.token);
+
+        // ✅ Save role
+        localStorage.setItem('role', response.role);
+
+        // ✅ Navigate based on role
+        switch (response.role) {
+
+          case 'STUDENT':
+            this.router.navigate(['/student/dashboard']);
+            break;
+
+          case 'TEACHER':
+            this.router.navigate(['/instructor/dashboard']);
+            break;
+
+          case 'ADMIN':
+            this.router.navigate(['/admin/dashboard']);
+            break;
+
+          case 'PARENT':
+            this.router.navigate(['/parent/dashboard']);
+            break;
+
+          default:
+            this.router.navigate(['/login']);
+        }
+      },
+      error: (err) => {
+        console.error("LOGIN FAILED:", err);
+        alert("Invalid email or password");
+      }
+    });
+  }
+
   openForgotModal() {
     this.showForgotModal = true;
     this.forgotEmail = '';
@@ -61,22 +102,23 @@ login() {
 
   closeForgotModal() {
     this.showForgotModal = false;
-    this.forgotEmail = '';
-    this.forgotStep = 1;
-    this.forgotError = '';
   }
 
   sendResetLink() {
+
     if (!this.forgotEmail) {
       this.forgotError = 'Please enter your email address.';
       return;
     }
-    if (!this.forgotEmail.endsWith('@gmail.com')) {
-      this.forgotError = 'Please enter a valid @gmail.com email.';
-      return;
-    }
-    this.forgotError = '';
-    // Simulate sending email (connect to backend later)
-    this.forgotStep = 2;
+
+    this.authService.forgotPassword(this.forgotEmail)
+      .subscribe({
+        next: () => {
+          this.forgotStep = 2;
+        },
+        error: () => {
+          this.forgotError = 'Failed to send reset link.';
+        }
+      });
   }
 }
