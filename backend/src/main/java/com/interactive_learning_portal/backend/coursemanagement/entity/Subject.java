@@ -1,21 +1,8 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
 import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonIgnore;           // ✅ changed import
-
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "SUBJECTS")
@@ -25,28 +12,28 @@ public class Subject {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
     private String name;
 
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    private String iconUrl;
+    private Integer displayOrder;
     private Boolean isActive = true;
-
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    @JsonBackReference(value = "course-subject")
+    // ✅ @JsonBackReference prevents infinite loop when serializing
+    @JsonBackReference
     @ManyToOne
-    @JoinColumn(name = "course_id")
+    @JoinColumn(name = "course_id", nullable = false)
     private Course course;
 
-    @JsonIgnore                                               // ✅ changed from @JsonManagedReference
-    @OneToMany(mappedBy = "subject", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Topic> topics;
+    // ✅ REMOVED: chapters relationship was causing startup failure
+    // because Chapter entity has no field named 'subject'
+    // Since frontend only needs id, name, description — this is not needed
 
-    // ===== Getters & Setters =====
-
+    // ===== Getters and Setters =====
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -55,6 +42,12 @@ public class Subject {
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+
+    public String getIconUrl() { return iconUrl; }
+    public void setIconUrl(String iconUrl) { this.iconUrl = iconUrl; }
+
+    public Integer getDisplayOrder() { return displayOrder; }
+    public void setDisplayOrder(Integer displayOrder) { this.displayOrder = displayOrder; }
 
     public Boolean getIsActive() { return isActive; }
     public void setIsActive(Boolean active) { isActive = active; }
@@ -67,7 +60,4 @@ public class Subject {
 
     public Course getCourse() { return course; }
     public void setCourse(Course course) { this.course = course; }
-
-    public List<Topic> getTopics() { return topics; }
-    public void setTopics(List<Topic> topics) { this.topics = topics; }
 }
