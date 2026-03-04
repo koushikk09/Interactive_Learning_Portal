@@ -102,7 +102,6 @@ public class CatalogService {
 
         Topic topic = new Topic();
         topic.setId(topicId);
-        topic.setSubject(subject);
         return topic;
     }
 

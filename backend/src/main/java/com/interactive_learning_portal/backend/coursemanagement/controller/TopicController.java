@@ -1,7 +1,9 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
-import com.interactive_learning_portal.backend.coursemanagement.entity.Topic;
+import com.interactive_learning_portal.backend.coursemanagement.dto.TopicRequestDTO;
+import com.interactive_learning_portal.backend.coursemanagement.dto.TopicResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.service.TopicService;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,12 +19,12 @@ public class TopicController {
     }
 
     @PostMapping
-    public Topic createTopic(@RequestBody Topic topic) {
-        return service.saveTopic(topic);
+    public TopicResponseDTO createTopic(@RequestBody TopicRequestDTO dto) {
+        return service.saveTopic(dto);
     }
 
     @GetMapping
-    public List<Topic> getAllTopics() {
+    public List<TopicResponseDTO> getAllTopics() {
         return service.getAllTopics();
     }
 }
