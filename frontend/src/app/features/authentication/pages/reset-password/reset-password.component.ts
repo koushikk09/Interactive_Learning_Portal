@@ -1,4 +1,3 @@
-
 import { Component } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -12,8 +11,6 @@ import { AuthService } from '../../auth.service';
   templateUrl: './reset-password.component.html',
   styleUrls: ['./reset-password.component.css']
 })
-
-
 export class ResetPasswordComponent {
 
   token = '';
@@ -57,4 +54,3 @@ export class ResetPasswordComponent {
 }
 
 }
-
