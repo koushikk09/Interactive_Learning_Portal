@@ -1,29 +1,40 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
-import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.interactive_learning_portal.backend.authnotes.entity.Student;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(
         name = "quiz_attempts",
-        uniqueConstraints = @UniqueConstraint(name = "uk_attempt_quiz_student", columnNames = {"quiz_id", "student_id"}),
-        indexes = {
-                @Index(name = "idx_attempts_student_id", columnList = "student_id"),
-                @Index(name = "idx_attempts_quiz_id", columnList = "quiz_id")
-        }
+        uniqueConstraints = @UniqueConstraint(name = "uk_attempt_quiz_student", columnNames = {"quiz_id", "student_id"})
 )
 public class QuizAttempt {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "attempt_id")
-    private Long attemptId;
+    @Column(name = "id")
+    private Long id;
 
-    @Column(name = "quiz_id", nullable = false)
-    private Long quizId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "quiz_id", nullable = false)
+    private Quiz quiz;
 
-    @Column(name = "student_id", nullable = false)
-    private Long studentId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "student_id", nullable = false)
+    private Student student;
 
     @Column(name = "score")
     private Integer score = 0;
@@ -44,23 +55,89 @@ public class QuizAttempt {
         }
     }
 
-    public Long getAttemptId() { return attemptId; }
-    public void setAttemptId(Long attemptId) { this.attemptId = attemptId; }
+    public Long getId() {
+        return id;
+    }
 
-    public Long getQuizId() { return quizId; }
-    public void setQuizId(Long quizId) { this.quizId = quizId; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public Long getStudentId() { return studentId; }
-    public void setStudentId(Long studentId) { this.studentId = studentId; }
+    public Long getAttemptId() {
+        return id;
+    }
 
-    public Integer getScore() { return score; }
-    public void setScore(Integer score) { this.score = score; }
+    public void setAttemptId(Long attemptId) {
+        this.id = attemptId;
+    }
 
-    public LocalDateTime getSubmittedAt() { return submittedAt; }
-    public void setSubmittedAt(LocalDateTime submittedAt) { this.submittedAt = submittedAt; }
+    public Quiz getQuiz() {
+        return quiz;
+    }
 
-    public LocalDateTime getStartedAt() { return startedAt; }
-    public void setStartedAt(LocalDateTime startedAt) { this.startedAt = startedAt; }
+    public void setQuiz(Quiz quiz) {
+        this.quiz = quiz;
+    }
+
+    public Long getQuizId() {
+        return quiz != null ? quiz.getId() : null;
+    }
+
+    public void setQuizId(Long quizId) {
+        if (quizId == null) {
+            this.quiz = null;
+            return;
+        }
+        if (this.quiz == null) {
+            this.quiz = new Quiz();
+        }
+        this.quiz.setId(quizId);
+    }
+
+    public Student getStudent() {
+        return student;
+    }
+
+    public void setStudent(Student student) {
+        this.student = student;
+    }
+
+    public Long getStudentId() {
+        return student != null ? student.getId() : null;
+    }
+
+    public void setStudentId(Long studentId) {
+        if (studentId == null) {
+            this.student = null;
+            return;
+        }
+        if (this.student == null) {
+            this.student = new Student();
+        }
+        this.student.setId(studentId);
+    }
+
+    public Integer getScore() {
+        return score;
+    }
+
+    public void setScore(Integer score) {
+        this.score = score;
+    }
+
+    public LocalDateTime getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public void setSubmittedAt(LocalDateTime submittedAt) {
+        this.submittedAt = submittedAt;
+    }
+
+    public LocalDateTime getStartedAt() {
+        return startedAt;
+    }
+
+    public void setStartedAt(LocalDateTime startedAt) {
+        this.startedAt = startedAt;
+    }
 }
-
-

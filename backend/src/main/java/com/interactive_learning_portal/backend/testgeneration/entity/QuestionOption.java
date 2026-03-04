@@ -3,6 +3,7 @@ package com.interactive_learning_portal.backend.testgeneration.entity;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -13,7 +14,7 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 
 @Entity
-@Table(name = "question_options")
+@Table(name = "options")
 public class QuestionOption {
 
     @Id
@@ -21,9 +22,11 @@ public class QuestionOption {
     private Long id;
 
     @NotBlank(message = "optionText is required")
+    @Column(name = "option_text")
     private String optionText;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "is_correct")
     private boolean correct;
 
     @JsonBackReference

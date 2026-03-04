@@ -40,7 +40,7 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     public Quiz createQuiz(Long classId, Long teacherId, CreateQuizRequest request) {
-        Quiz quiz = quizRepository.findTopByClassIdOrderByQuizIdDesc(classId)
+        Quiz quiz = quizRepository.findTopByCourse_IdOrderByIdDesc(classId)
                 .orElseGet(Quiz::new);
 
         quiz.setClassId(classId);
@@ -54,7 +54,7 @@ public class QuizServiceImpl implements QuizService {
         try {
             return quizRepository.save(quiz);
         } catch (DataIntegrityViolationException ex) {
-            Quiz existingQuiz = quizRepository.findTopByClassIdOrderByQuizIdDesc(classId)
+            Quiz existingQuiz = quizRepository.findTopByCourse_IdOrderByIdDesc(classId)
                     .orElseThrow(() -> ex);
             existingQuiz.setTeacherId(teacherId);
             existingQuiz.setTitle(request.getTitle());
@@ -71,9 +71,7 @@ public class QuizServiceImpl implements QuizService {
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
 
         if (Boolean.TRUE.equals(quiz.getIsActive())) {
-            throw new SecurityException(
-                    "Cannot add questions after quiz is activated"
-            );
+            throw new SecurityException("Cannot add questions after quiz is activated");
         }
 
         if (request.getOptions().size() < 2) {
@@ -85,23 +83,20 @@ public class QuizServiceImpl implements QuizService {
                 .count();
 
         if (correctCount != 1) {
-            throw new IllegalArgumentException(
-                    "Exactly ONE option must be correct"
-            );
+            throw new IllegalArgumentException("Exactly ONE option must be correct");
         }
 
         QuizQuestion question = new QuizQuestion();
-        question.setQuizId(quizId);
+        question.setQuiz(quiz);
         question.setQuestionText(request.getQuestionText());
         question.setQuestionType(request.getQuestionType());
         question.setMarks(request.getMarks());
 
-        QuizQuestion savedQuestion =
-                quizQuestionRepository.save(question);
+        QuizQuestion savedQuestion = quizQuestionRepository.save(question);
 
         request.getOptions().forEach(opt -> {
             QuizOption option = new QuizOption();
-            option.setQuestionId(savedQuestion.getQuestionId());
+            option.setQuestion(savedQuestion);
             option.setOptionText(opt.getOptionText());
             option.setIsCorrect(opt.getIsCorrect());
             quizOptionRepository.save(option);
@@ -116,19 +111,17 @@ public class QuizServiceImpl implements QuizService {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
 
-        // For local project flow, activation itself marks the class as ended.
         if (!Boolean.TRUE.equals(quiz.getLiveClassEnded())) {
             quiz.setLiveClassEnded(true);
         }
 
-        List<QuizQuestion> questions = quizQuestionRepository.findByQuizId(quizId);
+        List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quizId);
         if (questions.isEmpty()) {
             throw new IllegalArgumentException("Add at least one question before activation");
         }
 
         int calculatedTotal = questions.stream().mapToInt(QuizQuestion::getMarks).sum();
         quiz.setTotalMarks(calculatedTotal);
-
         quiz.setIsActive(true);
         quizRepository.save(quiz);
     }
@@ -137,7 +130,6 @@ public class QuizServiceImpl implements QuizService {
     public void markLiveClassEnded(Long quizId) {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
-
         quiz.setLiveClassEnded(true);
         quizRepository.save(quiz);
     }
@@ -146,13 +138,12 @@ public class QuizServiceImpl implements QuizService {
     public List<QuestionResponse> getQuizQuestionsForTeacher(Long quizId) {
         quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
-
         return buildQuestionResponses(quizId);
     }
 
     @Override
     public List<QuizResponse> getActiveQuizzesByClass(Long classId) {
-        return quizRepository.findByClassIdOrderByCreatedAtDesc(classId)
+        return quizRepository.findByCourse_IdOrderByCreatedAtDesc(classId)
                 .stream()
                 .sorted(Comparator.comparing(Quiz::getCreatedAt).reversed())
                 .map(this::toQuizResponse)
@@ -163,12 +154,11 @@ public class QuizServiceImpl implements QuizService {
     public List<QuestionResponse> getQuizQuestionsForStudent(Long quizId) {
         quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
-
         return buildQuestionResponses(quizId);
     }
 
     private List<QuestionResponse> buildQuestionResponses(Long quizId) {
-        List<QuizQuestion> questions = quizQuestionRepository.findByQuizId(quizId);
+        List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quizId);
         if (questions.isEmpty()) {
             throw new IllegalArgumentException("Quiz has no questions");
         }
@@ -177,7 +167,7 @@ public class QuizServiceImpl implements QuizService {
         Map<Long, List<QuizOption>> optionsByQuestion = questionIds.stream()
                 .collect(Collectors.toMap(
                         qid -> qid,
-                        quizOptionRepository::findByQuestionId
+                        quizOptionRepository::findByQuestion_Id
                 ));
 
         return questions.stream().map(question -> {
@@ -208,7 +198,4 @@ public class QuizServiceImpl implements QuizService {
         response.setActive(Boolean.TRUE.equals(quiz.getIsActive()));
         return response;
     }
-
 }
-
-

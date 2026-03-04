@@ -3,6 +3,7 @@ package com.interactive_learning_portal.backend.config;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -23,22 +24,45 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.disable())
+
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
+
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-
                 .authorizeHttpRequests(auth -> auth
+
                         .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/admin/teacher/action").permitAll()
+                        .requestMatchers(
+                                "/api/student/subjects",
+                                "/api/student/topics",
+                                "/api/student/chapters"
+                        ).permitAll()
+                        .requestMatchers(
+                                "/api/tests/**",
+                                "/api/student/tests/**",
+                                "/api/attempts/**",
+                                "/api/student/attempts/**",
+                                "/api/questions/**",
+                                "/api/teacher/questions/**"
+                        ).permitAll()
+
+                        // ✅ ADDED: these were missing — causing 403
+                        .requestMatchers("/api/subjects/**").permitAll()
+                        .requestMatchers("/api/courses/**").permitAll()
                         .requestMatchers("/api/doubts/**").permitAll()
+                        .requestMatchers("/api/responses/**").permitAll()
+                        .requestMatchers("/api/files/**").permitAll()
+
                         .anyRequest().authenticated()
                 )
-
-                .addFilterBefore(jwtFilter,
-                        UsernamePasswordAuthenticationFilter.class)
-
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable());
 

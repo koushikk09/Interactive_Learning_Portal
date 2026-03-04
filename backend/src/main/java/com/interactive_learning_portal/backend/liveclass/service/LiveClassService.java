@@ -1,5 +1,8 @@
 package com.interactive_learning_portal.backend.liveclass.service;
 
+import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
+import com.interactive_learning_portal.backend.coursemanagement.repository.CourseRepository;
+import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import com.interactive_learning_portal.backend.liveclass.dto.AttendanceReportResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassCountsResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassDetailsResponse;
@@ -31,22 +34,32 @@ public class LiveClassService {
     private final PollRepository pollRepo;
     private final QuizRepository quizRepo;
     private final LiveClassRecordingRepository recordingRepo;
+    private final TeacherRepository teacherRepository;
+    private final CourseRepository courseRepository;
+    private final SubjectRepository subjectRepository;
 
     public LiveClassService(LiveClassRepository liveRepo,
                             AttendanceRepository attendanceRepo,
                             LiveClassEventPublisher eventPublisher,
                             PollRepository pollRepo,
                             QuizRepository quizRepo,
-                            LiveClassRecordingRepository recordingRepo) {
+                            LiveClassRecordingRepository recordingRepo,
+                            TeacherRepository teacherRepository,
+                            CourseRepository courseRepository,
+                            SubjectRepository subjectRepository) {
         this.liveRepo = liveRepo;
         this.attendanceRepo = attendanceRepo;
         this.eventPublisher = eventPublisher;
         this.pollRepo = pollRepo;
         this.quizRepo = quizRepo;
         this.recordingRepo = recordingRepo;
+        this.teacherRepository = teacherRepository;
+        this.courseRepository = courseRepository;
+        this.subjectRepository = subjectRepository;
     }
 
     public LiveClass createInstantMeeting(LiveClass liveClass) {
+        validateForeignKeys(liveClass);
         ensureRoomId(liveClass);
         liveClass.setScheduledTime(LocalDateTime.now());
         liveClass.setStatus(LiveClassStatus.UPCOMING);
@@ -63,6 +76,7 @@ public class LiveClassService {
     }
 
     public LiveClass scheduleMeeting(LiveClass liveClass) {
+        validateForeignKeys(liveClass);
         if (liveClass.getScheduledTime() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -163,6 +177,7 @@ public class LiveClassService {
             existing.setAllowRecording(request.getAllowRecording());
         }
 
+        validateForeignKeys(existing);
         return liveRepo.save(existing);
     }
 
@@ -187,7 +202,7 @@ public class LiveClassService {
     }
 
     public AttendanceReportResponse getAttendanceReportByCourse(Long courseId) {
-        List<LiveClass> classes = liveRepo.findByCourseId(courseId);
+        List<LiveClass> classes = liveRepo.findByCourse_Id(courseId);
 
         if (classes.isEmpty()) {
             throw new ResponseStatusException(
@@ -242,10 +257,11 @@ public class LiveClassService {
     }
 
     public LiveClassCountsResponse getCounts(Long liveClassId) {
-        getById(liveClassId);
+        LiveClass liveClass = getById(liveClassId);
         long pollCount = pollRepo.countByLiveClass_Id(liveClassId);
-        long quizCount = quizRepo.countByClassId(liveClassId);
-        long activeQuizCount = quizRepo.countByClassIdAndIsActiveTrue(liveClassId);
+        Long courseId = liveClass.getCourseId();
+        long quizCount = courseId == null ? 0 : quizRepo.countByCourse_Id(courseId);
+        long activeQuizCount = courseId == null ? 0 : quizRepo.countByCourse_IdAndIsActiveTrue(courseId);
         return new LiveClassCountsResponse(liveClassId, pollCount, quizCount, activeQuizCount);
     }
 
@@ -289,8 +305,9 @@ public class LiveClassService {
         summary.setDurationMinutes(liveClass.getDurationMinutes());
         summary.setIsLive(liveClass.getIsLive());
         summary.setPollCount(pollRepo.countByLiveClass_Id(liveClassId));
-        summary.setQuizCount(quizRepo.countByClassId(liveClassId));
-        summary.setActiveQuizCount(quizRepo.countByClassIdAndIsActiveTrue(liveClassId));
+        Long courseId = liveClass.getCourseId();
+        summary.setQuizCount(courseId == null ? 0 : quizRepo.countByCourse_Id(courseId));
+        summary.setActiveQuizCount(courseId == null ? 0 : quizRepo.countByCourse_IdAndIsActiveTrue(courseId));
 
         if (liveClass.getStatus() == LiveClassStatus.ONGOING && liveClass.getScheduledTime() != null) {
             long minutes = Math.max(0, Duration.between(liveClass.getScheduledTime(), LocalDateTime.now()).toMinutes());
@@ -303,6 +320,32 @@ public class LiveClassService {
     private void ensureRoomId(LiveClass liveClass) {
         if (liveClass.getMeetingLink() == null || liveClass.getMeetingLink().isBlank()) {
             liveClass.setMeetingLink(RoomIdGenerator.generate());
+        }
+    }
+
+    private void validateForeignKeys(LiveClass liveClass) {
+        Long teacherId = liveClass.getTeacherId();
+        Long courseId = liveClass.getCourseId();
+        Long subjectId = liveClass.getSubjectId();
+
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        if (courseId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "courseId is required");
+        }
+        if (subjectId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectId is required");
+        }
+
+        if (!teacherRepository.existsById(teacherId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid teacherId: " + teacherId);
+        }
+        if (!courseRepository.existsById(courseId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid courseId: " + courseId);
+        }
+        if (!subjectRepository.existsById(subjectId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid subjectId: " + subjectId);
         }
     }
 }

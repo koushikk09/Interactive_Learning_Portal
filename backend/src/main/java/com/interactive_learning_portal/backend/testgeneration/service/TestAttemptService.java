@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,15 +26,18 @@ public class TestAttemptService {
     private final TestAttemptRepository testAttemptRepository;
     private final TestAttemptQuestionRepository attemptQuestionRepository;
     private final TestRepository testRepository;
+    private final JdbcTemplate jdbcTemplate;
 
     public TestAttemptService(
             TestAttemptRepository testAttemptRepository,
             TestAttemptQuestionRepository attemptQuestionRepository,
-            TestRepository testRepository) {
+            TestRepository testRepository,
+            JdbcTemplate jdbcTemplate) {
 
         this.testAttemptRepository = testAttemptRepository;
         this.attemptQuestionRepository = attemptQuestionRepository;
         this.testRepository = testRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Transactional
@@ -45,10 +49,15 @@ public class TestAttemptService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test has no questions");
         }
 
+        Long studentId = resolveActiveStudentId();
+
         TestAttempt attempt = new TestAttempt();
         attempt.setTestId(testId);
+        attempt.setStudentId(studentId);
+        attempt.setAttemptNumber((int) testAttemptRepository.countByTestIdAndStudentId(testId, studentId) + 1);
         attempt.setStatus(Status.IN_PROGRESS);
         attempt.setStartedAt(LocalDateTime.now());
+        attempt.setTotalQuestions(test.getTestQuestions().size());
 
         TestAttempt savedAttempt = testAttemptRepository.save(attempt);
 
@@ -56,12 +65,8 @@ public class TestAttemptService {
             TestAttemptQuestion aq = new TestAttemptQuestion();
             aq.setTestAttempt(savedAttempt);
             aq.setQuestion(tq.getQuestion());
-            if (test.getTestType() == TestType.CUSTOM) {
-                aq.setHint(null);
-            } else {
-                aq.setHint(tq.getQuestion().getHint());
-            }
             aq.setCorrect(false);
+            aq.setMaxMarks(tq.getMarks() != null ? tq.getMarks() : 1);
             attemptQuestionRepository.save(aq);
         }
 
@@ -129,6 +134,10 @@ public class TestAttemptService {
 
         for (TestAttemptQuestion question : questions) {
             question.setCorrect(isAnswerCorrect(question));
+            question.setMarksObtained(question.isCorrect()
+                    ? (question.getQuestion() != null && question.getQuestion().getMarks() != null
+                    ? question.getQuestion().getMarks() : 1)
+                    : 0);
         }
         attemptQuestionRepository.saveAll(questions);
 
@@ -141,7 +150,7 @@ public class TestAttemptService {
                 .sum();
 
         attempt.setScore(score);
-        attempt.setStatus(Status.COMPLETED);
+        attempt.setStatus(Status.SUBMITTED);
         attempt.setCompletedAt(LocalDateTime.now());
 
         return testAttemptRepository.save(attempt);
@@ -243,5 +252,16 @@ public class TestAttemptService {
         if (test.getTestType() == TestType.CUSTOM) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hints are not available for custom tests");
         }
+    }
+
+    private Long resolveActiveStudentId() {
+        List<Long> studentIds = jdbcTemplate.query(
+                "SELECT id FROM students ORDER BY id LIMIT 1",
+                (rs, rowNum) -> rs.getLong("id")
+        );
+        if (studentIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No student found to start attempt");
+        }
+        return studentIds.get(0);
     }
 }

@@ -8,10 +8,10 @@ import java.util.Optional;
 public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> {
 
     // Check if student already attempted quiz
-    boolean existsByQuizIdAndStudentId(Long quizId, Long studentId);
+    boolean existsByQuiz_IdAndStudent_Id(Long quizId, Long studentId);
 
     // Fetch attempt by quiz & student
-    Optional<QuizAttempt> findByQuizIdAndStudentId(Long quizId, Long studentId);
+    Optional<QuizAttempt> findByQuiz_IdAndStudent_Id(Long quizId, Long studentId);
 }
 
 

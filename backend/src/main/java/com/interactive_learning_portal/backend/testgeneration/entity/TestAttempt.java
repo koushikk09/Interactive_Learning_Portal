@@ -1,11 +1,13 @@
 package com.interactive_learning_portal.backend.testgeneration.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import com.interactive_learning_portal.backend.testgeneration.enums.Status;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -23,36 +25,61 @@ public class TestAttempt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "test_id")
     private Long testId;
 
+    @Column(name = "student_id")
+    private Long studentId;
+
+    @Column(name = "attempt_number")
+    private Integer attemptNumber;
+
     @Enumerated(EnumType.STRING)
+    @Column(name = "status")
     private Status status;
 
-    private Integer score;
+    @Column(name = "score", precision = 6, scale = 2)
+    private BigDecimal score;
 
-    private LocalDateTime startedAt;
-    private LocalDateTime completedAt;
+    @Column(name = "start_time")
+    private LocalDateTime startTime;
+
+    @Column(name = "end_time")
+    private LocalDateTime endTime;
+
+    @Column(name = "total_questions")
+    private Integer totalQuestions;
 
     @OneToMany(mappedBy = "testAttempt", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TestAttemptQuestion> testAttemptQuestions;
 
-    // Getters and Setters
     public Long getId() { return id; }
 
     public Long getTestId() { return testId; }
     public void setTestId(Long testId) { this.testId = testId; }
 
+    public Long getStudentId() { return studentId; }
+    public void setStudentId(Long studentId) { this.studentId = studentId; }
+
+    public Integer getAttemptNumber() { return attemptNumber; }
+    public void setAttemptNumber(Integer attemptNumber) { this.attemptNumber = attemptNumber; }
+
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
 
-    public Integer getScore() { return score; }
-    public void setScore(Integer score) { this.score = score; }
+    public Integer getScore() { return score == null ? null : score.intValue(); }
+    public void setScore(Integer score) {
+        this.score = score == null ? null : BigDecimal.valueOf(score);
+    }
 
-    public LocalDateTime getStartedAt() { return startedAt; }
-    public void setStartedAt(LocalDateTime startedAt) { this.startedAt = startedAt; }
+    public LocalDateTime getStartedAt() { return startTime; }
+    public void setStartedAt(LocalDateTime startedAt) { this.startTime = startedAt; }
 
-    public LocalDateTime getCompletedAt() { return completedAt; }
-    public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
+    public LocalDateTime getCompletedAt() { return endTime; }
+    public void setCompletedAt(LocalDateTime completedAt) { this.endTime = completedAt; }
+
+    public Integer getTotalQuestions() { return totalQuestions; }
+    public void setTotalQuestions(Integer totalQuestions) { this.totalQuestions = totalQuestions; }
 
     public List<TestAttemptQuestion> getTestAttemptQuestions() { return testAttemptQuestions; }
     public void setTestAttemptQuestions(List<TestAttemptQuestion> testAttemptQuestions) {

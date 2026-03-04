@@ -31,7 +31,7 @@ public class AttendanceService {
                 .orElseThrow(() -> new RuntimeException("Live class not found"));
 
         Attendance attendance = attendanceRepo
-                .findByLiveClass_IdAndStudentId(liveClassId, studentId)
+                .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
                 .orElse(new Attendance());
 
         attendance.setLiveClass(liveClass);
@@ -46,7 +46,7 @@ public class AttendanceService {
                                        AttendanceStatus status) {
 
         Attendance attendance = attendanceRepo
-                .findByLiveClass_IdAndStudentId(liveClassId, studentId)
+                .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
                 .orElseThrow(() -> new RuntimeException("Attendance not found"));
 
         attendance.setStatus(status);
@@ -58,7 +58,7 @@ public class AttendanceService {
                                            Long studentId) {
 
         return attendanceRepo
-                .findByLiveClass_IdAndStudentId(liveClassId, studentId)
+                .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
                 .orElseThrow(() -> new RuntimeException("Attendance not found"));
     }
 

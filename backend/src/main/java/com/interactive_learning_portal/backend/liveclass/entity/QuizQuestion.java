@@ -1,21 +1,29 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
-import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
 
 @Entity
-@Table(
-        name = "quiz_questions",
-        indexes = @Index(name = "idx_questions_quiz_id", columnList = "quiz_id")
-)
+@Table(name = "quiz_questions")
 public class QuizQuestion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "question_id")
-    private Long questionId;
+    @Column(name = "id")
+    private Long id;
 
-    @Column(name = "quiz_id", nullable = false)
-    private Long quizId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "quiz_id", nullable = false)
+    private Quiz quiz;
 
     @Column(name = "question_text", nullable = false, columnDefinition = "TEXT")
     private String questionText;
@@ -33,20 +41,66 @@ public class QuizQuestion {
         }
     }
 
-    public Long getQuestionId() { return questionId; }
-    public void setQuestionId(Long questionId) { this.questionId = questionId; }
+    public Long getId() {
+        return id;
+    }
 
-    public Long getQuizId() { return quizId; }
-    public void setQuizId(Long quizId) { this.quizId = quizId; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public String getQuestionText() { return questionText; }
-    public void setQuestionText(String questionText) { this.questionText = questionText; }
+    public Long getQuestionId() {
+        return id;
+    }
 
-    public String getQuestionType() { return questionType; }
-    public void setQuestionType(String questionType) { this.questionType = questionType; }
+    public void setQuestionId(Long questionId) {
+        this.id = questionId;
+    }
 
-    public Integer getMarks() { return marks; }
-    public void setMarks(Integer marks) { this.marks = marks; }
+    public Quiz getQuiz() {
+        return quiz;
+    }
+
+    public void setQuiz(Quiz quiz) {
+        this.quiz = quiz;
+    }
+
+    public Long getQuizId() {
+        return quiz != null ? quiz.getId() : null;
+    }
+
+    public void setQuizId(Long quizId) {
+        if (quizId == null) {
+            this.quiz = null;
+            return;
+        }
+        if (this.quiz == null) {
+            this.quiz = new Quiz();
+        }
+        this.quiz.setId(quizId);
+    }
+
+    public String getQuestionText() {
+        return questionText;
+    }
+
+    public void setQuestionText(String questionText) {
+        this.questionText = questionText;
+    }
+
+    public String getQuestionType() {
+        return questionType;
+    }
+
+    public void setQuestionType(String questionType) {
+        this.questionType = questionType;
+    }
+
+    public Integer getMarks() {
+        return marks;
+    }
+
+    public void setMarks(Integer marks) {
+        this.marks = marks;
+    }
 }
-
-

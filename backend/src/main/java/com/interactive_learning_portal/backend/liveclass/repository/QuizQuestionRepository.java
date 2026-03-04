@@ -8,7 +8,7 @@ import java.util.List;
 public interface QuizQuestionRepository extends JpaRepository<QuizQuestion, Long> {
 
     // Fetch all questions of a quiz
-    List<QuizQuestion> findByQuizId(Long quizId);
+    List<QuizQuestion> findByQuiz_Id(Long quizId);
 }
 
 

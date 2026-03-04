@@ -8,10 +8,10 @@ import java.util.List;
 public interface QuizOptionRepository extends JpaRepository<QuizOption, Long> {
 
     // Fetch all options for a question
-    List<QuizOption> findByQuestionId(Long questionId);
+    List<QuizOption> findByQuestion_Id(Long questionId);
 
     // Fetch correct option for a question
-    QuizOption findByQuestionIdAndIsCorrectTrue(Long questionId);
+    QuizOption findByQuestion_IdAndIsCorrectTrue(Long questionId);
 }
 
 

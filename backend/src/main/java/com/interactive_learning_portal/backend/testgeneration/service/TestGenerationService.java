@@ -123,17 +123,24 @@ public class TestGenerationService {
         Test test = new Test();
         test.setTestName(testName);
         test.setTestType(testType);
-        test.setStatus(Status.ACTIVE);
+        test.setStatus(Status.PUBLISHED);
         test.setCreatedAt(LocalDateTime.now());
         test.setDurationMinutes(durationMinutes);
         test.setChapterId(chapter.getId());
         test.setChapterName(chapter.getTitle());
+        test.setCourseId(questions.isEmpty() || questions.get(0).getCourseId() == null
+                ? 1L
+                : questions.get(0).getCourseId().longValue());
+        test.setCreatedBy(1L);
+        test.setCreatedRole("STUDENT");
+        test.setTotalQuestions(questions.size());
 
         List<TestQuestion> testQuestions = questions.stream()
                 .map(q -> {
                     TestQuestion tq = new TestQuestion();
                     tq.setQuestion(q);
                     tq.setTest(test);
+                    tq.setMarks(q.getMarks() != null ? q.getMarks() : 1);
                     return tq;
                 })
                 .collect(Collectors.toList());

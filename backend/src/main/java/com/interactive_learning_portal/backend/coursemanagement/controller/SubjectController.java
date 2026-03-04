@@ -1,32 +1,33 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
-import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
-import org.springframework.web.bind.annotation.*;
+import com.interactive_learning_portal.backend.coursemanagement.dto.SubjectRequestDTO;
+import com.interactive_learning_portal.backend.coursemanagement.dto.SubjectResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.service.SubjectService;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/subjects")
+@RequiredArgsConstructor
 public class SubjectController {
 
     private final SubjectService service;
 
-    public SubjectController(SubjectService service) {
-        this.service = service;
-    }
-
     @PostMapping
-    public Subject createSubject(@RequestBody Subject subject) {
-        return service.saveSubject(subject);
+    public SubjectResponseDTO createSubject(@RequestBody SubjectRequestDTO dto) {
+        return service.saveSubject(dto);
     }
 
     @GetMapping
-    public List<Subject> getAllSubjects() {
+    public List<SubjectResponseDTO> getAllSubjects() {
         return service.getAllSubjects();
     }
 
     @GetMapping("/{id}")
-    public Subject getSubjectById(@PathVariable Long id) {
+    public SubjectResponseDTO getSubjectById(@PathVariable Long id) {
         return service.getSubjectById(id);
     }
 

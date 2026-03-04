@@ -10,9 +10,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import java.math.BigDecimal;
 
 @Entity
-@Table(name = "test_attempt_questions")
+@Table(name = "test_answers")
 public class TestAttemptQuestion {
 
     @Id
@@ -28,14 +30,20 @@ public class TestAttemptQuestion {
     @JoinColumn(name = "question_id")
     private Question question;
 
+    @Column(name = "selected_option_id")
     private Long selectedOptionId;
 
-    @Column(nullable = false)
-    private boolean correct = false; // ✅ primitive
+    @Column(name = "is_correct")
+    private Boolean correct = false;
 
+    @Column(name = "marks_obtained", precision = 5, scale = 2)
+    private BigDecimal marksObtained;
+
+    @Column(name = "max_marks", precision = 5, scale = 2)
+    private BigDecimal maxMarks;
+
+    @Transient
     private String hint;
-
-    // ================= GETTERS & SETTERS =================
 
     public Long getId() {
         return id;
@@ -66,15 +74,34 @@ public class TestAttemptQuestion {
     }
 
     public boolean isCorrect() {
-        return correct;
+        return Boolean.TRUE.equals(correct);
     }
 
     public void setCorrect(boolean correct) {
         this.correct = correct;
     }
 
+    public Integer getMarksObtained() {
+        return marksObtained == null ? null : marksObtained.intValue();
+    }
+
+    public void setMarksObtained(Integer marksObtained) {
+        this.marksObtained = marksObtained == null ? null : BigDecimal.valueOf(marksObtained);
+    }
+
+    public Integer getMaxMarks() {
+        return maxMarks == null ? null : maxMarks.intValue();
+    }
+
+    public void setMaxMarks(Integer maxMarks) {
+        this.maxMarks = maxMarks == null ? null : BigDecimal.valueOf(maxMarks);
+    }
+
     public String getHint() {
-        return hint;
+        if (hint != null) {
+            return hint;
+        }
+        return question != null ? question.getHint() : null;
     }
 
     public void setHint(String hint) {
