@@ -45,12 +45,10 @@ public class SecurityConfig {
                                 "/api/student/chapters"
                         ).permitAll()
                         .requestMatchers(
-                                "/api/tests/**",
                                 "/api/student/tests/**",
-                                "/api/attempts/**",
                                 "/api/student/attempts/**",
-                                "/api/questions/**",
-                                "/api/teacher/questions/**"
+                                "/api/teacher/questions/**",
+                                "/api/teacher/tests/**"
                         ).permitAll()
 
                         // ✅ ADDED: these were missing — causing 403
