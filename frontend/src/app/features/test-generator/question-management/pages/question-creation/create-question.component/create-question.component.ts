@@ -107,6 +107,8 @@ export class CreateQuestionComponent {
     if (this.form.invalid) return;
 
     const type = this.form.value.questionType;
+    const teacherId = 1; 
+    const status = 'ACTIVE';
 
     let payload: any = {
       courseName: this.form.value.courseName,
@@ -118,6 +120,7 @@ export class CreateQuestionComponent {
       difficulty: this.form.value.difficulty,
       questionType: type,
       hint: this.form.value.hint,
+      status: status,
       solution:this.form.value.solution,
     };
 

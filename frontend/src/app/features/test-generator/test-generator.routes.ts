@@ -5,6 +5,8 @@ import { ExamPageComponent } from './shared/components/exam-page.component/exam-
 import { ScheduledTestsInstructions } from './scheduled-tests/components/scheduled-tests-instructions copy/scheduled-tests-instructions';
 import { CustomTestsAttempt } from './custom-tests/pages/custom-tests-attempt/custom-tests-attempt/custom-tests-attempt';
 import { BulkUploadComponent } from './question-management/pages/upload-bulk-questions.component/upload-bulk-questions.component';
+import { QuestionBankDashboard } from './question-management/pages/question-bank-dashboard/question-bank-dashboard';
+import { CreateQuestionComponent } from './question-management/pages/question-creation/create-question.component/create-question.component';
 
 export const TEST_GENERATOR_ROUTES: Routes = [
   {
@@ -25,11 +27,15 @@ export const TEST_GENERATOR_ROUTES: Routes = [
   },
   {
     path: 'create-question',
-    loadComponent: () => import('./question-management/pages/question-creation/create-question.component/create-question.component').then(m => m.CreateQuestionComponent)
+    component: CreateQuestionComponent
   },
   {
     path:'uploadbulk',
     component: BulkUploadComponent
   },
+  {
+    path: 'question-bank-dashboard',
+    component: QuestionBankDashboard
+  }
 ];
 
