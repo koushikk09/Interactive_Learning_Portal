@@ -18,4 +18,7 @@ export class SubjectApi {
   getSubjectById(id: number): Observable<Subject> {
     return this.http.get<Subject>(`${this.baseUrl}/${id}`);
   }
+  getUniqueSubjects(): Observable<Subject[]> {
+  return this.http.get<Subject[]>('http://localhost:8080/api/subjects/unique');
+}
 }

@@ -21,16 +21,8 @@ export class StudentDoubtHome {
   // ✅ FIX 4: Deduplicate by name — DB has Mathematics/Physics/Chemistry
   // repeated across multiple courses (JEE Mains, BITSAT, JEE Advanced etc.)
   // We show each unique name only once, keeping the first occurrence (lowest id)
-  subjects$: Observable<Subject[]> = this.subjectService.getAllSubjects().pipe(
-    map(subjects => {
-      const seen = new Set<string>();
-      return subjects.filter(s => {
-        if (seen.has(s.name)) return false;
-        seen.add(s.name);
-        return true;
-      });
-    })
-  );
+  subjects$: Observable<Subject[]> =
+  this.subjectService.getUniqueSubjects();
 
   navigateToSubject(subject: Subject) {
     this.router.navigate([
