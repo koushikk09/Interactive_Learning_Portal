@@ -27,15 +27,6 @@
       <h2>Welcome back</h2>
       <p class="sub">Sign in to continue your learning journey</p>
 
-      <div class="role-selector">
-        <button
-          *ngFor="let role of roles"
-          [class.active]="selectedRole === role"
-          (click)="selectRole(role)">
-          {{ role }}
-        </button>
-      </div>
-
       <div class="input-group">
         <label>Email</label>
         <div class="input-wrap">

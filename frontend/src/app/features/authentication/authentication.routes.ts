@@ -47,7 +47,12 @@ export const authenticationRoutes: Routes = [
             .then(m => m.AdminRegisterComponent)
       },
 
-
+      {
+        path: 'reset-password',
+        loadComponent: () =>
+        import('./pages/reset-password/reset-password.component')
+        .then(m => m.ResetPasswordComponent)
+      },
 
       {
         path: '**',

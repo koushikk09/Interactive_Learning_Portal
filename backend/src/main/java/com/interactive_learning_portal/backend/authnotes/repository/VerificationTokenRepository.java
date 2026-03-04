@@ -16,4 +16,5 @@ public interface VerificationTokenRepository
     Optional<VerificationToken> findByToken(String token);
 
     void deleteByExpiresAtBefore(LocalDateTime time);
+    void deleteByUser(User user);
 }

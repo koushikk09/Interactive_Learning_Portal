@@ -32,11 +32,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
 
         // 🔥 Skip ALL public endpoints
-        if (path.startsWith("/api/auth/")
-                || path.startsWith("/api/admin/teacher/action")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+//        if (path.startsWith("/api/auth/")
+//                || path.startsWith("/api/admin/teacher/action")
+//                || path.startsWith("/error")
+//        ) {
+//            filterChain.doFilter(request, response);
+//            return;
+//        }
 
         String authHeader = request.getHeader("Authorization");
 
@@ -76,5 +78,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+
+        return path.startsWith("/api/auth")
+                || path.startsWith("/api/admin/teacher/action")
+                || path.startsWith("/error");
     }
 }
