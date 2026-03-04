@@ -18,30 +18,27 @@ public class Doubt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // ─── Foreign-key references (no JPA join – cross-module) ───────────────
     @Column(name = "student_id", nullable = false)
     private Long studentId;
 
-    @Column(name = "course_id")
+    @Column(name = "course_id")          // ✅ nullable
     private Long courseId;
 
     @Column(name = "subject_id", nullable = false)
     private Long subjectId;
 
-    @Column(name = "chapter_id")
+    @Column(name = "chapter_id")         // ✅ nullable - frontend doesn't send this
     private Long chapterId;
 
-    @Column(name = "topic_id")
+    @Column(name = "topic_id")           // ✅ nullable - frontend doesn't send this
     private Long topicId;
 
-    // ─── Content ───────────────────────────────────────────────────────────
     @Column(nullable = false)
     private String title;
 
     @Column(columnDefinition = "TEXT", nullable = false)
     private String questionText;
 
-    // ─── Status ────────────────────────────────────────────────────────────
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DoubtStatus status = DoubtStatus.OPEN;
@@ -54,7 +51,6 @@ public class Doubt {
 
     private LocalDateTime resolvedAt;
 
-    // ─── Timestamps ────────────────────────────────────────────────────────
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;
@@ -62,14 +58,12 @@ public class Doubt {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    // ─── Relationships ─────────────────────────────────────────────────────
     @OneToMany(mappedBy = "doubt", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<DoubtAttachment> attachments = new ArrayList<>();
 
     @OneToMany(mappedBy = "doubt", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<DoubtResponse> responses = new ArrayList<>();
 
-    // ─── Status enum ───────────────────────────────────────────────────────
     public enum DoubtStatus {
         OPEN, RESPONDED, RESOLVED
     }

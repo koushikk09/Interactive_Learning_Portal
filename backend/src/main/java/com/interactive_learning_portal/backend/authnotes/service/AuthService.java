@@ -54,6 +54,7 @@ public class AuthService {
 
         String token = UUID.randomUUID().toString();
 
+
         VerificationToken vt = new VerificationToken();
         vt.setUser(user);
         vt.setToken(token);
@@ -103,8 +104,8 @@ public class AuthService {
         student.setGradeLevel(req.getGradeLevel());
 
         studentRepo.save(student);
-
-        sendVerificationMail(user.getEmail(), createToken(user));
+        String token = createToken(user);
+        sendVerificationMail(user.getEmail(), token);
     }
     private void createParentAccountAfterStudentVerification(Student student) {
 
@@ -167,7 +168,8 @@ public class AuthService {
 
         teacherRepo.save(teacher);
 
-        sendVerificationMail(user.getEmail(), createToken(user));
+        String token = createToken(user);
+        sendVerificationMail(user.getEmail(), token);
     }
 
     // ================= ADMIN REGISTER =================

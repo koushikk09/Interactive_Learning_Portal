@@ -1,7 +1,9 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
-import com.interactive_learning_portal.backend.coursemanagement.entity.Videos;
+import com.interactive_learning_portal.backend.coursemanagement.dto.VideoRequestDTO;
+import com.interactive_learning_portal.backend.coursemanagement.dto.VideoResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.service.VideoService;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,12 +19,12 @@ public class VideoController {
     }
 
     @PostMapping
-    public Videos createVideo(@RequestBody Videos video) {
-        return service.saveVideo(video);
+    public VideoResponseDTO createVideo(@RequestBody VideoRequestDTO dto) {
+        return service.saveVideo(dto);
     }
 
     @GetMapping
-    public List<Videos> getAllVideos() {
+    public List<VideoResponseDTO> getAllVideos() {
         return service.getAllVideos();
     }
 }

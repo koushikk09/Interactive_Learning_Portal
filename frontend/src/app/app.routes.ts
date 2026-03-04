@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
 
+
   {
     path: 'doubts',
     loadChildren: () =>
@@ -46,58 +47,48 @@ export const routes: Routes = [
       import('./features/authentication/pages/landing/landing.component')
         .then(m => m.LandingComponent)
   },
+
+//login
   {
     path: 'login',
     loadComponent: () =>
       import('./features/authentication/pages/login/login.component')
         .then(m => m.LoginComponent)
   },
-  {
-    path: 'register',
-    loadComponent: () =>
-      import('./features/authentication/pages/register/role-selection.component')
-        .then(m => m.RoleSelectionComponent)
-  },
+
+  // ================= REGISTER =================
   {
     path: 'register/student',
     loadComponent: () =>
       import('./features/authentication/pages/register/student-register/student-register.component')
         .then(m => m.StudentRegisterComponent)
   },
+
   {
     path: 'register/instructor',
     loadComponent: () =>
       import('./features/authentication/pages/register/instructor-register/instructor-register.component')
         .then(m => m.InstructorRegisterComponent)
   },
+
   {
     path: 'register/admin',
     loadComponent: () =>
       import('./features/authentication/pages/register/admin-register/admin-register.component')
         .then(m => m.AdminRegisterComponent)
   },
-
-  // ✅ NEW: Email verification success page
-  // Backend should redirect to this URL after user clicks the email link
-  // e.g. https://yoursite.com/verify-email?email=user@gmail.com
   {
-    path: 'verify-email',
+    path: 'reset-password',
     loadComponent: () =>
-      import('./features/authentication/pages/email-verified/email-verified.component')
-        .then(m => m.EmailVerifiedComponent)
+      import('./features/authentication/pages/reset-password/reset-password.component')
+        .then(m => m.ResetPasswordComponent)
   },
 
+  // ================= DEFAULT =================
   {
-    path: 'student/dashboard',
-    loadComponent: () =>
-      import('./features/dashboards/student-dashboard/student-dashboard.component')
-        .then(m => m.StudentDashboardComponent)
-  },
-  {
-    path: 'parent/dashboard',
-    loadComponent: () =>
-      import('./features/dashboards/parent-dashboard/parent-dashboard.component')
-        .then(m => m.ParentDashboardComponent)
+    path: '',
+    redirectTo: 'login',
+    pathMatch: 'full'
   },
 
   {
@@ -109,6 +100,6 @@ export const routes: Routes = [
 
   {
     path: '**',
-    redirectTo: 'home'
+    redirectTo: 'login'
   }
 ];

@@ -1,8 +1,17 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { ApiResponse } from '../models/subject';
 import { Doubt } from '../models/doubt';
 import { Observable, map } from 'rxjs';
+
+// ✅ FIXED: ApiResponse defined locally — doubt backend DOES use ApiResponse wrapper
+// subject backend does NOT, so ApiResponse was removed from subject.model.ts
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+  error: any;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DoubtService {
 
@@ -10,17 +19,16 @@ export class DoubtService {
 
   constructor(private http: HttpClient) {}
 
-getStudentSubjectDoubts(
-  studentId: number,
-  subjectId: number
-): Observable<Doubt[]> {
-
-  return this.http
-    .get<ApiResponse<Doubt[]>>(
-      `${this.baseUrl}/student/${studentId}/subject/${subjectId}`
-    )
-    .pipe(map(res => res.data));
-}
+  getStudentSubjectDoubts(
+    studentId: number,
+    subjectId: number
+  ): Observable<Doubt[]> {
+    return this.http
+      .get<ApiResponse<Doubt[]>>(
+        `${this.baseUrl}/student/${studentId}/subject/${subjectId}`
+      )
+      .pipe(map(res => res.data));
+  }
 
   getDoubtById(doubtId: number): Observable<Doubt> {
     return this.http
@@ -43,7 +51,6 @@ getStudentSubjectDoubts(
     const formData = new FormData();
     formData.append('file', file);
     formData.append('doubtId', String(doubtId));
-
     return this.http.post('http://localhost:8080/api/files/upload', formData);
   }
 

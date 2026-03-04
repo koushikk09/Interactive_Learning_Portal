@@ -1,7 +1,9 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
-import com.interactive_learning_portal.backend.coursemanagement.entity.Chapter;
+import com.interactive_learning_portal.backend.coursemanagement.dto.ChapterRequestDTO;
+import com.interactive_learning_portal.backend.coursemanagement.dto.ChapterResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.service.ChapterService;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,12 +19,12 @@ public class ChapterController {
     }
 
     @PostMapping
-    public Chapter createChapter(@RequestBody Chapter chapter) {
-        return service.saveChapter(chapter);
+    public ChapterResponseDTO createChapter(@RequestBody ChapterRequestDTO dto) {
+        return service.saveChapter(dto);
     }
 
     @GetMapping
-    public List<Chapter> getAllChapters() {
+    public List<ChapterResponseDTO> getAllChapters() {
         return service.getAllChapters();
     }
 }
