@@ -14,13 +14,11 @@ export class StudentRegisterComponent {
 
   fullName = '';
   email = '';
-  password = '';
   parentName = '';
   parentEmail = '';
   dob = '';
   grade = '';
 
-  showPasswordRules = false;
   emailTouched = false;
   emailSent = false; // toggles check-email state
 
@@ -29,36 +27,59 @@ export class StudentRegisterComponent {
   get emailValid() { return this.email.endsWith('@gmail.com'); }
   get emailError() { return this.emailTouched && this.email.length > 0 && !this.emailValid; }
 
-  get rules() {
-    return {
-      hasUpper:   /[A-Z]/.test(this.password),
-      hasLower:   /[a-z]/.test(this.password),
-      hasNumber:  /[0-9]/.test(this.password),
-      hasSpecial: /[!@#$%^&*(),.?":{}|<>]/.test(this.password),
-      hasLength:  this.password.length >= 8
-    };
-  }
-
-  get passwordValid() {
-    const r = this.rules;
-    return r.hasUpper && r.hasLower && r.hasNumber && r.hasSpecial && r.hasLength;
-  }
-
   register() {
     this.emailTouched = true;
-    if (!this.fullName || !this.email || !this.password) {
-      alert('Please fill all required fields');
+
+    // Check required fields
+    if (!this.fullName || !this.fullName.trim()) {
+      alert('Please enter student\'s full name');
       return;
     }
+
+    if (!this.email || !this.email.trim()) {
+      alert('Please enter student\'s email address');
+      return;
+    }
+
+    if (!this.parentName || !this.parentName.trim()) {
+      alert('Please enter parent\'s name');
+      return;
+    }
+
+    if (!this.parentEmail || !this.parentEmail.trim()) {
+      alert('Please enter parent\'s email address');
+      return;
+    }
+
+    if (!this.dob) {
+      alert('Please enter date of birth');
+      return;
+    }
+
+    if (!this.grade) {
+      alert('Please select grade');
+      return;
+    }
+
+    // Validate email format
     if (!this.emailValid) {
-      alert('Email must end with @gmail.com');
+      alert('Student email must end with @gmail.com');
       return;
     }
-    if (!this.passwordValid) {
-      alert('Please follow all password rules');
-      return;
-    }
+
+    // Validate parent email if you want to check format
+    // You can add similar validation for parent email if needed
+
     // TODO: Call backend API to register and send verification email
+    console.log('Student registration:', {
+      fullName: this.fullName,
+      email: this.email,
+      parentName: this.parentName,
+      parentEmail: this.parentEmail,
+      dob: this.dob,
+      grade: this.grade
+    });
+
     this.emailSent = true;
   }
 
@@ -70,3 +91,5 @@ export class StudentRegisterComponent {
   goBack()   { this.router.navigate(['/register']); }
   goToHome() { this.router.navigate(['/home']); }
 }
+
+

@@ -75,8 +75,24 @@ login() {
       this.forgotError = 'Please enter a valid @gmail.com email.';
       return;
     }
-    this.forgotError = '';
-    // Simulate sending email (connect to backend later)
+     this.forgotError = '';
+
+  // TODO: Call your backend API to send reset email
+  console.log('Sending reset link to:', this.forgotEmail);
+
+  // In real implementation, your backend would:
+  // 1. Generate a unique token (e.g., jwt or random string)
+  // 2. Save it in database with expiry (15-30 minutes)
+  // 3. Send email with link like:
+  //    https://yourapp.com/reset-password?token=xyz123&email=user@gmail.com
+
+  // For demo, simulate API call
+  setTimeout(() => {
+    // Show success step in modal
     this.forgotStep = 2;
-  }
+
+    // Store email for the success message
+    // (already using this.forgotEmail)
+  }, 1000);
+}
 }

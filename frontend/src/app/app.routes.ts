@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+
 export const routes: Routes = [
 
   {
@@ -20,7 +21,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/course-management/student/components/my-courses/my-courses')
         .then(m => m.MyCoursesComponent),
-    
+
     },
   {
     path:'course/:courseId',
@@ -97,6 +98,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/dashboards/parent-dashboard/parent-dashboard.component')
         .then(m => m.ParentDashboardComponent)
+  },
+
+  {
+    path: '',
+    loadChildren: () =>
+      import('./features/authentication/authentication.routes')
+        .then(m => m.authenticationRoutes)
   },
 
   {
