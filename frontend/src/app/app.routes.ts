@@ -9,11 +9,22 @@ export const routes: Routes = [
         .then(m => m.DOUBT_ROUTES)
   },
   {
-
     path: 'buy-courses',
     loadComponent: () =>
       import('./features/course-management/student/components/buy-courses/buy-courses')
-        .then(m => m.BuyCoursesComponent)
+        .then(m => m.BuyCoursesComponent),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/course-management/student/components/select-exam/select-exam')
+            .then(m => m.SelectExamComponent)
+      },
+      {
+        path: 'courses/:exam/:type', loadComponent: () => import('./features/course-management/student/components/course-list/course-list')
+          .then(m => m.CourseListComponent)
+      }
+    ]
   },
   {
     path: 'my-courses',

@@ -1,0 +1,82 @@
+<div class="min-h-screen bg-gray-100 p-8">
+
+ <div class="text-sm mb-2">
+  <span class="text-gray-500">Student &gt; </span>
+  <span class="text-blue-600 font-medium">Buy Courses</span>
+</div>
+  <!-- Page Title -->
+  <h1 class="text-3xl font-bold text-blue-700">
+    Buy Courses
+  </h1>
+
+  <p class="text-gray-600 mt-1 mb-6">
+    Select your target exam
+  </p>
+
+  <!-- Step Navigation -->
+  <div class="text-sm text-gray-500 mb-6">
+    <span>Select Exam</span>
+    <span class="mx-2">></span>
+    <span>Course Type</span>
+    <span class="mx-2">></span>
+    <span class="text-blue-600 font-semibold">Select Course</span>
+  </div>
+
+  <!-- Back Button -->
+  <button
+    (click)="goBack()"
+    class="mb-8 px-4 py-2 bg-white border border-gray-300 rounded-lg
+           shadow-sm hover:bg-gray-100 transition">
+    ← Back
+  </button>
+
+  <!-- Dynamic Heading -->
+  <h2 class="text-2xl font-semibold text-gray-800 mb-6">
+    Available {{ type | titlecase }} Courses for {{ exam | uppercase }}
+  </h2>
+
+  <!-- Course Grid -->
+  <div
+    *ngIf="courses.length > 0; else noCourses"
+    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+    <div
+      *ngFor="let course of courses"
+      class="bg-white rounded-xl shadow-md border border-gray-200
+             p-6 hover:shadow-lg transition duration-300">
+
+      <!-- Course Name -->
+      <h3 class="text-lg font-bold text-blue-700 mb-2">
+        {{ course.name }}
+      </h3>
+
+      <!-- Description -->
+      <p class="text-gray-600 text-sm mb-4">
+        {{ course.description }}
+      </p>
+
+      <!-- Price -->
+      <div class="text-xl font-semibold text-gray-800 mb-4">
+        ₹{{ course.price }}
+      </div>
+
+      <!-- Buy Now Button -->
+      <button
+        (click)="buyCourse(course)"
+        class="w-full py-2 bg-blue-600 text-white rounded-lg
+               hover:bg-blue-700 transition duration-300">
+        Buy Now
+      </button>
+
+    </div>
+  </div>
+
+  <!-- No Courses Template -->
+  <ng-template #noCourses>
+    <div class="bg-white rounded-xl border border-gray-200
+                p-8 text-center text-gray-500 shadow-sm">
+      No courses available for this selection.
+    </div>
+  </ng-template>
+
+</div>
