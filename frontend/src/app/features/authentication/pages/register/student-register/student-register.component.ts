@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AuthService } from '../../../auth.service';
 
 @Component({
   selector: 'app-student-register',
@@ -14,59 +15,121 @@ export class StudentRegisterComponent {
 
   fullName = '';
   email = '';
-  password = '';
   parentName = '';
   parentEmail = '';
   dob = '';
   grade = '';
 
-  showPasswordRules = false;
   emailTouched = false;
-  emailSent = false; // toggles check-email state
+  emailSent = false;
 
-  constructor(private router: Router) {}
-
-  get emailValid() { return this.email.endsWith('@gmail.com'); }
-  get emailError() { return this.emailTouched && this.email.length > 0 && !this.emailValid; }
-
-  get rules() {
-    return {
-      hasUpper:   /[A-Z]/.test(this.password),
-      hasLower:   /[a-z]/.test(this.password),
-      hasNumber:  /[0-9]/.test(this.password),
-      hasSpecial: /[!@#$%^&*(),.?":{}|<>]/.test(this.password),
-      hasLength:  this.password.length >= 8
-    };
+  constructor(
+    private router: Router,
+    private authService: AuthService
+  ) {
+    console.log('StudentRegisterComponent loaded');
   }
 
-  get passwordValid() {
-    const r = this.rules;
-    return r.hasUpper && r.hasLower && r.hasNumber && r.hasSpecial && r.hasLength;
+  get emailValid() {
+    console.log('Checking email valid:', this.email);
+    return this.email.endsWith('@gmail.com');
+  }
+
+  get emailError() {
+    return this.emailTouched && this.email.length > 0 && !this.emailValid;
   }
 
   register() {
+    console.log('Register method called!'); // ← Check if this appears in console
+    console.log('Form values:', {
+      fullName: this.fullName,
+      email: this.email,
+      parentName: this.parentName,
+      parentEmail: this.parentEmail,
+      dob: this.dob,
+      grade: this.grade
+    });
+
     this.emailTouched = true;
-    if (!this.fullName || !this.email || !this.password) {
-      alert('Please fill all required fields');
+
+    // Check required fields
+    if (!this.fullName || !this.fullName.trim()) {
+      alert('Please enter full name');
       return;
     }
+
+    if (!this.email || !this.email.trim()) {
+      alert('Please enter email address');
+      return;
+    }
+
+    if (!this.parentName || !this.parentName.trim()) {
+      alert('Please enter parent name');
+      return;
+    }
+
+    if (!this.parentEmail || !this.parentEmail.trim()) {
+      alert('Please enter parent email');
+      return;
+    }
+
+    if (!this.dob) {
+      alert('Please enter date of birth');
+      return;
+    }
+
+    if (!this.grade || !this.grade.trim()) {
+      alert('Please enter grade level');
+      return;
+    }
+
+    // Validate email format
     if (!this.emailValid) {
       alert('Email must end with @gmail.com');
       return;
     }
-    if (!this.passwordValid) {
-      alert('Please follow all password rules');
-      return;
-    }
-    // TODO: Call backend API to register and send verification email
+
+    // If all validation passes, show email sent screen
+    console.log('All validation passed, showing email sent screen');
+
+    // For testing without API, just show the email screen
     this.emailSent = true;
+
+    // Uncomment this when API is ready
+    /*
+    const data = {
+      fullName: this.fullName,
+      email: this.email,
+      parentName: this.parentName,
+      parentEmail: this.parentEmail,
+      dateOfBirth: this.dob,
+      gradeLevel: this.grade
+    };
+
+    this.authService.registerStudent(data).subscribe({
+      next: (res) => {
+        console.log('Registration success', res);
+        this.emailSent = true;
+      },
+      error: (err) => {
+        console.error('Registration failed:', err);
+        alert('Registration failed: ' + (err.error?.message || 'Unknown error'));
+      }
+    });
+    */
   }
 
   resend() {
-    // TODO: Call backend resend API
     alert('Verification email resent to ' + this.email);
   }
 
-  goBack()   { this.router.navigate(['/register']); }
-  goToHome() { this.router.navigate(['/home']); }
+  goBack() {
+    console.log('Going back to role selection');
+    this.router.navigate(['/register']);
+  }
+
+  goToHome() {
+    console.log('Going to home');
+    this.router.navigate(['/home']);
+  }
 }

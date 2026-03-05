@@ -1,7 +1,11 @@
 package com.interactive_learning_portal.backend.coursemanagement.dto;
 
+import lombok.Getter;
+import lombok.Setter;
 import java.time.LocalDateTime;
 
+@Getter
+@Setter
 public class SubjectResponseDTO {
 
     private Long id;

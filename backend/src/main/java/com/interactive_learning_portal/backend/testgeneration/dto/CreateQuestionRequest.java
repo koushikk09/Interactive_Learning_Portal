@@ -7,8 +7,10 @@ import com.interactive_learning_portal.backend.testgeneration.enums.QuestionType
 
 public class CreateQuestionRequest {
 
-    private Long subjectId;
-    private Long topicId;
+    private String courseName;
+    private String subjectName;
+    private String chapterName;
+    private String topicName;
 
     private String questionText;
     private QuestionType questionType;
@@ -16,25 +18,43 @@ public class CreateQuestionRequest {
 
     private Integer marks;
     private String hint;
+    private String solution;
+    private String status;
 
     private List<QuestionOptionRequest> options;
 
     // ---------- Getters & Setters ----------
 
-    public Long getSubjectId() {
-        return subjectId;
+    public String getCourseName() {
+        return courseName;
     }
 
-    public void setSubjectId(Long subjectId) {
-        this.subjectId = subjectId;
+    public void setCourseName(String courseName) {
+        this.courseName = courseName;
     }
 
-    public Long getTopicId() {
-        return topicId;
+    public String getSubjectName() {
+        return subjectName;
     }
 
-    public void setTopicId(Long topicId) {
-        this.topicId = topicId;
+    public void setSubjectName(String subjectName) {
+        this.subjectName = subjectName;
+    }
+
+    public String getChapterName() {
+        return chapterName;
+    }
+
+    public void setChapterName(String chapterName) {
+        this.chapterName = chapterName;
+    }
+
+    public String getTopicName() {
+        return topicName;
+    }
+
+    public void setTopicName(String topicName) {
+        this.topicName = topicName;
     }
 
     public String getQuestionText() {
@@ -75,6 +95,22 @@ public class CreateQuestionRequest {
 
     public void setHint(String hint) {
         this.hint = hint;
+    }
+
+    public String getSolution() {
+        return solution;
+    }
+
+    public void setSolution(String solution) {
+        this.solution = solution;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public List<QuestionOptionRequest> getOptions() {

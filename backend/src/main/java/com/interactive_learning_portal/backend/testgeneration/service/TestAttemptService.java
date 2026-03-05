@@ -67,6 +67,11 @@ public class TestAttemptService {
             aq.setQuestion(tq.getQuestion());
             aq.setCorrect(false);
             aq.setMaxMarks(tq.getMarks() != null ? tq.getMarks() : 1);
+            if (test.getTestType() == TestType.PRACTICE && tq.getQuestion() != null) {
+                aq.setHint(tq.getQuestion().getHint());
+            } else {
+                aq.setHint(null);
+            }
             attemptQuestionRepository.save(aq);
         }
 
@@ -163,7 +168,16 @@ public class TestAttemptService {
 
     @Transactional(readOnly = true)
     public List<TestAttemptQuestion> getQuestionsForAttempt(Long attemptId) {
-        return attemptQuestionRepository.findByTestAttemptId(attemptId);
+        List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
+        TestAttempt attempt = testAttemptRepository.findById(attemptId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
+        Test test = testRepository.findById(attempt.getTestId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
+
+        if (test.getTestType() == TestType.CUSTOM) {
+            questions.forEach(q -> q.setHint(null));
+        }
+        return questions;
     }
 
     public String getHint(Long attemptQuestionId) {

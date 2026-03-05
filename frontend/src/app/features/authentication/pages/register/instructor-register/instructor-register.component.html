@@ -1,31 +1,44 @@
 <div class="page">
 
+  <!-- LEFT PANEL - UPDATED TO MATCH THE IMAGE -->
   <div class="left-panel">
     <div class="brand" (click)="goToHome()">
       <div class="brand-icon">🎓</div>
       <div>
-        <h2>EduPortal</h2>
+        <h2>eGradTutor</h2>
         <span>Learning Platform</span>
       </div>
     </div>
-    <div class="info">
-      <div class="role-badge">👨‍🏫 Instructor Registration</div>
-      <h1>Share Your Knowledge<br/><span class="highlight">With the World</span></h1>
-      <p>Join 500+ expert instructors creating impactful courses for thousands of learners.</p>
-      <div class="perks">
-        <div class="perk">✅ Create & Sell Courses</div>
-        <div class="perk">✅ Manage Your Students</div>
-        <div class="perk">✅ Live Session Tools</div>
-        <div class="perk">✅ Earn Recognition</div>
+
+    <div class="hero-text">
+      <h1>Transform Your<br/>Learning Experience</h1>
+      <p>Access courses, live classes, tests, and interactive tools designed to help you achieve your educational goals.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step active">
+        <div class="step-circle active-circle">1</div>
+        <span>Select Role</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step">
+        <div class="step-circle active-circle">2</div>
+        <span>Your Details</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step">
+        <div class="step-circle">3</div>
+        <span>Verify</span>
       </div>
     </div>
+
     <div class="circle circle-1"></div>
     <div class="circle circle-2"></div>
     <div class="circle circle-3"></div>
   </div>
 
+  <!-- RIGHT PANEL - YOUR EXISTING STUDENT REGISTRATION FORM (KEEP AS IS) -->
   <div class="right-panel">
-
     <!-- REGISTRATION FORM -->
     <div class="form-box" *ngIf="!emailSent">
 
@@ -112,11 +125,11 @@
       <h2>Check Your Email!</h2>
       <p class="sent-sub">We've sent a verification link to</p>
       <div class="sent-email-badge">{{ email }}</div>
-      <p class="sent-note">Click the link in your email to verify your account. The link expires in <strong>15 minutes</strong>.</p>
+      <p class="sent-note">Click the link in your email to verify your account. The link expires in <strong>5 minutes</strong>.</p>
 
       <div class="sent-tips">
         <div class="tip">📬 Check your spam/junk folder</div>
-        <div class="tip">⏱ Link valid for 15 minutes</div>
+        <div class="tip">⏱ Link valid for 5 minutes</div>
       </div>
 
       <button class="resend-btn" (click)="resend()">Resend Email</button>
