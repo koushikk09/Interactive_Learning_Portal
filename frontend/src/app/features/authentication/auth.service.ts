@@ -27,11 +27,18 @@ export class AuthService {  // This is a VALUE (class), not just a type
     return this.http.post(`${this.baseUrl}/register/admin`, data);
   }
 
-  forgotPassword(email: string): Observable<any> {
-    return this.http.post(`${this.baseUrl}/forgot-password`, { email });
-  }
+  forgotPassword(email: string): Observable<string> {
+  return this.http.post(
+    `${this.baseUrl}/forgot-password`,
+    { email },
+    { responseType: 'text' as const }   
+  );
+}
 
   resetPassword(data: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}/reset-password`, data);
+    // console.log(data);
+    return this.http.post(`${this.baseUrl}/reset-password`,
+    data,
+    {responseType: 'text' as const});
   }
 }

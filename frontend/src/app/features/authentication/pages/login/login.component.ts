@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { GravityCanvasService } from '../../../../services/gravity-canvas.service';
-
+import { ChangeDetectorRef } from '@angular/core';
 // ── Fix this path to match where your auth.service.ts actually lives ──
 // Based on your folder structure it should be one of these:
 // import { AuthService } from '../../../../auth.service';
@@ -25,7 +25,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   email = '';
   password = '';
   showPassword = false;
-
+  isSending = false;
   showForgotModal = false;
   forgotEmail = '';
   forgotStep = 1;
@@ -34,7 +34,8 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   constructor(
     private router: Router,
     private gravity: GravityCanvasService,
-    private authService: AuthService
+    private authService: AuthService,
+      private cd: ChangeDetectorRef
   ) {}
 
   ngAfterViewInit() {
@@ -104,20 +105,31 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   }
 
   sendResetLink() {
-    if (!this.forgotEmail) {
-      this.forgotError = 'Please enter your email address.';
-      return;
+
+  if (!this.forgotEmail || this.isSending) return;
+
+  this.isSending = true;   //  LOCK BUTTON
+  this.forgotError = '';
+
+  this.authService.forgotPassword(this.forgotEmail).subscribe({
+
+    next: () => {
+
+      console.log("success");
+      this.isSending = false;
+        this.forgotStep = 2;
+      console.log(this.forgotStep);
+      this.cd.detectChanges();
+
+    },
+
+    error: () => {
+      this.isSending=false;
+      this.forgotError="Failed to send reset link.";
+       this.cd.detectChanges();
     }
 
-    // ── Uncomment when AuthService path is fixed ──
-    /*
-    this.authService.forgotPassword(this.forgotEmail).subscribe({
-      next: () => { this.forgotStep = 2; },
-      error: () => { this.forgotError = 'Failed to send reset link.'; }
-    });
-    */
+  });
 
-    // ── Temporary: just show success step ──
-    this.forgotStep = 2;
-  }
+}
 }
