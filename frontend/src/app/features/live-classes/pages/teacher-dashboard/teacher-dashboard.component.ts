@@ -90,7 +90,7 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   openSchedule(): void {
-    this.router.navigate(['/teacher/schedule']);
+    this.router.navigate(['/live/teacher/schedule']);
   }
 
   startClass(item: LiveClass): void {
@@ -104,7 +104,7 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   openQuizSection(item: LiveClass): void {
-    this.router.navigate(['/teacher/quiz', item.id]);
+    this.router.navigate(['/live/teacher/quiz', item.id]);
   }
 
   endClass(item: LiveClass): void {

@@ -132,7 +132,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
-    this.router.navigate(['/student']);
+    this.router.navigate(['/live/student']);
   }
 
   get timerLabel(): string {

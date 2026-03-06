@@ -219,7 +219,7 @@ export class TeacherQuizComponent implements OnInit {
   }
 
   goBack(): void {
-    this.router.navigate(['/teacher']);
+    this.router.navigate(['/live/teacher']);
   }
 
   private resetQuestionForm(): void {
