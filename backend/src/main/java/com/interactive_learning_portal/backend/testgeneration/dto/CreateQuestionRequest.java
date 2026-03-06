@@ -2,6 +2,7 @@ package com.interactive_learning_portal.backend.testgeneration.dto;
 
 import java.util.List;
 
+import com.interactive_learning_portal.backend.testgeneration.enums.ContentFormat;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
 import com.interactive_learning_portal.backend.testgeneration.enums.QuestionType;
 
@@ -13,6 +14,7 @@ public class CreateQuestionRequest {
     private String topicName;
 
     private String questionText;
+    private ContentFormat contentFormat;
     private QuestionType questionType;
     private Difficulty difficulty;
 
@@ -67,6 +69,14 @@ public class CreateQuestionRequest {
 
     public QuestionType getQuestionType() {
         return questionType;
+    }
+
+    public ContentFormat getContentFormat() {
+        return contentFormat;
+    }
+
+    public void setContentFormat(ContentFormat contentFormat) {
+        this.contentFormat = contentFormat;
     }
 
     public void setQuestionType(QuestionType questionType) {

@@ -24,6 +24,7 @@ import com.interactive_learning_portal.backend.testgeneration.enums.Status;
 import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.TestRepository;
+import com.interactive_learning_portal.backend.testgeneration.util.ContentFormatUtil;
 
 @Service
 public class TestGenerationService {
@@ -390,6 +391,7 @@ public class TestGenerationService {
             return view;
         }
         view.setQuestionText(question.getQuestionText());
+        view.setContentFormat(ContentFormatUtil.infer(question.getQuestionText()).name());
         view.setDifficulty(question.getDifficulty());
         view.setQuestionType(question.getQuestionType());
         view.setMarks(question.getMarks());
