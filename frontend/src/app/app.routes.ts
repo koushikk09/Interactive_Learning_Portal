@@ -84,6 +84,19 @@ export const routes: Routes = [
         .then(m => m.ResetPasswordComponent)
   },
 
+  {
+  path: 'dashboard/student',
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-student/student-dashboard.component')
+      .then(m => m.StudentDashboardComponent)
+},
+
+{
+  path: 'dashboard/parent',
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-parent/parent-dashboard.component')
+      .then(m => m.ParentDashboardComponent)
+},
   // ================= DEFAULT =================
   {
     path: '',

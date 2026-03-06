@@ -57,33 +57,19 @@ export class LoginComponent {
 
         console.log("BACKEND RESPONSE:", response);
 
-        // ✅ Save JWT
+        //  Save JWT
         localStorage.setItem('token', response.token);
 
-        // ✅ Save role
+        //  Save role
         localStorage.setItem('role', response.role);
 
-        // ✅ Navigate based on role
-        switch (response.role) {
-
-          case 'STUDENT':
-            this.router.navigate(['/student/dashboard']);
-            break;
-
-          case 'TEACHER':
-            this.router.navigate(['/instructor/dashboard']);
-            break;
-
-          case 'ADMIN':
-            this.router.navigate(['/admin/dashboard']);
-            break;
-
-          case 'PARENT':
-            this.router.navigate(['/parent/dashboard']);
-            break;
-
-          default:
-            this.router.navigate(['/login']);
+        //  Navigate based on role
+        
+        if(response.redirect){
+          this.router.navigate([response.redirect]);
+        }
+        else{
+          this.router.navigate(['/login']);
         }
       },
       error: (err) => {
