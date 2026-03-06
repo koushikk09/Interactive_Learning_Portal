@@ -35,6 +35,7 @@ public class TeacherTestController {
     public ResponseEntity<TestViewResponse> createPracticeTest(@Valid @RequestBody CreatePracticeTestRequest request) {
         Test test = testGenerationService.createPracticeTest(
                 request.getTestName(),
+                request.getExamCode(),
                 request.getSubjectId(),
                 request.getTopicId(),
                 request.getChapterId(),
@@ -51,6 +52,7 @@ public class TeacherTestController {
     public ResponseEntity<TestViewResponse> createCustomTest(@Valid @RequestBody CreateCustomTestRequest request) {
         Test test = testGenerationService.createCustomTest(
                 request.getTestName(),
+                request.getExamCode(),
                 request.getSubjectId(),
                 request.getTopicId(),
                 request.getChapterId(),

@@ -1,0 +1,55 @@
+<div class="min-h-screen bg-slate-100 text-slate-900 lg:grid lg:grid-cols-[260px_1fr]">
+  <aside class="hidden border-r border-slate-200 bg-white p-4 lg:flex lg:flex-col lg:gap-4">
+    <div class="flex items-center gap-2">
+      <div class="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-sm font-bold text-white">e</div>
+      <div class="text-2xl font-bold">eGradTutor</div>
+    </div>
+    <div class="rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600">{{ portalLabel }}</div>
+
+    <nav class="grid gap-1">
+      <a
+        *ngFor="let item of navItems"
+        [routerLink]="item.route"
+        routerLinkActive="bg-blue-600 text-white"
+        class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-700"
+      >
+        {{ item.label }}
+      </a>
+    </nav>
+
+    <div class="mt-auto grid gap-1">
+      <a
+        *ngFor="let item of footerItems"
+        [routerLink]="item.route"
+        routerLinkActive="bg-blue-600 text-white"
+        class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-700"
+      >
+        {{ item.label }}
+      </a>
+    </div>
+  </aside>
+
+  <section class="grid min-h-screen grid-rows-[68px_1fr]">
+    <header class="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 lg:px-6">
+      <input
+        class="h-10 w-full max-w-2xl rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-blue-400"
+        placeholder="Search courses, tests, lectures..."
+      />
+      <div class="flex items-center gap-2">
+        <button class="h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold" type="button" (click)="goToPrimaryDashboard()">Home</button>
+        <button class="h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold" type="button" (click)="goToDoubts()">Doubts</button>
+        <div class="hidden items-center gap-2 rounded-full border border-slate-200 px-2 py-1 sm:flex">
+          <span class="grid h-8 w-8 place-items-center rounded-full bg-blue-600 text-xs font-bold text-white">AK</span>
+          <span class="leading-tight">
+            <strong class="block text-xs">Alex Kumar</strong>
+            <small class="text-[11px] text-slate-500">{{ roleTitle }}</small>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main class="overflow-auto p-4 lg:p-6">
+      <ng-content></ng-content>
+    </main>
+  </section>
+</div>

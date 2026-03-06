@@ -32,7 +32,7 @@ public class SubjectController {
     }
 
     @GetMapping("/unique")
-    public List<String> getUniqueSubjects() {
+    public List<SubjectResponseDTO> getUniqueSubjects() {
         return service.getUniqueSubjects();
     }
 }

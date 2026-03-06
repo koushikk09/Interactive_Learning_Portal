@@ -1,54 +1,7 @@
 import { Routes } from '@angular/router';
 
-
 export const routes: Routes = [
-
-
-  {
-    path: 'doubts',
-    loadChildren: () =>
-      import('./features/doubt-clarification/doubt.routes')
-        .then(m => m.DOUBT_ROUTES)
-  },
-  {
-
-    path: 'buy-courses',
-    loadComponent: () =>
-      import('./features/course-management/student/components/buy-courses/buy-courses')
-        .then(m => m.BuyCoursesComponent)
-  },
-  {
-    path: 'my-courses',
-    loadComponent: () =>
-      import('./features/course-management/student/components/my-courses/my-courses')
-        .then(m => m.MyCoursesComponent),
-
-    },
-  {
-    path:'course/:courseId',
-    loadComponent: () =>
-      import('./features/course-management/student/components/subject/subject')
-        .then(m => m.SubjectsComponent)
-  },
-  {
-    path: 'test-generator',
-    loadChildren: () =>
-      import('./features/test-generator/test-generator.routes')
-        .then(m => m.TEST_GENERATOR_ROUTES)
-  },
-  {
-    path: '',
-    redirectTo: 'home',
-    pathMatch: 'full'
-  },
-  {
-    path: 'home',
-    loadComponent: () =>
-      import('./features/authentication/pages/landing/landing.component')
-        .then(m => m.LandingComponent)
-  },
-
-//login
+  // ================= AUTHENTICATION ROUTES =================
   {
     path: 'login',
     loadComponent: () =>
@@ -56,7 +9,15 @@ export const routes: Routes = [
         .then(m => m.LoginComponent)
   },
 
-  // ================= REGISTER =================
+  // ROLE SELECTION 
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/authentication/pages/register/role-selection.component')
+        .then(m => m.RoleSelectionComponent)
+  },
+
+  // STUDENT REGISTER
   {
     path: 'register/student',
     loadComponent: () =>
@@ -64,6 +25,7 @@ export const routes: Routes = [
         .then(m => m.StudentRegisterComponent)
   },
 
+  // INSTRUCTOR REGISTER
   {
     path: 'register/instructor',
     loadComponent: () =>
@@ -71,12 +33,15 @@ export const routes: Routes = [
         .then(m => m.InstructorRegisterComponent)
   },
 
+  // ADMIN REGISTER
   {
     path: 'register/admin',
     loadComponent: () =>
       import('./features/authentication/pages/register/admin-register/admin-register.component')
         .then(m => m.AdminRegisterComponent)
   },
+
+  // RESET PASSWORD
   {
     path: 'reset-password',
     loadComponent: () =>
@@ -84,22 +49,104 @@ export const routes: Routes = [
         .then(m => m.ResetPasswordComponent)
   },
 
+
+  {
+  path: 'dashboard/student',
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-student/student-dashboard.component')
+      .then(m => m.StudentDashboardComponent)
+},
+
+{
+  path: 'dashboard/parent',
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-parent/parent-dashboard.component')
+      .then(m => m.ParentDashboardComponent)
+},
   // ================= DEFAULT =================
+  // HOME / LANDING
+  {
+    path: 'home',
+    loadComponent: () =>
+      import('./features/authentication/pages/landing/landing.component')
+        .then(m => m.LandingComponent)
+  },
+
+  // ================= FEATURE ROUTES =================
+  {
+    path: 'doubts',
+    loadChildren: () =>
+      import('./features/doubt-clarification/doubt.routes')
+        .then(m => m.DOUBT_ROUTES)
+  },
+
+  {
+    path: 'buy-courses',
+    loadComponent: () =>
+      import('./features/course-management/student/components/buy-courses/buy-courses')
+        .then(m => m.BuyCoursesComponent),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/course-management/student/components/select-exam/select-exam')
+            .then(m => m.SelectExamComponent)
+      },
+      {
+        path: 'courses/:exam/:type',
+        loadComponent: () =>
+          import('./features/course-management/student/components/course-list/course-list')
+            .then(m => m.CourseListComponent)
+      }
+    ]
+  },
+
+  {
+    path: 'my-courses',
+    loadComponent: () =>
+      import('./features/course-management/student/components/my-courses/my-courses')
+        .then(m => m.MyCoursesComponent),
+  },
+
+  {
+    path: 'course/:courseId',
+    loadComponent: () =>
+      import('./features/course-management/student/components/subject/subject')
+        .then(m => m.SubjectsComponent)
+  },
+
+  {
+    path: 'test-generator',
+    loadChildren: () =>
+      import('./features/test-generator/test-generator.routes')
+        .then(m => m.TEST_GENERATOR_ROUTES)
+  },
+
+  // ================= DASHBOARD ROUTES (Add these if you have them) =================
+  {
+    path: 'student/dashboard',
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-student/student-dashboard.component')
+        .then(m => m.StudentDashboardComponent)
+  },
+
+  {
+    path: 'parent/dashboard',
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-parent/parent-dashboard.component')
+        .then(m => m.ParentDashboardComponent)
+  },
+
+  // ================= DEFAULT ROUTES =================
+
   {
     path: '',
-    redirectTo: 'login',
+    redirectTo: 'home',
     pathMatch: 'full'
   },
 
   {
-    path: '',
-    loadChildren: () =>
-      import('./features/authentication/authentication.routes')
-        .then(m => m.authenticationRoutes)
-  },
-
-  {
     path: '**',
-    redirectTo: 'login'
+    redirectTo: 'home'
   }
 ];

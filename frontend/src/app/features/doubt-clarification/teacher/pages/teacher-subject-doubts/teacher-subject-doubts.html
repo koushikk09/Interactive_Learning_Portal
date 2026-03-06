@@ -1,0 +1,131 @@
+<div class="min-h-screen bg-gray-50 p-6">
+
+  <div class="grid grid-cols-12 gap-6 h-[80vh]">
+
+    <!-- LEFT PANEL -->
+    <div class="col-span-4 bg-white rounded-xl shadow p-4 overflow-y-auto">
+
+      <h2 class="text-xl font-bold mb-4">
+        Subject Doubts
+      </h2>
+
+      <!-- FILTER BUTTONS -->
+      <div class="flex flex-wrap gap-2 mb-4">
+
+        @for (status of statuses; track status) {
+          <button
+            (click)="changeFilter(status)"
+            class="px-3 py-1 text-xs rounded-full border transition"
+            [class.bg-blue-600]="selectedStatus === status"
+            [class.text-white]="selectedStatus === status"
+            [class.border-blue-600]="selectedStatus === status"
+            [class.bg-gray-100]="selectedStatus !== status"
+          >
+            {{ status }}
+          </button>
+        }
+
+      </div>
+
+      <!-- DOUBTS LIST -->
+      @for (doubt of doubts$ | async; track doubt.id) {
+        <div
+          (click)="selectDoubt(doubt)"
+          class="p-4 mb-3 rounded-lg cursor-pointer border 
+                 hover:border-blue-500 hover:shadow transition"
+          [class.border-blue-500]="selectedDoubt?.id === doubt.id"
+        >
+          <h3 class="font-semibold text-sm">
+            {{ doubt.title }}
+          </h3>
+
+          <p class="text-xs mt-1"
+            [class.text-green-600]="doubt.status === 'RESOLVED'"
+            [class.text-yellow-600]="doubt.status === 'OPEN'"
+            [class.text-blue-600]="doubt.status === 'RESPONDED'"
+          >
+            {{ doubt.studentName }} • {{ doubt.status }}
+          </p>
+        </div>
+      }
+
+    </div>
+
+
+    <!-- RIGHT PANEL -->
+    <div class="col-span-8 bg-white rounded-xl shadow p-6 relative">
+
+      @if (selectedDoubt) {
+
+        <!-- Close Button -->
+        <button
+          (click)="closeDoubt()"
+          class="absolute top-4 right-4 text-gray-400 hover:text-red-500 text-xl"
+        >
+          ✖
+        </button>
+
+        <h2 class="text-2xl font-bold">
+          {{ selectedDoubt.title }}
+        </h2>
+
+        <p class="mt-4 text-gray-700">
+          {{ selectedDoubt.questionText }}
+        </p>
+
+        <div class="mt-3 text-sm text-gray-500">
+          Student: {{ selectedDoubt.studentName }} |
+          Status:
+          <span
+            [class.text-green-600]="selectedDoubt.status === 'RESOLVED'"
+            [class.text-yellow-600]="selectedDoubt.status === 'OPEN'"
+            [class.text-blue-600]="selectedDoubt.status === 'RESPONDED'"
+          >
+            {{ selectedDoubt.status }}
+          </span>
+        </div>
+
+        <!-- RESPONSES -->
+        <div class="mt-6">
+          <h3 class="font-semibold mb-3">Responses</h3>
+
+          @for (res of responses$ | async; track res.id) {
+            <div class="border-b pb-3 mb-3">
+              <p>{{ res.responseText }}</p>
+              <p class="text-xs text-gray-500 mt-1">
+                {{ res.teacherName }} • {{ res.createdAt }}
+              </p>
+            </div>
+          }
+        </div>
+
+        <!-- ADD RESPONSE -->
+        <div class="mt-6">
+          <textarea
+            [(ngModel)]="responseText"
+            rows="4"
+            class="w-full border rounded-lg p-3"
+            placeholder="Type your response..."
+          ></textarea>
+
+          <button
+            (click)="submitResponse()"
+            class="mt-3 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700"
+          >
+            Submit Response
+          </button>
+        </div>
+
+      }
+
+      @if (!selectedDoubt) {
+        <div class="flex items-center justify-center h-full text-gray-400 text-lg">
+          Click a doubt on the left to view details →
+        </div>
+      }
+
+    </div>
+
+  </div>
+
+</div>

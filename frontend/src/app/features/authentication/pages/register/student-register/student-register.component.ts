@@ -1,8 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AuthService } from '../../../auth.service';   // ✅ add this
+import { GravityCanvasService } from '../../../../../services/gravity-canvas.service';
+
+// ── Remove AuthService entirely for now ──
+// Uncomment and fix the path below once your API is ready:
+// import { AuthService } from '../../../../../auth.service';
 
 @Component({
   selector: 'app-student-register',
@@ -11,40 +15,48 @@ import { AuthService } from '../../../auth.service';   // ✅ add this
   templateUrl: './student-register.component.html',
   styleUrls: ['./student-register.component.css']
 })
-export class StudentRegisterComponent {
+export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
 
-  fullName = '';
-  email = '';
-  parentName = '';
+  @ViewChild('gravityCanvas') canvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('rightPanel')    panelRef!:  ElementRef<HTMLDivElement>;
+
+  fullName    = '';
+  email       = '';
+  parentName  = '';
   parentEmail = '';
-  dob = '';
-  grade = '';
-
+  dob         = '';
+  grade       = '';
   emailTouched = false;
-  emailSent = false;
+  emailSent    = false;
 
   constructor(
     private router: Router,
-    private authService: AuthService   // ✅ inject service
+    private gravity: GravityCanvasService
   ) {}
+
+  ngAfterViewInit() {
+    this.gravity.init(this.canvasRef.nativeElement, this.panelRef.nativeElement);
+  }
+
+  ngOnDestroy() {
+    this.gravity.destroy();
+  }
 
   get emailValid() { return this.email.endsWith('@gmail.com'); }
   get emailError() { return this.emailTouched && this.email.length > 0 && !this.emailValid; }
 
   register() {
-
     this.emailTouched = true;
+    if (!this.fullName.trim())    { alert('Please enter full name');         return; }
+    if (!this.email.trim())       { alert('Please enter email address');     return; }
+    if (!this.parentName.trim())  { alert('Please enter parent name');       return; }
+    if (!this.parentEmail.trim()) { alert('Please enter parent email');      return; }
+    if (!this.dob)                { alert('Please enter date of birth');     return; }
+    if (!this.grade.trim())       { alert('Please enter grade level');       return; }
+    if (!this.emailValid)         { alert('Email must end with @gmail.com'); return; }
 
-    if (!this.fullName || !this.email || !this.parentName || !this.parentEmail || !this.dob || !this.grade) {
-      alert('Please fill all fields');
-      return;
-    }
-
-    if (!this.emailValid) {
-      alert('Student email must end with @gmail.com');
-      return;
-    }
-
+    // ── Uncomment when API is ready ──
+    /*
     const data = {
       fullName: this.fullName,
       email: this.email,
@@ -53,24 +65,16 @@ export class StudentRegisterComponent {
       dateOfBirth: this.dob,
       gradeLevel: this.grade
     };
-
-    // ✅ CALL BACKEND API
     this.authService.registerStudent(data).subscribe({
-      next: (res) => {
-        console.log('Registration success', res);
-        this.emailSent = true;   // show "check email" screen
-      },
-      error: (err) => {
-        console.error(err);
-        alert('Registration failed');
-      }
+      next: () => { this.emailSent = true; },
+      error: (err) => alert('Registration failed: ' + (err.error?.message || 'Unknown error'))
     });
+    */
+
+    this.emailSent = true;
   }
 
-  resend() {
-    alert('Verification email resent to ' + this.email);
-  }
-
+  resend()   { alert('Verification email resent to ' + this.email); }
   goBack()   { this.router.navigate(['/register']); }
   goToHome() { this.router.navigate(['/home']); }
 }

@@ -1,3 +1,7 @@
+<!-- student-doubt-home.html -->
+<!-- FIX: Removed {{ subject.code }} — the 'code' field does NOT exist in SubjectResponseDTO.
+     The subjects API returns: id, name, description, iconUrl, displayOrder, isActive, createdAt, updatedAt -->
+
 <div class="min-h-screen bg-gray-50 p-8">
 
   <!-- Greeting Section -->
@@ -23,12 +27,18 @@
         {{ subject.name }}
       </h2>
 
-      <!-- ✅ FIXED: removed {{ subject.code }} — 'code' field does not exist -->
-      <!-- backend Subject entity has no 'code' column -->
+      <!-- ✅ REMOVED: {{ subject.code }} — field doesn't exist in backend DTO -->
+      <!-- Optional: show iconUrl if present -->
+      <!-- <img
+        *ngIf="subject.iconUrl"
+        [src]="subject.iconUrl"
+        class="h-8 w-8 mt-1 object-contain"
+        [alt]="subject.name"
+      />
 
       <p class="text-gray-600 mt-4">
         {{ subject.description }}
-      </p>
+      </p> -->
 
     </button>
 

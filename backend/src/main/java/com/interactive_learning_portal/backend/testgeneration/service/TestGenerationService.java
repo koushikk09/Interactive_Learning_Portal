@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -43,6 +44,7 @@ public class TestGenerationService {
     }
 
     public Test createPracticeTest(String testName,
+            String examCode,
             Long subjectId,
             Long topicId,
             Long chapterId,
@@ -59,6 +61,7 @@ public class TestGenerationService {
         CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
                 subjectId, topicId, chapterId, subjectName, topicName, chapterName
         );
+        validateExamConstraints(examCode, catalog.subjectName(), questionCount, null);
 
         List<Question> questions =
                 questionRepository.findBySubjectIdAndTopicIdAndChapterId(
@@ -86,6 +89,7 @@ public class TestGenerationService {
     }
 
     public Test createCustomTest(String testName,
+            String examCode,
             Long subjectId,
             Long topicId,
             Long chapterId,
@@ -109,6 +113,7 @@ public class TestGenerationService {
         CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
                 subjectId, topicId, chapterId, subjectName, topicName, chapterName
         );
+        validateExamConstraints(examCode, catalog.subjectName(), questionCount, durationMinutes);
 
         List<Question> questions =
                 questionRepository.findBySubjectIdAndTopicIdAndChapterIdAndDifficulty(
@@ -430,6 +435,81 @@ public class TestGenerationService {
             }
         }
         return null;
+    }
+
+    private void validateExamConstraints(String examCode,
+                                         String subjectName,
+                                         Integer questionCount,
+                                         Integer durationMinutes) {
+        if (examCode == null || examCode.isBlank()) {
+            return;
+        }
+        if (subjectName == null || subjectName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectName is required for exam validation");
+        }
+
+        Integer examDuration = jdbcTemplate.query(
+                "SELECT total_duration_minutes FROM exam_templates WHERE UPPER(code) = UPPER(?) AND is_active = true",
+                rs -> rs.next() ? rs.getInt("total_duration_minutes") : null,
+                examCode.trim()
+        );
+        if (examDuration == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid examCode: " + examCode);
+        }
+
+        Integer minutesPerQuestion = jdbcTemplate.query(
+                "SELECT minutes_per_question FROM exam_subject_templates " +
+                        "WHERE UPPER(exam_code) = UPPER(?) AND UPPER(subject_name) = UPPER(?)",
+                rs -> rs.next() ? rs.getInt("minutes_per_question") : null,
+                examCode.trim(),
+                normalizeSubject(subjectName)
+        );
+        Integer maxQuestions = jdbcTemplate.query(
+                "SELECT max_questions FROM exam_subject_templates " +
+                        "WHERE UPPER(exam_code) = UPPER(?) AND UPPER(subject_name) = UPPER(?)",
+                rs -> rs.next() ? rs.getInt("max_questions") : null,
+                examCode.trim(),
+                normalizeSubject(subjectName)
+        );
+
+        if (maxQuestions == null || maxQuestions <= 0 || minutesPerQuestion == null || minutesPerQuestion <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "No exam rule found for subject '" + subjectName + "' in exam '" + examCode + "'"
+            );
+        }
+
+        if (questionCount != null && questionCount > maxQuestions) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "questionCount must be <= " + maxQuestions + " for " + subjectName + " in " + examCode
+            );
+        }
+
+        if (durationMinutes != null) {
+            int subjectMaxDuration = Objects.requireNonNullElse(questionCount, 0) * minutesPerQuestion;
+            if (durationMinutes > subjectMaxDuration) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "durationMinutes must be <= " + subjectMaxDuration
+                                + " based on selected questionCount for " + subjectName
+                );
+            }
+            if (durationMinutes > examDuration) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "durationMinutes must be <= exam duration " + examDuration + " for " + examCode
+                );
+            }
+        }
+    }
+
+    private String normalizeSubject(String subjectName) {
+        String normalized = subjectName.trim().toUpperCase(Locale.ROOT);
+        if (normalized.equals("MATHS")) {
+            return "MATHEMATICS";
+        }
+        return normalized;
     }
 
     private void deleteTestWithDependencies(Test test) {
