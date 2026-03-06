@@ -64,6 +64,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/doubts/**").permitAll()
                         .requestMatchers("/api/responses/**").permitAll()
                         .requestMatchers("/api/files/**").permitAll()
+                        .requestMatchers("/api/live-classes/**").permitAll()
+                        .requestMatchers("/api/livekit/**").permitAll()
+                        .requestMatchers("/api/polls/**").permitAll()
+                        .requestMatchers("/api/v1/attendance/**").permitAll()
+                        .requestMatchers("/api/teacher/quizzes/**").permitAll()
+                        .requestMatchers("/api/student/quizzes/**").permitAll()
 
                         .anyRequest().authenticated()
                 )

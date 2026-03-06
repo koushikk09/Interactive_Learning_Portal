@@ -2,11 +2,14 @@ package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.liveclass.dto.request.SubmitQuizRequest;
 import com.interactive_learning_portal.backend.liveclass.dto.response.QuizResultResponse;
+import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.entity.Quiz;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizAnswer;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizAttempt;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizOption;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizQuestion;
+import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
+import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.QuizAnswerRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.QuizAttemptRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.QuizOptionRepository;
@@ -18,6 +21,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 
@@ -30,19 +34,25 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     private final QuizQuestionRepository quizQuestionRepository;
     private final QuizOptionRepository quizOptionRepository;
     private final QuizAnswerRepository quizAnswerRepository;
+    private final LiveClassRepository liveClassRepository;
+    private final AttendanceService attendanceService;
 
     public QuizAttemptServiceImpl(
             QuizRepository quizRepository,
             QuizAttemptRepository quizAttemptRepository,
             QuizQuestionRepository quizQuestionRepository,
             QuizOptionRepository quizOptionRepository,
-            QuizAnswerRepository quizAnswerRepository
+            QuizAnswerRepository quizAnswerRepository,
+            LiveClassRepository liveClassRepository,
+            AttendanceService attendanceService
     ) {
         this.quizRepository = quizRepository;
         this.quizAttemptRepository = quizAttemptRepository;
         this.quizQuestionRepository = quizQuestionRepository;
         this.quizOptionRepository = quizOptionRepository;
         this.quizAnswerRepository = quizAnswerRepository;
+        this.liveClassRepository = liveClassRepository;
+        this.attendanceService = attendanceService;
     }
 
     @Override
@@ -57,6 +67,12 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
 
         if (quizAttemptRepository.existsByQuiz_IdAndStudent_Id(quizId, studentId)) {
             throw new IllegalStateException("Quiz already attempted");
+        }
+
+        LiveClass liveClassForQuiz = resolveLiveClassForQuiz(quiz);
+        boolean eligible = attendanceService.isEligibleForQuiz(liveClassForQuiz.getId(), studentId);
+        if (!eligible) {
+            throw new IllegalStateException("Student is not eligible for quiz: attendance is below 50% of class duration");
         }
 
         QuizAttempt attempt = new QuizAttempt();
@@ -138,5 +154,22 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         response.setScore(score);
         response.setSubmittedAt(attempt.getSubmittedAt());
         return response;
+    }
+
+    private LiveClass resolveLiveClassForQuiz(Quiz quiz) {
+        Long classId = quiz.getClassId();
+        if (classId == null) {
+            throw new IllegalStateException("Quiz is not mapped to a class/course");
+        }
+
+        Optional<LiveClass> ongoing = liveClassRepository
+                .findTopByCourse_IdAndStatusOrderByScheduledTimeDesc(classId, LiveClassStatus.ONGOING);
+        if (ongoing.isPresent()) {
+            return ongoing.get();
+        }
+
+        return liveClassRepository
+                .findTopByCourse_IdAndStatusOrderByScheduledTimeDesc(classId, LiveClassStatus.COMPLETED)
+                .orElseThrow(() -> new IllegalStateException("No completed/ongoing live class found for quiz class"));
     }
 }
