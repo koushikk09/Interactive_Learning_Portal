@@ -1,0 +1,367 @@
+﻿<style>
+:host { display: block; }
+
+.student-page {
+  min-height: 100vh;
+  padding: 18px 24px 28px;
+  background: #f1f4f8;
+  color: #1b2335;
+}
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.crumb {
+  font-size: 14px;
+  color: #6a768f;
+}
+
+.head-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1.1;
+}
+
+.hero p {
+  margin: 8px 0 0;
+  font-size: 28px;
+  color: #5f6d86;
+}
+
+.filters {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 10px;
+}
+
+.filters input,
+.filters select {
+  border: 1px solid #d7deea;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 12px;
+  color: #1b2335;
+}
+
+.notice {
+  margin: 12px 0 0;
+  color: #1b6b42;
+}
+
+.loading {
+  margin: 8px 0 0;
+  color: #4c5d79;
+}
+
+.section {
+  margin-top: 22px;
+}
+
+.section h2 {
+  margin: 0 0 10px;
+  font-size: 33px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.pill-live {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ff3348;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ongoing-card,
+.upcoming-card,
+.past-card,
+.empty {
+  border: 1px solid #d8dfeb;
+  border-radius: 14px;
+  background: #fff;
+  padding: 16px;
+}
+
+.ongoing-card {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  border-color: #ff7a85;
+}
+
+.upcoming-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.upcoming-card {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 14px;
+}
+
+.past-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.past-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.card-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: #ffe6e8;
+  color: #ff3348;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.card-icon.neutral {
+  background: #eaf0fb;
+  color: #3561c9;
+}
+
+.card-main h3 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.live-now {
+  margin-left: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #ff3348;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.teacher {
+  margin: 8px 0 2px;
+  font-size: 24px;
+  color: #4c5972;
+}
+
+.meta {
+  margin: 0;
+  font-size: 23px;
+  color: #5a6884;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ghost {
+  background: #e8edf6;
+  color: #1f2a3e;
+}
+
+.join-btn {
+  background: #ff3348;
+  color: #fff;
+}
+
+.remind-btn {
+  margin-top: 12px;
+  background: #f1f4f8;
+  color: #1f2a3e;
+  border: 1px solid #d7deea;
+}
+
+.subtle {
+  background: #f1f4f8;
+  color: #1f2a3e;
+  border: 1px solid #d7deea;
+}
+
+.player-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 13, 24, 0.65);
+  display: grid;
+  place-items: center;
+  z-index: 1000;
+}
+
+.player-modal {
+  width: min(1000px, 92vw);
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+
+.player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.player-head h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.player-video {
+  width: 100%;
+  max-height: 70vh;
+  background: #000;
+  border-radius: 10px;
+}
+
+@media (max-width: 1200px) {
+  .hero h1 { font-size: 30px; }
+  .hero p { font-size: 18px; }
+  .section h2 { font-size: 24px; }
+  .card-main h3 { font-size: 21px; }
+  .teacher, .meta { font-size: 16px; }
+  .upcoming-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 860px) {
+  .student-page { padding: 14px; }
+  .filters { grid-template-columns: 1fr; }
+  .ongoing-card { grid-template-columns: 1fr; }
+  .past-card { flex-direction: column; align-items: flex-start; }
+}
+
+
+</style>
+
+<section class="student-page">
+  <header class="page-head">
+    <div class="crumb">Student / Live Classes</div>
+    <div class="head-actions">
+      <button class="ghost" (click)="refresh()">Refresh</button>
+      <button class="ghost" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Live Classes</h1>
+    <p>Join live sessions, participate in polls and quizzes</p>
+  </section>
+
+  <div class="filters">
+    <input placeholder="Search session title" [(ngModel)]="searchText" />
+    <select [(ngModel)]="statusFilter">
+      <option value="">All Status</option>
+      <option value="ONGOING">Ongoing</option>
+      <option value="UPCOMING">Upcoming</option>
+      <option value="COMPLETED">Past</option>
+      <option value="RECORDED">Recorded</option>
+    </select>
+  </div>
+
+  @if (notice) {
+    <p class="notice">{{ notice }}</p>
+  }
+  @if (loading) {
+    <p class="loading">Loading sessions...</p>
+  }
+
+  <section class="section">
+    <div class="section-title">
+      <h2>Ongoing Sessions</h2>
+      <span class="pill-live">Live</span>
+    </div>
+    @for (item of ongoing(); track item.id) {
+      <article class="ongoing-card">
+        <div class="card-icon">LIVE</div>
+        <div class="card-main">
+          <h3>{{ item.title }} <span class="live-now">Live Now</span></h3>
+          <p class="teacher">Teacher {{ item.teacherId }}</p>
+          <p class="meta">{{ startedAgoLabel(item) }} | {{ studentCount(item) }} students</p>
+        </div>
+        <button class="join-btn" (click)="joinClass(item)">Join Live Class</button>
+      </article>
+    } @empty {
+      <article class="empty">No ongoing sessions.</article>
+    }
+  </section>
+
+  <section class="section">
+    <h2>Upcoming Sessions</h2>
+    <div class="upcoming-grid">
+      @for (item of upcoming(); track item.id) {
+        <article class="upcoming-card">
+          <div class="card-icon neutral">CAL</div>
+          <div class="card-main">
+            <h3>{{ item.title }}</h3>
+            <p class="teacher">Teacher {{ item.teacherId }}</p>
+            <p class="meta">{{ scheduleLabel(item) }} | {{ studentCount(item) }}</p>
+          </div>
+          <button class="remind-btn" (click)="setReminder(item)">Set Reminder</button>
+        </article>
+      } @empty {
+        <article class="empty">No upcoming sessions.</article>
+      }
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Past Sessions</h2>
+    @for (item of completed(); track item.id) {
+      <article class="past-card">
+        <div class="card-main">
+          <h3>{{ item.title }}</h3>
+          <p class="teacher">Teacher {{ item.teacherId }}</p>
+          <p class="meta">{{ item.scheduledTime | date:'mediumDate' }} | Duration: {{ item.durationMinutes }} mins</p>
+        </div>
+        <div class="past-actions">
+          <button class="subtle" (click)="joinClass(item)">Take Quiz</button>
+          <button class="subtle" [disabled]="!item.recordingUrl" (click)="openRecording(item)">Recording</button>
+          <button class="subtle">Notes</button>
+        </div>
+      </article>
+    } @empty {
+      <article class="empty">No past sessions yet.</article>
+    }
+  </section>
+</section>
+
+@if (playerOpen) {
+  <div class="player-backdrop" (click)="closePlayer()">
+    <div class="player-modal" (click)="$event.stopPropagation()">
+      <div class="player-head">
+        <h3>{{ playerTitle }}</h3>
+        <button class="ghost" (click)="closePlayer()">Close</button>
+      </div>
+      <video class="player-video" [src]="playerUrl" controls autoplay></video>
+    </div>
+  </div>
+}
+
