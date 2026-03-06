@@ -8,6 +8,7 @@ import { BulkUploadComponent } from './question-management/pages/upload-bulk-que
 import { QuestionBankDashboard } from './question-management/pages/question-bank-dashboard/question-bank-dashboard';
 import { CreateQuestionComponent } from './question-management/pages/question-creation/create-question.component/create-question.component';
 import { AllQuestionsList } from './question-management/components/all-questions-list/all-questions-list';
+import { Symbols } from './question-management/pages/symbols/symbols';
 
 export const TEST_GENERATOR_ROUTES: Routes = [
   {
@@ -42,5 +43,9 @@ export const TEST_GENERATOR_ROUTES: Routes = [
     path: 'all-questions',
     component: AllQuestionsList
   },
+  {
+    path: 'symbols',
+    component: Symbols
+  }
 ];
 
