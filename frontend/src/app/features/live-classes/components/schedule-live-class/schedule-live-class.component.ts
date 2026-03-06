@@ -61,13 +61,13 @@ export class ScheduleLiveClassComponent implements OnInit {
       allowRecording: true,
       meetingLink: this.description?.trim() || undefined,
     }).subscribe({
-      next: () => this.router.navigate(['/teacher']),
+      next: () => this.router.navigate(['/live/teacher']),
       error: (err) => (this.error = err?.error?.message ?? 'Unable to schedule class.'),
     });
   }
 
   cancel(): void {
-    this.router.navigate(['/teacher']);
+    this.router.navigate(['/live/teacher']);
   }
 
   private buildScheduledTime(dateValue: string, timeValue: string): string | null {

@@ -26,7 +26,7 @@ export class RoleSelectComponent {
       userId: 101,
       userName: this.teacherName.trim() || 'Dr. Sharma',
     });
-    this.router.navigate(['/teacher']);
+    this.router.navigate(['/live/teacher']);
   }
 
   enterStudent(): void {
@@ -35,7 +35,7 @@ export class RoleSelectComponent {
       userId: Math.floor(1000 + Math.random() * 9000),
       userName: this.studentName.trim() || `Student${Math.floor(100 + Math.random() * 900)}`,
     });
-    this.router.navigate(['/student']);
+    this.router.navigate(['/live/student']);
   }
 }
 

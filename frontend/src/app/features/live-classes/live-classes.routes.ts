@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 
 export const LIVE_CLASSES_ROUTES: Routes = [
   {
-    path: 'live',
+    path: '',
     loadComponent: () =>
       import('./pages/role-select/role-select.component').then((m) => m.RoleSelectComponent),
   },
@@ -22,12 +22,12 @@ export const LIVE_CLASSES_ROUTES: Routes = [
       import('./components/schedule-live-class/schedule-live-class.component').then((m) => m.ScheduleLiveClassComponent),
   },
   {
-    path: 'live/:id/teacher',
+    path: ':id/teacher',
     loadComponent: () =>
       import('./components/live-room/live-room.component').then((m) => m.LiveRoomComponent),
   },
   {
-    path: 'live/:id/student',
+    path: ':id/student',
     loadComponent: () =>
       import('./components/live-room/live-room.component').then((m) => m.LiveRoomComponent),
   },

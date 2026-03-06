@@ -614,7 +614,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
 
   goBack(): void {
     this.leaveRoom(false);
-    this.router.navigate([this.isTeacher ? '/teacher' : '/student']);
+    this.router.navigate([this.isTeacher ? '/live/teacher' : '/live/student']);
   }
 
   leaveRoom(navigate = true): void {
@@ -643,7 +643,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.participants = [];
 
     if (navigate) {
-      this.router.navigate([this.isTeacher ? '/teacher' : '/student']);
+      this.router.navigate([this.isTeacher ? '/live/teacher' : '/live/student']);
     }
   }
 
@@ -1278,10 +1278,10 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.quizRedirected = true;
     this.leaveRoom(false);
     if (role === 'teacher') {
-      this.router.navigate(['/teacher/quiz', this.classId]);
+      this.router.navigate(['/live/teacher/quiz', this.classId]);
       return;
     }
-    this.router.navigate(['/student/quiz', this.classId]);
+    this.router.navigate(['/live/student/quiz', this.classId]);
   }
 
   private startClassTimer(): void {
