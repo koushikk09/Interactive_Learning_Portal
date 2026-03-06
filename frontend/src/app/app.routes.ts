@@ -80,6 +80,14 @@ export const routes: Routes = [
         .then(m => m.DOUBT_ROUTES)
   },
 
+  // LIVE CLASSES
+  {
+    path: 'live',
+    loadChildren: () =>
+      import('./features/live-classes/live-classes.routes')
+        .then(m => m.LIVE_CLASSES_ROUTES)
+  },
+
   {
     path: 'buy-courses',
     loadComponent: () =>
@@ -121,6 +129,7 @@ export const routes: Routes = [
       import('./features/test-generator/test-generator.routes')
         .then(m => m.TEST_GENERATOR_ROUTES)
   },
+  
 
   // ================= DASHBOARD ROUTES (Add these if you have them) =================
   {
