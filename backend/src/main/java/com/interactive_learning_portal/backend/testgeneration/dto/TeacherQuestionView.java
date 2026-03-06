@@ -10,6 +10,7 @@ public class TeacherQuestionView {
     private String chapterName;
     private String topicName;
     private String questionText;
+    private String contentFormat;
     private Integer marks;
     private String difficulty;
     private String questionType;
@@ -67,6 +68,14 @@ public class TeacherQuestionView {
 
     public Integer getMarks() {
         return marks;
+    }
+
+    public String getContentFormat() {
+        return contentFormat;
+    }
+
+    public void setContentFormat(String contentFormat) {
+        this.contentFormat = contentFormat;
     }
 
     public void setMarks(Integer marks) {

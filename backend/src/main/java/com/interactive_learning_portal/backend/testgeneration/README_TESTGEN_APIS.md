@@ -6,7 +6,9 @@ This is a quick dummy reference file for frontend integration.
 - Practice test: hints visible, no timer required, auto-evaluation while answering.
 - Custom test: no hints, timer required, final result after submit.
 - Frontend should use names (`subjectName`, `topicName`, `chapterName`, `testName`, `questionText`) and avoid internal IDs in UI.
-- `questionText` accepts Unicode symbols, so UI can submit symbols like integral/theta/vector arrows, superscripts, limits, and set notation.
+- `questionText` accepts Unicode and LaTeX.
+- `contentFormat` in question APIs supports: `PLAIN`, `LATEX`, `MIXED`.
+- Recommended delimiters for LaTeX in text fields: inline `\( ... \)` and block `$$ ... $$`.
 - Tests include `testNumber` in list/create responses. Use `testNumber` for fetch/edit/delete/start-attempt to avoid duplicate-name ambiguity.
 - Exam-based limits supported via `examCode` (`JEE_MAIN`, `EAMCET_ENG`, `BITSAT`, `NEET_UG`).
 
@@ -205,7 +207,8 @@ This is a quick dummy reference file for frontend integration.
   "subjectName": "Physics",
   "chapterName": "Motion in a Straight Line",
   "topicName": "Kinematics",
-  "questionText": "What is velocity?",
+  "questionText": "Evaluate \\(\\int_0^1 x^2\\,dx\\)",
+  "contentFormat": "MIXED",
   "marks": 1,
   "difficulty": "EASY",
   "questionType": "MCQ",
@@ -227,7 +230,8 @@ This is a quick dummy reference file for frontend integration.
   "subjectName": "Physics",
   "chapterName": "Motion in a Straight Line",
   "topicName": "Kinematics",
-  "questionText": "What is velocity?",
+  "questionText": "Evaluate \\(\\int_0^1 x^2\\,dx\\)",
+  "contentFormat": "MIXED",
   "marks": 1,
   "difficulty": "EASY",
   "questionType": "MCQ",
@@ -276,6 +280,53 @@ This is a quick dummy reference file for frontend integration.
     "symbols": [
       { "label": "Theta", "symbol": "\u03B8", "template": "\u03B8" },
       { "label": "Pi", "symbol": "\u03C0", "template": "\u03C0" }
+    ]
+  }
+]
+```
+
+### LaTeX Snippet Catalog (for equation editor suggestions)
+- Method: `GET`
+- URL: `/api/teacher/questions/latex-snippets`
+- Purpose: frontend can show ready-to-insert LaTeX snippets while teacher types questions/options.
+- Notes:
+  - `keywords` can be used by frontend autocomplete/search.
+  - `snippet` supports cursor placeholders (`$1`, `$2`, ...).
+- Response example:
+```json
+[
+  {
+    "category": "Calculus",
+    "snippets": [
+      {
+        "label": "Integral",
+        "snippet": "\\int_{$1}^{$2} $3\\,d$4",
+        "description": "Definite integral",
+        "keywords": ["integral", "calc", "integration"]
+      },
+      {
+        "label": "Limit",
+        "snippet": "\\lim_{$1\\to $2} $3",
+        "description": "Limit expression",
+        "keywords": ["limit", "calculus", "approach"]
+      }
+    ]
+  },
+  {
+    "category": "Vectors & Matrices",
+    "snippets": [
+      {
+        "label": "Vector",
+        "snippet": "\\vec{$1}",
+        "description": "Vector notation",
+        "keywords": ["vector", "vec", "arrow"]
+      },
+      {
+        "label": "2x2 Matrix",
+        "snippet": "\\begin{bmatrix}$1 & $2 \\\\ $3 & $4\\end{bmatrix}",
+        "description": "Matrix template",
+        "keywords": ["matrix", "2x2", "linear algebra"]
+      }
     ]
   }
 ]

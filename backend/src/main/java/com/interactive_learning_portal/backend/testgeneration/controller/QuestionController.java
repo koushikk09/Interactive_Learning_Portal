@@ -19,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.LatexSnippetCategoryDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolCategoryDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
@@ -114,9 +115,14 @@ public class QuestionController {
         return ResponseEntity.ok(questionService.getAllTeacherQuestions());
     }
 
-    @GetMapping("/symbols")
+    @GetMapping({"/symbols", "/math-symbols"})
     public ResponseEntity<List<MathSymbolCategoryDto>> getMathSymbols() {
         return ResponseEntity.ok(mathSymbolCatalogService.getMathSymbols());
+    }
+
+    @GetMapping({"/latex-snippets", "/latexSnippets", "/snippets/latex"})
+    public ResponseEntity<List<LatexSnippetCategoryDto>> getLatexSnippets() {
+        return ResponseEntity.ok(mathSymbolCatalogService.getLatexSnippets());
     }
 
     @PutMapping("/{questionText}")

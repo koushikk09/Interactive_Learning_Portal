@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.interactive_learning_portal.backend.testgeneration.dto.LatexSnippetCategoryDto;
+import com.interactive_learning_portal.backend.testgeneration.dto.LatexSnippetItemDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolCategoryDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolItemDto;
 
@@ -76,6 +78,57 @@ public class MathSymbolCatalogService {
                         new MathSymbolItemDto("Magnitude", "\u2016 \u2016", "\u2016a\u2016"),
                         new MathSymbolItemDto("Determinant", "| |", "|A|"),
                         new MathSymbolItemDto("Matrix Template", "[ ]", "[a b; c d]")
+                ))
+        );
+    }
+
+    public List<LatexSnippetCategoryDto> getLatexSnippets() {
+        return List.of(
+                new LatexSnippetCategoryDto("Calculus", List.of(
+                        new LatexSnippetItemDto("Integral", "\\int_{$1}^{$2} $3\\,d$4", "Definite integral",
+                                List.of("integral", "calc", "integration")),
+                        new LatexSnippetItemDto("Limit", "\\lim_{$1\\to $2} $3", "Limit expression",
+                                List.of("limit", "calculus", "approach")),
+                        new LatexSnippetItemDto("Derivative", "\\frac{d}{d$1}$2", "Ordinary derivative",
+                                List.of("derivative", "diff", "calculus")),
+                        new LatexSnippetItemDto("Partial Derivative", "\\frac{\\partial f}{\\partial x}",
+                                "Partial derivative", List.of("partial", "derivative", "pd"))
+                )),
+                new LatexSnippetCategoryDto("Algebra", List.of(
+                        new LatexSnippetItemDto("Fraction", "\\frac{$1}{$2}", "Fraction",
+                                List.of("fraction", "divide", "ratio")),
+                        new LatexSnippetItemDto("Power", "$1^{$2}", "Exponent",
+                                List.of("power", "exponent", "superscript")),
+                        new LatexSnippetItemDto("Root", "\\sqrt[$1]{$2}", "Nth root",
+                                List.of("root", "sqrt", "radical")),
+                        new LatexSnippetItemDto("Binomial", "\\binom{$1}{$2}", "Combinations",
+                                List.of("binomial", "combination", "ncr"))
+                )),
+                new LatexSnippetCategoryDto("Vectors & Matrices", List.of(
+                        new LatexSnippetItemDto("Vector", "\\vec{$1}", "Vector notation",
+                                List.of("vector", "vec", "arrow")),
+                        new LatexSnippetItemDto("Dot Product", "\\vec{$1}\\cdot\\vec{$2}", "Dot product",
+                                List.of("dot product", "scalar product", "vector")),
+                        new LatexSnippetItemDto("Cross Product", "\\vec{$1}\\times\\vec{$2}", "Cross product",
+                                List.of("cross product", "vector product", "vector")),
+                        new LatexSnippetItemDto("2x2 Matrix", "\\begin{bmatrix}$1 & $2 \\\\ $3 & $4\\end{bmatrix}",
+                                "Matrix template", List.of("matrix", "2x2", "linear algebra"))
+                )),
+                new LatexSnippetCategoryDto("Probability & Sets", List.of(
+                        new LatexSnippetItemDto("Probability", "P($1\\mid $2)", "Conditional probability",
+                                List.of("probability", "conditional", "bayes")),
+                        new LatexSnippetItemDto("Union", "$1\\cup $2", "Set union",
+                                List.of("union", "set", "cup")),
+                        new LatexSnippetItemDto("Intersection", "$1\\cap $2", "Set intersection",
+                                List.of("intersection", "set", "cap")),
+                        new LatexSnippetItemDto("Belongs To", "$1\\in $2", "Element of a set",
+                                List.of("belongs", "element", "set"))
+                )),
+                new LatexSnippetCategoryDto("Greek Letters", List.of(
+                        new LatexSnippetItemDto("Theta", "\\theta", "theta", List.of("theta", "greek", "angle")),
+                        new LatexSnippetItemDto("Lambda", "\\lambda", "lambda", List.of("lambda", "greek", "eigen")),
+                        new LatexSnippetItemDto("Pi", "\\pi", "pi", List.of("pi", "greek", "constant")),
+                        new LatexSnippetItemDto("Delta", "\\Delta", "capital delta", List.of("delta", "greek", "change"))
                 ))
         );
     }
