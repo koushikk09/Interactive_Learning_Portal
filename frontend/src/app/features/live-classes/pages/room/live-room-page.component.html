@@ -1,0 +1,198 @@
+<div class="room-page">
+  <header class="room-header">
+    <div class="title-wrap">
+      <div class="logo-badge">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 4L3 8l9 4 7-3.111V14h2V8L12 4zm-6.5 7.2V14c0 2.2 3.2 4 6.5 4s6.5-1.8 6.5-4v-2.8L12 14l-6.5-2.8z"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+      <div>
+        <h1 class="room-title">{{ liveClass?.title || 'Advanced Mathematics: Calculus III' }}</h1>
+        <p class="room-subtitle">{{ instructorDisplayName }}</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="ghost-btn" (click)="refreshRoom()">Refresh</button>
+      <span class="live-pill"><i></i>LIVE</span>
+      <span class="live-time">{{ liveClockLabel }}</span>
+    </div>
+  </header>
+
+  <section class="banner-row" *ngIf="errorMessage || successMessage">
+    <p *ngIf="errorMessage" class="status-error">{{ errorMessage }}</p>
+    <p *ngIf="successMessage" class="status-success">{{ successMessage }}</p>
+  </section>
+
+  <section class="room-layout">
+    <main class="stage">
+      <video #remoteVideo autoplay playsinline class="remote-video"></video>
+
+      <div class="empty-stage" *ngIf="!remoteStreamActive">
+        <div class="empty-avatar">{{ avatarInitials(instructorDisplayName) }}</div>
+        <h2>{{ instructorDisplayName }}</h2>
+        <p>{{ isTeacher ? 'You are live in this room.' : 'Waiting for instructor broadcast...' }}</p>
+      </div>
+
+      <article class="poll-card" *ngIf="showPollPanel && displayPoll as poll">
+        <h3>Live Poll</h3>
+        <p class="poll-question">{{ poll.question }}</p>
+        <button
+          type="button"
+          class="poll-option"
+          *ngFor="let option of poll.options"
+          [class.active]="selectedPollOption === option"
+          (click)="choosePollOption(poll, option)"
+        >
+          <span class="option-label">{{ option }}</span>
+          <span class="option-track">
+            <span class="option-progress" [style.width.%]="pollVotePercent(poll, option)"></span>
+          </span>
+        </button>
+      </article>
+
+      <article class="lobby-card" *ngIf="isLobby">
+        <h3>Lobby</h3>
+        <p>Class is scheduled. Start session when everyone joins.</p>
+        <div class="lobby-actions">
+          <button type="button" class="ghost-btn" *ngIf="isTeacher" (click)="startSessionFromLobby()">Start Session</button>
+          <button type="button" class="ghost-btn" (click)="refreshRoom()">Refresh</button>
+        </div>
+      </article>
+
+      <div class="teacher-chip">
+        <span class="teacher-chip-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 0 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11z"
+              fill="currentColor"
+            />
+          </svg>
+        </span>
+        <span>{{ instructorDisplayName }} (Instructor)</span>
+      </div>
+
+      <video
+        #localVideo
+        autoplay
+        playsinline
+        muted
+        class="local-video"
+        *ngIf="localStreamActive"
+      ></video>
+
+      <div class="reaction-burst">
+        <span *ngFor="let reaction of reactions">{{ reaction.emoji === 'raised_hand' ? '\u270B' : reaction.emoji }}</span>
+      </div>
+    </main>
+
+    <aside class="side-panel">
+      <div class="tabs">
+        <button type="button" [class.active]="showChatPanel" (click)="openChatTab()">Live Chat</button>
+        <button type="button" [class.active]="showUsersPanel" (click)="openParticipantsTab()">
+          Participants
+          <span class="count-badge">{{ participantCount }}</span>
+        </button>
+      </div>
+
+      <div class="chat-pane" *ngIf="showChatPanel">
+        <p class="recording-note">Recording is on. All participants are being recorded.</p>
+
+        <div class="messages">
+          <article class="chat-row" *ngFor="let message of chatMessages" [class.own]="isOwnMessage(message)">
+            <div class="avatar" *ngIf="!isOwnMessage(message)">
+              {{ avatarInitials(message.userName) }}
+            </div>
+
+            <div class="bubble-wrap">
+              <p class="meta">
+                <span class="name">{{ message.userName }}</span>
+                <span class="role-chip" *ngIf="isInstructorMessage(message)">INSTRUCTOR</span>
+                <span class="time">{{ formatChatTime(message.at) }}</span>
+              </p>
+              <div class="bubble">{{ message.text }}</div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="participants-pane" *ngIf="showUsersPanel">
+        <article class="participant-row" *ngFor="let participant of participants">
+          <div class="participant-main">
+            <span class="participant-name">{{ participantDisplayName(participant) }}</span>
+            <span class="raised-hand-pill" *ngIf="isParticipantHandRaised(participant)">✋</span>
+          </div>
+          <small>{{ participant.host ? 'Instructor' : 'Student' }}</small>
+        </article>
+        <p class="empty-text" *ngIf="!participants.length">No participants yet.</p>
+      </div>
+    </aside>
+  </section>
+
+  <footer class="controls">
+    <div class="left-controls">
+      <button type="button" class="icon-btn" [class.off]="!micEnabled" (click)="toggleMic()" aria-label="Toggle microphone">
+        <svg *ngIf="micEnabled" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 0 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11z"
+            fill="currentColor"
+          />
+        </svg>
+        <svg *ngIf="!micEnabled" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-1.1 2.3l1.4 1.4A5 5 0 0 0 17 11zm-4 4.9V19H9a1 1 0 0 0 0 2h6a1 1 0 1 0 0-2h-2v-2.1l-1.2-1.2A4.9 4.9 0 0 1 12 15.9zM4.7 3.3a1 1 0 1 0-1.4 1.4l16 16a1 1 0 0 0 1.4-1.4l-16-16z"
+            fill="currentColor"
+          />
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" [class.off]="!cameraEnabled" (click)="toggleCamera()" aria-label="Toggle camera">
+        <svg *ngIf="cameraEnabled" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2l6 4V4l-6 4z" fill="currentColor" />
+        </svg>
+        <svg *ngIf="!cameraEnabled" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M15 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-1.7 1L15 16.7V16l6 4V4l-6 4zM3.3 2.3a1 1 0 0 0-1.4 1.4l19.8 19.8a1 1 0 0 0 1.4-1.4L3.3 2.3zM3 7v11a2 2 0 0 0 2 2h8c.5 0 1-.2 1.3-.5L3.5 8.7A2 2 0 0 0 3 7z"
+            fill="currentColor"
+          />
+        </svg>
+      </button>
+      <button type="button" class="raise-btn" (click)="raiseHand()">
+        <span class="raise-icon" aria-hidden="true">&#9995;</span>
+        <span>Raise Hand</span>
+      </button>
+    </div>
+
+    <button type="button" class="leave-btn" *ngIf="isTeacher" (click)="leaveRoom()">Leave Class</button>
+    <button type="button" class="leave-btn" *ngIf="isStudent" (click)="leaveRoom()">Leave Class</button>
+
+    <div class="footer-chat">
+      <div class="chat-input">
+        <input
+          #chatInput
+          [(ngModel)]="chatText"
+          placeholder="Type a message..."
+          (keyup.enter)="sendChat()"
+        />
+        <button type="button" class="send-btn" (click)="sendChat()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 20l18-8L3 4v6l12 2-12 2v6z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+      <div class="chat-meta">
+        <button type="button" class="emoji-btn" (click)="toggleEmojiPicker()" [attr.aria-expanded]="showEmojiPicker">
+          &#9786;
+        </button>
+        <small>Press Enter to send</small>
+      </div>
+      <div class="emoji-picker" *ngIf="showEmojiPicker">
+        <button type="button" *ngFor="let emoji of emojiOptions" (click)="insertEmoji(emoji)">{{ emoji }}</button>
+      </div>
+    </div>
+  </footer>
+
+  <p class="loading-text" *ngIf="isLoading">Loading live room...</p>
+</div>
