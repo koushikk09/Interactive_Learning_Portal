@@ -1,0 +1,497 @@
+﻿<style>
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.room-shell {
+  min-height: 100vh;
+  padding: 10px;
+}
+
+.student-shell {
+  background: radial-gradient(1200px 500px at 50% -10%, #12234a 0%, #0a1a3d 40%, #08142f 100%);
+  color: #f4f7ff;
+}
+
+.teacher-shell {
+  background: #eef2f6;
+  color: #1f2c44;
+}
+
+.room-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+}
+
+.top-title h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.top-title p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #334765;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-chip.live {
+  background: #ff2f47;
+  color: #fff;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.primary {
+  background: #2f65f5;
+  color: #fff;
+}
+
+.ghost {
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+}
+
+.danger {
+  background: #f31c34;
+  color: #fff;
+}
+
+.hint {
+  margin: 6px 8px;
+  color: #95a7cd;
+}
+
+.error {
+  margin: 6px 8px;
+  color: #ff8f9d;
+}
+
+.student-layout {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 10px;
+  min-height: calc(100vh - 82px);
+}
+
+.stage-area {
+  position: relative;
+  border-radius: 16px;
+  border: 1px solid rgba(140, 168, 231, 0.26);
+  overflow: hidden;
+  background: rgba(10, 25, 58, 0.75);
+}
+
+.student-video {
+  width: 100%;
+  height: 100%;
+  min-height: 520px;
+  object-fit: cover;
+  opacity: 0.85;
+}
+
+.host-tile {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: #e7efff;
+}
+
+.host-avatar {
+  width: 106px;
+  height: 106px;
+  border-radius: 999px;
+  background: #2560ed;
+  display: grid;
+  place-items: center;
+  font-size: 38px;
+  margin: 0 auto 14px;
+}
+
+.host-tile h2 {
+  margin: 0;
+  font-size: 38px;
+}
+
+.host-tile p {
+  margin: 4px 0 0;
+  color: #a8bce8;
+  font-size: 28px;
+}
+
+.overlay-card {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  max-width: 360px;
+  border: 1px solid rgba(179, 199, 240, 0.32);
+  border-radius: 12px;
+  background: rgba(8, 16, 34, 0.82);
+  padding: 12px;
+}
+
+.overlay-card h3 {
+  margin: 0 0 8px;
+}
+
+.overlay-card input {
+  width: 100%;
+  border: 1px solid rgba(171, 190, 231, 0.35);
+  border-radius: 8px;
+  background: #122650;
+  color: #fff;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+}
+
+.overlay-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.overlay-waiting {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  background: rgba(14, 27, 61, 0.82);
+  border: 1px solid rgba(185, 202, 237, 0.28);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+
+.floating-poll {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 290px;
+  border: 1px solid rgba(179, 198, 239, 0.34);
+  border-radius: 14px;
+  background: rgba(11, 23, 54, 0.94);
+  padding: 10px;
+}
+
+.floating-poll h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.poll-option {
+  width: 100%;
+  margin-top: 7px;
+  border: 1px solid rgba(182, 200, 240, 0.2);
+  background: #1b2f64;
+  color: #f4f7ff;
+  display: flex;
+  justify-content: space-between;
+}
+
+.bottom-dock {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(31, 49, 86, 0.62);
+  border: 1px solid rgba(156, 176, 223, 0.18);
+}
+
+.dock-btn {
+  min-width: 86px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.dock-btn.danger {
+  background: #f31c34;
+}
+
+.chat-drawer,
+.people-drawer {
+  border: 1px solid rgba(168, 188, 228, 0.26);
+  border-radius: 12px;
+  background: rgba(9, 22, 50, 0.96);
+  padding: 10px;
+}
+
+.chat-drawer h3,
+.people-drawer h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.messages {
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid rgba(160, 181, 223, 0.2);
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.chat-input {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.chat-input input {
+  border: 1px solid rgba(159, 180, 224, 0.25);
+  border-radius: 8px;
+  background: #10244c;
+  color: #fff;
+  padding: 8px;
+}
+
+.participants-list {
+  max-height: 180px;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+}
+
+.participant-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #2c4a8f;
+}
+
+.teacher-layout {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.teacher-stage {
+  position: relative;
+  border: 1px solid #cad5e3;
+  border-radius: 12px;
+  min-height: 520px;
+  background: #14213f;
+  overflow: hidden;
+}
+
+.teacher-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.teacher-local {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 220px;
+  border-radius: 10px;
+  border: 1px solid rgba(225, 233, 247, 0.45);
+  background: #0f1e3a;
+}
+
+.teacher-controls {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.teacher-controls input {
+  min-width: 220px;
+  border: 1px solid #c7d3e3;
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+
+@media (max-width: 980px) {
+  .floating-poll {
+    position: static;
+    width: auto;
+    margin: 10px;
+  }
+
+  .host-avatar {
+    width: 78px;
+    height: 78px;
+    font-size: 28px;
+  }
+
+  .host-tile h2 {
+    font-size: 24px;
+  }
+
+  .host-tile p {
+    font-size: 16px;
+  }
+
+  .top-actions {
+    gap: 6px;
+  }
+}
+
+</style>
+
+<section class="room-shell" [class.student-shell]="!isTeacher" [class.teacher-shell]="isTeacher">
+  <header class="room-topbar">
+    <div class="top-title">
+      <h1>{{ liveClass?.title || 'Live Session' }}</h1>
+      <p>{{ isTeacher ? 'Teacher room' : 'Student room' }} | {{ classTimerLabel }}</p>
+    </div>
+    <div class="top-actions">
+      <span class="status-chip" [class.live]="sessionPhase === 'LIVE'">
+        {{ sessionPhase === 'LIVE' ? 'LIVE' : 'OFFLINE' }}
+      </span>
+      <button class="ghost" (click)="toggleParticipantsPanel()">
+        {{ showParticipantsPanel ? 'Hide People' : 'People' }}
+      </button>
+      <button class="ghost" (click)="toggleChatPanel()">
+        {{ showChatPanel ? 'Hide Chat' : 'Chat' }}
+      </button>
+      <button class="ghost" (click)="togglePollPanel()">
+        {{ showPollPanel ? 'Hide Polls' : 'Polls' }}
+      </button>
+      <button class="ghost" (click)="goBack()">Back</button>
+    </div>
+  </header>
+
+  @if (loadingRoom) { <p class="hint">Preparing live room...</p> }
+  @if (roomError) { <p class="error">{{ roomError }}</p> }
+
+  @if (!isTeacher) {
+    <div class="student-layout">
+      <div class="stage-area">
+        <video #remoteVideo class="student-video" autoplay playsinline></video>
+
+        @if (!joined) {
+          <div class="overlay-card">
+            <h3>Join Class Room</h3>
+            <input [(ngModel)]="displayName" placeholder="Enter your name" />
+            <div class="overlay-actions">
+              <button class="primary" [disabled]="!displayName.trim() || !liveKitReady" (click)="joinRoom()">Join</button>
+              <button class="ghost" (click)="checkLiveKitReadiness()">Check Server</button>
+            </div>
+          </div>
+        } @else {
+          <div class="host-tile">
+            <div class="host-avatar">{{ hostInitial }}</div>
+            <h2>{{ hostName }}</h2>
+            <p>Host</p>
+          </div>
+          @if (sessionPhase !== 'LIVE') {
+            <div class="overlay-waiting">Class has not started yet.</div>
+          }
+        }
+
+        @if (showPollPanel && polls.length > 0) {
+          <aside class="floating-poll">
+            <h3>{{ polls[0].question }}</h3>
+            @for (option of polls[0].options; track option) {
+              <button class="poll-option" [disabled]="!polls[0].active || sessionPhase !== 'LIVE'" (click)="vote(polls[0].id, option)">
+                <span>{{ option }}</span>
+                <span>{{ optionVotes(polls[0], option) }}</span>
+              </button>
+            }
+          </aside>
+        }
+      </div>
+
+      <div class="bottom-dock">
+        <button class="dock-btn" [disabled]="!joined" (click)="sendReaction('Raise Hand')">Raise</button>
+        <button class="dock-btn" [disabled]="!joined" (click)="sendReaction('Smile')">React</button>
+        <button class="dock-btn" [disabled]="!joined" (click)="toggleChatPanel()">Chat</button>
+        <button class="dock-btn" [disabled]="!joined" (click)="toggleParticipantsPanel()">People</button>
+        <button class="dock-btn danger" [disabled]="!joined" (click)="leaveRoom()">Leave</button>
+      </div>
+
+      @if (showChatPanel) {
+        <section class="chat-drawer">
+          <h3>Class Chat</h3>
+          <div class="messages">
+            @for (msg of chatMessages; track msg.id) {
+              <p><b>{{ msg.userName }}:</b> {{ msg.text }}</p>
+            }
+          </div>
+          <div class="chat-input">
+            <input [(ngModel)]="chatInput" [disabled]="!joined || sessionPhase !== 'LIVE'" placeholder="Type message" />
+            <button [disabled]="!joined || sessionPhase !== 'LIVE' || !chatInput.trim()" (click)="sendChat()">Send</button>
+          </div>
+        </section>
+      }
+
+      @if (showParticipantsPanel) {
+        <section class="people-drawer">
+          <h3>Participants ({{ participants.length }})</h3>
+          <div class="participants-list">
+            @for (item of participants; track item.socketId || item.userID) {
+              <div class="participant-item">
+                <div class="avatar">{{ participantInitial(item.userName) }}</div>
+                <div class="name">{{ item.userName }} @if (item.host) { (Host) }</div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="teacher-layout">
+      <div class="teacher-stage">
+        <video #remoteVideo class="teacher-video" autoplay playsinline muted></video>
+        <video #localVideo class="teacher-local" autoplay playsinline muted></video>
+      </div>
+      <div class="teacher-controls">
+        @if (!joined) {
+          <input [(ngModel)]="displayName" placeholder="Enter your name" />
+          <button class="primary" [disabled]="!displayName.trim() || !liveKitReady" (click)="joinRoom()">Join</button>
+          <button class="ghost" (click)="checkLiveKitReadiness()">Check Server</button>
+        } @else {
+          <button class="ghost" (click)="toggleMic()">{{ micOn ? 'Mute' : 'Unmute' }}</button>
+          <button class="ghost" (click)="toggleCamera()">{{ cameraOn ? 'Camera Off' : 'Camera On' }}</button>
+          @if (sessionPhase !== 'LIVE') {
+            <button class="primary" (click)="startBroadcast()">Start</button>
+          } @else {
+            <button class="danger" (click)="stopBroadcast()">Stop</button>
+          }
+          <button class="ghost" [disabled]="recording || sessionPhase !== 'LIVE'" (click)="startRecording()">Start Recording</button>
+          <button class="ghost" [disabled]="!recording" (click)="stopRecording()">Stop Recording</button>
+          <button class="danger" (click)="leaveRoom()">Leave</button>
+        }
+      </div>
+    </div>
+  }
+</section>
+
