@@ -9,7 +9,7 @@ export const routes: Routes = [
         .then(m => m.LoginComponent)
   },
 
-  // ROLE SELECTION 
+  // ROLE SELECTION
   {
     path: 'register',
     loadComponent: () =>
@@ -136,6 +136,20 @@ export const routes: Routes = [
       import('./features/dashboards/dashboard-parent/parent-dashboard.component')
         .then(m => m.ParentDashboardComponent)
   },
+
+  // Add this near your other dashboard routes
+{
+  path: 'admin/dashboard',
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-admin/admin-dashboard.component')
+      .then(m => m.AdminDashboardComponent)
+},
+{
+  path: 'instructor/dashboard',
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-instructor/instructor-dashboard.component')
+      .then(m => m.DashboardInstructorComponent)
+},
 
   // ================= DEFAULT ROUTES =================
 
