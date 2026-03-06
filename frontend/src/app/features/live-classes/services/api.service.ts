@@ -1,0 +1,175 @@
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+export type LiveClassStatus = 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
+
+export interface LiveClass {
+  id: number;
+  courseId: number;
+  subjectId: number;
+  teacherId: number;
+  title: string;
+  scheduledTime: string;
+  durationMinutes: number;
+  meetingLink: string;
+  allowRecording: boolean;
+  status: LiveClassStatus;
+  isLive?: boolean;
+  recordingUrl?: string | null;
+  recordingDurationMinutes?: number | null;
+  totalAttended?: number;
+}
+
+export interface AttendanceRequest {
+  liveClassId: number;
+  studentId: number;
+  status: 'PRESENT' | 'LEFT' | 'ABSENT';
+}
+
+export interface Poll {
+  id: number;
+  liveClassId: number;
+  question: string;
+  options: string[];
+  votes: Record<string, number>;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface PollCreateRequest {
+  liveClassId: number;
+  question: string;
+  options: string[];
+}
+
+export interface PollVoteRequest {
+  studentId: number;
+  option: string;
+}
+
+export interface LiveClassRecording {
+  id: number;
+  classId: number;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  durationSeconds?: number;
+  createdAt: string;
+  downloadUrl: string;
+}
+
+export interface LiveKitTokenRequest {
+  classId: number;
+  roomId: string;
+  userId: string;
+  userName: string;
+  role: 'teacher' | 'student';
+}
+
+export interface LiveKitTokenResponse {
+  url: string;
+  token: string;
+  identity: string;
+}
+
+export interface LiveKitHealthResponse {
+  url: string;
+  host?: string;
+  port?: number;
+  reachable: boolean;
+  message: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = 'http://localhost:8080/api';
+
+  getApiBaseUrl(): string {
+    return this.baseUrl;
+  }
+
+  getAllClasses(): Observable<LiveClass[]> {
+    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes`);
+  }
+
+  getUpcomingClasses(): Observable<LiveClass[]> {
+    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes/upcoming`);
+  }
+
+  getOngoingClasses(): Observable<LiveClass[]> {
+    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes/ongoing`);
+  }
+
+  getCompletedClasses(): Observable<LiveClass[]> {
+    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes/completed`);
+  }
+
+  getClassById(id: number): Observable<LiveClass> {
+    return this.http.get<LiveClass>(`${this.baseUrl}/live-classes/${id}`);
+  }
+
+  createInstantClass(payload: Partial<LiveClass>): Observable<LiveClass> {
+    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/instant`, payload);
+  }
+
+  scheduleClass(payload: Partial<LiveClass>): Observable<LiveClass> {
+    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/schedule`, payload);
+  }
+
+  startClass(id: number): Observable<LiveClass> {
+    return this.http.put<LiveClass>(`${this.baseUrl}/live-classes/${id}/start`, {});
+  }
+
+  endClass(id: number): Observable<LiveClass> {
+    return this.http.put<LiveClass>(`${this.baseUrl}/live-classes/${id}/end`, {});
+  }
+
+  markAttendance(payload: AttendanceRequest) {
+    return this.http.post(`${this.baseUrl}/v1/attendance/mark`, payload);
+  }
+
+  createPoll(payload: PollCreateRequest): Observable<Poll> {
+    return this.http.post<Poll>(`${this.baseUrl}/polls`, payload);
+  }
+
+  votePoll(pollId: number, payload: PollVoteRequest): Observable<Poll> {
+    return this.http.post<Poll>(`${this.baseUrl}/polls/${pollId}/vote`, payload);
+  }
+
+  closePoll(pollId: number): Observable<Poll> {
+    return this.http.put<Poll>(`${this.baseUrl}/polls/${pollId}/close`, {});
+  }
+
+  getPollsByClass(liveClassId: number): Observable<Poll[]> {
+    return this.http.get<Poll[]>(`${this.baseUrl}/polls/live-class/${liveClassId}`);
+  }
+
+  uploadRecording(liveClassId: number, file: Blob, durationSeconds?: number): Observable<LiveClassRecording> {
+    const form = new FormData();
+    form.append('file', file, `live-class-${liveClassId}-${Date.now()}.webm`);
+    const query = durationSeconds && durationSeconds > 0 ? `?durationSeconds=${durationSeconds}` : '';
+    return this.http.post<LiveClassRecording>(`${this.baseUrl}/live-classes/${liveClassId}/recordings${query}`, form);
+  }
+
+  listRecordings(liveClassId: number): Observable<LiveClassRecording[]> {
+    return this.http.get<LiveClassRecording[]>(`${this.baseUrl}/live-classes/${liveClassId}/recordings`);
+  }
+
+  getLiveKitToken(payload: LiveKitTokenRequest): Observable<LiveKitTokenResponse> {
+    return this.http.get<LiveKitTokenResponse>(`${this.baseUrl}/livekit/token`, {
+      params: {
+        classId: String(payload.classId),
+        roomId: payload.roomId,
+        userId: payload.userId,
+        userName: payload.userName,
+        role: payload.role,
+      },
+    });
+  }
+
+  getLiveKitHealth(): Observable<LiveKitHealthResponse> {
+    return this.http.get<LiveKitHealthResponse>(`${this.baseUrl}/livekit/health`);
+  }
+}

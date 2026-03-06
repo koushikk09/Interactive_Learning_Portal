@@ -18,7 +18,9 @@ import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOption
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
+import com.interactive_learning_portal.backend.testgeneration.enums.ContentFormat;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
+import com.interactive_learning_portal.backend.testgeneration.util.ContentFormatUtil;
 
 @Service
 public class QuestionService {
@@ -78,6 +80,7 @@ public class QuestionService {
         question.setTopicId(Math.toIntExact(catalogIds.topicId()));
         question.setChapterId(Math.toIntExact(catalogIds.chapterId()));
         question.setQuestionText(request.getQuestionText());
+        question.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
         question.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         question.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         question.setMarks(request.getMarks());
@@ -98,6 +101,11 @@ public class QuestionService {
         response.setTopicName(question.getTopicName());
         response.setChapterName(question.getChapterName());
         response.setQuestionText(question.getQuestionText());
+        ContentFormat resolvedFormat = ContentFormatUtil.resolve(
+                request == null ? null : request.getContentFormat(),
+                question.getQuestionText()
+        );
+        response.setContentFormat(resolvedFormat.name());
         response.setQuestionType(question.getQuestionType());
         response.setDifficulty(question.getDifficulty());
         response.setMarks(question.getMarks());
@@ -154,6 +162,7 @@ public class QuestionService {
         existing.setTopicId(Math.toIntExact(catalogIds.topicId()));
         existing.setChapterId(Math.toIntExact(catalogIds.chapterId()));
         existing.setQuestionText(request.getQuestionText());
+        existing.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
         existing.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         existing.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         existing.setMarks(request.getMarks());
@@ -178,6 +187,7 @@ public class QuestionService {
         existing.setTopicId(Math.toIntExact(catalogIds.topicId()));
         existing.setChapterId(Math.toIntExact(catalogIds.chapterId()));
         existing.setQuestionText(request.getQuestionText());
+        existing.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
         existing.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         existing.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         existing.setMarks(request.getMarks());
@@ -377,6 +387,9 @@ public class QuestionService {
         view.setChapterName(question.getChapterName());
         view.setTopicName(question.getTopicName());
         view.setQuestionText(question.getQuestionText());
+        ContentFormat contentFormat = ContentFormatUtil.resolve(parseContentFormat(question.getContentFormat()),
+                question.getQuestionText());
+        view.setContentFormat(contentFormat.name());
         view.setMarks(question.getMarks());
         view.setDifficulty(question.getDifficulty());
         view.setQuestionType(question.getQuestionType());
@@ -424,6 +437,17 @@ public class QuestionService {
                 rs -> rs.next() ? rs.getInt("question_number") : null,
                 question.getId()
         );
+    }
+
+    private ContentFormat parseContentFormat(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return ContentFormat.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     private record CatalogIds(Long courseId, Long subjectId, Long topicId, Long chapterId) {

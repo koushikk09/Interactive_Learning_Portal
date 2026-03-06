@@ -1,0 +1,110 @@
+﻿<style>
+:host { display: block; }
+.quiz-page { min-height: 100vh; background: #e8edf1; padding: 14px 20px 26px; color: #173b48; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+h1 { margin: 0; font-size: 40px; }
+h2 { margin: 0 0 12px; font-size: 28px; }
+.top p { margin: 8px 0 0; color: #4b6674; }
+.card { background: #fff; border: 1px solid #d7e1e9; border-radius: 12px; padding: 14px; margin-top: 14px; }
+.status { margin: 12px 0 0; padding: 10px; border-radius: 8px; background: #fff; border: 1px solid #d7e1e9; }
+.grid { display: grid; grid-template-columns: 1fr 220px auto; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.options { display: grid; gap: 8px; margin: 12px 0; }
+.option-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+.option-row.correct { outline: 2px solid #6ba36f; border-radius: 8px; padding: 4px; }
+.question-list { display: grid; gap: 10px; margin-top: 12px; }
+.question { border: 1px solid #dce6ee; border-radius: 10px; padding: 10px; }
+.question h3 { margin: 0 0 6px; font-size: 20px; }
+.question p { margin: 0 0 8px; color: #4f6877; }
+ul { margin: 0; padding-left: 18px; }
+button, input { border-radius: 8px; border: 1px solid #cdd9e2; padding: 9px 12px; font-size: 16px; }
+button { border: 0; background: #2c647a; color: #fff; cursor: pointer; }
+button.ghost { background: #dbe6ee; color: #1b4050; }
+button.danger { background: #d94747; }
+@media (max-width: 1100px) {
+  .grid, .option-row { grid-template-columns: 1fr; }
+}
+
+</style>
+
+<section class="quiz-page">
+  <header class="top">
+    <div>
+      <h1>Teacher Quiz Section</h1>
+      <p>{{ teacherName }} | Class {{ classId || 'N/A' }}</p>
+    </div>
+    <div class="actions">
+      <button class="ghost" (click)="goBack()">Back to Dashboard</button>
+    </div>
+  </header>
+
+  @if (status) {
+    <p class="status">{{ status }}</p>
+  }
+
+  <article class="card">
+    <h2>Create Quiz</h2>
+    @if (createdQuizId) {
+      <p>Current Quiz ID: {{ createdQuizId }}</p>
+    }
+    <div class="grid">
+      <input [(ngModel)]="createQuizForm.title" placeholder="Quiz title" />
+      <input type="number" min="1" [(ngModel)]="createQuizForm.durationMinutes" placeholder="Duration (minutes)" />
+      <button (click)="createQuiz()">Create / Update Quiz</button>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="row">
+      <h2>Questions</h2>
+      <button class="ghost" [disabled]="!createdQuizId" (click)="refreshTeacherQuestions()">Refresh</button>
+    </div>
+
+    <div class="grid">
+      <input [(ngModel)]="questionForm.questionText" placeholder="Question text" />
+      <input type="number" min="1" [(ngModel)]="questionForm.marks" placeholder="Marks" />
+    </div>
+
+    <div class="options">
+      @for (option of questionForm.options; track $index) {
+        <div class="option-row" [class.correct]="option.isCorrect">
+          <input [(ngModel)]="option.optionText" [placeholder]="'Option ' + ($index + 1)" />
+          <button class="ghost" (click)="markCorrect($index)">
+            {{ option.isCorrect ? 'Correct Selected' : 'Mark Correct' }}
+          </button>
+          <button class="danger" (click)="removeOption($index)">Remove</button>
+        </div>
+      }
+    </div>
+
+    <div class="row">
+      <button class="ghost" (click)="addOption()">Add Option</button>
+      <button [disabled]="!createdQuizId" (click)="addQuestion()">Save Question</button>
+    </div>
+
+    @if (teacherQuestions.length) {
+      <div class="question-list">
+        @for (question of teacherQuestions; track question.questionId) {
+          <article class="question">
+            <h3>{{ question.questionText }}</h3>
+            <p>Marks: {{ question.marks }}</p>
+            <ul>
+              @for (opt of question.options; track opt.optionId) {
+                <li>{{ opt.optionText }}</li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+    }
+  </article>
+
+  <article class="card">
+    <h2>Publish Quiz</h2>
+    <div class="row">
+      <button [disabled]="!createdQuizId" (click)="markLiveClassEnded()">Mark Live Class Ended</button>
+      <button [disabled]="!createdQuizId" (click)="activateQuiz()">Activate Quiz</button>
+    </div>
+  </article>
+</section>
+

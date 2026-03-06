@@ -19,10 +19,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.LatexSnippetCategoryDto;
+import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolCategoryDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
+import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
 
@@ -32,11 +35,14 @@ public class QuestionController {
 
     private final QuestionService questionService;
     private final PdfQuestionImportService pdfQuestionImportService;
+    private final MathSymbolCatalogService mathSymbolCatalogService;
 
     public QuestionController(QuestionService questionService,
-                              PdfQuestionImportService pdfQuestionImportService) {
+                              PdfQuestionImportService pdfQuestionImportService,
+                              MathSymbolCatalogService mathSymbolCatalogService) {
         this.questionService = questionService;
         this.pdfQuestionImportService = pdfQuestionImportService;
+        this.mathSymbolCatalogService = mathSymbolCatalogService;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -107,6 +113,16 @@ public class QuestionController {
         }
 
         return ResponseEntity.ok(questionService.getAllTeacherQuestions());
+    }
+
+    @GetMapping({"/symbols", "/math-symbols"})
+    public ResponseEntity<List<MathSymbolCategoryDto>> getMathSymbols() {
+        return ResponseEntity.ok(mathSymbolCatalogService.getMathSymbols());
+    }
+
+    @GetMapping({"/latex-snippets", "/latexSnippets", "/snippets/latex"})
+    public ResponseEntity<List<LatexSnippetCategoryDto>> getLatexSnippets() {
+        return ResponseEntity.ok(mathSymbolCatalogService.getLatexSnippets());
     }
 
     @PutMapping("/{questionText}")

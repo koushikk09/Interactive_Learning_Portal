@@ -38,7 +38,7 @@
 
 /* ── SIDEBAR with enhanced animations ── */
 .sidebar {
-  width: 240px;
+  width: 300px;
   min-width: 240px;
   background: var(--surface);
   border-right: 1px solid var(--border);

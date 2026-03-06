@@ -1,57 +1,44 @@
-// Purpose: Defines route mappings for live classes teacher/student dashboards and room pages.
-// Author: shivani
 import { Routes } from '@angular/router';
 
 export const LIVE_CLASSES_ROUTES: Routes = [
   {
-    path: 'instructor/live-sessions',
+    path: '',
     loadComponent: () =>
-      import('./pages/teacher/teacher-live-sessions-page.component').then(
-        (m) => m.TeacherLiveSessionsPageComponent
-      )
+      import('./pages/role-select/role-select.component').then((m) => m.RoleSelectComponent),
   },
   {
-    path: 'instructor/live-sessions/:id/room',
-    data: { role: 'teacher' },
+    path: 'teacher',
     loadComponent: () =>
-      import('./pages/room/live-room-page.component').then((m) => m.LiveRoomPageComponent)
+      import('./pages/teacher-dashboard/teacher-dashboard.component').then((m) => m.TeacherDashboardComponent),
   },
   {
-    path: 'teacher/live-sessions',
-    redirectTo: 'instructor/live-sessions',
-    pathMatch: 'full'
-  },
-  {
-    path: 'teacher/live-sessions/:id/room',
-    redirectTo: 'instructor/live-sessions/:id/room',
-    pathMatch: 'full'
-  },
-  {
-    path: 'student/live-classes',
+    path: 'student',
     loadComponent: () =>
-      import('./pages/student/student-live-classes-page.component').then(
-        (m) => m.StudentLiveClassesPageComponent
-      )
+      import('./pages/student-dashboard/student-dashboard.component').then((m) => m.StudentDashboardComponent),
   },
   {
-    path: 'student/live-sessions/:id/room',
-    data: { role: 'student' },
+    path: 'teacher/schedule',
     loadComponent: () =>
-      import('./pages/room/live-room-page.component').then((m) => m.LiveRoomPageComponent)
+      import('./components/schedule-live-class/schedule-live-class.component').then((m) => m.ScheduleLiveClassComponent),
   },
   {
-    path: 'instructor/dashboard',
-    redirectTo: 'instructor/live-sessions',
-    pathMatch: 'full'
+    path: ':id/teacher',
+    loadComponent: () =>
+      import('./components/live-room/live-room.component').then((m) => m.LiveRoomComponent),
   },
   {
-    path: 'teacher/dashboard',
-    redirectTo: 'instructor/live-sessions',
-    pathMatch: 'full'
+    path: ':id/student',
+    loadComponent: () =>
+      import('./components/live-room/live-room.component').then((m) => m.LiveRoomComponent),
   },
   {
-    path: 'student/dashboard',
-    redirectTo: 'student/live-classes',
-    pathMatch: 'full'
-  }
+    path: 'teacher/quiz/:classId',
+    loadComponent: () =>
+      import('./components/quiz/teacher-quiz/teacher-quiz.component').then((m) => m.TeacherQuizComponent),
+  },
+  {
+    path: 'student/quiz/:classId',
+    loadComponent: () =>
+      import('./components/quiz/student-quiz/student-quiz.component').then((m) => m.StudentQuizComponent),
+  },
 ];
