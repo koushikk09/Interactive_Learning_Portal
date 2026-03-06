@@ -1,0 +1,34 @@
+<div class="min-h-screen bg-gray-50 p-8">
+
+  <!-- Greeting Section -->
+  <div class="mb-10">
+    <h1 class="text-3xl font-bold text-gray-800">
+      Welcome, {{ teacherName }} 👋
+    </h1>
+    <p class="text-gray-500 mt-2">
+      Select a subject to view student doubts
+    </p>
+  </div>
+
+  <!-- Subject Grid -->
+  <div
+    *ngIf="subjects$ | async as subjects"
+    class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6"
+  >
+
+    <div
+      *ngFor="let subject of subjects"
+      (click)="selectSubject(subject)"
+      class="cursor-pointer bg-white rounded-2xl shadow-md hover:shadow-xl
+             transition duration-300 p-6 border hover:border-blue-500"
+    >
+
+      <h2 class="text-xl font-semibold text-gray-800">
+        {{ subject.name }}
+      </h2>
+
+    </div>
+
+  </div>
+
+</div>

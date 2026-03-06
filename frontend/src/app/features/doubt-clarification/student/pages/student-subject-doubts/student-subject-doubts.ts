@@ -7,7 +7,7 @@ import {
   Validators,
   FormGroup
 } from '@angular/forms';
-
+import { ChangeDetectorRef } from '@angular/core';
 import { Doubt, DoubtStatus } from '../../models/doubt';
 import { DoubtService } from '../../services/doubt-api';
 
@@ -19,16 +19,17 @@ import { DoubtService } from '../../services/doubt-api';
   styleUrl: './student-subject-doubts.css',
 })
 export class SubjectDoubts {
+
   studentId!: number;
   subjectId!: number;
 
   doubts: Doubt[] = [];
+  filteredDoubts: Doubt[] = [];   // ✅ Real filtered array
+
   selectedDoubt: Doubt | null = null;
   showModal = false;
+  isLoading = false;
 
-  // =========================
-  // FILTER STATE
-  // =========================
   filters: (DoubtStatus | 'ALL')[] = [
     'ALL',
     'OPEN',
@@ -38,78 +39,89 @@ export class SubjectDoubts {
 
   selectedFilter: DoubtStatus | 'ALL' = 'ALL';
 
-  // =========================
-  // FORM STATE
-  // =========================
   doubtForm!: FormGroup;
   selectedFile: File | null = null;
 
   constructor(
     private fb: FormBuilder,
     private route: ActivatedRoute,
-    private doubtService: DoubtService
+    private doubtService: DoubtService,
+    private cdr: ChangeDetectorRef 
   ) {}
 
   ngOnInit(): void {
-     
+
     this.doubtForm = this.fb.group({
       title: ['', [Validators.required, Validators.minLength(5)]],
       questionText: ['', [Validators.required, Validators.minLength(10)]]
     });
 
-    this.route.params.subscribe(params => {
-      this.studentId = +params['studentId'];
-      this.subjectId = +params['subjectId']; 
-      this.loadDoubts();
-    });
+    this.route.paramMap.subscribe(params => {
+  this.studentId = Number(params.get('studentId'));
+  this.subjectId = Number(params.get('subjectId'));
+  this.loadDoubts();
+});
   }
 
-  // =========================
-  // DATA LOADING
-  // =========================
- loadDoubts() {
+  // =============================
+  // LOAD DOUBTS
+  // =============================
 
-  this.selectedFilter = 'ALL';
-  this.selectedDoubt = null;
+  loadDoubts() {
 
-  this.doubtService
-    .getStudentSubjectDoubts(this.studentId, this.subjectId)
-    .subscribe({
-      next: (data: Doubt[]) => {
-        this.doubts = data ?? [];
-      },
-      error: (err) => {
-        console.error('Error loading doubts', err);
-      }
-    });
-}
+    this.isLoading = true;
+    this.selectedDoubt = null;
 
-  // =========================
-  // FILTER (CLEAN GETTER)
-  // =========================
-  get filteredDoubts(): Doubt[] {
-    return this.selectedFilter === 'ALL'
+    this.doubtService
+      .getStudentSubjectDoubts(this.studentId, this.subjectId)
+      .subscribe({
+        next: (data: Doubt[]) => {
+          this.doubts = data ?? [];
+          this.applyFilter();  // ✅ Apply immediately
+          this.isLoading = false;
+            this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('Error loading doubts', err);
+          this.isLoading = false;
+            this.cdr.detectChanges();
+        }
+      });
+  }
+
+  // =============================
+  // APPLY FILTER (Stable Version)
+  // =============================
+
+  applyFilter() {
+
+    let list = this.selectedFilter === 'ALL'
       ? this.doubts
       : this.doubts.filter(
-          d => d.status === this.selectedFilter
+          d => d.status?.toUpperCase() === this.selectedFilter
         );
+
+    // Sort newest first
+    this.filteredDoubts = [...list].sort((a, b) =>
+      new Date(b.createdAt).getTime() -
+      new Date(a.createdAt).getTime()
+    );
   }
 
-onFilterChange(filter: DoubtStatus | 'ALL') {
-  this.selectedFilter = filter;
-}
+  onFilterChange(filter: DoubtStatus | 'ALL') {
+    this.selectedFilter = filter;
+    this.applyFilter();  // ✅ Re-filter immediately
+  }
 
-  // =========================
-  // DOUBT SELECTION
-  // =========================
+  // =============================
+  // SELECT DOUBT
+  // =============================
+
   selectDoubt(doubt: Doubt) {
 
     this.showModal = false;
-
-    // Immediate UI update
     this.selectedDoubt = doubt;
 
-    // Fetch full details safely
     this.doubtService
       .getDoubtById(doubt.id)
       .subscribe(full => {
@@ -119,9 +131,10 @@ onFilterChange(filter: DoubtStatus | 'ALL') {
       });
   }
 
-  // =========================
+  // =============================
   // MODAL
-  // =========================
+  // =============================
+
   openModal() {
     this.selectedDoubt = null;
     this.showModal = true;
@@ -134,16 +147,18 @@ onFilterChange(filter: DoubtStatus | 'ALL') {
     this.selectedFile = null;
   }
 
-  // =========================
-  // FILE HANDLING
-  // =========================
+  // =============================
+  // FILE SELECT
+  // =============================
+
   onFileSelect(event: any) {
     this.selectedFile = event.target.files[0];
   }
 
-  // =========================
+  // =============================
   // CREATE DOUBT
-  // =========================
+  // =============================
+
   submitDoubt() {
 
     if (this.doubtForm.invalid) return;
@@ -166,8 +181,11 @@ onFilterChange(filter: DoubtStatus | 'ALL') {
               .subscribe();
           }
 
+          // Add instantly
+          this.doubts = [newDoubt, ...this.doubts];
+          this.applyFilter();   // ✅ Important
+
           this.closeModal();
-          this.loadDoubts();
         },
         error: (err) => {
           console.error('Error creating doubt', err);
@@ -175,16 +193,41 @@ onFilterChange(filter: DoubtStatus | 'ALL') {
       });
   }
 
-  // =========================
-  // MARK RESOLVED
-  // =========================
-  markResolved(doubtId: number) {
+  // =============================
+  // MARK AS RESOLVED
+  // =============================
+
+  markResolved(doubtId: number, event?: Event) {
+
+    if (event) event.stopPropagation();
+
+    // Optimistic update
+    this.updateResolvedState(doubtId);
+    this.applyFilter();  // ✅ Immediately re-filter
+
     this.doubtService
       .markResolved(doubtId)
-      .subscribe(() => {
-        this.loadDoubts();
-        this.selectedDoubt = null;
+      .subscribe({
+        error: err => {
+          console.error('Error resolving doubt', err);
+          this.loadDoubts(); // fallback
+        }
       });
   }
 
+  private updateResolvedState(doubtId: number) {
+
+    this.doubts = this.doubts.map(d =>
+      d.id === doubtId
+        ? { ...d, status: 'RESOLVED' }
+        : d
+    );
+
+    if (this.selectedDoubt?.id === doubtId) {
+      this.selectedDoubt = {
+        ...this.selectedDoubt,
+        status: 'RESOLVED'
+      };
+    }
+  }
 }

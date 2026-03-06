@@ -36,27 +36,16 @@ export const authenticationRoutes: Routes = [
           import('./pages/register/admin-register/admin-register.component')
             .then(m => m.AdminRegisterComponent)
       },
-
-      // ADD RESET PASSWORD BEFORE THE CATCH-ALL ROUTE
       {
         path: 'reset-password',
         loadComponent: () =>
           import('./pages/reset-password/reset-password.component')
             .then(m => m.ResetPasswordComponent)
       },
-
-
       {
-        path: 'reset-password',
-        loadComponent: () =>
-        import('./pages/reset-password/reset-password.component')
-        .then(m => m.ResetPasswordComponent)
-      },
-
-
-      {
-        path: '**',
-        redirectTo: 'login'
+        path: '',
+        redirectTo: 'login',
+        pathMatch: 'full'
       }
     ]
   }
