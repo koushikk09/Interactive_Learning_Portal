@@ -8,6 +8,13 @@ import java.util.List;
 
 public interface SubjectRepository extends JpaRepository<Subject, Long> {
 
-    @Query("SELECT DISTINCT s.name FROM Subject s")
-    List<String> findDistinctSubjectNames();
+    @Query("""
+       SELECT s FROM Subject s
+       WHERE s.id IN (
+           SELECT MIN(s2.id)
+           FROM Subject s2
+           GROUP BY s2.name
+       )
+       """)
+    List<Subject> findDistinctSubjectsByName();
 }

@@ -1,41 +1,37 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { tap } from 'rxjs';
+import { Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
 })
-export class AuthService {
+export class AuthService {  // This is a VALUE (class), not just a type
 
   private baseUrl = 'http://localhost:8080/api/auth';
 
-   constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {}
 
-  login(data: { email: string; password: string }) {
+  login(data: { email: string; password: string }): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/login`, data);
   }
 
-  registerStudent(data: any) {
+  registerStudent(data: any): Observable<any> {
     return this.http.post(`${this.baseUrl}/register/student`, data);
   }
 
-  registerInstructor(data: any) {
+  registerInstructor(data: any): Observable<any> {
     return this.http.post(`${this.baseUrl}/register/teacher`, data);
   }
 
-  registerAdmin(data: any) {
+  registerAdmin(data: any): Observable<any> {
     return this.http.post(`${this.baseUrl}/register/admin`, data);
   }
 
-  forgotPassword(email: string) {
+  forgotPassword(email: string): Observable<any> {
     return this.http.post(`${this.baseUrl}/forgot-password`, { email });
   }
 
-  resetPassword(data: any) {
+  resetPassword(data: any): Observable<any> {
     return this.http.post(`${this.baseUrl}/reset-password`, data);
   }
-
- 
-  
 }

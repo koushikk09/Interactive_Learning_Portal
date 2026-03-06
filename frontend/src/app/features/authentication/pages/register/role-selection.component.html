@@ -1,6 +1,6 @@
 <div class="page">
 
-  <!-- LEFT PANEL -->
+  <!-- ══════ LEFT PANEL ══════ -->
   <div class="left-panel">
     <div class="brand" (click)="goToHome()">
       <div class="brand-icon">🎓</div>
@@ -37,10 +37,11 @@
     <div class="circle circle-3"></div>
   </div>
 
-  <!-- RIGHT PANEL -->
-  <div class="right-panel">
-    <div class="right-content">
+  <!-- ══════ RIGHT PANEL ══════ -->
+  <div class="right-panel" #rightPanel>
+    <canvas #gravityCanvas id="gravity-canvas"></canvas>
 
+    <div class="right-content">
       <div class="right-header">
         <h2>Welcome to eGradTutor</h2>
         <p>Choose your role to get started</p>
@@ -50,35 +51,32 @@
 
         <!-- Student -->
         <div class="role-card student" (click)="goToStudent()">
-          <div class="card-icon-wrap student-icon">
-            <span>🎒</span>
-          </div>
+          <div class="card-icon-wrap student-icon">🎒</div>
           <div class="card-body">
             <h3>Student</h3>
             <p>Access courses, track your progress and grow every single day.</p>
           </div>
+          <div class="card-arrow">→</div>
         </div>
 
         <!-- Instructor -->
         <div class="role-card instructor" (click)="goToInstructor()">
-          <div class="card-icon-wrap instructor-icon">
-            <span>👨‍🏫</span>
-          </div>
+          <div class="card-icon-wrap instructor-icon">👨‍🏫</div>
           <div class="card-body">
             <h3>Instructor</h3>
             <p>Create courses, inspire students and share your expertise with the world.</p>
           </div>
+          <div class="card-arrow">→</div>
         </div>
 
         <!-- Admin -->
         <div class="role-card admin" (click)="goToAdmin()">
-          <div class="card-icon-wrap admin-icon">
-            <span>🛡️</span>
-          </div>
+          <div class="card-icon-wrap admin-icon">🛡️</div>
           <div class="card-body">
             <h3>Admin</h3>
             <p>Manage the platform, oversee users and keep everything running smoothly.</p>
           </div>
+          <div class="card-arrow">→</div>
         </div>
 
       </div>
@@ -87,7 +85,6 @@
         Already have an account?
         <span (click)="goToLogin()">Sign in</span>
       </div>
-
     </div>
   </div>
 

@@ -66,8 +66,11 @@ public class SubjectService {
                         new RuntimeException("Subject not found with id: " + id));
     }
 
-    public List<String> getUniqueSubjects() {
-        return repository.findDistinctSubjectNames();
+    public List<SubjectResponseDTO> getUniqueSubjects() {
+        return repository.findDistinctSubjectsByName()
+                .stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
     }
 
     // ===== MAPPING METHOD =====

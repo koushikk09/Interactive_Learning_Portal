@@ -1,21 +1,21 @@
 export interface CoursePackage {
-     id: number;
 
-  title: string;
+  id: number;
 
-  examType: string;      // JEE / NEET
+  name: string;
 
-  category: string;      // SUBJECT / COMPLETE / PRACTICE
-
-  subject: string;       // Physics / Chemistry / Maths
+  description: string;
 
   price: number;
 
-  originalPrice: number;
+  examType: string;
 
-  durationMonths: number;
+  courseType: string;
 
-  features: string[];
+  subject: string;
 
-  mostPopular: boolean;
+  topic: string;
+
+  isCrashCourse?: boolean;
+
 }
