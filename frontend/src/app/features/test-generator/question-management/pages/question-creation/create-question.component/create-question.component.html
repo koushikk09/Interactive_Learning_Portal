@@ -13,35 +13,53 @@
 
         <div>
           <label class="block text-sm font-medium mb-2">Course Name</label>
-          <input
-            type="text"
-            formControlName="courseName"
-            class="w-full rounded-lg border p-2">
+          <select formControlName="courseName" class="w-full rounded-lg border p-2">
+
+            <option value="">Select Course</option>
+
+            @for (course of courses(); track course.id) {
+            <option [value]="course.id">
+              {{ course.title }}
+            </option>
+            }
+
+          </select>
         </div>
 
         <div>
           <label class="block text-sm font-medium mb-2">Subject Name</label>
-          <input
-            type="text"
-            formControlName="subjectName"
-            class="w-full rounded-lg border p-2">
+          <select formControlName="subjectName" class="w-full rounded-lg border p-2">
+
+            <option value="">Select Subject</option>
+
+            @for (subject of subjects(); track subject.id) {
+            <option [value]="subject.name">
+              {{ subject.name }}
+            </option>
+            }
+
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Topic Name</label>
+          <select formControlName="topicName" class="w-full rounded-lg border p-2">
+
+            <option value="">Select Topic</option>
+
+            @for (topic of topics(); track topic.id) {
+            <option [value]="topic.name">
+              {{ topic.name }}
+            </option>
+            }
+
+          </select>
         </div>
 
         <div>
           <label class="block text-sm font-medium mb-2">Chapter Name</label>
-          <input
-            type="text"
-            formControlName="chapterName"
-            class="w-full rounded-lg border p-2">
+          <input type="text" formControlName="chapterName" class="w-full rounded-lg border p-2">
         </div>
 
-        <div>
-          <label class="block text-sm font-medium mb-2">Topic Name</label>
-          <input
-            type="text"
-            formControlName="topicName"
-            class="w-full rounded-lg border p-2">
-        </div>
 
       </div>
 
@@ -49,9 +67,7 @@
 
       <div>
         <label class="block text-sm font-medium mb-2">Question Text</label>
-        <textarea
-          formControlName="questionText"
-          rows="3"
+        <textarea formControlName="questionText" rows="3"
           class="w-full rounded-lg border p-3 focus:ring-2 focus:ring-blue-500">
         </textarea>
       </div>
@@ -60,19 +76,14 @@
 
       <div>
         <label class="block text-sm font-medium mb-2">Marks</label>
-        <input
-          type="number"
-          formControlName="marks"
-          class="w-full rounded-lg border p-2">
+        <input type="number" formControlName="marks" class="w-full rounded-lg border p-2">
       </div>
 
       <!-- ================= DIFFICULTY ================= -->
 
       <div>
         <label class="block text-sm font-medium mb-2">Difficulty</label>
-        <select
-          formControlName="difficulty"
-          class="w-full rounded-lg border p-2">
+        <select formControlName="difficulty" class="w-full rounded-lg border p-2">
           <option value="EASY">Easy</option>
           <option value="MEDIUM">Medium</option>
           <option value="HARD">Hard</option>
@@ -83,9 +94,7 @@
 
       <div>
         <label class="block text-sm font-medium mb-2">Question Type</label>
-        <select
-          formControlName="questionType"
-          class="w-full rounded-lg border p-2">
+        <select formControlName="questionType" class="w-full rounded-lg border p-2">
           <option value="MCQ">MCQ</option>
           <option value="MSQ">MSQ</option>
           <option value="BOOLEAN">True / False</option>
@@ -97,119 +106,91 @@
 
       <div>
         <label class="block text-sm font-medium mb-2">Hint </label>
-        <textarea
-          formControlName="hint"
-          rows="2"
-          class="w-full rounded-lg border p-2">
+        <textarea formControlName="hint" rows="2" class="w-full rounded-lg border p-2">
         </textarea>
       </div>
 
       <!-- ================= MCQ / MSQ ================= -->
 
       @if (form.get('questionType')?.value === 'MCQ'
-         || form.get('questionType')?.value === 'MSQ') {
+      || form.get('questionType')?.value === 'MSQ') {
 
-        <div formArrayName="options" class="space-y-4">
+      <div formArrayName="options" class="space-y-4">
 
-          <div class="flex justify-between items-center">
-            <h3 class="font-semibold text-lg">Options</h3>
-            <button
-              type="button"
-              (click)="addOption()"
-              class="bg-blue-600 text-white px-4 py-1 rounded-lg">
-              + Add Option
-            </button>
-          </div>
+        <div class="flex justify-between items-center">
+          <h3 class="font-semibold text-lg">Options</h3>
+          <button type="button" (click)="addOption()" class="bg-blue-600 text-white px-4 py-1 rounded-lg">
+            + Add Option
+          </button>
+        </div>
 
-          @for (option of options.controls; let i = $index; track i) {
+        @for (option of options.controls; let i = $index; track i) {
 
-            <div
-              [formGroupName]="i"
-              class="flex items-center gap-3 bg-gray-50 p-4 rounded-xl border">
+        <div [formGroupName]="i" class="flex items-center gap-3 bg-gray-50 p-4 rounded-xl border">
 
-              <input
-                type="text"
-                formControlName="optionText"
-                placeholder="Option text"
-                class="flex-1 rounded-lg border p-2">
+          <input type="text" formControlName="optionText" placeholder="Option text"
+            class="flex-1 rounded-lg border p-2">
 
-              <input
-                type="checkbox"
-                formControlName="correct">
+          <input type="checkbox" formControlName="correct">
 
-              <button
-                type="button"
-                (click)="removeOption(i)"
-                class="text-red-500 font-bold">
-                ✕
-              </button>
-
-            </div>
-          }
+          <button type="button" (click)="removeOption(i)" class="text-red-500 font-bold">
+            ✕
+          </button>
 
         </div>
+        }
+
+      </div>
       }
 
       <!-- ================= BOOLEAN ================= -->
 
       @if (form.get('questionType')?.value === 'BOOLEAN') {
 
-        <div>
-          <label class="block text-sm font-medium mb-2">
-            Correct Answer
-          </label>
-          <select
-            formControlName="correctAnswer"
-            class="w-full rounded-lg border p-2">
-            <option [ngValue]="true">True</option>
-            <option [ngValue]="false">False</option>
-          </select>
-        </div>
+      <div>
+        <label class="block text-sm font-medium mb-2">
+          Correct Answer
+        </label>
+        <select formControlName="correctAnswer" class="w-full rounded-lg border p-2">
+          <option [ngValue]="true">True</option>
+          <option [ngValue]="false">False</option>
+        </select>
+      </div>
       }
 
       <!-- ================= NUMERICAL ================= -->
 
       @if (form.get('questionType')?.value === 'NUMERICAL') {
 
-        <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-2 gap-4">
 
-          <div>
-            <label class="block text-sm font-medium mb-2">
-              Min Answer
-            </label>
-            <input
-              type="number"
-              formControlName="minAnswer"
-              class="w-full rounded-lg border p-2">
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-2">
-              Max Answer
-            </label>
-            <input
-              type="number"
-              formControlName="maxAnswer"
-              class="w-full rounded-lg border p-2">
-          </div>
-
+        <div>
+          <label class="block text-sm font-medium mb-2">
+            Min Answer
+          </label>
+          <input type="number" formControlName="minAnswer" class="w-full rounded-lg border p-2">
         </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-2">
+            Max Answer
+          </label>
+          <input type="number" formControlName="maxAnswer" class="w-full rounded-lg border p-2">
+        </div>
+
+      </div>
       }
 
-       <div>
+      <div>
         <label class="block text-sm font-medium mb-2">Solution</label>
-        <textarea
-          formControlName="solution"
-          rows="3"
+        <textarea formControlName="solution" rows="3"
           class="w-full rounded-lg border p-3 focus:ring-2 focus:ring-blue-500">
         </textarea>
       </div>
 
       <!-- ================= SUBMIT ================= -->
 
-      <button
-        type="submit"
-        [disabled]="form.invalid"
+      <button type="submit" [disabled]="form.invalid"
         class="w-full bg-green-600 text-white py-3 rounded-xl font-semibold">
         Create Question
       </button>

@@ -1,0 +1,118 @@
+<div class="p-6 space-y-6">
+
+  <h2 class="text-2xl font-bold text-gray-800">
+    All Questions
+  </h2>
+
+  <!-- No Questions State -->
+  @if (questions().length === 0) {
+    <div class="text-center text-gray-500 bg-gray-100 p-6 rounded-lg">
+      No questions available.
+    </div>
+  }
+
+  <!-- Questions List -->
+  @for (q of questions(); track q.questionNumber; let i = $index) {
+
+    <div class="bg-white shadow-md rounded-xl p-6 space-y-4 border">
+
+      <!-- Header Section -->
+      <div class="flex justify-between items-start">
+
+        <div class="flex-1">
+
+          <!-- 🔥 Dynamic UI Numbering -->
+          <h3 class="text-lg font-semibold text-gray-800">
+            Q{{ i + 1 }}. {{ q.questionText }}
+          </h3>
+
+          <p class="text-sm text-gray-500 mt-1">
+            {{ q.courseName }} • {{ q.subjectName }}
+          </p>
+
+          <p class="text-sm text-gray-400">
+            {{ q.chapterName }} → {{ q.topicName }}
+          </p>
+
+        </div>
+
+        <!-- Difficulty Badge -->
+        <div class="ml-4">
+
+          @if (q.difficulty === 'EASY') {
+            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">
+              EASY
+            </span>
+          }
+
+          @if (q.difficulty === 'MEDIUM') {
+            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-700">
+              MEDIUM
+            </span>
+          }
+
+          @if (q.difficulty === 'HARD') {
+            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700">
+              HARD
+            </span>
+          }
+
+        </div>
+
+      </div>
+
+      <!-- Marks + Delete -->
+      <div class="flex justify-between items-center text-sm text-gray-600">
+
+        <div>
+          Marks:
+          <span class="font-semibold">{{ q.marks }}</span>
+        </div>
+
+        <button
+          (click)="deleteQuestion(q.questionNumber)"
+          class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1 rounded-lg transition">
+          Delete
+        </button>
+
+      </div>
+
+      <!-- MCQ Options -->
+      @if (q.questionType === 'MCQ') {
+
+        <div class="grid gap-2 mt-2">
+
+          @for (opt of q.options; track opt.optionText) {
+
+            <div class="flex items-center justify-between border rounded-lg px-4 py-2 hover:bg-gray-50">
+
+              <span class="text-gray-700">
+                {{ opt.optionText }}
+              </span>
+
+              @if (opt.correct) {
+                <span class="text-green-600 text-xs font-semibold">
+                  Correct
+                </span>
+              }
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+      <!-- Hint Section -->
+      @if (q.hint) {
+        <div class="bg-blue-50 border border-blue-200 p-3 rounded-lg text-sm text-blue-700">
+          Hint: {{ q.hint }}
+        </div>
+      }
+
+    </div>
+
+  }
+
+</div>

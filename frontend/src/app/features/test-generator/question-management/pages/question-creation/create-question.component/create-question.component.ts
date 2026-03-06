@@ -9,7 +9,8 @@ import {
 } from '@angular/forms';
 
 import { QuestionService } from '../../../services/question.service';
-
+import { CourseService } from '../../../services/course.service';
+import { signal } from '@angular/core';
 @Component({
   standalone: true,
   selector: 'app-create-question',
@@ -20,6 +21,7 @@ export class CreateQuestionComponent {
 
   private fb = inject(FormBuilder);
   private questionService = inject(QuestionService);
+  private courseService = inject(CourseService);
 
   form: FormGroup = this.fb.group({
     courseName: ['', Validators.required],
@@ -46,13 +48,20 @@ export class CreateQuestionComponent {
     minAnswer: [null],
     maxAnswer: [null]
   });
-
+  courses = signal<any[]>([]);
+  allSubjects= signal<any[]>([]);
+  subjects = signal<any[]>([]);
+  allTopics = signal<any[]>([]);
+  topics = signal<any[]>([]);
   constructor() {
-
-    this.initializeOptions();
-   
-    this.handleQuestionTypeChanges();
-  }
+     this.initializeOptions();
+     this.handleQuestionTypeChanges();
+     this.loadCourses();
+     this.loadAllSubjects();     
+     this.handleCourseChanges(); 
+     this.loadAllTopics();
+     this.handleTopicFiltering();
+   }
 
   /* ---------------- OPTION ARRAY ---------------- */
 
@@ -62,7 +71,7 @@ export class CreateQuestionComponent {
 
   initializeOptions() {
     this.addOption();
-    
+
   }
 
   addOption() {
@@ -101,13 +110,98 @@ export class CreateQuestionComponent {
     });
   }
 
+
+  loadCourses() {
+    this.courseService.getAllCourses().subscribe({
+      next: (data) => {
+        console.log("Courses from backend:", data);
+        this.courses.set(data);
+      },
+      error: (err) => {
+        console.error('Error loading courses', err);
+      }
+    });
+  }
+
+  loadAllSubjects() {
+    this.courseService.getAllSubjects().subscribe({
+    next: (data) => {
+      console.log("All subjects:", data);
+      this.allSubjects.set(data);
+    },
+    error: (err) => {
+      console.error('Error loading subjects', err);
+    }
+  });
+  }
+  
+ handleCourseChanges() {
+  this.form.get('courseName')?.valueChanges.subscribe(courseId => {
+
+    this.form.patchValue({ subjectName: '' });
+
+    if (!courseId) {
+      this.subjects.set([]);
+      return;
+    }
+
+    const filtered = this.allSubjects().filter(
+      subject => subject.courseId === +courseId
+    );
+
+    console.log("Filtered subjects:", filtered);
+
+    this.subjects.set(filtered);
+  });
+}
+
+loadAllTopics() {
+  this.courseService.getAllTopics().subscribe({
+    next: (data) => {
+      console.log("All topics:", data);
+      this.allTopics.set(data);
+    },
+    error: (err) => {
+      console.error('Error loading topics', err);
+    }
+  });
+}
+handleTopicFiltering() {
+
+  this.form.get('courseName')?.valueChanges.subscribe(() => {
+    this.filterTopics();
+  });
+
+  this.form.get('subjectName')?.valueChanges.subscribe(() => {
+    this.filterTopics();
+  });
+}
+filterTopics() {
+
+  const courseId = +this.form.get('courseName')?.value;
+  const subjectName = this.form.get('subjectName')?.value;
+
+  if (!courseId || !subjectName) {
+    this.topics.set([]);
+    return;
+  }
+
+  const filtered = this.allTopics().filter(topic =>
+    topic.courseId === courseId &&
+    topic.subjectName === subjectName
+  );
+
+  console.log("Filtered topics:", filtered);
+
+  this.topics.set(filtered);
+}
   /* ---------------- SUBMIT ---------------- */
 
   submit() {
     if (this.form.invalid) return;
 
     const type = this.form.value.questionType;
-    const teacherId = 1; 
+    const teacherId = 1;
     const status = 'ACTIVE';
 
     let payload: any = {
@@ -121,7 +215,7 @@ export class CreateQuestionComponent {
       questionType: type,
       hint: this.form.value.hint,
       status: status,
-      solution:this.form.value.solution,
+      solution: this.form.value.solution,
     };
 
     if (type === 'MCQ' || type === 'MSQ') {
@@ -144,7 +238,7 @@ export class CreateQuestionComponent {
           difficulty: 'EASY',
           questionType: 'MCQ',
           marks: 1,
-          
+
         });
         this.options.clear();
         this.initializeOptions();
