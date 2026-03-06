@@ -11,6 +11,8 @@ public class CreatePracticeTestRequest {
     @NotBlank(message = "testName is required")
     private String testName;
 
+    private String examCode;
+
     private Long subjectId;
 
     private Long topicId;
@@ -35,6 +37,14 @@ public class CreatePracticeTestRequest {
 
     public void setTestName(String testName) {
         this.testName = testName;
+    }
+
+    public String getExamCode() {
+        return examCode;
+    }
+
+    public void setExamCode(String examCode) {
+        this.examCode = examCode;
     }
 
     public Long getSubjectId() {

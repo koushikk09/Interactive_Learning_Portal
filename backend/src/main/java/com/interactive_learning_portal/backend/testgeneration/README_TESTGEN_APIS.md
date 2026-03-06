@@ -6,7 +6,9 @@ This is a quick dummy reference file for frontend integration.
 - Practice test: hints visible, no timer required, auto-evaluation while answering.
 - Custom test: no hints, timer required, final result after submit.
 - Frontend should use names (`subjectName`, `topicName`, `chapterName`, `testName`, `questionText`) and avoid internal IDs in UI.
+- `questionText` accepts Unicode symbols, so UI can submit symbols like integral/theta/vector arrows, superscripts, limits, and set notation.
 - Tests include `testNumber` in list/create responses. Use `testNumber` for fetch/edit/delete/start-attempt to avoid duplicate-name ambiguity.
+- Exam-based limits supported via `examCode` (`JEE_MAIN`, `EAMCET_ENG`, `BITSAT`, `NEET_UG`).
 
 ## Student Side APIs
 
@@ -53,6 +55,7 @@ This is a quick dummy reference file for frontend integration.
 ```json
 {
   "testName": "Practice 1",
+  "examCode": "JEE_MAIN",
   "subjectName": "Physics",
   "topicName": "Kinematics",
   "chapterName": "Motion in a Straight Line",
@@ -88,6 +91,7 @@ This is a quick dummy reference file for frontend integration.
 ```json
 {
   "testName": "Custom 1",
+  "examCode": "JEE_MAIN",
   "subjectName": "Physics",
   "topicName": "Kinematics",
   "chapterName": "Motion in a Straight Line",
@@ -251,6 +255,31 @@ This is a quick dummy reference file for frontend integration.
 - Method: `GET`
 - URL: `/api/teacher/questions`
 - Use `questionNumber` from this response in update/delete APIs.
+
+### Math Symbol Catalog (for question upload editor icon/picker)
+- Method: `GET`
+- URL: `/api/teacher/questions/symbols`
+- Purpose: frontend can load grouped symbols/templates and show a symbol-picker button beside question input.
+- Response example:
+```json
+[
+  {
+    "category": "Calculus",
+    "symbols": [
+      { "label": "Integration", "symbol": "\u222B", "template": "\u222B f(x) dx" },
+      { "label": "Limit", "symbol": "lim", "template": "lim_{x\u2192a} f(x)" },
+      { "label": "Derivative", "symbol": "d/dx", "template": "d/dx (f(x))" }
+    ]
+  },
+  {
+    "category": "Greek Letters",
+    "symbols": [
+      { "label": "Theta", "symbol": "\u03B8", "template": "\u03B8" },
+      { "label": "Pi", "symbol": "\u03C0", "template": "\u03C0" }
+    ]
+  }
+]
+```
 
 ### 4) Create Teacher Practice Test
 - Method: `POST`
