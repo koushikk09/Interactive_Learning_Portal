@@ -4,80 +4,72 @@ import com.interactive_learning_portal.backend.coursemanagement.dto.CourseReques
 import com.interactive_learning_portal.backend.coursemanagement.dto.CourseResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
 import com.interactive_learning_portal.backend.coursemanagement.repository.CourseRepository;
-
+import com.interactive_learning_portal.backend.coursemanagement.repository.CourseTypeRepository;
+import com.interactive_learning_portal.backend.coursemanagement.repository.ExamRepository;
+import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 public class CourseService {
 
-    private final CourseRepository repository;
+    private final CourseRepository courseRepository;
+    private final SubjectRepository subjectRepository;
+    private final ExamRepository examRepository;
+    private final CourseTypeRepository courseTypeRepository;
 
-    public CourseService(CourseRepository repository) {
-        this.repository = repository;
+    public CourseService(CourseRepository courseRepository,
+                         SubjectRepository subjectRepository,
+                         ExamRepository examRepository,
+                         CourseTypeRepository courseTypeRepository) {
+
+        this.courseRepository = courseRepository;
+        this.subjectRepository = subjectRepository;
+        this.examRepository = examRepository;
+        this.courseTypeRepository = courseTypeRepository;
     }
 
-    // CREATE
-    public CourseResponseDTO saveCourse(CourseRequestDTO dto) {
+    public CourseResponseDTO createCourse(CourseRequestDTO request) {
 
         Course course = new Course();
-        course.setTitle(dto.getTitle());
-        course.setDescription(dto.getDescription());
-        course.setThumbnailUrl(dto.getThumbnailUrl());
-        course.setPublishedAt(dto.getPublishedAt());
-        course.setCreatedBy(dto.getCreatedBy());
-        course.setEnrollmentCount(0);
-        course.setCreatedAt(LocalDateTime.now());
 
-        Course saved = repository.save(course);
+        course.setTitle(request.getTitle());
 
-        return mapToResponseDTO(saved);
+        course.setExam(
+                examRepository.findById(request.getExamId()).orElseThrow()
+        );
+
+        course.setSubject(
+                subjectRepository.findById(request.getSubjectId()).orElseThrow()
+        );
+
+        course.setCourseType(
+                courseTypeRepository.findById(request.getCourseTypeId()).orElseThrow()
+        );
+
+        courseRepository.save(course);
+
+        return new CourseResponseDTO(
+                course.getId(),
+                course.getTitle()
+        );
     }
 
-    // GET ALL
-    public List<CourseResponseDTO> getAllCourses() {
-        return repository.findAll()
+    public List<CourseResponseDTO> getCoursesBySubject(Long subjectId) {
+
+        return courseRepository.findBySubjectId(subjectId)
                 .stream()
-                .map(this::mapToResponseDTO)
+                .map(c -> new CourseResponseDTO(c.getId(), c.getTitle()))
                 .collect(Collectors.toList());
     }
 
-    // GET BY ID
-    public CourseResponseDTO getCourseById(Long id) {
-        Course course = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Course not found with id: " + id));
+    public List<CourseResponseDTO> getCoursesByType(Long typeId) {
 
-        return mapToResponseDTO(course);
-    }
-
-    // DELETE
-    public void deleteCourse(Long id) {
-        repository.deleteById(id);
-    }
-
-    // ===== MAPPING METHOD =====
-    private CourseResponseDTO mapToResponseDTO(Course course) {
-
-        CourseResponseDTO dto = new CourseResponseDTO();
-
-        dto.setId(course.getId());
-        dto.setTitle(course.getTitle());
-        dto.setDescription(course.getDescription());
-        dto.setThumbnailUrl(course.getThumbnailUrl());
-        dto.setPublishedAt(course.getPublishedAt());
-        dto.setCreatedBy(course.getCreatedBy());
-        dto.setEnrollmentCount(course.getEnrollmentCount());
-        dto.setCreatedAt(course.getCreatedAt());
-
-        if (course.getSubjects() != null) {
-            dto.setSubjectCount(course.getSubjects().size());
-        } else {
-            dto.setSubjectCount(0);
-        }
-
-        return dto;
+        return courseRepository.findByCourseTypeId(typeId)
+                .stream()
+                .map(c -> new CourseResponseDTO(c.getId(), c.getTitle()))
+                .collect(Collectors.toList());
     }
 }
