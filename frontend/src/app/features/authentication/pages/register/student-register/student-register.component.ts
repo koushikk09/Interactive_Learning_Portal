@@ -4,9 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { GravityCanvasService } from '../../../../../services/gravity-canvas.service';
 
-// ── Remove AuthService entirely for now ──
-// Uncomment and fix the path below once your API is ready:
-// import { AuthService } from '../../../../../auth.service';
+
+ import { AuthService } from '../../../auth.service';
 
 @Component({
   selector: 'app-student-register',
@@ -31,7 +30,8 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
 
   constructor(
     private router: Router,
-    private gravity: GravityCanvasService
+    private gravity: GravityCanvasService,
+    private authService :AuthService
   ) {}
 
   ngAfterViewInit() {
@@ -55,8 +55,7 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
     if (!this.grade.trim())       { alert('Please enter grade level');       return; }
     if (!this.emailValid)         { alert('Email must end with @gmail.com'); return; }
 
-    // ── Uncomment when API is ready ──
-    /*
+    
     const data = {
       fullName: this.fullName,
       email: this.email,
@@ -69,7 +68,7 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
       next: () => { this.emailSent = true; },
       error: (err) => alert('Registration failed: ' + (err.error?.message || 'Unknown error'))
     });
-    */
+    
 
     this.emailSent = true;
   }

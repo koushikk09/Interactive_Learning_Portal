@@ -1,30 +1,27 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
-import com.interactive_learning_portal.backend.coursemanagement.dto.TopicRequestDTO;
-import com.interactive_learning_portal.backend.coursemanagement.dto.TopicResponseDTO;
+import com.interactive_learning_portal.backend.coursemanagement.dto.*;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Topic;
 import com.interactive_learning_portal.backend.coursemanagement.service.TopicService;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/topics")
+@RequiredArgsConstructor
 public class TopicController {
 
-    private final TopicService service;
-
-    public TopicController(TopicService service) {
-        this.service = service;
-    }
+    private final TopicService topicService;
 
     @PostMapping
     public TopicResponseDTO createTopic(@RequestBody TopicRequestDTO dto) {
-        return service.saveTopic(dto);
+        return topicService.createTopic(dto);
     }
 
-    @GetMapping
-    public List<TopicResponseDTO> getAllTopics() {
-        return service.getAllTopics();
+    @GetMapping("/subject/{subjectId}")
+    public List<Topic> getTopics(@PathVariable Long subjectId) {
+        return topicService.getTopicsBySubject(subjectId);
     }
 }

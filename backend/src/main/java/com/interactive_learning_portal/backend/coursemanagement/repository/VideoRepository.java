@@ -1,11 +1,11 @@
 package com.interactive_learning_portal.backend.coursemanagement.repository;
 
-import com.interactive_learning_portal.backend.coursemanagement.entity.Videos;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Video;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface VideoRepository extends JpaRepository<Videos, Long> {
+public interface VideoRepository extends JpaRepository<Video, Long> {
 
-    List<Videos> findByTopic_Id(Long topicId);
+    List<Video> findByChapterId(Long chapterId);
 }

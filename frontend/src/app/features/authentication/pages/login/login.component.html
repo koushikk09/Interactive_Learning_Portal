@@ -89,7 +89,11 @@
           </div>
           <div class="modal-error" *ngIf="forgotError">⚠️ {{ forgotError }}</div>
         </div>
-        <button class="modal-btn" (click)="sendResetLink()">Send Reset Link →</button>
+        <button class="modal-btn"
+        [disabled]="isSending"
+        (click)="sendResetLink()">
+        {{ isSending ? 'Sending...' : 'Send Reset Link →' }}
+        </button>
         <button class="modal-back" (click)="closeForgotModal()">← Back to Login</button>
       </div>
 

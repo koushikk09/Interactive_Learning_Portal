@@ -23,6 +23,19 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
             Integer chapterId,
             String difficulty);
 
+    List<Question> findBySubjectIdAndTopicIdAndChapterIdAndQuestionTypeIn(
+            Long subjectId,
+            Long topicId,
+            Integer chapterId,
+            List<String> questionTypes);
+
+    List<Question> findBySubjectIdAndTopicIdAndChapterIdAndDifficultyAndQuestionTypeIn(
+            Long subjectId,
+            Long topicId,
+            Integer chapterId,
+            String difficulty,
+            List<String> questionTypes);
+
     @Query("SELECT q FROM Question q WHERE LOWER(q.questionText) IN :questionTexts")
     List<Question> findByQuestionTextsIgnoreCase(@Param("questionTexts") List<String> questionTexts);
 

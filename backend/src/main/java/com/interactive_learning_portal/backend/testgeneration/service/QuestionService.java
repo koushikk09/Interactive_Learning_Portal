@@ -236,7 +236,15 @@ public class QuestionService {
 
     private void applyDefaults(Question question) {
         if (question.getCourseId() == null) {
-            question.setCourseId(1);
+            if (question.getSubjectId() != null) {
+                question.setCourseId(resolveCourseId(null, question.getSubjectId().longValue()).intValue());
+            }
+        }
+        if (question.getExamId() == null) {
+            question.setExamId(resolveExamId(question.getSubjectId()));
+        }
+        if (question.getCourseId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve valid courseId for question");
         }
         if (question.getCreatedBy() == null) {
             question.setCreatedBy(1L);
@@ -336,14 +344,38 @@ public class QuestionService {
         }
 
         List<Long> courseIdsFromSubject = jdbcTemplate.query(
-                "SELECT COALESCE(course_id, 1) AS course_id FROM subjects WHERE id = ? LIMIT 1",
-                (rs, rowNum) -> rs.getLong("course_id"),
+                "SELECT id FROM courses WHERE subject_id = ? ORDER BY id LIMIT 1",
+                (rs, rowNum) -> rs.getLong("id"),
                 subjectId
         );
         if (!courseIdsFromSubject.isEmpty()) {
             return courseIdsFromSubject.get(0);
         }
-        return 1L;
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "No valid course found for the selected subject. Create a course for this subject first."
+        );
+    }
+
+    private Integer resolveExamId(Integer subjectId) {
+        if (subjectId != null) {
+            Integer subjectExamId = jdbcTemplate.query(
+                    "SELECT exam_id FROM subjects WHERE id = ? LIMIT 1",
+                    rs -> rs.next() ? rs.getInt("exam_id") : null,
+                    subjectId
+            );
+            if (subjectExamId != null) {
+                return subjectExamId;
+            }
+        }
+        Integer fallbackExamId = jdbcTemplate.query(
+                "SELECT id FROM exams ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getInt("id") : null
+        );
+        if (fallbackExamId != null) {
+            return fallbackExamId;
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve examId for question");
     }
 
     private List<QuestionOption> toOptionEntities(List<QuestionOptionRequest> options) {

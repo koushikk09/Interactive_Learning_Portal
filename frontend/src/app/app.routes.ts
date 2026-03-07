@@ -1,7 +1,17 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  // ================= AUTHENTICATION ROUTES =================
+
+  // EMAIL VERIFY REDIRECT
+  {
+    path: 'verify-success',
+    loadComponent: () =>
+      import('./features/authentication/pages/verify-success/verify-success.component')
+        .then(m => m.VerifySuccessComponent)
+  },
+
+  // ================= AUTH =================
+
   {
     path: 'login',
     loadComponent: () =>
@@ -9,15 +19,17 @@ export const routes: Routes = [
         .then(m => m.LoginComponent)
   },
 
-  // ROLE SELECTION 
-  {
-    path: 'register',
-    loadComponent: () =>
-      import('./features/authentication/pages/register/role-selection.component')
-        .then(m => m.RoleSelectionComponent)
-  },
+// ADD THIS before register/student in app.routes.ts:
+
+{
+  path: 'register',
+  loadComponent: () =>
+    import('./features/authentication/pages/register/role-selection.component')
+      .then(m => m.RoleSelectionComponent)
+},
 
   // STUDENT REGISTER
+
   {
     path: 'register/student',
     loadComponent: () =>
@@ -25,7 +37,6 @@ export const routes: Routes = [
         .then(m => m.StudentRegisterComponent)
   },
 
-  // INSTRUCTOR REGISTER
   {
     path: 'register/instructor',
     loadComponent: () =>
@@ -33,7 +44,6 @@ export const routes: Routes = [
         .then(m => m.InstructorRegisterComponent)
   },
 
-  // ADMIN REGISTER
   {
     path: 'register/admin',
     loadComponent: () =>
@@ -41,7 +51,6 @@ export const routes: Routes = [
         .then(m => m.AdminRegisterComponent)
   },
 
-  // RESET PASSWORD
   {
     path: 'reset-password',
     loadComponent: () =>
@@ -49,22 +58,24 @@ export const routes: Routes = [
         .then(m => m.ResetPasswordComponent)
   },
 
+  // ================= DASHBOARDS =================
 
   {
-  path: 'dashboard/student',
-  loadComponent: () =>
-    import('./features/dashboards/dashboard-student/student-dashboard.component')
-      .then(m => m.StudentDashboardComponent)
-},
+    path: 'dashboard/student',
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-student/student-dashboard.component')
+        .then(m => m.StudentDashboardComponent)
+  },
 
-{
-  path: 'dashboard/parent',
-  loadComponent: () =>
-    import('./features/dashboards/dashboard-parent/parent-dashboard.component')
-      .then(m => m.ParentDashboardComponent)
-},
-  // ================= DEFAULT =================
-  // HOME / LANDING
+  {
+    path: 'dashboard/parent',
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-parent/parent-dashboard.component')
+        .then(m => m.ParentDashboardComponent)
+  },
+
+  // ================= LANDING =================
+
   {
     path: 'home',
     loadComponent: () =>
@@ -72,12 +83,21 @@ export const routes: Routes = [
         .then(m => m.LandingComponent)
   },
 
-  // ================= FEATURE ROUTES =================
+  // ================= FEATURES =================
+
   {
     path: 'doubts',
     loadChildren: () =>
       import('./features/doubt-clarification/doubt.routes')
         .then(m => m.DOUBT_ROUTES)
+  },
+
+  // LIVE CLASSES
+  {
+    path: 'live',
+    loadChildren: () =>
+      import('./features/live-classes/live-classes.routes')
+        .then(m => m.LIVE_CLASSES_ROUTES)
   },
 
   {
@@ -105,7 +125,7 @@ export const routes: Routes = [
     path: 'my-courses',
     loadComponent: () =>
       import('./features/course-management/student/components/my-courses/my-courses')
-        .then(m => m.MyCoursesComponent),
+        .then(m => m.MyCoursesComponent)
   },
 
   {
@@ -122,23 +142,20 @@ export const routes: Routes = [
         .then(m => m.TEST_GENERATOR_ROUTES)
   },
 
-  // ================= DASHBOARD ROUTES (Add these if you have them) =================
   {
-    path: 'student/dashboard',
-    loadComponent: () =>
-      import('./features/dashboards/dashboard-student/student-dashboard.component')
-        .then(m => m.StudentDashboardComponent)
+    path: 'analytics',
+    loadChildren: () =>
+      import('./features/performance-analytics/performance-analytics.routes')
+        .then(m => m.PERFORMANCE_ANALYTICS_ROUTES)
   },
-
   {
-    path: 'parent/dashboard',
-    loadComponent: () =>
-      import('./features/dashboards/dashboard-parent/parent-dashboard.component')
-        .then(m => m.ParentDashboardComponent)
+    path: 'notifications',
+    loadChildren: () =>
+      import('./features/notifications/notifications.routes')
+        .then(m => m.NotificationsRoutes)
   },
 
   // ================= DEFAULT ROUTES =================
-
   {
     path: '',
     redirectTo: 'home',
@@ -149,4 +166,6 @@ export const routes: Routes = [
     path: '**',
     redirectTo: 'home'
   }
+
 ];
+

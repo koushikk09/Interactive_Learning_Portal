@@ -52,7 +52,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
         this.initCounters();
         this.initCardTilt();
         this.initMagneticButtons();
-        this.initSmoothScroll();
+        this.initSmoothScroll();   // ← now implemented
       }, 0);
     });
   }
@@ -66,13 +66,13 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     clearTimeout(this.resizeTimer);
   }
 
-  // =============================
+  // ─────────────────────────────────────
   // CURSOR
-  // =============================
+  // ─────────────────────────────────────
   private initCursor(): void {
-    this.cursorEl = document.getElementById('cursor') as HTMLElement;
-    this.cursorRingEl = document.getElementById('cursor-ring') as HTMLElement;
-    this.spotlightEl = document.getElementById('spotlight') as HTMLElement;
+    this.cursorEl      = document.getElementById('cursor')      as HTMLElement;
+    this.cursorRingEl  = document.getElementById('cursor-ring') as HTMLElement;
+    this.spotlightEl   = document.getElementById('spotlight')   as HTMLElement;
 
     if (!this.cursorEl || !this.cursorRingEl) return;
 
@@ -81,7 +81,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
       this.mouseY = e.clientY;
 
       this.cursorEl.style.left = `${e.clientX}px`;
-      this.cursorEl.style.top = `${e.clientY}px`;
+      this.cursorEl.style.top  = `${e.clientY}px`;
 
       if (this.spotlightEl) {
         this.spotlightEl.style.setProperty('--mx', `${e.clientX}px`);
@@ -98,15 +98,15 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
 
     if (this.cursorRingEl) {
       this.cursorRingEl.style.left = `${this.ringX}px`;
-      this.cursorRingEl.style.top = `${this.ringY}px`;
+      this.cursorRingEl.style.top  = `${this.ringY}px`;
     }
 
     this.ringRafId = requestAnimationFrame(() => this.animateRing());
   }
 
-  // =============================
-  // CANVAS
-  // =============================
+  // ─────────────────────────────────────
+  // CANVAS PARTICLES
+  // ─────────────────────────────────────
   private initCanvas(): void {
     this.canvas = document.getElementById('hero-canvas') as HTMLCanvasElement;
     if (!this.canvas) return;
@@ -122,7 +122,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private resizeCanvas(): void {
     const rect = this.canvas.getBoundingClientRect();
-    this.canvas.width = rect.width;
+    this.canvas.width  = rect.width;
     this.canvas.height = rect.height;
   }
 
@@ -139,11 +139,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     const H = this.canvas.height;
 
     this.ctx.clearRect(0, 0, W, H);
-
-    this.particles.forEach(p => {
-      p.update(W, H);
-      p.draw(this.ctx);
-    });
+    this.particles.forEach(p => { p.update(W, H); p.draw(this.ctx); });
 
     this.animFrameId = requestAnimationFrame(() => this.animateCanvas());
   }
@@ -157,6 +153,9 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     }, 150);
   }
 
+  // ─────────────────────────────────────
+  // NAV SCROLL SHADOW
+  // ─────────────────────────────────────
   private initNavScroll(): void {
     const navbar = document.getElementById('navbar');
     if (!navbar) return;
@@ -166,6 +165,9 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  // ─────────────────────────────────────
+  // SCROLL REVEAL
+  // ─────────────────────────────────────
   private initScrollReveal(): void {
     const els = document.querySelectorAll('.sr');
 
@@ -181,6 +183,9 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     els.forEach(el => this.srObserver.observe(el));
   }
 
+  // ─────────────────────────────────────
+  // PROGRESS BARS
+  // ─────────────────────────────────────
   private initProgressBars(): void {
     const fills = document.querySelectorAll<HTMLElement>('.bc-prog-fill[data-width]');
 
@@ -188,7 +193,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
       entries.forEach(e => {
         if (e.isIntersecting) {
           const el = e.target as HTMLElement;
-          const w = el.getAttribute('data-width') || '0';
+          const w  = el.getAttribute('data-width') || '0';
           el.style.width = `${w}%`;
           this.progObserver.unobserve(el);
         }
@@ -198,29 +203,36 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     fills.forEach(el => this.progObserver.observe(el));
   }
 
+  // ─────────────────────────────────────
+  // COUNTERS
+  // ─────────────────────────────────────
   private initCounters(): void {
     const els = document.querySelectorAll<HTMLElement>('.stat-big-num[data-count]');
 
     this.counterObserver = new IntersectionObserver(entries => {
       entries.forEach(e => {
         if (e.isIntersecting) {
-          const el = e.target as HTMLElement;
+          const el     = e.target as HTMLElement;
           const target = parseFloat(el.getAttribute('data-count') || '0');
+          const prefix = el.getAttribute('data-prefix') || '';
+          const suffix = el.getAttribute('data-suffix') || '';
 
-          let current = 0;
+          let current  = 0;
           const duration = 2000;
-          const steps = 60;
+          const steps    = 60;
           const increment = target / steps;
 
           const interval = setInterval(() => {
             current += increment;
-
             if (current >= target) {
               current = target;
               clearInterval(interval);
             }
-
-            el.textContent = Math.round(current).toLocaleString();
+            // Handle decimals like 1.4 and 4.9
+            const display = Number.isInteger(target)
+              ? Math.round(current).toLocaleString()
+              : current.toFixed(1);
+            el.textContent = `${prefix}${display}${suffix}`;
           }, duration / steps);
 
           this.counterObserver.unobserve(el);
@@ -231,11 +243,43 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     els.forEach(el => this.counterObserver.observe(el));
   }
 
+  // ─────────────────────────────────────
+  // SMOOTH SCROLL  ← THE FIX
+  // ─────────────────────────────────────
+  private initSmoothScroll(): void {
+    const NAV_HEIGHT = 68; // fixed navbar height in px
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', (e) => {
+        e.preventDefault();
+
+        const href = anchor.getAttribute('href');
+        if (!href || href === '#') {
+          // scroll to top if just '#'
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        const target = document.querySelector(href);
+        if (!target) return;
+
+        const offsetTop =
+          (target as HTMLElement).getBoundingClientRect().top
+          + window.scrollY
+          - NAV_HEIGHT;
+
+        window.scrollTo({ top: offsetTop, behavior: 'smooth' });
+      });
+    });
+  }
+
   private initCardTilt(): void {}
   private initMagneticButtons(): void {}
-  private initSmoothScroll(): void {}
 }
 
+// ─────────────────────────────────────
+// Particle class
+// ─────────────────────────────────────
 class Particle {
   x: number;
   y: number;
@@ -245,18 +289,17 @@ class Particle {
   alpha: number;
 
   constructor(private W: number, private H: number) {
-    this.x = Math.random() * W;
-    this.y = Math.random() * H;
-    this.vx = (Math.random() - 0.5) * 0.5;
-    this.vy = (Math.random() - 0.5) * 0.5;
-    this.r = Math.random() * 1.6 + 0.4;
+    this.x     = Math.random() * W;
+    this.y     = Math.random() * H;
+    this.vx    = (Math.random() - 0.5) * 0.5;
+    this.vy    = (Math.random() - 0.5) * 0.5;
+    this.r     = Math.random() * 1.6 + 0.4;
     this.alpha = Math.random() * 0.5 + 0.2;
   }
 
   update(W: number, H: number): void {
     this.x += this.vx;
     this.y += this.vy;
-
     if (this.x < 0 || this.x > W) this.vx *= -1;
     if (this.y < 0 || this.y > H) this.vy *= -1;
   }

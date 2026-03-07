@@ -1,12 +1,19 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+
 @Entity
-@Table(name = "SUBJECTS")
+@Table(name = "subjects")
 public class Subject {
 
     @Id
@@ -14,61 +21,53 @@ public class Subject {
     private Long id;
 
     private String name;
-
-    @Column(columnDefinition = "TEXT")
     private String description;
 
     private String iconUrl;
-
     private Integer displayOrder;
-
     private Boolean isActive = true;
 
     private LocalDateTime createdAt;
-
     private LocalDateTime updatedAt;
 
-    // ===== RELATIONSHIPS =====
-
-    // Prevent infinite recursion (Course → Subjects → Course → ...)
-    @JsonBackReference
+    // Relationship with Exam
     @ManyToOne
-    @JoinColumn(name = "course_id", nullable = false)
+    @JoinColumn(name = "exam_id")
+    private Exam exam;
+
+    @Transient
     private Course course;
 
-    // Subject → Chapters (Only keep this if Chapter has `@ManyToOne Subject subject`)
-    @OneToMany(mappedBy = "subject", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Transient
     private List<Chapter> chapters;
 
-    // ===== Getters and Setters =====
+    public Subject() {}
+
+    // ===== GETTERS =====
 
     public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
     public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
 
     public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
 
-    public String getIconUrl() { return iconUrl; }
-    public void setIconUrl(String iconUrl) { this.iconUrl = iconUrl; }
-
-    public Integer getDisplayOrder() { return displayOrder; }
-    public void setDisplayOrder(Integer displayOrder) { this.displayOrder = displayOrder; }
-
-    public Boolean getIsActive() { return isActive; }
-    public void setIsActive(Boolean active) { isActive = active; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public Exam getExam() { return exam; }
 
     public Course getCourse() { return course; }
-    public void setCourse(Course course) { this.course = course; }
 
     public List<Chapter> getChapters() { return chapters; }
+
+    // ===== SETTERS =====
+
+    public void setId(Long id) { this.id = id; }
+
+    public void setName(String name) { this.name = name; }
+
+    public void setDescription(String description) { this.description = description; }
+
+    public void setExam(Exam exam) { this.exam = exam; }
+
+    public void setCourse(Course course) { this.course = course; }
+
     public void setChapters(List<Chapter> chapters) { this.chapters = chapters; }
 }

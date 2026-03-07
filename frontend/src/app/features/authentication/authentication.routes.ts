@@ -13,12 +13,6 @@ export const authenticationRoutes: Routes = [
             .then(m => m.LoginComponent)
       },
       {
-        path: 'register',
-        loadComponent: () =>
-          import('./pages/register/role-selection.component')
-            .then(m => m.RoleSelectionComponent)
-      },
-      {
         path: 'register/student',
         loadComponent: () =>
           import('./pages/register/student-register/student-register.component')
@@ -42,6 +36,14 @@ export const authenticationRoutes: Routes = [
           import('./pages/reset-password/reset-password.component')
             .then(m => m.ResetPasswordComponent)
       },
+
+      {
+      path: 'verify-success',
+      loadComponent: () =>
+        import('./pages/verify-success/verify-success.component')
+          .then(m => m.VerifySuccessComponent)
+      },
+
       {
         path: '',
         redirectTo: 'login',

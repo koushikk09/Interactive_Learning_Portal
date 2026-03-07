@@ -3,10 +3,13 @@ package com.interactive_learning_portal.backend.authnotes.controller;
 import com.interactive_learning_portal.backend.authnotes.dto.*;
 import com.interactive_learning_portal.backend.authnotes.service.AuthService;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -29,13 +32,11 @@ public class AuthController {
 
     // ================= TEACHER REGISTER =================
     @PostMapping("/register/teacher")
-    public ResponseEntity<String> registerTeacher(
+    public ResponseEntity<TeacherRegisterResponse> registerTeacher(
             @RequestBody TeacherRegisterRequest request) {
 
         authService.registerTeacher(request);
-        return ResponseEntity.ok(
-                "Teacher registered. Verify email and wait for admin approval."
-        );
+        return ResponseEntity.ok(new TeacherRegisterResponse("VERIFICATION_SENT","Verification email sent. Please check your email."));
     }
 
     // ================= ADMIN REGISTER =================
@@ -49,14 +50,25 @@ public class AuthController {
 
     // ================= EMAIL VERIFICATION =================
     @GetMapping("/verify-email")
-    public ResponseEntity<String> verifyEmail(
-            @RequestParam String token) {
+    public void verifyEmail(
+            @RequestParam String token,
+            HttpServletResponse response) throws IOException {
 
-        return ResponseEntity.ok(
-                authService.verifyEmail(token)
-        );
+        System.out.println("Verify hit new code");
+        String role = authService.verifyEmail(token);
+
+        if ("TEACHER".equals(role)) {
+            response.sendRedirect("http://localhost:4200/verify-success?status=WAITING_ADMIN_APPROVAL");
+            return;
+        }
+
+        if ("STUDENT".equals(role)) {
+            response.sendRedirect("http://localhost:4200/verify-success?status=REGISTERED");
+            return;
+        }
+
+        response.sendRedirect("http://localhost:4200/verify-success?status=ERROR");
     }
-
     // ================= LOGIN =================
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(

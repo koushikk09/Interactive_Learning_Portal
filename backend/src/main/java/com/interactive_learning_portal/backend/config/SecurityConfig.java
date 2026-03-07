@@ -64,6 +64,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/doubts/**").permitAll()
                         .requestMatchers("/api/responses/**").permitAll()
                         .requestMatchers("/api/files/**").permitAll()
+                        .requestMatchers("/api/live-classes/**").permitAll()
+                        .requestMatchers("/api/livekit/**").permitAll()
+                        .requestMatchers("/api/polls/**").permitAll()
+                        .requestMatchers("/api/v1/attendance/**").permitAll()
+                        .requestMatchers("/api/teacher/quizzes/**").permitAll()
+                        .requestMatchers("/api/student/quizzes/**").permitAll()
 
                         .anyRequest().authenticated()
                 )
@@ -94,6 +100,7 @@ public class SecurityConfig {
                 .filter(s -> !s.isBlank())
                 .collect(Collectors.toList());
         configuration.setAllowedOrigins(origins);
+        configuration.setAllowedOriginPatterns(java.util.List.of("*"));
 
         configuration.setAllowedMethods(
                 java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
