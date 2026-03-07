@@ -26,10 +26,10 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
     <input [(ngModel)]="subjectId" type="number" />
 
     <label>Title</label>
-    <input [(ngModel)]="title" placeholder="Enter session title" />
+    <input [(ngModel)]="title" placeholder="Enter session title" (keyup.enter)="submit()" />
 
     <label>Description / Room Code (optional)</label>
-    <textarea [(ngModel)]="description" rows="3"></textarea>
+    <textarea [(ngModel)]="description" rows="3" (keyup.ctrl.enter)="submit()"></textarea>
 
     <label>Duration (minutes)</label>
     <select [(ngModel)]="durationMinutes">
@@ -50,7 +50,7 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
       </div>
     </div>
 
-    @if (error) { <p class="err">{{ error }}</p> }
+    <p class="err" *ngIf="error">{{ error }}</p>
 
     <div class="actions">
       <button class="ghost" (click)="cancel()">Cancel</button>
