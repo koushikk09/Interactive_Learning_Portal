@@ -1,95 +1,64 @@
 package com.interactive_learning_portal.backend.coursemanagement.service;
 
+import com.interactive_learning_portal.backend.coursemanagement.dto.*;
+import com.interactive_learning_portal.backend.coursemanagement.entity.*;
+import com.interactive_learning_portal.backend.coursemanagement.repository.*;
 import com.interactive_learning_portal.backend.coursemanagement.dto.SubjectRequestDTO;
 import com.interactive_learning_portal.backend.coursemanagement.dto.SubjectResponseDTO;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Exam;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
-import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
-import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.CourseRepository;
-
+import com.interactive_learning_portal.backend.coursemanagement.repository.ExamRepository;
+import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 public class SubjectService {
 
-    private final SubjectRepository repository;
+    private final SubjectRepository subjectRepository;
+    private final ExamRepository examRepository;
     private final CourseRepository courseRepository;
 
-    public SubjectService(SubjectRepository repository,
+    public SubjectService(SubjectRepository subjectRepository,
+                          ExamRepository examRepository,
                           CourseRepository courseRepository) {
-        this.repository = repository;
+        this.subjectRepository = subjectRepository;
+        this.examRepository = examRepository;
         this.courseRepository = courseRepository;
     }
 
-    // CREATE
-    public SubjectResponseDTO saveSubject(SubjectRequestDTO dto) {
+    public SubjectResponseDTO createSubject(Long examId, SubjectRequestDTO request) {
 
-        Course course = courseRepository.findById(dto.getCourseId())
-                .orElseThrow(() -> new RuntimeException("Course not found"));
+        Exam exam = examRepository.findById(examId).orElseThrow();
 
         Subject subject = new Subject();
-        subject.setName(dto.getName());
-        subject.setDescription(dto.getDescription());
-        subject.setIconUrl(dto.getIconUrl());
-        subject.setDisplayOrder(dto.getDisplayOrder());
-        subject.setIsActive(dto.getIsActive());
-        subject.setCreatedAt(LocalDateTime.now());
-        subject.setCourse(course);
+        subject.setName(request.getName());
+        subject.setDescription(request.getDescription());
+        subject.setExam(exam);
 
-        Subject saved = repository.save(subject);
+        subjectRepository.save(subject);
 
-        return mapToResponseDTO(saved);
+        return new SubjectResponseDTO(
+                subject.getId(),
+                subject.getName(),
+                subject.getDescription(),
+                0
+        );
     }
 
-    // GET ALL
-    public List<SubjectResponseDTO> getAllSubjects() {
-        return repository.findAll()
+    public List<SubjectResponseDTO> getSubjectsByExam(Long examId) {
+
+        return subjectRepository.findByExamId(examId)
                 .stream()
-                .map(this::mapToResponseDTO)
+                .map(s -> new SubjectResponseDTO(
+                        s.getId(),
+                        s.getName(),
+                        s.getDescription(),
+                        courseRepository.findBySubjectId(s.getId()).size()
+                ))
                 .collect(Collectors.toList());
-    }
-
-    // GET BY ID
-    public SubjectResponseDTO getSubjectById(Long id) {
-        Subject subject = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Subject not found with id: " + id));
-
-        return mapToResponseDTO(subject);
-    }
-    public Subject getSubjectEntityById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Subject not found with id: " + id));
-    }
-
-    public List<SubjectResponseDTO> getUniqueSubjects() {
-        return repository.findDistinctSubjectsByName()
-                .stream()
-                .map(this::mapToResponseDTO)
-                .collect(Collectors.toList());
-    }
-
-    // ===== MAPPING METHOD =====
-    private SubjectResponseDTO mapToResponseDTO(Subject subject) {
-
-        SubjectResponseDTO dto = new SubjectResponseDTO();
-        dto.setId(subject.getId());
-        dto.setName(subject.getName());
-        dto.setDescription(subject.getDescription());
-        dto.setIconUrl(subject.getIconUrl());
-        dto.setDisplayOrder(subject.getDisplayOrder());
-        dto.setIsActive(subject.getIsActive());
-        dto.setCreatedAt(subject.getCreatedAt());
-
-        if (subject.getCourse() != null) {
-            dto.setCourseId(subject.getCourse().getId());
-            dto.setCourseName(subject.getCourse().getTitle());
-        }
-
-        return dto;
     }
 }

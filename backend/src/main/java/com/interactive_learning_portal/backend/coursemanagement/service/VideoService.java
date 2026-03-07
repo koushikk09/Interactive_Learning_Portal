@@ -2,88 +2,49 @@ package com.interactive_learning_portal.backend.coursemanagement.service;
 
 import com.interactive_learning_portal.backend.coursemanagement.dto.VideoRequestDTO;
 import com.interactive_learning_portal.backend.coursemanagement.dto.VideoResponseDTO;
-import com.interactive_learning_portal.backend.coursemanagement.entity.Videos;
-import com.interactive_learning_portal.backend.coursemanagement.entity.Topic;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Chapter;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Video;
+import com.interactive_learning_portal.backend.coursemanagement.repository.ChapterRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.VideoRepository;
-import com.interactive_learning_portal.backend.coursemanagement.repository.TopicRepository;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class VideoService {
 
-    private final VideoRepository repository;
-    private final TopicRepository topicRepository;
+    private final VideoRepository videoRepository;
+    private final ChapterRepository chapterRepository;
 
-    public VideoService(VideoRepository repository,
-                        TopicRepository topicRepository) {
-        this.repository = repository;
-        this.topicRepository = topicRepository;
-    }
+    public VideoResponseDTO createVideo(VideoRequestDTO dto) {
 
-    public VideoResponseDTO saveVideo(VideoRequestDTO dto) {
+        Chapter chapter = chapterRepository.findById(dto.getChapterId())
+                .orElseThrow(() -> new RuntimeException("Chapter not found"));
 
-        Videos video = new Videos();
-
+        Video video = new Video();
         video.setTitle(dto.getTitle());
-        video.setDescription(dto.getDescription());
         video.setVideoUrl(dto.getVideoUrl());
-        video.setThumbnailUrl(dto.getThumbnailUrl());
         video.setDurationSeconds(dto.getDurationSeconds());
         video.setDisplayOrder(dto.getDisplayOrder());
-        video.setIsDemo(dto.getIsDemo());
-        video.setIsActive(dto.getIsActive());
-        video.setTeacherId(dto.getTeacherId());
-        video.setCreatedAt(LocalDateTime.now());
+        video.setChapter(chapter);
 
-        if (dto.getStatus() != null) {
-            video.setStatus(Videos.Status.valueOf(dto.getStatus().toUpperCase()));
-        }
+        Video saved = videoRepository.save(video);
 
-        Topic topic = topicRepository.findById(dto.getTopicId())
-                .orElseThrow(() -> new RuntimeException("Topic not found"));
+        VideoResponseDTO response = new VideoResponseDTO();
+        response.setId(saved.getId());
+        response.setTitle(saved.getTitle());
+        response.setVideoUrl(saved.getVideoUrl());
+        response.setDurationSeconds(saved.getDurationSeconds());
+        response.setDisplayOrder(saved.getDisplayOrder());
+        response.setChapterId(chapter.getId());
 
-        video.setTopic(topic);
-
-        Videos saved = repository.save(video);
-
-        return mapToDTO(saved);
+        return response;
     }
 
-    public List<VideoResponseDTO> getAllVideos() {
-        return repository.findAll()
-                .stream()
-                .map(this::mapToDTO)
-                .collect(Collectors.toList());
-    }
-
-    private VideoResponseDTO mapToDTO(Videos video) {
-
-        VideoResponseDTO dto = new VideoResponseDTO();
-
-        dto.setId(video.getId());
-        dto.setTitle(video.getTitle());
-        dto.setDescription(video.getDescription());
-        dto.setVideoUrl(video.getVideoUrl());
-        dto.setThumbnailUrl(video.getThumbnailUrl());
-        dto.setDurationSeconds(video.getDurationSeconds());
-        dto.setDisplayOrder(video.getDisplayOrder());
-        dto.setIsDemo(video.getIsDemo());
-        dto.setIsActive(video.getIsActive());
-        dto.setTeacherId(video.getTeacherId());
-        dto.setStatus(video.getStatus().name());
-        dto.setCreatedAt(video.getCreatedAt());
-        dto.setUpdatedAt(video.getUpdatedAt());
-        dto.setPublishedAt(video.getPublishedAt());
-
-        if (video.getTopic() != null) {
-            dto.setTopicId(video.getTopic().getId());
-        }
-
-        return dto;
+    public List<Video> getVideosByChapter(Long chapterId) {
+        return videoRepository.findByChapterId(chapterId);
     }
 }

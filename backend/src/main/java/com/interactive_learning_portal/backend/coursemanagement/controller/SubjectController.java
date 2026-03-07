@@ -3,36 +3,30 @@ package com.interactive_learning_portal.backend.coursemanagement.controller;
 import com.interactive_learning_portal.backend.coursemanagement.dto.SubjectRequestDTO;
 import com.interactive_learning_portal.backend.coursemanagement.dto.SubjectResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.service.SubjectService;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/subjects")
-@RequiredArgsConstructor
+@RequestMapping("/api/exams/{examId}/subjects")
 public class SubjectController {
 
-    private final SubjectService service;
+    private final SubjectService subjectService;
+
+    public SubjectController(SubjectService subjectService) {
+        this.subjectService = subjectService;
+    }
 
     @PostMapping
-    public SubjectResponseDTO createSubject(@RequestBody SubjectRequestDTO dto) {
-        return service.saveSubject(dto);
+    public SubjectResponseDTO createSubject(
+            @PathVariable Long examId,
+            @RequestBody SubjectRequestDTO request) {
+
+        return subjectService.createSubject(examId, request);
     }
 
     @GetMapping
-    public List<SubjectResponseDTO> getAllSubjects() {
-        return service.getAllSubjects();
-    }
-
-    @GetMapping("/{id}")
-    public SubjectResponseDTO getSubjectById(@PathVariable Long id) {
-        return service.getSubjectById(id);
-    }
-
-    @GetMapping("/unique")
-    public List<SubjectResponseDTO> getUniqueSubjects() {
-        return service.getUniqueSubjects();
+    public List<SubjectResponseDTO> getSubjectsByExam(@PathVariable Long examId) {
+        return subjectService.getSubjectsByExam(examId);
     }
 }

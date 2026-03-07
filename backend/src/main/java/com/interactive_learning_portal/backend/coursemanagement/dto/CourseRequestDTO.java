@@ -1,18 +1,25 @@
 package com.interactive_learning_portal.backend.coursemanagement.dto;
 
-import lombok.Getter;
-import lombok.Setter;
-import java.time.LocalDateTime;
-
-@Getter
-@Setter
 public class CourseRequestDTO {
 
     private String title;
-    private String description;
-    private String thumbnailUrl;
-    private LocalDateTime publishedAt;
-    private Long createdBy;
+    private Long examId;
+    private Long subjectId;
+    private Long courseTypeId;
 
-    // Getters and Setters
+    public String getTitle() {
+        return title;
+    }
+
+    public Long getExamId() {
+        return examId;
+    }
+
+    public Long getSubjectId() {
+        return subjectId;
+    }
+
+    public Long getCourseTypeId() {
+        return courseTypeId;
+    }
 }

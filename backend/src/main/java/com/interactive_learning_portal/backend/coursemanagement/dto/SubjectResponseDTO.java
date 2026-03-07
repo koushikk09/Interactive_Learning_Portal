@@ -1,24 +1,32 @@
 package com.interactive_learning_portal.backend.coursemanagement.dto;
 
-import lombok.Getter;
-import lombok.Setter;
-import java.time.LocalDateTime;
-
-@Getter
-@Setter
 public class SubjectResponseDTO {
 
     private Long id;
     private String name;
     private String description;
-    private String iconUrl;
-    private Integer displayOrder;
-    private Boolean isActive;
+    private int courseCount;
 
-    private Long courseId;
-    private String courseName;
+    public SubjectResponseDTO(Long id, String name, String description, int courseCount) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.courseCount = courseCount;
+    }
 
-    private LocalDateTime createdAt;
+    public Long getId() {
+        return id;
+    }
 
-    // Getters and Setters
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public int getCourseCount() {
+        return courseCount;
+    }
 }
