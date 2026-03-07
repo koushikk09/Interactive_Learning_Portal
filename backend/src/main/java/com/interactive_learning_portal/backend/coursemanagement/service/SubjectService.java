@@ -48,7 +48,10 @@ public class SubjectService {
                 0
         );
     }
-
+    public Subject getSubjectEntityById(Long subjectId) {
+        return subjectRepository.findById(subjectId)
+                .orElseThrow(() -> new RuntimeException("Subject not found with id: " + subjectId));
+    }
     public List<SubjectResponseDTO> getSubjectsByExam(Long examId) {
 
         return subjectRepository.findByExamId(examId)
