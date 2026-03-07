@@ -34,22 +34,5 @@ public class VerificationTokenService {
         return token;
     }
 
-    // ================= OTP TOKEN =================
-    public String generateOtp(User user, OtpPurpose purpose) {
 
-        String otp = String.valueOf(
-                new Random().nextInt(900000) + 100000
-        );
-
-        VerificationToken entity = new VerificationToken();
-        entity.setUser(user);
-        entity.setToken(otp);
-        entity.setPurpose(purpose);
-        entity.setVerified(false);
-        entity.setExpiresAt(LocalDateTime.now().plusMinutes(5));
-
-        tokenRepo.save(entity);
-
-        return otp;
-    }
 }
