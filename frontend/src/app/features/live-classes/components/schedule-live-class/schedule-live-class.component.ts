@@ -2,18 +2,15 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { NgIconComponent, provideIcons } from '@ng-icons/core';
-import { heroXMark, heroCalendarDays } from '@ng-icons/heroicons/outline';
 import { ApiService } from '../../services/api.service';
 import { SessionService } from '../../services/session.service';
 
 @Component({
   selector: 'app-schedule-live-class',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgIconComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './schedule-live-class.component.html',
   styleUrls: ['./schedule-live-class.component.css'],
-  providers: [provideIcons({ heroXMark, heroCalendarDays })],
 })
 export class ScheduleLiveClassComponent implements OnInit {
   courseId = 1;

@@ -31,8 +31,8 @@ button.submit { margin-top: 10px; }
       <p>{{ studentName }} | Class {{ classId || 'N/A' }}</p>
     </div>
     <div class="actions">
-      <button class="ghost" (click)="goBack()"><ng-icon name="heroArrowLeft" size="1rem" /> Back to Dashboard</button>
-      <button class="ghost" (click)="loadQuizzes()"><ng-icon name="heroArrowPath" size="1rem" /> Refresh</button>
+      <button class="ghost" (click)="goBack()"> Back to Dashboard</button>
+      <button class="ghost" (click)="loadQuizzes()"> Refresh</button>
     </div>
   </header>
 
@@ -54,7 +54,7 @@ button.submit { margin-top: 10px; }
       </div>
       <div class="row">
         <p>Selected: {{ selectedQuiz?.title || 'None' }}</p>
-        <button [disabled]="!selectedQuiz" (click)="startQuiz()"><ng-icon name="heroPlay" size="1rem" /> Start Quiz</button>
+        <button [disabled]="!selectedQuiz" (click)="startQuiz()"> Start Quiz</button>
       </div>
     }
   </article>
@@ -88,7 +88,7 @@ button.submit { margin-top: 10px; }
         }
       </div>
 
-      <button class="submit" (click)="submitQuiz()"><ng-icon name="heroPaperAirplane" size="1rem" /> Submit Quiz</button>
+      <button class="submit" (click)="submitQuiz()"> Submit Quiz</button>
     </article>
   }
 
@@ -100,4 +100,5 @@ button.submit { margin-top: 10px; }
     </article>
   }
 </section>
+
 

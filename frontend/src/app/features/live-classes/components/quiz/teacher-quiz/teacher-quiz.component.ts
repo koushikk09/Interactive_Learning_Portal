@@ -4,18 +4,15 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { switchMap } from 'rxjs/operators';
-import { NgIconComponent, provideIcons } from '@ng-icons/core';
-import { heroArrowLeft, heroPlus, heroArrowPath, heroCheck, heroXMark, heroDocumentText, heroStop, heroPlay } from '@ng-icons/heroicons/outline';
 import { SessionService } from '../../../services/session.service';
 import { Question, Quiz, QuizApiService } from '../../../services/quiz-api.service';
 
 @Component({
   selector: 'app-teacher-quiz',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgIconComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './teacher-quiz.component.html',
   styleUrls: ['./teacher-quiz.component.css'],
-  providers: [provideIcons({ heroArrowLeft, heroPlus, heroArrowPath, heroCheck, heroXMark, heroDocumentText, heroStop, heroPlay })],
 })
 export class TeacherQuizComponent implements OnInit {
   teacherId = 0;
