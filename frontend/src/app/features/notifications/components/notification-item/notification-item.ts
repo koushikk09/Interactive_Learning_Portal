@@ -20,11 +20,11 @@ export class NotificationItem {
   @Input({ required: true }) notification!: Notification;
 
   @Output() read = new EventEmitter<string>();
-
-  // renamed from delete → deleteNotification (safer)
   @Output() deleteNotification = new EventEmitter<string>();
+  @Output() redirect = new EventEmitter<string>();
 
-  markAsRead() {
+  markAsRead(event: Event) {
+    event.stopPropagation();
     if (!this.notification.read) {
       this.read.emit(this.notification.id);
     }
@@ -33,5 +33,12 @@ export class NotificationItem {
   deleteItem(event: Event) {
     event.stopPropagation();
     this.deleteNotification.emit(this.notification.id);
+  }
+
+  handleRedirect(event: Event) {
+    event.stopPropagation();
+    if (this.notification.redirectUrl) {
+      this.redirect.emit(this.notification.redirectUrl);
+    }
   }
 }

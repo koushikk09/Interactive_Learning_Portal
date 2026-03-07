@@ -142,6 +142,19 @@ export const routes: Routes = [
         .then(m => m.TEST_GENERATOR_ROUTES)
   },
 
+  {
+    path: 'analytics',
+    loadChildren: () =>
+      import('./features/performance-analytics/performance-analytics.routes')
+        .then(m => m.PERFORMANCE_ANALYTICS_ROUTES)
+  },
+  {
+    path: 'notifications',
+    loadChildren: () =>
+      import('./features/notifications/notifications.routes')
+        .then(m => m.NotificationsRoutes)
+  },
+
   // ================= DEFAULT ROUTES =================
   {
     path: '',
@@ -153,4 +166,6 @@ export const routes: Routes = [
     path: '**',
     redirectTo: 'home'
   }
+
 ];
+

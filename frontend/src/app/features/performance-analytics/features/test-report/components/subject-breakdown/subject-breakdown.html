@@ -1,0 +1,12 @@
+@if (!store.isSingleSubject()) {
+
+<app-analytics-chart-card title="Subject-wise Performance">
+
+  <app-bar-chart
+    [labels]="labels()"
+    [datasets]="datasets()">
+  </app-bar-chart>
+
+</app-analytics-chart-card>
+
+}
