@@ -3,15 +3,18 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NgIconComponent, provideIcons } from '@ng-icons/core';
+import { heroArrowLeft, heroArrowPath, heroPlay, heroPaperAirplane } from '@ng-icons/heroicons/outline';
 import { SessionService } from '../../../services/session.service';
 import { Question, Quiz, QuizApiService, QuizResult } from '../../../services/quiz-api.service';
 
 @Component({
   selector: 'app-student-quiz',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, NgIconComponent],
   templateUrl: './student-quiz.component.html',
   styleUrls: ['./student-quiz.component.css'],
+  providers: [provideIcons({ heroArrowLeft, heroArrowPath, heroPlay, heroPaperAirplane })],
 })
 export class StudentQuizComponent implements OnInit, OnDestroy {
   studentName = 'Student';

@@ -2,15 +2,18 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { NgIconComponent, provideIcons } from '@ng-icons/core';
+import { heroXMark, heroCalendarDays } from '@ng-icons/heroicons/outline';
 import { ApiService } from '../../services/api.service';
 import { SessionService } from '../../services/session.service';
 
 @Component({
   selector: 'app-schedule-live-class',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, NgIconComponent],
   templateUrl: './schedule-live-class.component.html',
   styleUrls: ['./schedule-live-class.component.css'],
+  providers: [provideIcons({ heroXMark, heroCalendarDays })],
 })
 export class ScheduleLiveClassComponent implements OnInit {
   courseId = 1;
@@ -61,8 +64,15 @@ export class ScheduleLiveClassComponent implements OnInit {
       allowRecording: true,
       meetingLink: this.description?.trim() || undefined,
     }).subscribe({
-      next: () => this.router.navigate(['/live/teacher']),
-      error: (err) => (this.error = err?.error?.message ?? 'Unable to schedule class.'),
+      next: (created) => {
+        // backend returned the newly created live class, navigate directly to it
+        console.log('scheduled live class', created);
+        this.router.navigate(['/live', created.id, 'teacher']);
+      },
+      error: (err) => {
+        console.error('schedule error', err);
+        this.error = err?.error?.message ?? 'Unable to schedule class.';
+      },
     });
   }
 

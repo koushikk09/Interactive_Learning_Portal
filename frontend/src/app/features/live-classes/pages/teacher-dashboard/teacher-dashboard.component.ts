@@ -5,6 +5,8 @@ import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ApiService, LiveClass, LiveClassStatus } from '../../services/api.service';
 import { SessionService } from '../../services/session.service';
+import { SubjectApi } from '../../../doubt-clarification/shared/services/subject-api';
+import { Subject } from '../../../doubt-clarification/student/models/subject';
 
 @Component({
   selector: 'app-teacher-dashboard',
@@ -23,10 +25,19 @@ export class TeacherDashboardComponent implements OnInit {
   statusFilter = '';
   loading = false;
 
+  // instant class modal state
+  showInstantForm = false;
+  subjects: Subject[] = [];
+  instantTitle = '';
+  instantSubjectId: number | null = null;
+  instantTopic = '';
+  instantError = '';
+
   constructor(
     private readonly api: ApiService,
     private readonly session: SessionService,
     private readonly router: Router,
+    private readonly subjectApi: SubjectApi,
   ) {}
 
   ngOnInit(): void {
@@ -39,6 +50,12 @@ export class TeacherDashboardComponent implements OnInit {
     this.teacherId = user.userId;
     this.teacherName = user.userName;
     this.refresh();
+
+    // load available subjects for instant session
+    this.subjectApi.getAllSubjects().subscribe({
+      next: s => (this.subjects = s),
+      error: () => console.warn('unable to load subjects')
+    });
   }
 
   refresh(): void {
@@ -75,17 +92,46 @@ export class TeacherDashboardComponent implements OnInit {
   ongoing(): LiveClass[] { return this.ongoingClasses.filter((it) => this.matches(it, 'ONGOING')); }
   completed(): LiveClass[] { return this.completedClasses.filter((it) => this.matches(it, 'COMPLETED')); }
 
-  createInstant(): void {
+  // open the instant class dialog
+  openInstant(): void {
+    this.instantTitle = '';
+    this.instantSubjectId = null;
+    this.instantTopic = '';
+    this.instantError = '';
+    this.showInstantForm = true;
+  }
+
+  submitInstant(): void {
+    this.instantError = '';
+    if (!this.instantTitle.trim() || !this.instantSubjectId) {
+      this.instantError = 'Title & subject required';
+      return;
+    }
+    const subj = this.subjects.find((s) => s.id === this.instantSubjectId);
+    if (!subj) {
+      this.instantError = 'Invalid subject selected';
+      return;
+    }
+
     const payload: Partial<LiveClass> = {
       teacherId: this.teacherId,
-      courseId: 1,
-      subjectId: 1,
-      title: `Instant Live Class - ${new Date().toLocaleString()}`,
+      courseId: subj.courseId ?? 1,
+      subjectId: subj.id,
+      title: this.instantTitle.trim(),
       durationMinutes: 60,
       allowRecording: true,
+      meetingLink: this.instantTopic.trim() || undefined,
     };
-    this.api.createInstantClass(payload).subscribe((created) => {
-      this.router.navigate(['/live', created.id, 'teacher']);
+
+    this.api.createInstantClass(payload).subscribe({
+      next: (created) => {
+        this.showInstantForm = false;
+        this.router.navigate(['/live', created.id, 'teacher']);
+      },
+      error: (err) => {
+        console.error('instant create error', err);
+        this.instantError = err?.error?.message || 'Unable to create class';
+      }
     });
   }
 
