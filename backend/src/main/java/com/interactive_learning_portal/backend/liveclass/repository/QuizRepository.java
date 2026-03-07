@@ -7,15 +7,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface QuizRepository extends JpaRepository<Quiz, Long> {
 
-    List<Quiz> findByCourse_IdAndIsActiveTrue(Long courseId);
+    List<Quiz> findByLiveClass_IdAndIsActiveTrue(Long classId);
 
-    List<Quiz> findByCourse_IdOrderByCreatedAtDesc(Long courseId);
+    List<Quiz> findByLiveClass_IdOrderByCreatedAtDesc(Long classId);
 
-    Optional<Quiz> findFirstByCourse_IdOrderByCreatedAtDesc(Long courseId);
+    Optional<Quiz> findFirstByLiveClass_IdOrderByCreatedAtDesc(Long classId);
 
-    Optional<Quiz> findTopByCourse_IdOrderByIdDesc(Long courseId);
+    Optional<Quiz> findTopByLiveClass_IdOrderByIdDesc(Long classId);
 
-    long countByCourse_Id(Long courseId);
+    long countByLiveClass_Id(Long classId);
 
-    long countByCourse_IdAndIsActiveTrue(Long courseId);
+    long countByLiveClass_IdAndIsActiveTrue(Long classId);
 }

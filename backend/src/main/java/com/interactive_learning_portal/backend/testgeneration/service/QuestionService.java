@@ -1,6 +1,8 @@
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -75,10 +77,10 @@ public class QuestionService {
         CatalogIds catalogIds = resolveCatalogIds(request);
 
         Question question = new Question();
-        question.setCourseId(Math.toIntExact(catalogIds.courseId()));
-        question.setSubjectId(Math.toIntExact(catalogIds.subjectId()));
-        question.setTopicId(Math.toIntExact(catalogIds.topicId()));
-        question.setChapterId(Math.toIntExact(catalogIds.chapterId()));
+        question.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        question.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
+        question.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
+        question.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
         question.setQuestionText(request.getQuestionText());
         question.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
         question.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
@@ -110,10 +112,15 @@ public class QuestionService {
         response.setDifficulty(question.getDifficulty());
         response.setMarks(question.getMarks());
         response.setHint(question.getHint());
-        response.setStatus(request.getStatus());
-        response.setSolution(request.getSolution());
+        if (request != null) {
+            response.setStatus(request.getStatus());
+            response.setSolution(request.getSolution());
+        } else {
+            response.setStatus(null);
+            response.setSolution(null);
+        }
         response.setOptions(
-                question.getOptions() == null ? List.of() : question.getOptions().stream()
+                question.getOptions() == null ? Collections.emptyList() : question.getOptions().stream()
                         .map(this::toOptionResponse)
                         .collect(Collectors.toList())
         );
@@ -157,10 +164,10 @@ public class QuestionService {
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
 
-        existing.setCourseId(Math.toIntExact(catalogIds.courseId()));
-        existing.setSubjectId(Math.toIntExact(catalogIds.subjectId()));
-        existing.setTopicId(Math.toIntExact(catalogIds.topicId()));
-        existing.setChapterId(Math.toIntExact(catalogIds.chapterId()));
+        existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
+        existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
+        existing.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
         existing.setQuestionText(request.getQuestionText());
         existing.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
         existing.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
@@ -182,10 +189,10 @@ public class QuestionService {
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
 
-        existing.setCourseId(Math.toIntExact(catalogIds.courseId()));
-        existing.setSubjectId(Math.toIntExact(catalogIds.subjectId()));
-        existing.setTopicId(Math.toIntExact(catalogIds.topicId()));
-        existing.setChapterId(Math.toIntExact(catalogIds.chapterId()));
+        existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
+        existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
+        existing.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
         existing.setQuestionText(request.getQuestionText());
         existing.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
         existing.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
@@ -276,8 +283,8 @@ public class QuestionService {
         if (question.getTopicId() != null) {
             question.setTopicName(
                     jdbcTemplate.query(
-                            "SELECT title FROM topics WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("title") : null,
+                            "SELECT name FROM topics WHERE id = ?",
+                            rs -> rs.next() ? rs.getString("name") : null,
                             question.getTopicId()
                     )
             );
@@ -285,8 +292,8 @@ public class QuestionService {
         if (question.getChapterId() != null) {
             question.setChapterName(
                     jdbcTemplate.query(
-                            "SELECT title FROM chapters WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("title") : null,
+                            "SELECT name FROM chapters WHERE id = ?",
+                            rs -> rs.next() ? rs.getString("name") : null,
                             question.getChapterId()
                     )
             );
@@ -401,9 +408,20 @@ public class QuestionService {
 
     private List<TeacherQuestionView> toTeacherViews(List<Question> questions) {
         List<Question> ordered = questions.stream()
-                .sorted((q1, q2) -> Long.compare(
-                        q1.getId() == null ? Long.MAX_VALUE : q1.getId(),
-                        q2.getId() == null ? Long.MAX_VALUE : q2.getId()))
+                .sorted((q1, q2) -> {
+                    Long id1 = q1.getId();
+                    Long id2 = q2.getId();
+                    if (id1 == null && id2 == null) {
+                        return 0;
+                    }
+                    if (id1 == null) {
+                        return 1;
+                    }
+                    if (id2 == null) {
+                        return -1;
+                    }
+                    return id1.compareTo(id2);
+                })
                 .collect(Collectors.toList());
 
         return java.util.stream.IntStream.range(0, ordered.size())
@@ -428,7 +446,7 @@ public class QuestionService {
         view.setHint(question.getHint());
         view.setStatus(question.getStatus());
         view.setOptions(
-                question.getOptions() == null ? List.of() : question.getOptions().stream()
+                question.getOptions() == null ? Collections.emptyList() : question.getOptions().stream()
                         .map(this::toOptionResponse)
                         .collect(Collectors.toList())
         );
@@ -437,8 +455,20 @@ public class QuestionService {
 
     private Question resolveQuestionByNumber(Integer questionNumber) {
         List<Question> ordered = getAllQuestions().stream()
-                .sorted((q1, q2) -> Long.compare(q1.getId() == null ? Long.MAX_VALUE : q1.getId(),
-                        q2.getId() == null ? Long.MAX_VALUE : q2.getId()))
+                .sorted((q1, q2) -> {
+                    Long id1 = q1.getId();
+                    Long id2 = q2.getId();
+                    if (id1 == null && id2 == null) {
+                        return 0;
+                    }
+                    if (id1 == null) {
+                        return 1;
+                    }
+                    if (id2 == null) {
+                        return -1;
+                    }
+                    return id1.compareTo(id2);
+                })
                 .collect(Collectors.toList());
         if (questionNumber > ordered.size()) {
             throw new ResponseStatusException(
@@ -457,18 +487,16 @@ public class QuestionService {
         if (question == null || question.getId() == null) {
             return null;
         }
+        String sql = "SELECT qn.question_number " +
+                "FROM (" +
+                "    SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS question_number " +
+                "    FROM questions " +
+                ") qn " +
+                "WHERE qn.id = ?";
         return jdbcTemplate.query(
-                """
-                SELECT qn.question_number
-                FROM (
-                    SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS question_number
-                    FROM questions
-                ) qn
-                WHERE qn.id = ?
-                """,
+                sql,
                 rs -> rs.next() ? rs.getInt("question_number") : null,
-                question.getId()
-        );
+                question.getId());
     }
 
     private ContentFormat parseContentFormat(String value) {
@@ -482,6 +510,33 @@ public class QuestionService {
         }
     }
 
-    private record CatalogIds(Long courseId, Long subjectId, Long topicId, Long chapterId) {
+    private static class CatalogIds {
+        private final Long courseId;
+        private final Long subjectId;
+        private final Long topicId;
+        private final Long chapterId;
+
+        private CatalogIds(Long courseId, Long subjectId, Long topicId, Long chapterId) {
+            this.courseId = courseId;
+            this.subjectId = subjectId;
+            this.topicId = topicId;
+            this.chapterId = chapterId;
+        }
+
+        public Long getCourseId() {
+            return courseId;
+        }
+
+        public Long getSubjectId() {
+            return subjectId;
+        }
+
+        public Long getTopicId() {
+            return topicId;
+        }
+
+        public Long getChapterId() {
+            return chapterId;
+        }
     }
 }

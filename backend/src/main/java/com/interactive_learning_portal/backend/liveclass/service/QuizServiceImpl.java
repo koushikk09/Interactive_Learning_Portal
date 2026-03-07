@@ -40,7 +40,7 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     public Quiz createQuiz(Long classId, Long teacherId, CreateQuizRequest request) {
-        Quiz quiz = quizRepository.findTopByCourse_IdOrderByIdDesc(classId)
+        Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(classId)
                 .orElseGet(Quiz::new);
 
         quiz.setClassId(classId);
@@ -54,7 +54,7 @@ public class QuizServiceImpl implements QuizService {
         try {
             return quizRepository.save(quiz);
         } catch (DataIntegrityViolationException ex) {
-            Quiz existingQuiz = quizRepository.findTopByCourse_IdOrderByIdDesc(classId)
+            Quiz existingQuiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(classId)
                     .orElseThrow(() -> ex);
             existingQuiz.setTeacherId(teacherId);
             existingQuiz.setTitle(request.getTitle());
@@ -143,7 +143,7 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     public List<QuizResponse> getActiveQuizzesByClass(Long classId) {
-        return quizRepository.findByCourse_IdOrderByCreatedAtDesc(classId)
+        return quizRepository.findByLiveClass_IdOrderByCreatedAtDesc(classId)
                 .stream()
                 .sorted(Comparator.comparing(Quiz::getCreatedAt).reversed())
                 .map(this::toQuizResponse)

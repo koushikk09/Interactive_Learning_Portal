@@ -8,7 +8,6 @@ import com.interactive_learning_portal.backend.liveclass.entity.QuizAnswer;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizAttempt;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizOption;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizQuestion;
-import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
 import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.QuizAnswerRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.QuizAttemptRepository;
@@ -21,7 +20,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 
@@ -159,19 +157,17 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     }
 
     private LiveClass resolveLiveClassForQuiz(Quiz quiz) {
-        Long classId = quiz.getClassId();
-        if (classId == null) {
-            throw new IllegalStateException("Quiz is not mapped to a class/course");
+        if (quiz.getLiveClass() != null) {
+            return quiz.getLiveClass();
         }
 
-        Optional<LiveClass> ongoing = liveClassRepository
-                .findTopByCourse_IdAndStatusOrderByScheduledTimeDesc(classId, LiveClassStatus.ONGOING);
-        if (ongoing.isPresent()) {
-            return ongoing.get();
+        Long classId = quiz.getClassId();
+        if (classId == null) {
+            throw new IllegalStateException("Quiz is not mapped to a live class");
         }
 
         return liveClassRepository
-                .findTopByCourse_IdAndStatusOrderByScheduledTimeDesc(classId, LiveClassStatus.COMPLETED)
-                .orElseThrow(() -> new IllegalStateException("No completed/ongoing live class found for quiz class"));
+                .findById(classId)
+                .orElseThrow(() -> new IllegalStateException("Live class not found for quiz"));
     }
 }
