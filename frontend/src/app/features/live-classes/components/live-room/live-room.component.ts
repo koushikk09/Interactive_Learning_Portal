@@ -13,8 +13,6 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { NgIconComponent, provideIcons } from '@ng-icons/core';
-import { heroUsers, heroChatBubbleLeftRight, heroQueueList, heroArrowLeft, heroArrowRightOnRectangle, heroHandRaised, heroFaceSmile, heroVideoCamera, heroMicrophone, heroMicrophoneSlash, heroEye, heroEyeSlash, heroPlay, heroStop, heroRecord, heroSquare, heroPaperAirplane } from '@ng-icons/heroicons/outline';
 import {
   AudioPresets,
   DataPacket_Kind,
@@ -60,10 +58,9 @@ interface RealtimePacket {
 @Component({
   selector: 'app-live-room',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgIconComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './live-room.component.html',
   styleUrl: './live-room.component.css',
-  providers: [provideIcons({ heroUsers, heroChatBubbleLeftRight, heroQueueList, heroArrowLeft, heroArrowRightOnRectangle, heroHandRaised, heroFaceSmile, heroVideoCamera, heroMicrophone, heroMicrophoneSlash, heroEye, heroEyeSlash, heroPlay, heroStop, heroRecord, heroSquare, heroPaperAirplane })],
 })
 export class LiveRoomComponent implements OnInit, OnDestroy {
   @ViewChild('localVideo') localVideo?: ElementRef<HTMLVideoElement>;

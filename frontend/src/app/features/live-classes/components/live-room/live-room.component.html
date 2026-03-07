@@ -380,15 +380,15 @@ button {
         {{ sessionPhase === 'LIVE' ? 'LIVE' : 'OFFLINE' }}
       </span>
       <button class="ghost" (click)="toggleParticipantsPanel()">
-        <ng-icon name="heroUsers" size="1rem" /> {{ showParticipantsPanel ? 'Hide People' : 'People' }}
+         {{ showParticipantsPanel ? 'Hide People' : 'People' }}
       </button>
       <button class="ghost" (click)="toggleChatPanel()">
-        <ng-icon name="heroChatBubbleLeftRight" size="1rem" /> {{ showChatPanel ? 'Hide Chat' : 'Chat' }}
+         {{ showChatPanel ? 'Hide Chat' : 'Chat' }}
       </button>
       <button class="ghost" (click)="togglePollPanel()">
-        <ng-icon name="heroQueueList" size="1rem" /> {{ showPollPanel ? 'Hide Polls' : 'Polls' }}
+         {{ showPollPanel ? 'Hide Polls' : 'Polls' }}
       </button>
-      <button class="ghost" (click)="goBack()"><ng-icon name="heroArrowLeft" size="1rem" /> Back</button>
+      <button class="ghost" (click)="goBack()"> Back</button>
     </div>
   </header>
 
@@ -405,8 +405,8 @@ button {
             <h3>Join Class Room</h3>
             <input [(ngModel)]="displayName" placeholder="Enter your name" />
             <div class="overlay-actions">
-              <button class="primary" [disabled]="!displayName.trim() || !liveKitReady" (click)="joinRoom()"><ng-icon name="heroArrowRightOnRectangle" size="1rem" /> Join</button>
-              <button class="ghost" (click)="checkLiveKitReadiness()"><ng-icon name="heroVideoCamera" size="1rem" /> Check Server</button>
+              <button class="primary" [disabled]="!displayName.trim() || !liveKitReady" (click)="joinRoom()"> Join</button>
+              <button class="ghost" (click)="checkLiveKitReadiness()"> Check Server</button>
             </div>
           </div>
         } @else {
@@ -434,11 +434,11 @@ button {
       </div>
 
       <div class="bottom-dock">
-        <button class="dock-btn" [disabled]="!joined" (click)="sendReaction('Raise Hand')"><ng-icon name="heroHandRaised" size="1rem" /> Raise</button>
-        <button class="dock-btn" [disabled]="!joined" (click)="sendReaction('Smile')"><ng-icon name="heroFaceSmile" size="1rem" /> React</button>
-        <button class="dock-btn" [disabled]="!joined" (click)="toggleChatPanel()"><ng-icon name="heroChatBubbleLeftRight" size="1rem" /> Chat</button>
-        <button class="dock-btn" [disabled]="!joined" (click)="toggleParticipantsPanel()"><ng-icon name="heroUsers" size="1rem" /> People</button>
-        <button class="dock-btn danger" [disabled]="!joined" (click)="leaveRoom()"><ng-icon name="heroArrowLeft" size="1rem" /> Leave</button>
+        <button class="dock-btn" [disabled]="!joined" (click)="sendReaction('Raise Hand')"> Raise</button>
+        <button class="dock-btn" [disabled]="!joined" (click)="sendReaction('Smile')"> React</button>
+        <button class="dock-btn" [disabled]="!joined" (click)="toggleChatPanel()"> Chat</button>
+        <button class="dock-btn" [disabled]="!joined" (click)="toggleParticipantsPanel()"> People</button>
+        <button class="dock-btn danger" [disabled]="!joined" (click)="leaveRoom()"> Leave</button>
       </div>
 
       @if (showChatPanel) {
@@ -451,7 +451,7 @@ button {
           </div>
           <div class="chat-input">
             <input [(ngModel)]="chatInput" [disabled]="!joined || sessionPhase !== 'LIVE'" placeholder="Type message" (keyup.enter)="sendChat()" />
-            <button [disabled]="!joined || sessionPhase !== 'LIVE' || !chatInput.trim()" (click)="sendChat()"><ng-icon name="heroPaperAirplane" size="1rem" /> Send</button>
+            <button [disabled]="!joined || sessionPhase !== 'LIVE' || !chatInput.trim()" (click)="sendChat()"> Send</button>
           </div>
         </section>
       }
@@ -479,22 +479,23 @@ button {
       <div class="teacher-controls">
         @if (!joined) {
           <input [(ngModel)]="displayName" placeholder="Enter your name" />
-          <button class="primary" [disabled]="!displayName.trim() || !liveKitReady" (click)="joinRoom()"><ng-icon name="heroArrowRightOnRectangle" size="1rem" /> Join</button>
-          <button class="ghost" (click)="checkLiveKitReadiness()"><ng-icon name="heroVideoCamera" size="1rem" /> Check Server</button>
+          <button class="primary" [disabled]="!displayName.trim() || !liveKitReady" (click)="joinRoom()"> Join</button>
+          <button class="ghost" (click)="checkLiveKitReadiness()"> Check Server</button>
         } @else {
-          <button class="ghost" (click)="toggleMic()"><ng-icon [name]="micOn ? 'heroMicrophone' : 'heroMicrophoneSlash'" size="1rem" /> {{ micOn ? 'Mute' : 'Unmute' }}</button>
-          <button class="ghost" (click)="toggleCamera()"><ng-icon [name]="cameraOn ? 'heroEye' : 'heroEyeSlash'" size="1rem" /> {{ cameraOn ? 'Camera Off' : 'Camera On' }}</button>
+          <button class="ghost" (click)="toggleMic()"> {{ micOn ? 'Mute' : 'Unmute' }}</button>
+          <button class="ghost" (click)="toggleCamera()"> {{ cameraOn ? 'Camera Off' : 'Camera On' }}</button>
           @if (sessionPhase !== 'LIVE') {
-            <button class="primary" (click)="startBroadcast()"><ng-icon name="heroPlay" size="1rem" /> Start</button>
+            <button class="primary" (click)="startBroadcast()"> Start</button>
           } @else {
-            <button class="danger" (click)="stopBroadcast()"><ng-icon name="heroStop" size="1rem" /> Stop</button>
+            <button class="danger" (click)="stopBroadcast()"> Stop</button>
           }
-          <button class="ghost" [disabled]="recording || sessionPhase !== 'LIVE'" (click)="startRecording()"><ng-icon name="heroRecord" size="1rem" /> Start Recording</button>
-          <button class="ghost" [disabled]="!recording" (click)="stopRecording()"><ng-icon name="heroSquare" size="1rem" /> Stop Recording</button>
-          <button class="danger" (click)="leaveRoom()"><ng-icon name="heroArrowLeft" size="1rem" /> Leave</button>
+          <button class="ghost" [disabled]="recording || sessionPhase !== 'LIVE'" (click)="startRecording()"> Start Recording</button>
+          <button class="ghost" [disabled]="!recording" (click)="stopRecording()"> Stop Recording</button>
+          <button class="danger" (click)="leaveRoom()"> Leave</button>
         }
       </div>
     </div>
   }
 </section>
+
 

@@ -115,7 +115,7 @@ export class TeacherDashboardComponent implements OnInit {
 
     const payload: Partial<LiveClass> = {
       teacherId: this.teacherId,
-      courseId: subj.courseId ?? 1,
+      courseId: 1,
       subjectId: subj.id,
       title: this.instantTitle.trim(),
       durationMinutes: 60,

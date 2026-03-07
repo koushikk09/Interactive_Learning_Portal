@@ -34,7 +34,7 @@ button.danger { background: #d94747; }
       <p>{{ teacherName }} | Class {{ classId || 'N/A' }}</p>
     </div>
     <div class="actions">
-      <button class="ghost" (click)="goBack()"><ng-icon name="heroArrowLeft" size="1rem" /> Back to Dashboard</button>
+      <button class="ghost" (click)="goBack()"> Back to Dashboard</button>
     </div>
   </header>
 
@@ -50,14 +50,14 @@ button.danger { background: #d94747; }
     <div class="grid">
       <input [(ngModel)]="createQuizForm.title" placeholder="Quiz title" />
       <input type="number" min="1" [(ngModel)]="createQuizForm.durationMinutes" placeholder="Duration (minutes)" />
-      <button (click)="createQuiz()"><ng-icon name="heroPlus" size="1rem" /> Create / Update Quiz</button>
+      <button (click)="createQuiz()"> Create / Update Quiz</button>
     </div>
   </article>
 
   <article class="card">
     <div class="row">
       <h2>Questions</h2>
-      <button class="ghost" [disabled]="!createdQuizId" (click)="refreshTeacherQuestions()"><ng-icon name="heroArrowPath" size="1rem" /> Refresh</button>
+      <button class="ghost" [disabled]="!createdQuizId" (click)="refreshTeacherQuestions()"> Refresh</button>
     </div>
 
     <div class="grid">
@@ -70,16 +70,16 @@ button.danger { background: #d94747; }
         <div class="option-row" [class.correct]="option.isCorrect">
           <input [(ngModel)]="option.optionText" [placeholder]="'Option ' + ($index + 1)" />
           <button class="ghost" (click)="markCorrect($index)">
-            <ng-icon name="heroCheck" size="1rem" /> {{ option.isCorrect ? 'Correct Selected' : 'Mark Correct' }}
+             {{ option.isCorrect ? 'Correct Selected' : 'Mark Correct' }}
           </button>
-          <button class="danger" (click)="removeOption($index)"><ng-icon name="heroXMark" size="1rem" /> Remove</button>
+          <button class="danger" (click)="removeOption($index)"> Remove</button>
         </div>
       }
     </div>
 
     <div class="row">
-      <button class="ghost" (click)="addOption()"><ng-icon name="heroPlus" size="1rem" /> Add Option</button>
-      <button [disabled]="!createdQuizId" (click)="addQuestion()"><ng-icon name="heroDocumentText" size="1rem" /> Save Question</button>
+      <button class="ghost" (click)="addOption()"> Add Option</button>
+      <button [disabled]="!createdQuizId" (click)="addQuestion()"> Save Question</button>
     </div>
 
     @if (teacherQuestions.length) {
@@ -102,9 +102,10 @@ button.danger { background: #d94747; }
   <article class="card">
     <h2>Publish Quiz</h2>
     <div class="row">
-      <button [disabled]="!createdQuizId" (click)="markLiveClassEnded()"><ng-icon name="heroStop" size="1rem" /> Mark Live Class Ended</button>
-      <button [disabled]="!createdQuizId" (click)="activateQuiz()"><ng-icon name="heroPlay" size="1rem" /> Activate Quiz</button>
+      <button [disabled]="!createdQuizId" (click)="markLiveClassEnded()"> Mark Live Class Ended</button>
+      <button [disabled]="!createdQuizId" (click)="activateQuiz()"> Activate Quiz</button>
     </div>
   </article>
 </section>
+
 
