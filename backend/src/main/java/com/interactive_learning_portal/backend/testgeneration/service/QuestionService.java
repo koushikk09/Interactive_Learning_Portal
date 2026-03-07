@@ -1,10 +1,11 @@
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import java.util.Collections;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -282,8 +283,8 @@ public class QuestionService {
         if (question.getTopicId() != null) {
             question.setTopicName(
                     jdbcTemplate.query(
-                            "SELECT title FROM topics WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("title") : null,
+                            "SELECT name FROM topics WHERE id = ?",
+                            rs -> rs.next() ? rs.getString("name") : null,
                             question.getTopicId()
                     )
             );
@@ -291,8 +292,8 @@ public class QuestionService {
         if (question.getChapterId() != null) {
             question.setChapterName(
                     jdbcTemplate.query(
-                            "SELECT title FROM chapters WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("title") : null,
+                            "SELECT name FROM chapters WHERE id = ?",
+                            rs -> rs.next() ? rs.getString("name") : null,
                             question.getChapterId()
                     )
             );
@@ -407,9 +408,20 @@ public class QuestionService {
 
     private List<TeacherQuestionView> toTeacherViews(List<Question> questions) {
         List<Question> ordered = questions.stream()
-                .sorted((q1, q2) -> Long.compare(
-                        q1.getId() == null ? Long.MAX_VALUE : q1.getId(),
-                        q2.getId() == null ? Long.MAX_VALUE : q2.getId()))
+                .sorted((q1, q2) -> {
+                    Long id1 = q1.getId();
+                    Long id2 = q2.getId();
+                    if (id1 == null && id2 == null) {
+                        return 0;
+                    }
+                    if (id1 == null) {
+                        return 1;
+                    }
+                    if (id2 == null) {
+                        return -1;
+                    }
+                    return id1.compareTo(id2);
+                })
                 .collect(Collectors.toList());
 
         return java.util.stream.IntStream.range(0, ordered.size())
@@ -443,8 +455,20 @@ public class QuestionService {
 
     private Question resolveQuestionByNumber(Integer questionNumber) {
         List<Question> ordered = getAllQuestions().stream()
-                .sorted((q1, q2) -> Long.compare(q1.getId() == null ? Long.MAX_VALUE : q1.getId(),
-                        q2.getId() == null ? Long.MAX_VALUE : q2.getId()))
+                .sorted((q1, q2) -> {
+                    Long id1 = q1.getId();
+                    Long id2 = q2.getId();
+                    if (id1 == null && id2 == null) {
+                        return 0;
+                    }
+                    if (id1 == null) {
+                        return 1;
+                    }
+                    if (id2 == null) {
+                        return -1;
+                    }
+                    return id1.compareTo(id2);
+                })
                 .collect(Collectors.toList());
         if (questionNumber > ordered.size()) {
             throw new ResponseStatusException(
