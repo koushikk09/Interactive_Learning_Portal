@@ -1,26 +1,112 @@
+
+
 <div
-  class="p-3 border-b hover:bg-gray-50 cursor-pointer flex justify-between gap-2 transition"
-  [class.bg-gray-100]="!notification.read"
-  (click)="markAsRead()"
+  class="group relative px-4 py-3
+         border-b border-gray-100
+         hover:bg-gray-50
+         transition-all duration-200
+         cursor-pointer"
 >
-  <div class="flex-1">
-    <div class="font-medium text-sm">
-      {{ notification.title }}
-    </div>
 
-    <div class="text-xs text-gray-500">
-      {{ notification.message }}
-    </div>
-
-    <div class="text-[10px] text-gray-400 mt-1">
-      {{ notification.createdAt | date:'short' }}
-    </div>
+  <!-- Unread Indicator -->
+  <div *ngIf="!notification.read"
+       class="absolute left-0 top-3 bottom-3 w-1
+              bg-blue-500 rounded-r-full">
   </div>
 
-  <button
-    class="text-red-500 text-xs hover:text-red-700"
-    (click)="deleteItem($event)"
-  >
-    ✕
-  </button>
+  <div class="flex justify-between items-start gap-3">
+
+    <!-- Text Content -->
+    <div class="flex-1 min-w-0">
+
+      <div class="text-sm font-medium text-gray-800 truncate">
+        {{ notification.title }}
+      </div>
+
+      <div class="text-xs text-gray-500 truncate mt-0.5">
+        {{ notification.message }}
+      </div>
+
+      <div class="text-[10px] text-gray-400 mt-1">
+        {{ notification.createdAt | date:'short' }}
+      </div>
+
+    </div>
+
+    <!-- Hover Actions -->
+    <div
+      class="flex items-center gap-2
+             opacity-0 group-hover:opacity-100
+             transition-opacity duration-200"
+    >
+
+      <!-- Mark as Read -->
+      <button
+        *ngIf="!notification.read"
+        (click)="markAsRead($event)"
+        class="p-1 rounded-lg
+               hover:bg-blue-100
+               text-blue-600
+               transition"
+        title="Mark as read"
+      >
+        <!-- Check Icon -->
+        <svg xmlns="http://www.w3.org/2000/svg"
+             class="w-4 h-4"
+             fill="none" viewBox="0 0 24 24"
+             stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M5 13l4 4L19 7"/>
+        </svg>
+      </button>
+
+      <!-- Redirect -->
+      <button
+        *ngIf="notification.redirectUrl"
+        (click)="handleRedirect($event)"
+        class="p-1 rounded-lg
+               hover:bg-gray-200
+               text-gray-600
+               transition"
+        title="Open"
+      >
+        <!-- Arrow Icon -->
+        <svg xmlns="http://www.w3.org/2000/svg"
+             class="w-4 h-4"
+             fill="none" viewBox="0 0 24 24"
+             stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M14 3h7m0 0v7m0-7L10 14"/>
+          <path stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M5 10v11h11"/>
+        </svg>
+      </button>
+
+      <!-- Delete -->
+      <button
+        (click)="deleteItem($event)"
+        class="p-1 rounded-lg
+               hover:bg-red-100
+               text-red-500
+               transition"
+        title="Delete"
+      >
+        <!-- Trash Icon -->
+        <svg xmlns="http://www.w3.org/2000/svg"
+             class="w-4 h-4"
+             fill="none" viewBox="0 0 24 24"
+             stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 7h12M9 7V4h6v3m-8 0l1 13h8l1-13"/>
+        </svg>
+      </button>
+
+    </div>
+
+  </div>
+
 </div>

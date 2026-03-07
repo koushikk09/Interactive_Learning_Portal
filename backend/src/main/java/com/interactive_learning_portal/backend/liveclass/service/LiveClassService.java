@@ -112,6 +112,12 @@ public class LiveClassService {
                     "Completed or cancelled class cannot be started");
         }
 
+        if (liveClass.getScheduledTime() != null && LocalDateTime.now().isBefore(liveClass.getScheduledTime())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Class cannot be started before scheduled time: " + liveClass.getScheduledTime());
+        }
+
         liveClass.setStatus(LiveClassStatus.ONGOING);
         liveClass.setIsLive(Boolean.TRUE);
         LiveClass saved = liveRepo.save(liveClass);

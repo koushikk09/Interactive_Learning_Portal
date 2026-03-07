@@ -1,13 +1,25 @@
-<div class="relative">
+<div
+  class="relative flex items-center"
+  (mouseenter)="openDropdown()"
+  (mouseleave)="closeDropdown()"
+>
+
   <!-- Bell Button -->
   <button
     type="button"
-    (click)="toggleDropdown()"
-    class="relative p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+    (click)="goToDashboard()"
+    class="relative flex items-center justify-center
+           h-10 w-10 rounded-full
+           bg-white shadow-sm
+           hover:shadow-md hover:bg-gray-50
+           transition-all duration-200
+           focus:outline-none focus:ring-2 focus:ring-blue-500"
   >
+
+    <!-- Bell Icon -->
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      class="h-6 w-6 text-gray-700"
+      class="h-5 w-5 text-gray-600 hover:text-blue-600 transition"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -20,39 +32,54 @@
       />
     </svg>
 
+    <!-- Red Dot -->
     <span
-      *ngIf="unreadCount() > 0"
-      class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-semibold px-1.5 py-0.5 rounded-full"
-    >
-      {{ displayCount() }}
+      *ngIf="hasUnread()"
+      class="absolute -top-1 -right-1
+             w-3 h-3
+             bg-red-500 rounded-full shadow">
     </span>
+
   </button>
 
   <!-- Dropdown -->
   <div
-    *ngIf="isOpen()"
-    class="absolute right-0 mt-2 w-80 bg-white shadow-lg rounded-lg border z-50"
+    *ngIf="isHovering()"
+    class="absolute right-0 top-full mt-3
+           w-[380px]
+           bg-white border border-gray-200
+           rounded-2xl shadow-2xl
+           overflow-hidden
+           z-50"
   >
+
     <!-- Header -->
-    <div class="flex justify-between items-center p-3 border-b">
-      <span class="font-semibold text-sm">Notifications</span>
+    <div class="px-4 py-3 border-b flex justify-between items-center">
+      <span class="text-sm font-semibold text-gray-700">
+        Notifications
+      </span>
 
       <button
+        (click)="goToDashboard()"
         class="text-xs text-blue-600 hover:underline"
-        (click)="markAll()"
       >
-        Mark all as read
+        View all
       </button>
     </div>
 
-    <!-- List Component -->
-    <app-notification-list
-      [notifications]="notifications()"
-      [loading]="loading()"
-      (read)="markAsRead($event)"
-      (deleteNotification)="delete($event)"
-    >
-    </app-notification-list>
+    <!-- Scrollable List -->
+    <div class="max-h-80 overflow-y-auto">
+
+      <app-notification-list
+        [notifications]="topFiveNotifications()"
+        [loading]="loading()"
+        (read)="markAsRead($event)"
+        (deleteNotification)="deleteNotification($event)"
+      >
+      </app-notification-list>
+
+    </div>
 
   </div>
+
 </div>
