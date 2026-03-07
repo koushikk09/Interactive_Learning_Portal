@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -8,6 +8,9 @@ import {
   ReactiveFormsModule
 } from '@angular/forms';
 
+import { QuestionService } from '../../../services/question.service';
+import { CourseService } from '../../../services/course.service';
+import { signal } from '@angular/core';
 @Component({
   standalone: true,
   selector: 'app-create-question',
@@ -17,6 +20,8 @@ import {
 export class CreateQuestionComponent {
 
   private fb = inject(FormBuilder);
+  private questionService = inject(QuestionService);
+  private courseService = inject(CourseService);
 
   form: FormGroup = this.fb.group({
     courseName: ['', Validators.required],
@@ -33,62 +38,32 @@ export class CreateQuestionComponent {
     hint: [''],
     solution: [''],
 
+    // Option based
     options: this.fb.array([]),
 
+    // Boolean
     correctAnswer: [null],
 
+    // Numerical
     minAnswer: [null],
     maxAnswer: [null]
   });
-
   courses = signal<any[]>([]);
-  allSubjects = signal<any[]>([]);
+  allSubjects= signal<any[]>([]);
   subjects = signal<any[]>([]);
   allTopics = signal<any[]>([]);
   topics = signal<any[]>([]);
-
   constructor() {
+     this.initializeOptions();
+     this.handleQuestionTypeChanges();
+     this.loadCourses();
+     this.loadAllSubjects();     
+     this.handleCourseChanges(); 
+     this.loadAllTopics();
+     this.handleTopicFiltering();
+   }
 
-    this.initializeOptions();
-    this.handleQuestionTypeChanges();
-
-    this.loadMockData();
-
-    this.handleCourseChanges();
-    this.handleTopicFiltering();
-  }
-
-  /* ---------------- MOCK DATA ---------------- */
-
-  loadMockData() {
-
-    this.courses.set([
-      { id: 1, title: 'JEE Mains' },
-      { id: 2, title: 'NEET' }
-    ]);
-
-    this.allSubjects.set([
-      { id: 1, name: 'Physics', courseId: 1 },
-      { id: 2, name: 'Chemistry', courseId: 1 },
-      { id: 3, name: 'Mathematics', courseId: 1 },
-
-      { id: 4, name: 'Physics', courseId: 2 },
-      { id: 5, name: 'Chemistry', courseId: 2 },
-      { id: 6, name: 'Biology', courseId: 2 }
-    ]);
-
-    this.allTopics.set([
-      { id: 1, name: 'Kinematics', subjectName: 'Physics', courseId: 1 },
-      { id: 2, name: 'Laws of Motion', subjectName: 'Physics', courseId: 1 },
-      { id: 3, name: 'Organic Chemistry', subjectName: 'Chemistry', courseId: 1 },
-
-      { id: 4, name: 'Human Physiology', subjectName: 'Biology', courseId: 2 },
-      { id: 5, name: 'Plant Kingdom', subjectName: 'Biology', courseId: 2 },
-      { id: 6, name: 'Optics', subjectName: 'Physics', courseId: 2 }
-    ]);
-  }
-
-  /* ---------------- OPTIONS ---------------- */
+  /* ---------------- OPTION ARRAY ---------------- */
 
   get options(): FormArray<FormGroup> {
     return this.form.get('options') as FormArray<FormGroup>;
@@ -96,10 +71,10 @@ export class CreateQuestionComponent {
 
   initializeOptions() {
     this.addOption();
+
   }
 
   addOption() {
-
     const group = this.fb.group({
       optionText: ['', Validators.required],
       correct: [false]
@@ -112,18 +87,15 @@ export class CreateQuestionComponent {
     this.options.removeAt(index);
   }
 
-  /* ---------------- QUESTION TYPE ---------------- */
+  /* ---------------- TYPE CHANGE LOGIC ---------------- */
 
   handleQuestionTypeChanges() {
-
     this.form.get('questionType')?.valueChanges.subscribe(type => {
 
       if (type === 'MCQ' || type === 'MSQ') {
-
         if (this.options.length === 0) {
           this.initializeOptions();
         }
-
       } else {
         this.options.clear();
       }
@@ -135,70 +107,107 @@ export class CreateQuestionComponent {
       if (type !== 'NUMERICAL') {
         this.form.patchValue({ minAnswer: null, maxAnswer: null });
       }
-
     });
   }
 
-  /* ---------------- COURSE FILTER ---------------- */
 
-  handleCourseChanges() {
-
-    this.form.get('courseName')?.valueChanges.subscribe(courseId => {
-
-      this.form.patchValue({ subjectName: '', topicName: '' });
-
-      if (!courseId) {
-        this.subjects.set([]);
-        return;
+  loadCourses() {
+    this.courseService.getAllCourses().subscribe({
+      next: (data) => {
+        console.log("Courses from backend:", data);
+        this.courses.set(data);
+      },
+      error: (err) => {
+        console.error('Error loading courses', err);
       }
-
-      const filtered = this.allSubjects().filter(
-        subject => subject.courseId === +courseId
-      );
-
-      this.subjects.set(filtered);
-
     });
   }
 
-  /* ---------------- TOPIC FILTER ---------------- */
-
-  handleTopicFiltering() {
-
-    this.form.get('courseName')?.valueChanges.subscribe(() => {
-      this.filterTopics();
-    });
-
-    this.form.get('subjectName')?.valueChanges.subscribe(() => {
-      this.filterTopics();
-    });
+  loadAllSubjects() {
+    this.courseService.getAllSubjects().subscribe({
+    next: (data) => {
+      console.log("All subjects:", data);
+      this.allSubjects.set(data);
+    },
+    error: (err) => {
+      console.error('Error loading subjects', err);
+    }
+  });
   }
+  
+ handleCourseChanges() {
+  this.form.get('courseName')?.valueChanges.subscribe(courseId => {
 
-  filterTopics() {
+    this.form.patchValue({ subjectName: '' });
 
-    const courseId = +this.form.get('courseName')?.value;
-    const subjectName = this.form.get('subjectName')?.value;
-
-    if (!courseId || !subjectName) {
-      this.topics.set([]);
+    if (!courseId) {
+      this.subjects.set([]);
       return;
     }
 
-    const filtered = this.allTopics().filter(topic =>
-      topic.courseId === courseId &&
-      topic.subjectName === subjectName
+    const filtered = this.allSubjects().filter(
+      subject => subject.courseId === +courseId
     );
 
-    this.topics.set(filtered);
+    console.log("Filtered subjects:", filtered);
+
+    this.subjects.set(filtered);
+  });
+}
+
+loadAllTopics() {
+  this.courseService.getAllTopics().subscribe({
+    next: (data) => {
+      console.log("All topics:", data);
+      this.allTopics.set(data);
+    },
+    error: (err) => {
+      console.error('Error loading topics', err);
+    }
+  });
+}
+selectMcqCorrect(index: number) {
+  this.options.controls.forEach((opt, i) => {
+    opt.get('correct')?.setValue(i === index);
+  });
+}
+handleTopicFiltering() {
+
+  this.form.get('courseName')?.valueChanges.subscribe(() => {
+    this.filterTopics();
+  });
+
+  this.form.get('subjectName')?.valueChanges.subscribe(() => {
+    this.filterTopics();
+  });
+}
+filterTopics() {
+
+  const courseId = +this.form.get('courseName')?.value;
+  const subjectName = this.form.get('subjectName')?.value;
+
+  if (!courseId || !subjectName) {
+    this.topics.set([]);
+    return;
   }
 
+  const filtered = this.allTopics().filter(topic =>
+    topic.courseId === courseId &&
+    topic.subjectName === subjectName
+  );
+
+  console.log("Filtered topics:", filtered);
+
+  this.topics.set(filtered);
+}
   /* ---------------- SUBMIT ---------------- */
 
   submit() {
-
     if (this.form.invalid) return;
 
     const type = this.form.value.questionType;
+    const teacherId = 1;
+    const status = 'ACTIVE';
 
     let payload: any = {
       courseName: this.form.value.courseName,
@@ -210,8 +219,8 @@ export class CreateQuestionComponent {
       difficulty: this.form.value.difficulty,
       questionType: type,
       hint: this.form.value.hint,
+      status: status,
       solution: this.form.value.solution,
-      status: 'ACTIVE'
     };
 
     if (type === 'MCQ' || type === 'MSQ') {
@@ -227,17 +236,18 @@ export class CreateQuestionComponent {
       payload.maxAnswer = this.form.value.maxAnswer;
     }
 
-    console.log("Question Payload:", payload);
+    this.questionService.createQuestion(payload).subscribe({
+      next: () => {
+        alert('Question Created Successfully');
+        this.form.reset({
+          difficulty: 'EASY',
+          questionType: 'MCQ',
+          marks: 1,
 
-    alert('Question Created Successfully');
-
-    this.form.reset({
-      difficulty: 'EASY',
-      questionType: 'MCQ',
-      marks: 1
+        });
+        this.options.clear();
+        this.initializeOptions();
+      }
     });
-
-    this.options.clear();
-    this.initializeOptions();
   }
 }
