@@ -19,12 +19,14 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.ImageUploadResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.LatexSnippetCategoryDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolCategoryDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
+import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
 import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
@@ -36,13 +38,16 @@ public class QuestionController {
     private final QuestionService questionService;
     private final PdfQuestionImportService pdfQuestionImportService;
     private final MathSymbolCatalogService mathSymbolCatalogService;
+    private final FileStorageService fileStorageService;
 
     public QuestionController(QuestionService questionService,
                               PdfQuestionImportService pdfQuestionImportService,
-                              MathSymbolCatalogService mathSymbolCatalogService) {
+                              MathSymbolCatalogService mathSymbolCatalogService,
+                              FileStorageService fileStorageService) {
         this.questionService = questionService;
         this.pdfQuestionImportService = pdfQuestionImportService;
         this.mathSymbolCatalogService = mathSymbolCatalogService;
+        this.fileStorageService = fileStorageService;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -123,6 +128,23 @@ public class QuestionController {
     @GetMapping({"/latex-snippets", "/latexSnippets", "/snippets/latex"})
     public ResponseEntity<List<LatexSnippetCategoryDto>> getLatexSnippets() {
         return ResponseEntity.ok(mathSymbolCatalogService.getLatexSnippets());
+    }
+
+    @PostMapping(value = "/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ImageUploadResponse> uploadQuestionImage(@RequestParam("file") MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        String filename = fileStorageService.storeFile(file);
+        ImageUploadResponse response = new ImageUploadResponse();
+        response.setFileName(filename);
+        response.setImageUrl("/api/doubts/files/download/" + filename);
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{questionText}")

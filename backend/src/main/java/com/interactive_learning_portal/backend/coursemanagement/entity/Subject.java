@@ -1,6 +1,5 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,9 +30,10 @@ public class Subject {
     // ===== RELATIONSHIPS =====
 
     // Prevent infinite recursion (Course → Subjects → Course → ...)
-    @JsonBackReference
-    @ManyToOne
-    @JoinColumn(name = "course_id", nullable = false)
+    @Column(name = "exam_id")
+    private Long examId;
+
+    @Transient
     private Course course;
 
     // Subject → Chapters (Only keep this if Chapter has `@ManyToOne Subject subject`)
@@ -65,6 +65,9 @@ public class Subject {
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public Long getExamId() { return examId; }
+    public void setExamId(Long examId) { this.examId = examId; }
 
     public Course getCourse() { return course; }
     public void setCourse(Course course) { this.course = course; }

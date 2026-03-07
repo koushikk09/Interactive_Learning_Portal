@@ -29,7 +29,7 @@ public class Course {
 
     private LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Transient
     private List<Subject> subjects;
 
     // ===== Getters and Setters =====
@@ -113,4 +113,5 @@ public class Course {
     public void setSubjects(List<Subject> subjects) {
         this.subjects = subjects;
     }
+
 }

@@ -33,10 +33,9 @@ public class CatalogService {
     public List<Topic> getTopicsBySubject(Long subjectId) {
         validateSubject(subjectId);
         return jdbcTemplate.query(
-                "SELECT t.id, t.title " +
+                "SELECT t.id, t.name AS title " +
                         "FROM TOPICS t " +
-                        "JOIN CHAPTERS c ON c.id = t.chapter_id " +
-                        "WHERE c.subject_id = ? " +
+                        "WHERE t.subject_id = ? " +
                         "ORDER BY t.id",
                 (rs, rowNum) -> {
                     Topic topic = new Topic();
@@ -59,10 +58,9 @@ public class CatalogService {
     public List<Chapter> getChaptersByTopic(Long subjectId, Long topicId) {
         validateSubjectAndTopic(subjectId, topicId);
         return jdbcTemplate.query(
-                "SELECT c.id, c.title " +
+                "SELECT c.id, c.name AS title " +
                         "FROM CHAPTERS c " +
-                        "JOIN TOPICS t ON t.chapter_id = c.id " +
-                        "WHERE t.id = ? AND c.subject_id = ? " +
+                        "WHERE c.topic_id = ? " +
                         "ORDER BY c.id",
                 (rs, rowNum) -> {
                     Chapter chapter = new Chapter();
@@ -70,8 +68,7 @@ public class CatalogService {
                     chapter.setTitle(rs.getString("title"));
                     return chapter;
                 },
-                topicId,
-                subjectId
+                topicId
         );
     }
 
@@ -110,8 +107,7 @@ public class CatalogService {
         Integer scopedTopicCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) " +
                         "FROM TOPICS t " +
-                        "JOIN CHAPTERS c ON c.id = t.chapter_id " +
-                        "WHERE t.id = ? AND c.subject_id = ?",
+                        "WHERE t.id = ? AND t.subject_id = ?",
                 Integer.class,
                 topicId,
                 subject.getId()
@@ -140,10 +136,9 @@ public class CatalogService {
         }
 
         List<Chapter> chapters = jdbcTemplate.query(
-                "SELECT c.id, c.title " +
+                "SELECT c.id, c.name AS title " +
                         "FROM CHAPTERS c " +
-                        "JOIN TOPICS t ON t.chapter_id = c.id " +
-                        "WHERE c.id = ? AND t.id = ? AND c.subject_id = ?",
+                        "WHERE c.id = ? AND c.topic_id = ?",
                 (rs, rowNum) -> {
                     Chapter chapter = new Chapter();
                     chapter.setId(rs.getLong("id"));
@@ -151,8 +146,7 @@ public class CatalogService {
                     return chapter;
                 },
                 chapterId,
-                topicId,
-                subjectId
+                topicId
         );
         if (chapters.isEmpty()) {
             throw new ResponseStatusException(
@@ -173,7 +167,7 @@ public class CatalogService {
             Chapter chapter = validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
             Subject subject = validateSubject(subjectId);
             Topic topic = jdbcTemplate.query(
-                    "SELECT t.id, t.title FROM topics t WHERE t.id = ?",
+                    "SELECT t.id, t.name AS title FROM topics t WHERE t.id = ?",
                     rs -> rs.next() ? mapTopic(rs.getLong("id"), rs.getString("title")) : null,
                     topicId
             );
@@ -354,10 +348,10 @@ public class CatalogService {
 
     private List<ChapterTopicRow> getChapterTopicRowsBySubject(Long subjectId) {
         return jdbcTemplate.query(
-                "SELECT c.id AS chapter_id, c.title AS chapter_title, t.id AS topic_id, t.title AS topic_title " +
+                "SELECT c.id AS chapter_id, c.name AS chapter_title, t.id AS topic_id, t.name AS topic_title " +
                         "FROM chapters c " +
-                        "JOIN topics t ON t.chapter_id = c.id " +
-                        "WHERE c.subject_id = ?",
+                        "JOIN topics t ON c.topic_id = t.id " +
+                        "WHERE t.subject_id = ?",
                 (rs, rowNum) -> new ChapterTopicRow(
                         rs.getLong("chapter_id"),
                         rs.getString("chapter_title"),

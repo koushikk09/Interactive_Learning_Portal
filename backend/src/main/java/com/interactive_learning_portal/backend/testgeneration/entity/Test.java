@@ -31,6 +31,9 @@ public class Test {
     @Column(name = "course_id")
     private Long courseId;
 
+    @Column(name = "exam_id")
+    private Long examId;
+
     @Column(name = "test_type_id")
     private Long testTypeId;
 
@@ -76,6 +79,9 @@ public class Test {
 
     public Long getCourseId() { return courseId; }
     public void setCourseId(Long courseId) { this.courseId = courseId; }
+
+    public Long getExamId() { return examId; }
+    public void setExamId(Long examId) { this.examId = examId; }
 
     public Long getTestTypeId() { return testTypeId; }
     public void setTestTypeId(Long testTypeId) { this.testTypeId = testTypeId; }

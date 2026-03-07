@@ -32,6 +32,9 @@ public class Question {
     @Column(name = "course_id")
     private Integer courseId;
 
+    @Column(name = "exam_id")
+    private Integer examId;
+
     @Column(name = "created_by")
     private Long createdBy;
 
@@ -98,6 +101,14 @@ public class Question {
 
     public void setCourseId(Integer courseId) {
         this.courseId = courseId;
+    }
+
+    public Integer getExamId() {
+        return examId;
+    }
+
+    public void setExamId(Integer examId) {
+        this.examId = examId;
     }
 
     public Integer getSubjectId() {
