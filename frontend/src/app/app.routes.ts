@@ -19,6 +19,14 @@ export const routes: Routes = [
         .then(m => m.LoginComponent)
   },
 
+// ADD THIS before register/student in app.routes.ts:
+
+{
+  path: 'register',
+  loadComponent: () =>
+    import('./features/authentication/pages/register/role-selection.component')
+      .then(m => m.RoleSelectionComponent)
+},
 
   // STUDENT REGISTER
 
@@ -133,7 +141,7 @@ export const routes: Routes = [
       import('./features/test-generator/test-generator.routes')
         .then(m => m.TEST_GENERATOR_ROUTES)
   },
-  
+
   // ================= DEFAULT ROUTES =================
   {
     path: '',
