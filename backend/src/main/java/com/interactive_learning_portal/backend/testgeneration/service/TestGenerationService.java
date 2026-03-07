@@ -84,7 +84,7 @@ public class TestGenerationService {
 
         Chapter chapter = new Chapter();
         chapter.setId(catalog.chapterId());
-        chapter.setTitle(catalog.chapterName());
+        chapter.setName(catalog.chapterName());
 
         return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, null, createdRole);
     }
@@ -132,7 +132,7 @@ public class TestGenerationService {
 
         Chapter chapter = new Chapter();
         chapter.setId(catalog.chapterId());
-        chapter.setTitle(catalog.chapterName());
+        chapter.setName(catalog.chapterName());
 
         return buildAndSaveTest(testName, TestType.CUSTOM, chapter, questions, durationMinutes, createdRole);
     }
@@ -356,7 +356,7 @@ public class TestGenerationService {
         test.setCreatedAt(LocalDateTime.now());
         test.setDurationMinutes(durationMinutes);
         test.setChapterId(chapter.getId());
-        test.setChapterName(chapter.getTitle());
+        test.setChapterName(chapter.getName());
         test.setCourseId(questions.isEmpty() || questions.get(0).getCourseId() == null
                 ? 1L
                 : questions.get(0).getCourseId().longValue());

@@ -1,8 +1,10 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 
 import jakarta.persistence.*;
+import lombok.Data;
 
 @Entity
+@Data
 @Table(name = "courses")
 public class Course {
 
