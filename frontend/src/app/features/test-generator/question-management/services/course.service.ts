@@ -19,7 +19,7 @@ export class CourseService {
   return this.http.get<any[]>('http://localhost:8080/api/subjects');
   
 }
-getAllTopics() {
+   getAllTopics() {
   return this.http.get<any[]>('http://localhost:8080/api/topics');
 }
 }
