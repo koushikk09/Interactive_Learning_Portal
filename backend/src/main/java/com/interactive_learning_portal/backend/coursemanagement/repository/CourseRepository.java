@@ -10,4 +10,5 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     List<Course> findBySubjectId(Long subjectId);
 
     List<Course> findByCourseTypeId(Long courseTypeId);
+
 }
