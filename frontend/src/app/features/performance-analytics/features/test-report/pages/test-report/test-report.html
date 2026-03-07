@@ -1,0 +1,70 @@
+<div class="p-6 space-y-6 bg-gray-50 min-h-screen">
+
+  <!-- HEADER -->
+  <div class="flex items-start justify-between">
+
+    <div class="space-y-1">
+      @if (analyticsStore.testInfo(); as test) {
+
+<h1 class="text-2xl font-semibold text-gray-900">
+{{ test.title }}
+</h1>
+
+<p class="text-sm text-gray-500">
+Completed on {{ test.completedAt }}
+</p>
+
+}
+    </div>
+
+    <button
+      class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg shadow-sm">
+      View Solutions
+    </button>
+
+  </div>
+  <!-- NEW SUBJECT FILTER -->
+
+<app-subject-filter></app-subject-filter>
+
+
+<div class="flex flex-col gap-6">
+
+  <!-- METRIC CARDS -->
+  <app-score-summary></app-score-summary>
+
+  <!-- CHART ROW -->
+  <div class="grid grid-cols-2 gap-6">
+    @if (!analyticsStore.isSingleSubject()) {
+
+<app-subject-breakdown></app-subject-breakdown>
+
+}
+
+@if (analyticsStore.isSingleSubject()) {
+
+<app-attempt-analysis></app-attempt-analysis>
+
+}
+    <app-difficulty-breakdown></app-difficulty-breakdown>
+  </div>
+
+
+
+    <!--accuracy and  time analysis sections-->
+  <div class="grid grid-cols-2 gap-6 mt-6">
+
+  <app-accuracy-analysis></app-accuracy-analysis>
+
+  <app-subject-accuracy></app-subject-accuracy>
+
+</div>
+
+
+
+
+
+  <!-- WEAK / STRONG -->
+  <app-weak-strong-analysis></app-weak-strong-analysis>
+
+</div>

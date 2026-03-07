@@ -19,7 +19,7 @@ export const routes: Routes = [
         .then(m => m.LoginComponent)
   },
 
-// ADD THIS before register/student in app.routes.ts:
+
 
 {
   path: 'register',
@@ -58,7 +58,7 @@ export const routes: Routes = [
         .then(m => m.ResetPasswordComponent)
   },
 
-  // ================= DASHBOARDS =================
+  //  DASHBOARDS 
 
   {
     path: 'dashboard/student',
@@ -74,7 +74,20 @@ export const routes: Routes = [
         .then(m => m.ParentDashboardComponent)
   },
 
-  // ================= LANDING =================
+  {
+    path: 'dashboard/teacher',
+    loadComponent: ()=>
+      import('./features/dashboards/dashboard-instructor/instructor-dashboard.component')
+      .then(m=>m.DashboardInstructorComponent)
+  },
+  {
+    path: 'dashboard/admin',
+    loadComponent: ()=>
+      import('./features/dashboards/dashboard-admin/admin-dashboard.component')
+      .then(m=>m.AdminDashboardComponent)
+  },
+
+  // LANDING 
 
   {
     path: 'home',
@@ -83,7 +96,7 @@ export const routes: Routes = [
         .then(m => m.LandingComponent)
   },
 
-  // ================= FEATURES =================
+  // FEATURES 
 
   {
     path: 'doubts',
@@ -142,6 +155,15 @@ export const routes: Routes = [
         .then(m => m.TEST_GENERATOR_ROUTES)
   },
 
+  {
+    path: 'analytics',
+    loadChildren: () =>
+      import('./features/performance-analytics/performance-analytics.routes')
+        .then(m => m.PERFORMANCE_ANALYTICS_ROUTES)
+  },
+
+
+
  
   {
     path: 'notifications',
@@ -150,7 +172,7 @@ export const routes: Routes = [
         .then(m => m.NotificationsRoutes)
   },
 
-  // ================= DEFAULT ROUTES =================
+  // DEFAULT ROUTES 
   {
     path: '',
     redirectTo: 'home',

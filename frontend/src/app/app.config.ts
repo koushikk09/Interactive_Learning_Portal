@@ -5,7 +5,7 @@ import { provideBrowserGlobalErrorListeners } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { routes } from './app.routes';
 import { provideAnimations } from '@angular/platform-browser/animations';
-// import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
+import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
@@ -18,6 +18,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withInterceptors([authInterceptor])
     ),
-    // provideCharts(withDefaultRegisterables())
+    provideCharts(withDefaultRegisterables())
   ]
 };
