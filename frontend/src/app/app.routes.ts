@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from './core/guards/role.guard';
+import { authGuard } from './core/guards/auth.guards';
 
 export const routes: Routes = [
 
@@ -62,6 +64,8 @@ export const routes: Routes = [
 
   {
     path: 'dashboard/student',
+    canActivate:[authGuard,roleGuard],
+    data:{role: 'STUDENT'},
     loadComponent: () =>
       import('./features/dashboards/dashboard-student/student-dashboard.component')
         .then(m => m.StudentDashboardComponent)
@@ -69,6 +73,8 @@ export const routes: Routes = [
 
   {
     path: 'dashboard/parent',
+    canActivate:[authGuard,roleGuard],
+    data:{role:'PARENT'},
     loadComponent: () =>
       import('./features/dashboards/dashboard-parent/parent-dashboard.component')
         .then(m => m.ParentDashboardComponent)
@@ -76,12 +82,16 @@ export const routes: Routes = [
 
   {
     path: 'dashboard/teacher',
+    canActivate:[authGuard,roleGuard],
+    data:{role:'TEACHER'},
     loadComponent: ()=>
       import('./features/dashboards/dashboard-instructor/instructor-dashboard.component')
       .then(m=>m.DashboardInstructorComponent)
   },
   {
     path: 'dashboard/admin',
+    canActivate:[authGuard,roleGuard],
+    data:{role:'ADMIN'},
     loadComponent: ()=>
       import('./features/dashboards/dashboard-admin/admin-dashboard.component')
       .then(m=>m.AdminDashboardComponent)
