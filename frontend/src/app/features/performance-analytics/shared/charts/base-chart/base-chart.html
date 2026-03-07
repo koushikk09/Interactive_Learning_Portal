@@ -1,0 +1,14 @@
+<div class="w-full h-full">
+
+  <canvas
+    baseChart
+    class="w-full h-full"
+    [type]="type"
+    [data]="{
+      labels: labels,
+      datasets: datasets
+    }"
+   [options]="options || chartOptions">
+  </canvas>
+
+</div>
