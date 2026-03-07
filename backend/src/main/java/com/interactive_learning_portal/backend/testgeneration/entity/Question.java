@@ -1,5 +1,6 @@
 package com.interactive_learning_portal.backend.testgeneration.entity;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -13,8 +14,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -27,33 +29,64 @@ public class Question {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 🔥 FIX: int → Integer
+    @Column(name = "course_id")
     private Integer courseId;
+
+    @Column(name = "created_by")
+    private Long createdBy;
+
+    @Column(name = "subject_id")
     @NotNull(message = "subjectId is required")
     private Integer subjectId;
+
+    @Column(name = "chapter_id")
     private Integer chapterId;
+
+    @Column(name = "topic_id")
     @NotNull(message = "topicId is required")
     private Integer topicId;
 
-    @Column(nullable = false)
+    @Column(name = "question_text", nullable = false)
     @NotBlank(message = "questionText is required")
     private String questionText;
 
     @NotNull(message = "marks is required")
-    @Min(value = 1, message = "marks must be at least 1")
-    private Integer marks;
+    @DecimalMin(value = "1.0", inclusive = true, message = "marks must be at least 1")
+    @Column(name = "marks", precision = 5, scale = 2)
+    private BigDecimal marks;
+
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "hint")
     private String hint;
+
+    @Column(name = "difficulty")
     private String difficulty;
+
+    @Column(name = "question_type")
     private String questionType;
+
+    @Transient
     private String status;
+
+    @Transient
+    private String subjectName;
+
+    @Transient
+    private String topicName;
+
+    @Transient
+    private String chapterName;
+
+    @Transient
+    private String courseName;
+
+    @Transient
+    private String contentFormat;
 
     @NotEmpty(message = "options must contain at least one option")
     @Valid
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<QuestionOption> options;
-
-    // ===== getters & setters =====
 
     public Long getId() {
         return id;
@@ -99,12 +132,20 @@ public class Question {
         this.questionText = questionText;
     }
 
+    public Long getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Long createdBy) {
+        this.createdBy = createdBy;
+    }
+
     public Integer getMarks() {
-        return marks;
+        return marks == null ? null : marks.intValue();
     }
 
     public void setMarks(Integer marks) {
-        this.marks = marks;
+        this.marks = marks == null ? null : BigDecimal.valueOf(marks);
     }
 
     public String getHint() {
@@ -137,6 +178,46 @@ public class Question {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getSubjectName() {
+        return subjectName;
+    }
+
+    public void setSubjectName(String subjectName) {
+        this.subjectName = subjectName;
+    }
+
+    public String getTopicName() {
+        return topicName;
+    }
+
+    public void setTopicName(String topicName) {
+        this.topicName = topicName;
+    }
+
+    public String getChapterName() {
+        return chapterName;
+    }
+
+    public void setChapterName(String chapterName) {
+        this.chapterName = chapterName;
+    }
+
+    public String getCourseName() {
+        return courseName;
+    }
+
+    public void setCourseName(String courseName) {
+        this.courseName = courseName;
+    }
+
+    public String getContentFormat() {
+        return contentFormat;
+    }
+
+    public void setContentFormat(String contentFormat) {
+        this.contentFormat = contentFormat;
     }
 
     public List<QuestionOption> getOptions() {

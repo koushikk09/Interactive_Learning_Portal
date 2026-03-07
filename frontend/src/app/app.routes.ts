@@ -2,73 +2,40 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
 
+  // EMAIL VERIFY REDIRECT
   {
-    path: 'doubts',
-    loadChildren: () =>
-      import('./features/doubt-clarification/doubt.routes')
-        .then(m => m.DOUBT_ROUTES)
+    path: 'verify-success',
+    loadComponent: () =>
+      import('./features/authentication/pages/verify-success/verify-success.component')
+        .then(m => m.VerifySuccessComponent)
   },
-  {
 
-    path: 'buy-courses',
-    loadComponent: () =>
-      import('./features/course-management/student/components/buy-courses/buy-courses')
-        .then(m => m.BuyCoursesComponent)
-  },
-  {
-    path: 'my-courses',
-    loadComponent: () =>
-      import('./features/course-management/student/components/my-courses/my-courses')
-        .then(m => m.MyCoursesComponent),
-    
-    },
-  {
-    path:'course/:courseId',
-    loadComponent: () =>
-      import('./features/course-management/student/components/subject/subject')
-        .then(m => m.SubjectsComponent)
-  },
-  {
-    path: 'test-generator',
-    loadChildren: () =>
-      import('./features/test-generator/test-generator.routes')
-        .then(m => m.TEST_GENERATOR_ROUTES)
-  },
-  {
-    path: '',
-    redirectTo: 'home',
-    pathMatch: 'full'
-  },
-  {
-    path: 'home',
-    loadComponent: () =>
-      import('./features/authentication/pages/landing/landing.component')
-        .then(m => m.LandingComponent)
-  },
+  // ================= AUTH =================
+
   {
     path: 'login',
     loadComponent: () =>
       import('./features/authentication/pages/login/login.component')
         .then(m => m.LoginComponent)
   },
-  {
-    path: 'register',
-    loadComponent: () =>
-      import('./features/authentication/pages/register/role-selection.component')
-        .then(m => m.RoleSelectionComponent)
-  },
+
+
+  // STUDENT REGISTER
+
   {
     path: 'register/student',
     loadComponent: () =>
       import('./features/authentication/pages/register/student-register/student-register.component')
         .then(m => m.StudentRegisterComponent)
   },
+
   {
     path: 'register/instructor',
     loadComponent: () =>
       import('./features/authentication/pages/register/instructor-register/instructor-register.component')
         .then(m => m.InstructorRegisterComponent)
   },
+
   {
     path: 'register/admin',
     loadComponent: () =>
@@ -76,32 +43,107 @@ export const routes: Routes = [
         .then(m => m.AdminRegisterComponent)
   },
 
-  // ✅ NEW: Email verification success page
-  // Backend should redirect to this URL after user clicks the email link
-  // e.g. https://yoursite.com/verify-email?email=user@gmail.com
   {
-    path: 'verify-email',
+    path: 'reset-password',
     loadComponent: () =>
-      import('./features/authentication/pages/email-verified/email-verified.component')
-        .then(m => m.EmailVerifiedComponent)
+      import('./features/authentication/pages/reset-password/reset-password.component')
+        .then(m => m.ResetPasswordComponent)
+  },
+
+  // ================= DASHBOARDS =================
+
+  {
+    path: 'dashboard/student',
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-student/student-dashboard.component')
+        .then(m => m.StudentDashboardComponent)
   },
 
   {
-    path: 'student/dashboard',
+    path: 'dashboard/parent',
     loadComponent: () =>
-      import('./features/dashboards/student-dashboard/student-dashboard.component')
-        .then(m => m.StudentDashboardComponent)
-  },
-  {
-    path: 'parent/dashboard',
-    loadComponent: () =>
-      import('./features/dashboards/parent-dashboard/parent-dashboard.component')
+      import('./features/dashboards/dashboard-parent/parent-dashboard.component')
         .then(m => m.ParentDashboardComponent)
+  },
+
+  // ================= LANDING =================
+
+  {
+    path: 'home',
+    loadComponent: () =>
+      import('./features/authentication/pages/landing/landing.component')
+        .then(m => m.LandingComponent)
+  },
+
+  // ================= FEATURES =================
+
+  {
+    path: 'doubts',
+    loadChildren: () =>
+      import('./features/doubt-clarification/doubt.routes')
+        .then(m => m.DOUBT_ROUTES)
+  },
+
+  // LIVE CLASSES
+  {
+    path: 'live',
+    loadChildren: () =>
+      import('./features/live-classes/live-classes.routes')
+        .then(m => m.LIVE_CLASSES_ROUTES)
+  },
+
+  {
+    path: 'buy-courses',
+    loadComponent: () =>
+      import('./features/course-management/student/components/buy-courses/buy-courses')
+        .then(m => m.BuyCoursesComponent),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/course-management/student/components/select-exam/select-exam')
+            .then(m => m.SelectExamComponent)
+      },
+      {
+        path: 'courses/:exam/:type',
+        loadComponent: () =>
+          import('./features/course-management/student/components/course-list/course-list')
+            .then(m => m.CourseListComponent)
+      }
+    ]
+  },
+
+  {
+    path: 'my-courses',
+    loadComponent: () =>
+      import('./features/course-management/student/components/my-courses/my-courses')
+        .then(m => m.MyCoursesComponent)
+  },
+
+  {
+    path: 'course/:courseId',
+    loadComponent: () =>
+      import('./features/course-management/student/components/subject/subject')
+        .then(m => m.SubjectsComponent)
+  },
+
+  {
+    path: 'test-generator',
+    loadChildren: () =>
+      import('./features/test-generator/test-generator.routes')
+        .then(m => m.TEST_GENERATOR_ROUTES)
+  },
+
+  // ================= DEFAULT ROUTES =================
+  {
+    path: '',
+    redirectTo: 'home',
+    pathMatch: 'full'
   },
 
   {
     path: '**',
     redirectTo: 'home'
   }
-  
+
 ];

@@ -1,14 +1,20 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.interactive_learning_portal.backend.liveclass.converter.LiveClassStatusConverter;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
 import com.interactive_learning_portal.backend.liveclass.util.MultiFormatLocalDateTimeDeserializer;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import jakarta.persistence.Convert;
@@ -25,14 +31,20 @@ public class LiveClass {
     @Column(name = "id")
     private Long id;
 
-    @Column(name = "course_id", nullable = false)
-    private Long courseId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "course_id", nullable = false)
+    private Course course;
 
-    @Column(name = "subject_id", nullable = false)
-    private Long subjectId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "subject_id", nullable = false)
+    private Subject subject;
 
-    @Column(name = "teacher_id", nullable = false)
-    private Long teacherId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "teacher_id", nullable = false)
+    private Teacher teacher;
 
     @Column(nullable = false, length = 255)
     private String title;
@@ -72,14 +84,50 @@ public class LiveClass {
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
-    public Long getCourseId() { return courseId; }
-    public void setCourseId(Long courseId) { this.courseId = courseId; }
+    public Course getCourse() { return course; }
+    public void setCourse(Course course) { this.course = course; }
 
-    public Long getSubjectId() { return subjectId; }
-    public void setSubjectId(Long subjectId) { this.subjectId = subjectId; }
+    public Subject getSubject() { return subject; }
+    public void setSubject(Subject subject) { this.subject = subject; }
 
-    public Long getTeacherId() { return teacherId; }
-    public void setTeacherId(Long teacherId) { this.teacherId = teacherId; }
+    public Teacher getTeacher() { return teacher; }
+    public void setTeacher(Teacher teacher) { this.teacher = teacher; }
+
+    public Long getCourseId() { return course != null ? course.getId() : null; }
+    public void setCourseId(Long courseId) {
+        if (courseId == null) {
+            this.course = null;
+            return;
+        }
+        if (this.course == null) {
+            this.course = new Course();
+        }
+        this.course.setId(courseId);
+    }
+
+    public Long getSubjectId() { return subject != null ? subject.getId() : null; }
+    public void setSubjectId(Long subjectId) {
+        if (subjectId == null) {
+            this.subject = null;
+            return;
+        }
+        if (this.subject == null) {
+            this.subject = new Subject();
+        }
+        this.subject.setId(subjectId);
+    }
+
+    public Long getTeacherId() { return teacher != null ? teacher.getId() : null; }
+    public void setTeacherId(Long teacherId) {
+        if (teacherId == null) {
+            this.teacher = null;
+            return;
+        }
+        if (this.teacher == null) {
+            this.teacher = new Teacher();
+        }
+        this.teacher.setId(teacherId);
+    }
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }

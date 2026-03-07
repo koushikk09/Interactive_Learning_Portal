@@ -54,6 +54,7 @@ public class AuthService {
 
         String token = UUID.randomUUID().toString();
 
+
         VerificationToken vt = new VerificationToken();
         vt.setUser(user);
         vt.setToken(token);
@@ -103,8 +104,8 @@ public class AuthService {
         student.setGradeLevel(req.getGradeLevel());
 
         studentRepo.save(student);
-
-        sendVerificationMail(user.getEmail(), createToken(user));
+        String token = createToken(user);
+        sendVerificationMail(user.getEmail(), token);
     }
     private void createParentAccountAfterStudentVerification(Student student) {
 
@@ -142,7 +143,7 @@ public class AuthService {
 
     // ================= TEACHER REGISTER =================
     @Transactional
-    public void registerTeacher(TeacherRegisterRequest req){
+    public String registerTeacher(TeacherRegisterRequest req){
 
         if(userRepo.existsByEmail(req.getEmail()))
             throw new RuntimeException("Teacher exists");
@@ -167,7 +168,9 @@ public class AuthService {
 
         teacherRepo.save(teacher);
 
-        sendVerificationMail(user.getEmail(), createToken(user));
+        String token = createToken(user);
+        sendVerificationMail(user.getEmail(), token);
+        return "Verification link sent to mail, please verify !";
     }
 
     // ================= ADMIN REGISTER =================
@@ -237,10 +240,20 @@ public class AuthService {
         userRepo.save(user);
         teacherRepo.save(teacher);
 
+        String message =
+                "🎉 Congratulations!\n\n" +
+                        "Your account has been approved by admin.\n\n" +
+                        "Login Details:\n" +
+                        "Email: " + user.getEmail() + "\n" +
+                        "Password: " + rawPassword + "\n\n" +
+                        "👉 Login here:\n" +
+                        "http://localhost:4200/login\n\n" +
+                        "Please change your password after login.";
+
         emailService.sendEmail(
                 user.getEmail(),
-                "Teacher Approved",
-                "You are approved.\nPassword: " + rawPassword
+                "🎉 Account Approved - Login Details",
+                message
         );
     }
     // ================= VERIFY EMAIL =================
@@ -292,7 +305,7 @@ public class AuthService {
 
             createParentAccountAfterStudentVerification(student);
 
-            return "Student verified. Credentials sent.";
+            return "STUDENT";
         }
 
         // ================= TEACHER =================
@@ -306,7 +319,7 @@ public class AuthService {
 
             sendTeacherApprovalRequestToAdmin(teacher);
 
-            return "Email verified. Await admin approval.";
+            return "TEACHER";
         }
 
         return "Verification completed.";
@@ -384,7 +397,7 @@ public class AuthService {
                 "Click below link to reset password:\n\n" + link
         );
 
-        return "Reset link sent to email";
+        return "Reset link sent";
     }
 
     // ================= RESET PASSWORD =================

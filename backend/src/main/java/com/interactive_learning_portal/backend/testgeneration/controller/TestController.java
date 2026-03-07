@@ -14,11 +14,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateCustomTestRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreatePracticeTestRequest;
+import com.interactive_learning_portal.backend.testgeneration.dto.TestViewResponse;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
 import com.interactive_learning_portal.backend.testgeneration.service.TestGenerationService;
 
 @RestController
-@RequestMapping({"/api/student/tests", "/api/tests"})
+@RequestMapping("/api/student/tests")
 public class TestController {
 
     private final TestGenerationService testGenerationService;
@@ -28,38 +29,48 @@ public class TestController {
     }
 
     @PostMapping("/practice")
-    public ResponseEntity<Test> createPracticeTest(@Valid @RequestBody CreatePracticeTestRequest request) {
+    public ResponseEntity<TestViewResponse> createPracticeTest(@Valid @RequestBody CreatePracticeTestRequest request) {
         Test test = testGenerationService.createPracticeTest(
                 request.getTestName(),
+                request.getExamCode(),
                 request.getSubjectId(),
                 request.getTopicId(),
                 request.getChapterId(),
-                request.getQuestionCount()
+                request.getSubjectName(),
+                request.getTopicName(),
+                request.getChapterName(),
+                request.getQuestionCount(),
+                "STUDENT"
         );
-        return ResponseEntity.ok(test);
+        return ResponseEntity.ok(testGenerationService.toTestResponse(test, true));
     }
 
     @PostMapping("/custom")
-    public ResponseEntity<Test> createCustomTest(@Valid @RequestBody CreateCustomTestRequest request) {
+    public ResponseEntity<TestViewResponse> createCustomTest(@Valid @RequestBody CreateCustomTestRequest request) {
         Test test = testGenerationService.createCustomTest(
                 request.getTestName(),
+                request.getExamCode(),
                 request.getSubjectId(),
                 request.getTopicId(),
                 request.getChapterId(),
+                request.getSubjectName(),
+                request.getTopicName(),
+                request.getChapterName(),
                 request.getDifficulty(),
                 request.getQuestionCount(),
-                request.getDurationMinutes()
+                request.getDurationMinutes(),
+                "STUDENT"
         );
-        return ResponseEntity.ok(test);
+        return ResponseEntity.ok(testGenerationService.toTestResponse(test, false));
     }
 
     @GetMapping
-    public ResponseEntity<List<Test>> getAllTests() {
-        return ResponseEntity.ok(testGenerationService.getAllTests());
+    public ResponseEntity<List<TestViewResponse>> getAllTests() {
+        return ResponseEntity.ok(testGenerationService.toTestResponses(testGenerationService.getAllTests(), false));
     }
 
-    @GetMapping("/{testId}")
-    public ResponseEntity<Test> getTestById(@PathVariable Long testId) {
-        return ResponseEntity.ok(testGenerationService.getTestById(testId));
+    @GetMapping("/number/{testNumber}")
+    public ResponseEntity<TestViewResponse> getTestByNumber(@PathVariable Integer testNumber) {
+        return ResponseEntity.ok(testGenerationService.toTestResponse(testGenerationService.getTestByNumber(testNumber), false));
     }
 }

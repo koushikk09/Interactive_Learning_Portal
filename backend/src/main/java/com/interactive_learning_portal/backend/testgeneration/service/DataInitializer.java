@@ -1,88 +1,120 @@
 package com.interactive_learning_portal.backend.testgeneration.service;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import com.interactive_learning_portal.backend.testgeneration.entity.Chapter;
-import com.interactive_learning_portal.backend.testgeneration.entity.Subject;
-import com.interactive_learning_portal.backend.testgeneration.entity.Topic;
-import com.interactive_learning_portal.backend.testgeneration.repository.TestGenChapterRepository;
-import com.interactive_learning_portal.backend.testgeneration.repository.TestGenSubjectRepository;
-import com.interactive_learning_portal.backend.testgeneration.repository.TestGenTopicRepository;
+import com.interactive_learning_portal.backend.testgeneration.entity.Question;
+import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
+import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
 
-    private final TestGenSubjectRepository subjectRepository;
-    private final TestGenTopicRepository topicRepository;
-    private final TestGenChapterRepository chapterRepository;
+    private final QuestionRepository questionRepository;
+    private final QuestionService questionService;
+    private final JdbcTemplate jdbcTemplate;
 
-    public DataInitializer(TestGenSubjectRepository subjectRepository,
-                           TestGenTopicRepository topicRepository,
-                           TestGenChapterRepository chapterRepository) {
-        this.subjectRepository = subjectRepository;
-        this.topicRepository = topicRepository;
-        this.chapterRepository = chapterRepository;
+    public DataInitializer(QuestionRepository questionRepository,
+                           QuestionService questionService,
+                           JdbcTemplate jdbcTemplate) {
+        this.questionRepository = questionRepository;
+        this.questionService = questionService;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
     public void run(String... args) {
-        Subject maths = upsertSubject("Maths");
-        Subject physics = upsertSubject("Physics");
-        Subject chemistry = upsertSubject("Chemistry");
-
-        Topic algebra = upsertTopic(maths.getId(), "Algebra");
-        Topic geometry = upsertTopic(maths.getId(), "Geometry");
-        Topic mechanics = upsertTopic(physics.getId(), "Mechanics");
-        Topic optics = upsertTopic(physics.getId(), "Optics");
-        Topic organic = upsertTopic(chemistry.getId(), "Organic Chemistry");
-        Topic inorganic = upsertTopic(chemistry.getId(), "Inorganic Chemistry");
-
-        upsertChapter(maths.getId(), algebra.getId(), "Linear Equations");
-        upsertChapter(maths.getId(), algebra.getId(), "Quadratic Equations");
-        upsertChapter(maths.getId(), geometry.getId(), "Triangles");
-        upsertChapter(maths.getId(), geometry.getId(), "Circles");
-
-        upsertChapter(physics.getId(), mechanics.getId(), "Laws of Motion");
-        upsertChapter(physics.getId(), mechanics.getId(), "Work, Power and Energy");
-        upsertChapter(physics.getId(), optics.getId(), "Reflection");
-        upsertChapter(physics.getId(), optics.getId(), "Refraction");
-
-        upsertChapter(chemistry.getId(), organic.getId(), "Hydrocarbons");
-        upsertChapter(chemistry.getId(), organic.getId(), "Alcohols");
-        upsertChapter(chemistry.getId(), inorganic.getId(), "Periodic Table");
-        upsertChapter(chemistry.getId(), inorganic.getId(), "Chemical Bonding");
-    }
-
-    private Subject upsertSubject(String name) {
-        return subjectRepository.findByNameIgnoreCase(name)
-                .orElseGet(() -> {
-                    Subject subject = new Subject();
-                    subject.setName(name);
-                    return subjectRepository.save(subject);
-                });
-    }
-
-    private Topic upsertTopic(Long subjectId, String topicName) {
-        return topicRepository.findBySubjectId(subjectId).stream()
-                .filter(t -> t.getName() != null && t.getName().equalsIgnoreCase(topicName))
-                .findFirst()
-                .orElseGet(() -> {
-                    Topic topic = new Topic();
-                    topic.setSubjectId(subjectId);
-                    topic.setName(topicName);
-                    return topicRepository.save(topic);
-                });
-    }
-
-    private void upsertChapter(Long subjectId, Long topicId, String chapterName) {
-        if (chapterRepository.existsBySubjectIdAndTopicIdAndNameIgnoreCase(subjectId, topicId, chapterName)) {
+        seedTestTypes();
+        if (questionRepository.count() > 0) {
             return;
         }
-        Chapter chapter = new Chapter();
-        chapter.setSubjectId(subjectId);
-        chapter.setTopicId(topicId);
-        chapter.setName(chapterName);
-        chapterRepository.save(chapter);
+
+        List<Question> seedQuestions = new ArrayList<>();
+        seedQuestions.add(buildQuestion(
+                1, 1, 1, 1, 1L,
+                "What is the determinant of [[1,2],[3,4]]?",
+                "MEDIUM",
+                "Use ad-bc.",
+                List.of("-2", "2", "10", "0"),
+                0
+        ));
+        seedQuestions.add(buildQuestion(
+                1, 1, 1, 1, 1L,
+                "Which matrix is an identity matrix of order 2?",
+                "EASY",
+                "Diagonal has ones and others are zero.",
+                List.of("[[1,0],[0,1]]", "[[0,1],[1,0]]", "[[1,1],[1,1]]", "[[0,0],[0,0]]"),
+                0
+        ));
+        seedQuestions.add(buildQuestion(
+                1, 1, 2, 2, 1L,
+                "Roots of x^2 - 5x + 6 = 0 are:",
+                "EASY",
+                "Factorize the equation.",
+                List.of("2 and 3", "1 and 6", "-2 and -3", "3 and 6"),
+                0
+        ));
+        seedQuestions.add(buildQuestion(
+                1, 2, 4, 4, 1L,
+                "For a projectile, the path followed is:",
+                "MEDIUM",
+                "Think of a quadratic relation.",
+                List.of("Parabola", "Circle", "Straight line", "Ellipse"),
+                0
+        ));
+
+        questionService.saveQuestions(seedQuestions);
+    }
+
+    private void seedTestTypes() {
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM test_types", Integer.class);
+        if (count != null && count > 0) {
+            return;
+        }
+
+        jdbcTemplate.update(
+                "INSERT INTO test_types (id, name, display_name, description, is_active) VALUES (1, 'PRACTICE', 'Practice Test', 'Practice mode test', true)");
+        jdbcTemplate.update(
+                "INSERT INTO test_types (id, name, display_name, description, is_active) VALUES (2, 'CUSTOM', 'Custom Test', 'Custom mode test', true)");
+        jdbcTemplate.update(
+                "INSERT INTO test_types (id, name, display_name, description, is_active) VALUES (3, 'EXAM', 'Exam Test', 'Exam mode test', true)");
+    }
+
+    private Question buildQuestion(Integer courseId,
+                                   Integer subjectId,
+                                   Integer chapterId,
+                                   Integer topicId,
+                                   Long createdBy,
+                                   String text,
+                                   String difficulty,
+                                   String hint,
+                                   List<String> options,
+                                   int correctIndex) {
+        Question q = new Question();
+        q.setCourseId(courseId);
+        q.setSubjectId(subjectId);
+        q.setChapterId(chapterId);
+        q.setTopicId(topicId);
+        q.setCreatedBy(createdBy);
+        q.setQuestionText(text);
+        q.setDifficulty(difficulty);
+        q.setQuestionType("MCQ");
+        q.setHint(hint);
+        q.setMarks(1);
+
+        List<QuestionOption> optionEntities = new ArrayList<>();
+        for (int i = 0; i < options.size(); i++) {
+            QuestionOption option = new QuestionOption();
+            option.setOptionText(options.get(i));
+            option.setCorrect(i == correctIndex);
+            option.setQuestion(q);
+            optionEntities.add(option);
+        }
+        q.setOptions(optionEntities);
+        return q;
     }
 }

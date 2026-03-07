@@ -1,52 +1,313 @@
-import { Component } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  AfterViewInit,
+  OnDestroy,
+  HostListener,
+  NgZone,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './landing.component.html',
-  styleUrls: ['./landing.component.css']
+  styleUrls: ['./landing.component.css'],
 })
-export class LandingComponent {
+export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
 
-  constructor(private router: Router) {}
+  private canvas!: HTMLCanvasElement;
+  private ctx!: CanvasRenderingContext2D;
+  private particles: Particle[] = [];
+  private animFrameId = 0;
+  private resizeTimer: any;
 
-  activeTestimonial = 0;
+  private cursorEl!: HTMLElement;
+  private cursorRingEl!: HTMLElement;
+  private spotlightEl!: HTMLElement;
+  private ringX = 0;
+  private ringY = 0;
+  private mouseX = 0;
+  private mouseY = 0;
+  private ringRafId = 0;
 
-  howItWorks = [
-    { icon: '🎯', title: 'Choose Your Goal', desc: 'Tell us what you want to learn and we build a personalized path just for you.', color: 'blue' },
-    { icon: '🔍', title: 'Find Your Course', desc: 'Browse thousands of expert-led courses across every subject and skill level.', color: 'yellow' },
-    { icon: '📋', title: 'Start Learning', desc: 'Learn at your own pace with videos, quizzes, live sessions and assignments.', color: 'purple' },
-    { icon: '🏅', title: 'Get Certified', desc: 'Complete courses and earn certificates recognized by top companies worldwide.', color: 'pink' },
-  ];
+  private srObserver!: IntersectionObserver;
+  private progObserver!: IntersectionObserver;
+  private counterObserver!: IntersectionObserver;
 
-  courses = [
-    { category: 'Web Development', title: 'Full Stack Development from Beginner to Pro', duration: '14hr 30min', lessons: '28 Lessons', icon: '💻' },
-    { category: 'Data Science', title: 'Data Science & Machine Learning Masterclass', duration: '12hr 08min', lessons: '24 Lessons', icon: '📊' },
-    { category: 'UI/UX Design', title: 'UI/UX Design: From Wireframe to Prototype', duration: '08hr 45min', lessons: '18 Lessons', icon: '🎨' },
-  ];
+  constructor(private ngZone: NgZone) {}
 
-  testimonials = [
-    { name: 'Rahul Sharma', location: 'Hyderabad, India', text: 'EduPortal completely transformed my learning experience. The courses are structured perfectly and the instructors are world-class. I landed my dream job within 3 months!' },
-    { name: 'Priya Verma', location: 'Bangalore, India', text: 'As an instructor, the platform gives me everything I need to create engaging content. My students love the interface and I love how easy it is to manage everything.' },
-    { name: 'Aakash Patel', location: 'Mumbai, India', text: 'The live doubt sessions are a game changer. Whenever I was stuck, help was just a click away. Best investment I made for my career growth.' },
-    { name: 'Sneha Reddy', location: 'Chennai, India', text: 'I went from zero coding knowledge to building full stack applications in 6 months. The structured curriculum and mentor support made all the difference.' },
-  ];
+  ngOnInit(): void {}
 
-  nextTestimonial() {
-    this.activeTestimonial = (this.activeTestimonial + 1) % this.testimonials.length;
+  ngAfterViewInit(): void {
+    this.ngZone.runOutsideAngular(() => {
+      setTimeout(() => {
+        this.initCursor();
+        this.initCanvas();
+        this.initNavScroll();
+        this.initScrollReveal();
+        this.initProgressBars();
+        this.initCounters();
+        this.initCardTilt();
+        this.initMagneticButtons();
+        this.initSmoothScroll();   // ← now implemented
+      }, 0);
+    });
   }
 
-  prevTestimonial() {
-    this.activeTestimonial = (this.activeTestimonial - 1 + this.testimonials.length) % this.testimonials.length;
+  ngOnDestroy(): void {
+    cancelAnimationFrame(this.animFrameId);
+    cancelAnimationFrame(this.ringRafId);
+    if (this.srObserver) this.srObserver.disconnect();
+    if (this.progObserver) this.progObserver.disconnect();
+    if (this.counterObserver) this.counterObserver.disconnect();
+    clearTimeout(this.resizeTimer);
   }
 
-  scrollTo(id: string) {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  // ─────────────────────────────────────
+  // CURSOR
+  // ─────────────────────────────────────
+  private initCursor(): void {
+    this.cursorEl      = document.getElementById('cursor')      as HTMLElement;
+    this.cursorRingEl  = document.getElementById('cursor-ring') as HTMLElement;
+    this.spotlightEl   = document.getElementById('spotlight')   as HTMLElement;
+
+    if (!this.cursorEl || !this.cursorRingEl) return;
+
+    document.addEventListener('mousemove', (e) => {
+      this.mouseX = e.clientX;
+      this.mouseY = e.clientY;
+
+      this.cursorEl.style.left = `${e.clientX}px`;
+      this.cursorEl.style.top  = `${e.clientY}px`;
+
+      if (this.spotlightEl) {
+        this.spotlightEl.style.setProperty('--mx', `${e.clientX}px`);
+        this.spotlightEl.style.setProperty('--my', `${e.clientY}px`);
+      }
+    });
+
+    this.animateRing();
   }
 
-  goToLogin() { this.router.navigate(['/login']); }
-  goToRegister() { this.router.navigate(['/register']); }
+  private animateRing(): void {
+    this.ringX += (this.mouseX - this.ringX) * 0.12;
+    this.ringY += (this.mouseY - this.ringY) * 0.12;
+
+    if (this.cursorRingEl) {
+      this.cursorRingEl.style.left = `${this.ringX}px`;
+      this.cursorRingEl.style.top  = `${this.ringY}px`;
+    }
+
+    this.ringRafId = requestAnimationFrame(() => this.animateRing());
+  }
+
+  // ─────────────────────────────────────
+  // CANVAS PARTICLES
+  // ─────────────────────────────────────
+  private initCanvas(): void {
+    this.canvas = document.getElementById('hero-canvas') as HTMLCanvasElement;
+    if (!this.canvas) return;
+
+    const ctx = this.canvas.getContext('2d');
+    if (!ctx) return;
+
+    this.ctx = ctx;
+    this.resizeCanvas();
+    this.initParticles();
+    this.animateCanvas();
+  }
+
+  private resizeCanvas(): void {
+    const rect = this.canvas.getBoundingClientRect();
+    this.canvas.width  = rect.width;
+    this.canvas.height = rect.height;
+  }
+
+  private initParticles(): void {
+    this.particles = Array.from({ length: 90 }, () =>
+      new Particle(this.canvas.width, this.canvas.height)
+    );
+  }
+
+  private animateCanvas(): void {
+    if (!this.ctx || !this.canvas) return;
+
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+
+    this.ctx.clearRect(0, 0, W, H);
+    this.particles.forEach(p => { p.update(W, H); p.draw(this.ctx); });
+
+    this.animFrameId = requestAnimationFrame(() => this.animateCanvas());
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    clearTimeout(this.resizeTimer);
+    this.resizeTimer = setTimeout(() => {
+      this.resizeCanvas();
+      this.initParticles();
+    }, 150);
+  }
+
+  // ─────────────────────────────────────
+  // NAV SCROLL SHADOW
+  // ─────────────────────────────────────
+  private initNavScroll(): void {
+    const navbar = document.getElementById('navbar');
+    if (!navbar) return;
+
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 20);
+    });
+  }
+
+  // ─────────────────────────────────────
+  // SCROLL REVEAL
+  // ─────────────────────────────────────
+  private initScrollReveal(): void {
+    const els = document.querySelectorAll('.sr');
+
+    this.srObserver = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          this.srObserver.unobserve(e.target);
+        }
+      });
+    });
+
+    els.forEach(el => this.srObserver.observe(el));
+  }
+
+  // ─────────────────────────────────────
+  // PROGRESS BARS
+  // ─────────────────────────────────────
+  private initProgressBars(): void {
+    const fills = document.querySelectorAll<HTMLElement>('.bc-prog-fill[data-width]');
+
+    this.progObserver = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const el = e.target as HTMLElement;
+          const w  = el.getAttribute('data-width') || '0';
+          el.style.width = `${w}%`;
+          this.progObserver.unobserve(el);
+        }
+      });
+    });
+
+    fills.forEach(el => this.progObserver.observe(el));
+  }
+
+  // ─────────────────────────────────────
+  // COUNTERS
+  // ─────────────────────────────────────
+  private initCounters(): void {
+    const els = document.querySelectorAll<HTMLElement>('.stat-big-num[data-count]');
+
+    this.counterObserver = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const el     = e.target as HTMLElement;
+          const target = parseFloat(el.getAttribute('data-count') || '0');
+          const prefix = el.getAttribute('data-prefix') || '';
+          const suffix = el.getAttribute('data-suffix') || '';
+
+          let current  = 0;
+          const duration = 2000;
+          const steps    = 60;
+          const increment = target / steps;
+
+          const interval = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+              current = target;
+              clearInterval(interval);
+            }
+            // Handle decimals like 1.4 and 4.9
+            const display = Number.isInteger(target)
+              ? Math.round(current).toLocaleString()
+              : current.toFixed(1);
+            el.textContent = `${prefix}${display}${suffix}`;
+          }, duration / steps);
+
+          this.counterObserver.unobserve(el);
+        }
+      });
+    });
+
+    els.forEach(el => this.counterObserver.observe(el));
+  }
+
+  // ─────────────────────────────────────
+  // SMOOTH SCROLL  ← THE FIX
+  // ─────────────────────────────────────
+  private initSmoothScroll(): void {
+    const NAV_HEIGHT = 68; // fixed navbar height in px
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', (e) => {
+        e.preventDefault();
+
+        const href = anchor.getAttribute('href');
+        if (!href || href === '#') {
+          // scroll to top if just '#'
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        const target = document.querySelector(href);
+        if (!target) return;
+
+        const offsetTop =
+          (target as HTMLElement).getBoundingClientRect().top
+          + window.scrollY
+          - NAV_HEIGHT;
+
+        window.scrollTo({ top: offsetTop, behavior: 'smooth' });
+      });
+    });
+  }
+
+  private initCardTilt(): void {}
+  private initMagneticButtons(): void {}
+}
+
+// ─────────────────────────────────────
+// Particle class
+// ─────────────────────────────────────
+class Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  alpha: number;
+
+  constructor(private W: number, private H: number) {
+    this.x     = Math.random() * W;
+    this.y     = Math.random() * H;
+    this.vx    = (Math.random() - 0.5) * 0.5;
+    this.vy    = (Math.random() - 0.5) * 0.5;
+    this.r     = Math.random() * 1.6 + 0.4;
+    this.alpha = Math.random() * 0.5 + 0.2;
+  }
+
+  update(W: number, H: number): void {
+    this.x += this.vx;
+    this.y += this.vy;
+    if (this.x < 0 || this.x > W) this.vx *= -1;
+    if (this.y < 0 || this.y > H) this.vy *= -1;
+  }
+
+  draw(ctx: CanvasRenderingContext2D): void {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${this.alpha})`;
+    ctx.fill();
+  }
 }

@@ -7,38 +7,50 @@ import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionRequest;
+import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.LatexSnippetCategoryDto;
+import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolCategoryDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
+import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
 
 @RestController
-@RequestMapping({"/api/teacher/questions", "/api/questions"})
+@RequestMapping("/api/teacher/questions")
 public class QuestionController {
 
     private final QuestionService questionService;
     private final PdfQuestionImportService pdfQuestionImportService;
+    private final MathSymbolCatalogService mathSymbolCatalogService;
 
     public QuestionController(QuestionService questionService,
-                              PdfQuestionImportService pdfQuestionImportService) {
+                              PdfQuestionImportService pdfQuestionImportService,
+                              MathSymbolCatalogService mathSymbolCatalogService) {
         this.questionService = questionService;
         this.pdfQuestionImportService = pdfQuestionImportService;
+        this.mathSymbolCatalogService = mathSymbolCatalogService;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Question> createQuestion(
-            @Valid @RequestBody Question question) {
+    public ResponseEntity<CreateQuestionResponse> createQuestion(
+            @Valid @RequestBody CreateQuestionRequest request) {
 
-        Question saved = questionService.saveQuestion(question);
-        return ResponseEntity.ok(saved);
+        Question saved = questionService.saveQuestionFromRequest(request);
+        return ResponseEntity.ok(questionService.toCreateQuestionResponse(saved, request));
     }
 
     @PostMapping(value = "/bulk", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -83,23 +95,61 @@ public class QuestionController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Question>> getAllQuestions(
+    public ResponseEntity<List<TeacherQuestionView>> getAllQuestions(
             @RequestParam(required = false) Long subjectId,
             @RequestParam(required = false) Long topicId,
             @RequestParam(required = false) Long chapterId) {
 
         if (subjectId != null && topicId != null && chapterId != null) {
             return ResponseEntity.ok(
-                    questionService.getQuestionsBySubjectTopicAndChapter(subjectId, topicId, chapterId)
+                    questionService.getTeacherQuestionsBySubjectTopicAndChapter(subjectId, topicId, chapterId)
             );
         }
 
         if (subjectId != null && topicId != null) {
             return ResponseEntity.ok(
-                    questionService.getQuestionsBySubjectAndTopic(subjectId, topicId)
+                    questionService.getTeacherQuestionsBySubjectAndTopic(subjectId, topicId)
             );
         }
 
-        return ResponseEntity.ok(questionService.getAllQuestions());
+        return ResponseEntity.ok(questionService.getAllTeacherQuestions());
+    }
+
+    @GetMapping({"/symbols", "/math-symbols"})
+    public ResponseEntity<List<MathSymbolCategoryDto>> getMathSymbols() {
+        return ResponseEntity.ok(mathSymbolCatalogService.getMathSymbols());
+    }
+
+    @GetMapping({"/latex-snippets", "/latexSnippets", "/snippets/latex"})
+    public ResponseEntity<List<LatexSnippetCategoryDto>> getLatexSnippets() {
+        return ResponseEntity.ok(mathSymbolCatalogService.getLatexSnippets());
+    }
+
+    @PutMapping("/{questionText}")
+    public ResponseEntity<CreateQuestionResponse> updateQuestionByText(
+            @PathVariable String questionText,
+            @Valid @RequestBody CreateQuestionRequest request) {
+        Question updated = questionService.updateQuestionByText(questionText, request);
+        return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
+    }
+
+    @DeleteMapping("/{questionText}")
+    public ResponseEntity<Void> deleteQuestionByText(@PathVariable String questionText) {
+        questionService.deleteQuestionByText(questionText);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/number/{questionNumber}")
+    public ResponseEntity<CreateQuestionResponse> updateQuestionByNumber(
+            @PathVariable Integer questionNumber,
+            @Valid @RequestBody CreateQuestionRequest request) {
+        Question updated = questionService.updateQuestionByNumber(questionNumber, request);
+        return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
+    }
+
+    @DeleteMapping("/number/{questionNumber}")
+    public ResponseEntity<Void> deleteQuestionByNumber(@PathVariable Integer questionNumber) {
+        questionService.deleteQuestionByNumber(questionNumber);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -9,6 +9,8 @@ import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt
 
 public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> {
 
+    long countByTestIdAndStudentId(Long testId, Long studentId);
+
     @Query("""
             select distinct ta
             from TestAttempt ta

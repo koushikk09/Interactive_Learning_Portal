@@ -3,8 +3,6 @@ package com.interactive_learning_portal.backend.coursemanagement.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 @Entity
 @Table(name = "TOPICS")
@@ -30,50 +28,40 @@ public class Topic {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    @JsonBackReference
+    // ===== RELATIONSHIPS =====
+
     @ManyToOne
-    @JoinColumn(name = "chapter_id")
+    @JoinColumn(name = "chapter_id", nullable = false)
     private Chapter chapter;
 
-    @JsonManagedReference
-    @OneToMany(mappedBy = "topic", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "topic", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Videos> videos;
 
     // ===== Getters and Setters =====
 
     public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
     public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
-
     public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-
     public Integer getDisplayOrder() { return displayOrder; }
-    public void setDisplayOrder(Integer displayOrder) { this.displayOrder = displayOrder; }
-
     public String getWorkbookUrl() { return workbookUrl; }
-    public void setWorkbookUrl(String workbookUrl) { this.workbookUrl = workbookUrl; }
-
     public String getNotesUrl() { return notesUrl; }
-    public void setNotesUrl(String notesUrl) { this.notesUrl = notesUrl; }
-
     public Boolean getIsDemo() { return isDemo; }
-    public void setIsDemo(Boolean demo) { isDemo = demo; }
-
     public Boolean getIsActive() { return isActive; }
-    public void setIsActive(Boolean active) { isActive = active; }
-
     public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
     public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
-
     public Chapter getChapter() { return chapter; }
-    public void setChapter(Chapter chapter) { this.chapter = chapter; }
-
     public List<Videos> getVideos() { return videos; }
+
+    public void setId(Long id) { this.id = id; }
+    public void setTitle(String title) { this.title = title; }
+    public void setDescription(String description) { this.description = description; }
+    public void setDisplayOrder(Integer displayOrder) { this.displayOrder = displayOrder; }
+    public void setWorkbookUrl(String workbookUrl) { this.workbookUrl = workbookUrl; }
+    public void setNotesUrl(String notesUrl) { this.notesUrl = notesUrl; }
+    public void setIsDemo(Boolean demo) { isDemo = demo; }
+    public void setIsActive(Boolean active) { isActive = active; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public void setChapter(Chapter chapter) { this.chapter = chapter; }
     public void setVideos(List<Videos> videos) { this.videos = videos; }
 }

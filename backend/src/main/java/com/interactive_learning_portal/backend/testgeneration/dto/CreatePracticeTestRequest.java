@@ -11,14 +11,19 @@ public class CreatePracticeTestRequest {
     @NotBlank(message = "testName is required")
     private String testName;
 
-    @NotNull(message = "subjectId is required")
+    private String examCode;
+
     private Long subjectId;
 
-    @NotNull(message = "topicId is required")
     private Long topicId;
 
-    @NotNull(message = "chapterId is required")
     private Long chapterId;
+
+    private String subjectName;
+
+    private String topicName;
+
+    private String chapterName;
 
     private Difficulty difficulty;
 
@@ -32,6 +37,14 @@ public class CreatePracticeTestRequest {
 
     public void setTestName(String testName) {
         this.testName = testName;
+    }
+
+    public String getExamCode() {
+        return examCode;
+    }
+
+    public void setExamCode(String examCode) {
+        this.examCode = examCode;
     }
 
     public Long getSubjectId() {
@@ -56,6 +69,30 @@ public class CreatePracticeTestRequest {
 
     public void setChapterId(Long chapterId) {
         this.chapterId = chapterId;
+    }
+
+    public String getSubjectName() {
+        return subjectName;
+    }
+
+    public void setSubjectName(String subjectName) {
+        this.subjectName = subjectName;
+    }
+
+    public String getTopicName() {
+        return topicName;
+    }
+
+    public void setTopicName(String topicName) {
+        this.topicName = topicName;
+    }
+
+    public String getChapterName() {
+        return chapterName;
+    }
+
+    public void setChapterName(String chapterName) {
+        this.chapterName = chapterName;
     }
 
     public Difficulty getDifficulty() {

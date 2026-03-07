@@ -1,7 +1,14 @@
-import { Component } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { GravityCanvasService } from '../../../../services/gravity-canvas.service';
+import { ChangeDetectorRef } from '@angular/core';
+// ── Fix this path to match where your auth.service.ts actually lives ──
+// Based on your folder structure it should be one of these:
+// import { AuthService } from '../../../../auth.service';
+import { AuthService } from '../../auth.service';
+// Check in VS Code where auth.service.ts is and count the folders up from login/
 
 @Component({
   selector: 'app-login',
@@ -10,48 +17,82 @@ import { CommonModule } from '@angular/common';
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
 })
-export class LoginComponent {
+export class LoginComponent implements AfterViewInit, OnDestroy {
+
+  @ViewChild('gravityCanvas') canvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('rightPanel')    panelRef!:  ElementRef<HTMLDivElement>;
 
   email = '';
   password = '';
   showPassword = false;
-  roles = ['Student', 'Parent', 'Instructor', 'Admin'];
-  selectedRole = 'Student';
-
-  // Forgot password
+  isSending = false;
   showForgotModal = false;
   forgotEmail = '';
-  forgotStep = 1; // 1 = enter email, 2 = success
+  forgotStep = 1;
   forgotError = '';
 
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private gravity: GravityCanvasService,
+    private authService: AuthService,
+      private cd: ChangeDetectorRef
+  ) {}
 
-  selectRole(role: string) { this.selectedRole = role; }
+  ngAfterViewInit() {
+    this.gravity.init(this.canvasRef.nativeElement, this.panelRef.nativeElement);
+  }
+
+  ngOnDestroy() {
+    this.gravity.destroy();
+  }
+
   togglePassword() { this.showPassword = !this.showPassword; }
-  goToHome() { this.router.navigate(['/home']); }
-  goToRegister() { this.router.navigate(['/register']); }
+  goToHome()       { this.router.navigate(['/']); }
+  goToRegister()   { this.router.navigate(['/register']); }
 
-login() {
-  if (!this.email || !this.email.endsWith('@gmail.com')) {
-    alert('Please enter a valid @gmail.com email address.');
-    return;
+  login() {
+    if (!this.email || !this.password) {
+      alert('Please enter email and password');
+      return;
+    }
+
+    
+    this.authService.login({ email: this.email, password: this.password }).subscribe({
+      next: (response: any) => {
+
+
+        console.log("BACKEND RESPONSE:", response);
+
+        //  Save JWT
+        localStorage.setItem('token', response.token);
+
+        //  Save role
+        localStorage.setItem('role', response.role);
+
+        //  Navigate based on role
+        
+        if(response.redirect){
+          this.router.navigate([response.redirect]);
+        }
+        else{
+          this.router.navigate(['/login']);
+
+        localStorage.setItem('token', response.token);
+        localStorage.setItem('role', response.role);
+        switch (response.role) {
+          case 'STUDENT':  this.router.navigate(['/student/dashboard']);    break;
+          case 'TEACHER':  this.router.navigate(['/instructor/dashboard']); break;
+          case 'ADMIN':    this.router.navigate(['/admin/dashboard']);      break;
+          case 'PARENT':   this.router.navigate(['/parent/dashboard']);     break;
+          default:         this.router.navigate(['/login']);
+        }
+      }
+      error: () => alert('Invalid email or password')
+    }
+    });
+    
   }
 
-  if (!this.password) {
-    alert('Please enter your password.');
-    return;
-  }
-
-  if (this.selectedRole === 'Student') {
-    this.router.navigate(['/student/dashboard']);
-  } else if (this.selectedRole === 'Instructor') {
-    this.router.navigate(['/instructor/dashboard']);
-  } else if (this.selectedRole === 'Admin') {
-    this.router.navigate(['/admin/dashboard']);
-  } else if (this.selectedRole === 'Parent') {
-    this.router.navigate(['/parent/dashboard']); // ✅ typo fixed
-  }
-}
   openForgotModal() {
     this.showForgotModal = true;
     this.forgotEmail = '';
@@ -61,22 +102,34 @@ login() {
 
   closeForgotModal() {
     this.showForgotModal = false;
-    this.forgotEmail = '';
-    this.forgotStep = 1;
-    this.forgotError = '';
   }
 
   sendResetLink() {
-    if (!this.forgotEmail) {
-      this.forgotError = 'Please enter your email address.';
-      return;
+
+  if (!this.forgotEmail || this.isSending) return;
+
+  this.isSending = true;   //  LOCK BUTTON
+  this.forgotError = '';
+
+  this.authService.forgotPassword(this.forgotEmail).subscribe({
+
+    next: () => {
+
+      console.log("success");
+      this.isSending = false;
+        this.forgotStep = 2;
+      console.log(this.forgotStep);
+      this.cd.detectChanges();
+
+    },
+
+    error: () => {
+      this.isSending=false;
+      this.forgotError="Failed to send reset link.";
+       this.cd.detectChanges();
     }
-    if (!this.forgotEmail.endsWith('@gmail.com')) {
-      this.forgotError = 'Please enter a valid @gmail.com email.';
-      return;
-    }
-    this.forgotError = '';
-    // Simulate sending email (connect to backend later)
-    this.forgotStep = 2;
-  }
+
+  });
+
+}
 }

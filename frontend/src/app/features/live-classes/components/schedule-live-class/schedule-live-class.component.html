@@ -1,0 +1,61 @@
+﻿<style>
+:host { display:block; }
+.page { min-height:100vh; background:#e8edf1; padding:24px; display:grid; place-items:start center; }
+.form-card { width:min(840px, 92vw); background:#fff; border:1px solid #d6dfe7; border-radius:14px; padding:20px; display:grid; gap:8px; }
+h1 { margin:0 0 8px; color:#133a48; font-size:42px; }
+label { font-weight:700; color:#1a4453; }
+input, textarea, select { border:1px solid #c9d6de; border-radius:8px; padding:10px; font-size:16px; }
+.date-time { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+.chk { font-weight:600; }
+.err { color:#cb3f3f; }
+.actions { display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }
+button { border:0; border-radius:8px; background:#2b6378; color:#fff; padding:10px 14px; cursor:pointer; }
+button.ghost { background:#d9e6ee; color:#1a4050; }
+@media (max-width: 700px) { .date-time { grid-template-columns: 1fr; } }
+
+</style>
+
+<section class="page">
+  <div class="form-card">
+    <h1>Schedule Live Class</h1>
+
+    <label>Course ID</label>
+    <input [(ngModel)]="courseId" type="number" />
+
+    <label>Subject ID</label>
+    <input [(ngModel)]="subjectId" type="number" />
+
+    <label>Title</label>
+    <input [(ngModel)]="title" placeholder="Enter session title" />
+
+    <label>Description / Room Code (optional)</label>
+    <textarea [(ngModel)]="description" rows="3"></textarea>
+
+    <label>Duration (minutes)</label>
+    <select [(ngModel)]="durationMinutes">
+      <option [ngValue]="30">30</option>
+      <option [ngValue]="45">45</option>
+      <option [ngValue]="60">60</option>
+      <option [ngValue]="90">90</option>
+    </select>
+
+    <div class="date-time">
+      <div>
+        <label>Date</label>
+        <input [(ngModel)]="date" type="date" />
+      </div>
+      <div>
+        <label>Time</label>
+        <input [(ngModel)]="time" type="time" />
+      </div>
+    </div>
+
+    @if (error) { <p class="err">{{ error }}</p> }
+
+    <div class="actions">
+      <button class="ghost" (click)="cancel()">Cancel</button>
+      <button (click)="submit()">Schedule Class</button>
+    </div>
+  </div>
+</section>
+

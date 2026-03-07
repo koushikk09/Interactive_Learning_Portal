@@ -1,34 +1,45 @@
 <div class="page">
 
+  <!-- ══════ LEFT PANEL ══════ -->
   <div class="left-panel">
     <div class="brand" (click)="goToHome()">
       <div class="brand-icon">🎓</div>
-      <div>
-        <h2>EduPortal</h2>
-        <span>Learning Platform</span>
+      <div><h2>eGradTutor</h2><span>Learning Platform</span></div>
+    </div>
+
+    <div class="hero-text">
+      <h1>Transform Your<br/>Learning Experience</h1>
+      <p>Access courses, live classes, tests, and interactive tools designed to help you achieve your educational goals.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step active">
+        <div class="step-circle active-circle">1</div>
+        <span>Select Role</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step">
+        <div class="step-circle active-circle">2</div>
+        <span>Your Details</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step">
+        <div class="step-circle">3</div>
+        <span>Verify</span>
       </div>
     </div>
-    <div class="info">
-      <div class="role-badge">👨‍🏫 Instructor Registration</div>
-      <h1>Share Your Knowledge<br/><span class="highlight">With the World</span></h1>
-      <p>Join 500+ expert instructors creating impactful courses for thousands of learners.</p>
-      <div class="perks">
-        <div class="perk">✅ Create & Sell Courses</div>
-        <div class="perk">✅ Manage Your Students</div>
-        <div class="perk">✅ Live Session Tools</div>
-        <div class="perk">✅ Earn Recognition</div>
-      </div>
-    </div>
+
     <div class="circle circle-1"></div>
     <div class="circle circle-2"></div>
     <div class="circle circle-3"></div>
   </div>
 
-  <div class="right-panel">
+  <!-- ══════ RIGHT PANEL ══════ -->
+  <div class="right-panel" #rightPanel>
+    <canvas #gravityCanvas id="gravity-canvas"></canvas>
 
     <!-- REGISTRATION FORM -->
     <div class="form-box" *ngIf="!emailSent">
-
       <div class="form-header">
         <h2>Instructor Registration</h2>
         <p>Tell us about your professional background</p>
@@ -48,20 +59,13 @@
           <div class="input-wrap"
             [class.input-error]="emailError"
             [class.input-success]="emailTouched && emailValid">
-            <input
-              type="email"
-              placeholder="yourname@gmail.com"
-              [(ngModel)]="email"
-              (blur)="emailTouched = true" />
+            <input type="email" placeholder="yourname@gmail.com"
+                   [(ngModel)]="email" (blur)="emailTouched = true" />
             <span class="field-icon" *ngIf="emailTouched && emailValid">✅</span>
             <span class="field-icon error" *ngIf="emailError">❌</span>
           </div>
-          <div class="field-hint error" *ngIf="emailError">
-            ⚠️ Email must end with @gmail.com
-          </div>
+          <div class="field-hint error" *ngIf="emailError">⚠️ Email must end with @gmail.com</div>
         </div>
-
-
 
         <div class="input-group">
           <label>Qualification</label>
@@ -93,13 +97,17 @@
 
       </div>
 
-      <button class="primary-btn" (click)="onRegister()">Create Account →</button>
-      <button class="secondary-btn" (click)="changeRole()">← Change Role</button>
-
+      <button class="primary-btn"
+        type="button"
+        [disabled]="isSubmitting"
+        (click)="onRegister()">
+      {{ isSubmitting ? 'Creating...' : 'Create Account →' }}
+      </button>
+      <!-- <button class="secondary-btn" (click)="changeRole()">← Change Role</button>
     </div>
 
-    <!-- CHECK EMAIL STATE -->
-    <div class="email-sent-box" *ngIf="emailSent">
+    <-- EMAIL SENT STATE -->
+    <!-- <div class="email-sent-box" *ngIf="emailSent">
       <div class="envelope-anim">
         <svg viewBox="0 0 80 80" fill="none" width="80" height="80">
           <rect x="4" y="16" width="72" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/>
@@ -108,20 +116,17 @@
           <path d="M57 18l3 3 6-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
-
       <h2>Check Your Email!</h2>
       <p class="sent-sub">We've sent a verification link to</p>
       <div class="sent-email-badge">{{ email }}</div>
-      <p class="sent-note">Click the link in your email to verify your account. The link expires in <strong>15 minutes</strong>.</p>
-
+      <p class="sent-note">Click the link to verify your account. The link expires in <strong>5 minutes</strong>.</p>
       <div class="sent-tips">
         <div class="tip">📬 Check your spam/junk folder</div>
-        <div class="tip">⏱ Link valid for 15 minutes</div>
+        <div class="tip">⏱ Link valid for 5 minutes</div>
       </div>
-
       <button class="resend-btn" (click)="resend()">Resend Email</button>
       <button class="secondary-btn" (click)="emailSent = false">← Edit Details</button>
     </div>
 
-  </div>
-</div>
+  </div> -->
+<!-- </div> --> 

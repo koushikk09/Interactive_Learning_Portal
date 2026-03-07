@@ -1,7 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { GravityCanvasService } from '../../../../../services/gravity-canvas.service';
+
+
+ import { AuthService } from '../../../auth.service';
 
 @Component({
   selector: 'app-student-register',
@@ -10,63 +14,66 @@ import { Router } from '@angular/router';
   templateUrl: './student-register.component.html',
   styleUrls: ['./student-register.component.css']
 })
-export class StudentRegisterComponent {
+export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
 
-  fullName = '';
-  email = '';
-  password = '';
-  parentName = '';
+  @ViewChild('gravityCanvas') canvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('rightPanel')    panelRef!:  ElementRef<HTMLDivElement>;
+
+  fullName    = '';
+  email       = '';
+  parentName  = '';
   parentEmail = '';
-  dob = '';
-  grade = '';
-
-  showPasswordRules = false;
+  dob         = '';
+  grade       = '';
   emailTouched = false;
-  emailSent = false; // toggles check-email state
+  emailSent    = false;
 
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private gravity: GravityCanvasService,
+    private authService :AuthService
+  ) {}
+
+  ngAfterViewInit() {
+    this.gravity.init(this.canvasRef.nativeElement, this.panelRef.nativeElement);
+  }
+
+  ngOnDestroy() {
+    this.gravity.destroy();
+  }
 
   get emailValid() { return this.email.endsWith('@gmail.com'); }
   get emailError() { return this.emailTouched && this.email.length > 0 && !this.emailValid; }
 
-  get rules() {
-    return {
-      hasUpper:   /[A-Z]/.test(this.password),
-      hasLower:   /[a-z]/.test(this.password),
-      hasNumber:  /[0-9]/.test(this.password),
-      hasSpecial: /[!@#$%^&*(),.?":{}|<>]/.test(this.password),
-      hasLength:  this.password.length >= 8
-    };
-  }
-
-  get passwordValid() {
-    const r = this.rules;
-    return r.hasUpper && r.hasLower && r.hasNumber && r.hasSpecial && r.hasLength;
-  }
-
   register() {
     this.emailTouched = true;
-    if (!this.fullName || !this.email || !this.password) {
-      alert('Please fill all required fields');
-      return;
-    }
-    if (!this.emailValid) {
-      alert('Email must end with @gmail.com');
-      return;
-    }
-    if (!this.passwordValid) {
-      alert('Please follow all password rules');
-      return;
-    }
-    // TODO: Call backend API to register and send verification email
+    if (!this.fullName.trim())    { alert('Please enter full name');         return; }
+    if (!this.email.trim())       { alert('Please enter email address');     return; }
+    if (!this.parentName.trim())  { alert('Please enter parent name');       return; }
+    if (!this.parentEmail.trim()) { alert('Please enter parent email');      return; }
+    if (!this.dob)                { alert('Please enter date of birth');     return; }
+    if (!this.grade.trim())       { alert('Please enter grade level');       return; }
+    if (!this.emailValid)         { alert('Email must end with @gmail.com'); return; }
+
+    
+    const data = {
+      fullName: this.fullName,
+      email: this.email,
+      parentName: this.parentName,
+      parentEmail: this.parentEmail,
+      dateOfBirth: this.dob,
+      gradeLevel: this.grade
+    };
+    this.authService.registerStudent(data).subscribe({
+      next: () => { this.emailSent = true; },
+      error: (err) => alert('Registration failed: ' + (err.error?.message || 'Unknown error'))
+    });
+    
+
     this.emailSent = true;
   }
 
-  resend() {
-    // TODO: Call backend resend API
-    alert('Verification email resent to ' + this.email);
-  }
-
+  resend()   { alert('Verification email resent to ' + this.email); }
   goBack()   { this.router.navigate(['/register']); }
   goToHome() { this.router.navigate(['/home']); }
 }

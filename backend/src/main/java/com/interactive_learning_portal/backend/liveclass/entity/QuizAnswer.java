@@ -1,48 +1,132 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
-import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 @Entity
-@Table(
-        name = "quiz_answers",
-        indexes = {
-                @Index(name = "idx_answers_attempt_id", columnList = "attempt_id"),
-                @Index(name = "idx_answers_question_id", columnList = "question_id")
-        }
-)
+@Table(name = "quiz_answers")
 public class QuizAnswer {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "answer_id")
-    private Long answerId;
+    @Column(name = "id")
+    private Long id;
 
-    @Column(name = "attempt_id", nullable = false)
-    private Long attemptId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "attempt_id", nullable = false)
+    private QuizAttempt attempt;
 
-    @Column(name = "question_id", nullable = false)
-    private Long questionId;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "question_id", nullable = false)
+    private QuizQuestion question;
 
-    @Column(name = "selected_option_id")
-    private Long selectedOptionId;
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "selected_option_id")
+    private QuizOption selectedOption;
 
     @Column(name = "is_correct")
     private Boolean isCorrect;
 
-    public Long getAnswerId() { return answerId; }
-    public void setAnswerId(Long answerId) { this.answerId = answerId; }
+    public Long getId() {
+        return id;
+    }
 
-    public Long getAttemptId() { return attemptId; }
-    public void setAttemptId(Long attemptId) { this.attemptId = attemptId; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public Long getQuestionId() { return questionId; }
-    public void setQuestionId(Long questionId) { this.questionId = questionId; }
+    public Long getAnswerId() {
+        return id;
+    }
 
-    public Long getSelectedOptionId() { return selectedOptionId; }
-    public void setSelectedOptionId(Long selectedOptionId) { this.selectedOptionId = selectedOptionId; }
+    public void setAnswerId(Long answerId) {
+        this.id = answerId;
+    }
 
-    public Boolean getIsCorrect() { return isCorrect; }
-    public void setIsCorrect(Boolean isCorrect) { this.isCorrect = isCorrect; }
+    public QuizAttempt getAttempt() {
+        return attempt;
+    }
+
+    public void setAttempt(QuizAttempt attempt) {
+        this.attempt = attempt;
+    }
+
+    public Long getAttemptId() {
+        return attempt != null ? attempt.getId() : null;
+    }
+
+    public void setAttemptId(Long attemptId) {
+        if (attemptId == null) {
+            this.attempt = null;
+            return;
+        }
+        if (this.attempt == null) {
+            this.attempt = new QuizAttempt();
+        }
+        this.attempt.setId(attemptId);
+    }
+
+    public QuizQuestion getQuestion() {
+        return question;
+    }
+
+    public void setQuestion(QuizQuestion question) {
+        this.question = question;
+    }
+
+    public Long getQuestionId() {
+        return question != null ? question.getId() : null;
+    }
+
+    public void setQuestionId(Long questionId) {
+        if (questionId == null) {
+            this.question = null;
+            return;
+        }
+        if (this.question == null) {
+            this.question = new QuizQuestion();
+        }
+        this.question.setId(questionId);
+    }
+
+    public QuizOption getSelectedOption() {
+        return selectedOption;
+    }
+
+    public void setSelectedOption(QuizOption selectedOption) {
+        this.selectedOption = selectedOption;
+    }
+
+    public Long getSelectedOptionId() {
+        return selectedOption != null ? selectedOption.getId() : null;
+    }
+
+    public void setSelectedOptionId(Long selectedOptionId) {
+        if (selectedOptionId == null) {
+            this.selectedOption = null;
+            return;
+        }
+        if (this.selectedOption == null) {
+            this.selectedOption = new QuizOption();
+        }
+        this.selectedOption.setId(selectedOptionId);
+    }
+
+    public Boolean getIsCorrect() {
+        return isCorrect;
+    }
+
+    public void setIsCorrect(Boolean correct) {
+        isCorrect = correct;
+    }
 }
-
-

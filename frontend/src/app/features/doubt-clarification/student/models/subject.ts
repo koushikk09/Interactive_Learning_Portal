@@ -1,14 +1,15 @@
+// subject.model.ts
+// Matches SubjectResponseDTO returned by GET /api/subjects
+// NOTE: The backend returns a plain array — no ApiResponse wrapper
+
 export interface Subject {
   id: number;
   name: string;
-  code: string;
   description: string;
+  iconUrl?: string | null;     // nullable per API docs
+  displayOrder?: number;
   isActive: boolean;
-}
-
-export interface ApiResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
-  error: any;
+  createdAt?: string;
+  updatedAt?: string;
+  // REMOVED: 'code' — this field does NOT exist in the backend DTO
 }
