@@ -1,6 +1,17 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 
-import jakarta.persistence.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.Data;
 
 @Entity
@@ -29,9 +40,17 @@ public class Course {
     @JoinColumn(name = "course_type_id")
     private CourseType courseType;
 
+    private Integer enrollmentCount = 0;
+
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    @Transient
+    private List<Subject> subjects;
+
     public Course() {}
 
-    // getters and setters
+    // ===== Getters and Setters =====
 
     public Long getId() {
         return id;

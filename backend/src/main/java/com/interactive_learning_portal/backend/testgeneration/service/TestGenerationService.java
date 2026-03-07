@@ -3,9 +3,11 @@ package com.interactive_learning_portal.backend.testgeneration.service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,7 @@ import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestQuestion;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
+import com.interactive_learning_portal.backend.testgeneration.enums.QuestionType;
 import com.interactive_learning_portal.backend.testgeneration.enums.Status;
 import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
@@ -47,11 +50,17 @@ public class TestGenerationService {
     public Test createPracticeTest(String testName,
             String examCode,
             Long subjectId,
+            List<Long> subjectIds,
             Long topicId,
+            List<Long> topicIds,
             Long chapterId,
+            List<Long> chapterIds,
             String subjectName,
             String topicName,
             String chapterName,
+            Difficulty difficulty,
+            List<Difficulty> difficulties,
+            List<QuestionType> questionTypes,
             Integer questionCount,
             String createdRole) {
 
@@ -59,16 +68,26 @@ public class TestGenerationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount is required");
         }
 
-        CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
-                subjectId, topicId, chapterId, subjectName, topicName, chapterName
+        FilterContext filterContext = resolveFilterContext(
+                subjectId, subjectIds,
+                topicId, topicIds,
+                chapterId, chapterIds,
+                subjectName, topicName, chapterName
         );
-        validateExamConstraints(examCode, catalog.subjectName(), questionCount, null);
+        validateExamConstraintsForSelectedSubjects(
+                examCode,
+                filterContext.subjectIds(),
+                questionCount,
+                null
+        );
 
-        List<Question> questions =
-                questionRepository.findBySubjectIdAndTopicIdAndChapterId(
-                        catalog.subjectId(),
-                        catalog.topicId(),
-                        Math.toIntExact(catalog.chapterId()));
+        List<Question> questions = findQuestionsByFilters(
+                filterContext.subjectIds(),
+                filterContext.topicIds(),
+                filterContext.chapterIds(),
+                mergeDifficulties(difficulty, difficulties),
+                questionTypes
+        );
 
         if (questions.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions found");
@@ -80,28 +99,32 @@ public class TestGenerationService {
                     "Requested questionCount exceeds available questions");
         }
 
+        Collections.shuffle(questions);
         questions = questions.subList(0, questionCount);
 
-        Chapter chapter = new Chapter();
-        chapter.setId(catalog.chapterId());
-        chapter.setName(catalog.chapterName());
+        Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
 
-        return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, null, createdRole);
+        return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, null, createdRole, examCode);
     }
 
     public Test createCustomTest(String testName,
             String examCode,
             Long subjectId,
+            List<Long> subjectIds,
             Long topicId,
+            List<Long> topicIds,
             Long chapterId,
+            List<Long> chapterIds,
             String subjectName,
             String topicName,
             String chapterName,
             Difficulty difficulty,
+            List<Difficulty> difficulties,
+            List<QuestionType> questionTypes,
             Integer questionCount,
             Integer durationMinutes,
             String createdRole) {
-        if (difficulty == null) {
+        if ((difficulty == null) && (difficulties == null || difficulties.isEmpty())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "difficulty is required");
         }
         if (questionCount == null || questionCount <= 0) {
@@ -111,17 +134,26 @@ public class TestGenerationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "durationMinutes is required");
         }
 
-        CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
-                subjectId, topicId, chapterId, subjectName, topicName, chapterName
+        FilterContext filterContext = resolveFilterContext(
+                subjectId, subjectIds,
+                topicId, topicIds,
+                chapterId, chapterIds,
+                subjectName, topicName, chapterName
         );
-        validateExamConstraints(examCode, catalog.subjectName(), questionCount, durationMinutes);
+        validateExamConstraintsForSelectedSubjects(
+                examCode,
+                filterContext.subjectIds(),
+                questionCount,
+                durationMinutes
+        );
 
-        List<Question> questions =
-                questionRepository.findBySubjectIdAndTopicIdAndChapterIdAndDifficulty(
-                        catalog.subjectId(),
-                        catalog.topicId(),
-                        Math.toIntExact(catalog.chapterId()),
-                        difficulty.name());
+        List<Question> questions = findQuestionsByFilters(
+                filterContext.subjectIds(),
+                filterContext.topicIds(),
+                filterContext.chapterIds(),
+                mergeDifficulties(difficulty, difficulties),
+                questionTypes
+        );
 
         if (questions.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions found");
@@ -130,11 +162,9 @@ public class TestGenerationService {
         Collections.shuffle(questions);
         questions = questions.subList(0, Math.min(questionCount, questions.size()));
 
-        Chapter chapter = new Chapter();
-        chapter.setId(catalog.chapterId());
-        chapter.setName(catalog.chapterName());
+        Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
 
-        return buildAndSaveTest(testName, TestType.CUSTOM, chapter, questions, durationMinutes, createdRole);
+        return buildAndSaveTest(testName, TestType.CUSTOM, chapter, questions, durationMinutes, createdRole, examCode);
     }
 
     public List<Test> getAllTests() {
@@ -347,7 +377,8 @@ public class TestGenerationService {
             Chapter chapter,
             List<Question> questions,
             Integer durationMinutes,
-            String createdRole) {
+            String createdRole,
+            String examCode) {
 
         Test test = new Test();
         test.setTestName(testName);
@@ -360,6 +391,7 @@ public class TestGenerationService {
         test.setCourseId(questions.isEmpty() || questions.get(0).getCourseId() == null
                 ? 1L
                 : questions.get(0).getCourseId().longValue());
+        test.setExamId(resolveExamId(examCode, questions));
         test.setCreatedBy(1L);
         test.setCreatedRole(createdRole == null || createdRole.isBlank() ? "STUDENT" : createdRole);
         test.setTotalQuestions(questions.size());
@@ -450,59 +482,32 @@ public class TestGenerationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectName is required for exam validation");
         }
 
-        Integer examDuration = jdbcTemplate.query(
-                "SELECT total_duration_minutes FROM exam_templates WHERE UPPER(code) = UPPER(?) AND is_active = true",
-                rs -> rs.next() ? rs.getInt("total_duration_minutes") : null,
-                examCode.trim()
-        );
-        if (examDuration == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid examCode: " + examCode);
-        }
+        Long examId = resolveExamIdByCodeStrict(examCode);
+        Long subjectId = resolveSubjectIdByName(subjectName);
 
-        Integer minutesPerQuestion = jdbcTemplate.query(
-                "SELECT minutes_per_question FROM exam_subject_templates " +
-                        "WHERE UPPER(exam_code) = UPPER(?) AND UPPER(subject_name) = UPPER(?)",
-                rs -> rs.next() ? rs.getInt("minutes_per_question") : null,
-                examCode.trim(),
-                normalizeSubject(subjectName)
-        );
         Integer maxQuestions = jdbcTemplate.query(
-                "SELECT max_questions FROM exam_subject_templates " +
-                        "WHERE UPPER(exam_code) = UPPER(?) AND UPPER(subject_name) = UPPER(?)",
+                "SELECT max_questions FROM exam_subject_limits WHERE exam_id = ? AND subject_id = ?",
                 rs -> rs.next() ? rs.getInt("max_questions") : null,
-                examCode.trim(),
-                normalizeSubject(subjectName)
+                examId,
+                subjectId
         );
-
-        if (maxQuestions == null || maxQuestions <= 0 || minutesPerQuestion == null || minutesPerQuestion <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "No exam rule found for subject '" + subjectName + "' in exam '" + examCode + "'"
-            );
-        }
-
-        if (questionCount != null && questionCount > maxQuestions) {
+        if (maxQuestions != null && maxQuestions > 0 && questionCount != null && questionCount > maxQuestions) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "questionCount must be <= " + maxQuestions + " for " + subjectName + " in " + examCode
             );
         }
 
-        if (durationMinutes != null) {
-            int subjectMaxDuration = Objects.requireNonNullElse(questionCount, 0) * minutesPerQuestion;
-            if (durationMinutes > subjectMaxDuration) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "durationMinutes must be <= " + subjectMaxDuration
-                                + " based on selected questionCount for " + subjectName
-                );
-            }
-            if (durationMinutes > examDuration) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "durationMinutes must be <= exam duration " + examDuration + " for " + examCode
-                );
-            }
+        Integer examDuration = jdbcTemplate.query(
+                "SELECT duration_minutes FROM exam_patterns WHERE exam_id = ? ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getInt("duration_minutes") : null,
+                examId
+        );
+        if (durationMinutes != null && examDuration != null && examDuration > 0 && durationMinutes > examDuration) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "durationMinutes must be <= exam duration " + examDuration + " for " + examCode
+            );
         }
     }
 
@@ -512,6 +517,266 @@ public class TestGenerationService {
             return "MATHEMATICS";
         }
         return normalized;
+    }
+
+    private FilterContext resolveFilterContext(Long subjectId,
+                                               List<Long> subjectIds,
+                                               Long topicId,
+                                               List<Long> topicIds,
+                                               Long chapterId,
+                                               List<Long> chapterIds,
+                                               String subjectName,
+                                               String topicName,
+                                               String chapterName) {
+        Set<Long> resolvedSubjectIds = mergeIds(subjectId, subjectIds);
+        Set<Long> resolvedTopicIds = mergeIds(topicId, topicIds);
+        Set<Long> resolvedChapterIds = mergeIds(chapterId, chapterIds);
+
+        if (resolvedSubjectIds.isEmpty() || resolvedTopicIds.isEmpty() || resolvedChapterIds.isEmpty()) {
+            CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
+                    subjectId, topicId, chapterId, subjectName, topicName, chapterName
+            );
+            resolvedSubjectIds.add(catalog.subjectId());
+            resolvedTopicIds.add(catalog.topicId());
+            resolvedChapterIds.add(catalog.chapterId());
+        }
+
+        return new FilterContext(resolvedSubjectIds, resolvedTopicIds, resolvedChapterIds);
+    }
+
+    private List<Question> findQuestionsByFilters(Set<Long> subjectIds,
+                                                  Set<Long> topicIds,
+                                                  Set<Long> chapterIds,
+                                                  Set<String> difficulties,
+                                                  List<QuestionType> questionTypes) {
+        Set<String> questionTypeNames = new LinkedHashSet<>(normalizeQuestionTypes(questionTypes));
+
+        return questionRepository.findAll().stream()
+                .filter(q -> q.getSubjectId() != null && subjectIds.contains(q.getSubjectId().longValue()))
+                .filter(q -> q.getTopicId() != null && topicIds.contains(q.getTopicId().longValue()))
+                .filter(q -> q.getChapterId() != null && chapterIds.contains(q.getChapterId().longValue()))
+                .filter(q -> difficulties.isEmpty() || (q.getDifficulty() != null && difficulties.contains(q.getDifficulty())))
+                .filter(q -> questionTypeNames.isEmpty()
+                        || (q.getQuestionType() != null && questionTypeNames.contains(q.getQuestionType())))
+                .collect(Collectors.toList());
+    }
+
+    private List<String> normalizeQuestionTypes(List<QuestionType> questionTypes) {
+        if (questionTypes == null) {
+            return List.of();
+        }
+        return questionTypes.stream()
+                .filter(Objects::nonNull)
+                .map(Enum::name)
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+    private Set<Long> mergeIds(Long singleId, List<Long> ids) {
+        Set<Long> merged = new LinkedHashSet<>();
+        if (ids != null) {
+            ids.stream()
+                    .filter(Objects::nonNull)
+                    .filter(id -> id > 0)
+                    .forEach(merged::add);
+        }
+        if (singleId != null && singleId > 0) {
+            merged.add(singleId);
+        }
+        return merged;
+    }
+
+    private Set<String> mergeDifficulties(Difficulty difficulty, List<Difficulty> difficulties) {
+        Set<String> merged = new LinkedHashSet<>();
+        if (difficulties != null) {
+            difficulties.stream()
+                    .filter(Objects::nonNull)
+                    .map(Enum::name)
+                    .forEach(merged::add);
+        }
+        if (difficulty != null) {
+            merged.add(difficulty.name());
+        }
+        return merged;
+    }
+
+    private void validateExamConstraintsForSelectedSubjects(String examCode,
+                                                            Set<Long> subjectIds,
+                                                            Integer questionCount,
+                                                            Integer durationMinutes) {
+        if (examCode == null || examCode.isBlank() || subjectIds == null || subjectIds.isEmpty()) {
+            return;
+        }
+        if (subjectIds.size() == 1) {
+            Long subjectId = subjectIds.iterator().next();
+            String subjectName = jdbcTemplate.query(
+                    "SELECT name FROM subjects WHERE id = ?",
+                    rs -> rs.next() ? rs.getString("name") : null,
+                    subjectId
+            );
+            validateExamConstraints(examCode, subjectName, questionCount, durationMinutes);
+            return;
+        }
+
+        Long examId = resolveExamIdByCodeStrict(examCode);
+        Integer examDuration = jdbcTemplate.query(
+                "SELECT duration_minutes FROM exam_patterns WHERE exam_id = ? ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getInt("duration_minutes") : null,
+                examId
+        );
+        if (durationMinutes != null && examDuration != null && examDuration > 0 && durationMinutes > examDuration) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "durationMinutes must be <= exam duration " + examDuration + " for " + examCode
+            );
+        }
+        int totalSubjectMaxQuestions = subjectIds.stream()
+                .mapToInt(subjectId -> Objects.requireNonNullElse(
+                        jdbcTemplate.query(
+                                "SELECT max_questions FROM exam_subject_limits WHERE exam_id = ? AND subject_id = ?",
+                                rs -> rs.next() ? rs.getInt("max_questions") : null,
+                                examId,
+                                subjectId
+                        ),
+                        0
+                ))
+                .sum();
+        if (totalSubjectMaxQuestions > 0 && questionCount != null && questionCount > totalSubjectMaxQuestions) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "questionCount must be <= " + totalSubjectMaxQuestions + " for selected subjects in " + examCode
+            );
+        }
+    }
+
+    private String subjectNameById(Long subjectId) {
+        if (subjectId == null) {
+            return null;
+        }
+        return jdbcTemplate.query(
+                "SELECT name FROM subjects WHERE id = ?",
+                rs -> rs.next() ? rs.getString("name") : null,
+                subjectId
+        );
+    }
+
+    private Chapter resolveChapterForTest(List<Question> questions, Set<Long> requestedChapterIds) {
+        Long chapterId = questions.stream()
+                .map(Question::getChapterId)
+                .filter(Objects::nonNull)
+                .map(Integer::longValue)
+                .findFirst()
+                .orElseGet(() -> requestedChapterIds == null || requestedChapterIds.isEmpty()
+                        ? null
+                        : requestedChapterIds.iterator().next());
+
+        Chapter chapter = new Chapter();
+        chapter.setId(chapterId);
+        if (requestedChapterIds != null && requestedChapterIds.size() > 1) {
+            chapter.setName("Multiple Chapters");
+            return chapter;
+        }
+
+        if (chapterId == null) {
+            chapter.setName(null);
+            return chapter;
+        }
+        String chapterName = jdbcTemplate.query(
+                "SELECT name FROM chapters WHERE id = ?",
+                rs -> rs.next() ? rs.getString("name") : null,
+                chapterId
+        );
+        chapter.setName(chapterName);
+        return chapter;
+    }
+
+    private Long resolveExamId(String examCode, List<Question> questions) {
+        if (examCode != null && !examCode.isBlank()) {
+            Long byName = resolveExamIdByCodeLenient(examCode);
+            if (byName != null) {
+                return byName;
+            }
+        }
+
+        Long fromQuestion = questions.stream()
+                .map(Question::getExamId)
+                .filter(Objects::nonNull)
+                .map(Integer::longValue)
+                .findFirst()
+                .orElse(null);
+        if (fromQuestion != null) {
+            return fromQuestion;
+        }
+
+        Long fallback = jdbcTemplate.query(
+                "SELECT id FROM exams ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getLong("id") : null
+        );
+        if (fallback != null) {
+            return fallback;
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve exam for test");
+    }
+
+    private Long resolveExamIdByCodeStrict(String examCode) {
+        Long examId = resolveExamIdByCodeLenient(examCode);
+        if (examId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid examCode: " + examCode);
+        }
+        return examId;
+    }
+
+    private Long resolveExamIdByCodeLenient(String examCode) {
+        if (examCode == null || examCode.isBlank()) {
+            return null;
+        }
+        String normalizedInput = normalizeExamToken(examCode);
+        List<Long> ids = jdbcTemplate.query(
+                "SELECT id FROM exams WHERE UPPER(REPLACE(name, ' ', '_')) = UPPER(?) LIMIT 1",
+                (rs, rowNum) -> rs.getLong("id"),
+                examCode.trim()
+        );
+        if (!ids.isEmpty()) {
+            return ids.get(0);
+        }
+        List<ExamRow> rows = jdbcTemplate.query(
+                "SELECT id, name FROM exams",
+                (rs, rowNum) -> new ExamRow(rs.getLong("id"), rs.getString("name"))
+        );
+        return rows.stream()
+                .filter(r -> normalizeExamToken(r.name()).equals(normalizedInput))
+                .map(ExamRow::id)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Long resolveSubjectIdByName(String subjectName) {
+        String normalizedInput = normalizeSubject(subjectName);
+        List<SubjectRow> rows = jdbcTemplate.query(
+                "SELECT id, name FROM subjects",
+                (rs, rowNum) -> new SubjectRow(rs.getLong("id"), rs.getString("name"))
+        );
+        return rows.stream()
+                .filter(r -> normalizeSubject(r.name()).equals(normalizedInput))
+                .map(SubjectRow::id)
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid subjectName: " + subjectName
+                ));
+    }
+
+    private String normalizeExamToken(String value) {
+        return value == null ? "" : value.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
+    }
+
+    private record FilterContext(Set<Long> subjectIds, Set<Long> topicIds, Set<Long> chapterIds) {
+    }
+
+    private record ExamRow(Long id, String name) {
+    }
+
+    private record SubjectRow(Long id, String name) {
     }
 
     private void deleteTestWithDependencies(Test test) {

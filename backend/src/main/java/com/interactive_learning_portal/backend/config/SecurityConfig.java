@@ -100,6 +100,7 @@ public class SecurityConfig {
                 .filter(s -> !s.isBlank())
                 .collect(Collectors.toList());
         configuration.setAllowedOrigins(origins);
+        configuration.setAllowedOriginPatterns(java.util.List.of("*"));
 
         configuration.setAllowedMethods(
                 java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")

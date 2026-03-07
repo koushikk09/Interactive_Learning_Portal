@@ -33,33 +33,46 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
 
+        List<CatalogTriple> triples = loadValidCatalogTriples();
+        if (triples.isEmpty()) {
+            return;
+        }
+
         List<Question> seedQuestions = new ArrayList<>();
+        CatalogTriple t1 = triples.get(0);
         seedQuestions.add(buildQuestion(
-                1, 1, 1, 1, 1L,
+                t1.examId().intValue(),
+                t1.courseId().intValue(), t1.subjectId().intValue(), t1.chapterId().intValue(), t1.topicId().intValue(), 1L,
                 "What is the determinant of [[1,2],[3,4]]?",
                 "MEDIUM",
                 "Use ad-bc.",
                 List.of("-2", "2", "10", "0"),
                 0
         ));
+        CatalogTriple t2 = triples.size() > 1 ? triples.get(1) : t1;
         seedQuestions.add(buildQuestion(
-                1, 1, 1, 1, 1L,
+                t2.examId().intValue(),
+                t2.courseId().intValue(), t2.subjectId().intValue(), t2.chapterId().intValue(), t2.topicId().intValue(), 1L,
                 "Which matrix is an identity matrix of order 2?",
                 "EASY",
                 "Diagonal has ones and others are zero.",
                 List.of("[[1,0],[0,1]]", "[[0,1],[1,0]]", "[[1,1],[1,1]]", "[[0,0],[0,0]]"),
                 0
         ));
+        CatalogTriple t3 = triples.size() > 2 ? triples.get(2) : t1;
         seedQuestions.add(buildQuestion(
-                1, 1, 2, 2, 1L,
+                t3.examId().intValue(),
+                t3.courseId().intValue(), t3.subjectId().intValue(), t3.chapterId().intValue(), t3.topicId().intValue(), 1L,
                 "Roots of x^2 - 5x + 6 = 0 are:",
                 "EASY",
                 "Factorize the equation.",
                 List.of("2 and 3", "1 and 6", "-2 and -3", "3 and 6"),
                 0
         ));
+        CatalogTriple t4 = triples.size() > 3 ? triples.get(3) : t1;
         seedQuestions.add(buildQuestion(
-                1, 2, 4, 4, 1L,
+                t4.examId().intValue(),
+                t4.courseId().intValue(), t4.subjectId().intValue(), t4.chapterId().intValue(), t4.topicId().intValue(), 1L,
                 "For a projectile, the path followed is:",
                 "MEDIUM",
                 "Think of a quadratic relation.",
@@ -68,6 +81,25 @@ public class DataInitializer implements CommandLineRunner {
         ));
 
         questionService.saveQuestions(seedQuestions);
+    }
+
+    private List<CatalogTriple> loadValidCatalogTriples() {
+        return jdbcTemplate.query(
+                "SELECT s.exam_id AS exam_id, cr.id AS course_id, s.id AS subject_id, t.id AS topic_id, c.id AS chapter_id " +
+                        "FROM subjects s " +
+                        "JOIN courses cr ON cr.subject_id = s.id " +
+                        "JOIN topics t ON t.subject_id = s.id " +
+                        "JOIN chapters c ON c.topic_id = t.id " +
+                        "ORDER BY s.id, t.id, c.id, cr.id " +
+                        "LIMIT 10",
+                (rs, rowNum) -> new CatalogTriple(
+                        rs.getLong("exam_id"),
+                        rs.getLong("course_id"),
+                        rs.getLong("subject_id"),
+                        rs.getLong("topic_id"),
+                        rs.getLong("chapter_id")
+                )
+        );
     }
 
     private void seedTestTypes() {
@@ -84,7 +116,8 @@ public class DataInitializer implements CommandLineRunner {
                 "INSERT INTO test_types (id, name, display_name, description, is_active) VALUES (3, 'EXAM', 'Exam Test', 'Exam mode test', true)");
     }
 
-    private Question buildQuestion(Integer courseId,
+    private Question buildQuestion(Integer examId,
+                                   Integer courseId,
                                    Integer subjectId,
                                    Integer chapterId,
                                    Integer topicId,
@@ -95,6 +128,7 @@ public class DataInitializer implements CommandLineRunner {
                                    List<String> options,
                                    int correctIndex) {
         Question q = new Question();
+        q.setExamId(examId);
         q.setCourseId(courseId);
         q.setSubjectId(subjectId);
         q.setChapterId(chapterId);
@@ -116,5 +150,8 @@ public class DataInitializer implements CommandLineRunner {
         }
         q.setOptions(optionEntities);
         return q;
+    }
+
+    private record CatalogTriple(Long examId, Long courseId, Long subjectId, Long topicId, Long chapterId) {
     }
 }
