@@ -1,68 +1,68 @@
-import { Component, Input, OnChanges } from '@angular/core'
-import { CommonModule } from '@angular/common'
-import { BaseChartDirective } from 'ng2-charts'
-import { ChartConfiguration } from 'chart.js'
+// import { Component, Input, OnChanges } from '@angular/core'
+// import { CommonModule } from '@angular/common'
+// import { BaseChartDirective } from 'ng2-charts'
+// import { ChartConfiguration } from 'chart.js'
 
-@Component({
-  selector: 'app-bar-chart',
-  standalone: true,
-  imports: [CommonModule, BaseChartDirective],
-  templateUrl: './bar-chart.html'
-})
-export class BarChart implements OnChanges {
+// @Component({
+//   selector: 'app-bar-chart',
+//   standalone: true,
+//   imports: [CommonModule, BaseChartDirective],
+//   templateUrl: './bar-chart.html'
+// })
+// export class BarChart implements OnChanges {
 
-  @Input() labels: string[] = []
+//   @Input() labels: string[] = []
 
-  @Input() datasets: any[] = []
+//   @Input() datasets: any[] = []
 
-  chartType: ChartConfiguration<'bar'>['type'] = 'bar'
+//   chartType: ChartConfiguration<'bar'>['type'] = 'bar'
 
-  chartData: ChartConfiguration<'bar'>['data'] = {
-    labels: [],
-    datasets: []
-  }
+//   chartData: ChartConfiguration<'bar'>['data'] = {
+//     labels: [],
+//     datasets: []
+//   }
 
-  chartOptions: ChartConfiguration<'bar'>['options'] = {
+//   chartOptions: ChartConfiguration<'bar'>['options'] = {
 
-    responsive: true,
+//     responsive: true,
 
-    maintainAspectRatio: false,
+//     maintainAspectRatio: false,
 
-    plugins: {
-      legend: {
-        position: 'bottom'
-      }
-    },
+//     plugins: {
+//       legend: {
+//         position: 'bottom'
+//       }
+//     },
 
-    scales: {
+//     scales: {
 
-      x: {
-        grid: {
-          display: false
-        }
-      },
+//       x: {
+//         grid: {
+//           display: false
+//         }
+//       },
 
-      y: {
-        beginAtZero: true,
-        grid: {
-          color: '#f1f5f9'
-        }
-      }
+//       y: {
+//         beginAtZero: true,
+//         grid: {
+//           color: '#f1f5f9'
+//         }
+//       }
 
-    }
+//     }
 
-  }
+//   }
 
-  ngOnChanges() {
+//   ngOnChanges() {
 
-    this.chartData = {
+//     this.chartData = {
 
-      labels: this.labels,
+//       labels: this.labels,
 
-      datasets: this.datasets
+//       datasets: this.datasets
 
-    }
+//     }
 
-  }
+//   }
 
-}
+// }

@@ -1,93 +1,93 @@
-import { Component, Input } from '@angular/core';
-import { BaseChartDirective } from 'ng2-charts';
+// import { Component, Input } from '@angular/core';
+// import { BaseChartDirective } from 'ng2-charts';
 
-import {
-  Chart,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  ArcElement,
-  Tooltip,
-  Legend,
-  ChartOptions,
-  ChartType,
-  BarController,
-  DoughnutController
-} from 'chart.js';
+// import {
+//   Chart,
+//   CategoryScale,
+//   LinearScale,
+//   BarElement,
+//   ArcElement,
+//   Tooltip,
+//   Legend,
+//   ChartOptions,
+//   ChartType,
+//   BarController,
+//   DoughnutController
+// } from 'chart.js';
 
-Chart.register(
-  BarController,
-  DoughnutController,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  ArcElement,
-  Tooltip,
-  Legend
-);
+// Chart.register(
+//   BarController,
+//   DoughnutController,
+//   CategoryScale,
+//   LinearScale,
+//   BarElement,
+//   ArcElement,
+//   Tooltip,
+//   Legend
+// );
 
-@Component({
-  selector: 'app-base-chart',
-  standalone: true,
-  imports: [BaseChartDirective],
-  templateUrl: './base-chart.html'
-})
-export class BaseChart {
+// @Component({
+//   selector: 'app-base-chart',
+//   standalone: true,
+//   imports: [BaseChartDirective],
+//   templateUrl: './base-chart.html'
+// })
+// export class BaseChart {
 
-  @Input() type!: ChartType;
+//   @Input() type!: ChartType;
 
-  @Input() labels: string[] = [];
+//   @Input() labels: string[] = [];
 
-  @Input() datasets: any[] = [];
+//   @Input() datasets: any[] = [];
 
-  @Input() options: ChartOptions | undefined;
+//   @Input() options: ChartOptions | undefined;
 
-  chartOptions: ChartOptions = {
+//   chartOptions: ChartOptions = {
 
-  responsive: true,
-  maintainAspectRatio: false,
+//   responsive: true,
+//   maintainAspectRatio: false,
 
-  plugins: {
-    legend: {
-      position: 'bottom',
-      labels: {
-        boxWidth: 14,
-        padding: 16
-      }
-    }
-  },
+//   plugins: {
+//     legend: {
+//       position: 'bottom',
+//       labels: {
+//         boxWidth: 14,
+//         padding: 16
+//       }
+//     }
+//   },
 
-  scales: {
+//   scales: {
 
-    x: {
-      grid: {
-        display: false
-      },
+//     x: {
+//       grid: {
+//         display: false
+//       },
 
-      ticks: {
-        color: '#6b7280'
-      }
-    },
+//       ticks: {
+//         color: '#6b7280'
+//       }
+//     },
 
-    y: {
-      beginAtZero: true,
+//     y: {
+//       beginAtZero: true,
 
-      ticks: {
-        stepSize: 5,
-        color: '#6b7280'
-      },
+//       ticks: {
+//         stepSize: 5,
+//         color: '#6b7280'
+//       },
 
-      grid: {
-        color: '#e5e7eb',   // lighter grid lines
-        lineWidth: 1
-      },
+//       grid: {
+//         color: '#e5e7eb',   // lighter grid lines
+//         lineWidth: 1
+//       },
 
-      border: {
-        display: false
-      }
-    }
+//       border: {
+//         display: false
+//       }
+//     }
 
-  }
+//   }
 
-};
-}
+// };
+// }
