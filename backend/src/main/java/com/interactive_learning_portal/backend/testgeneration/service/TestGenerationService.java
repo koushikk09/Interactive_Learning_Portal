@@ -102,13 +102,7 @@ public class TestGenerationService {
         Collections.shuffle(questions);
         questions = questions.subList(0, questionCount);
 
-<<<<<<< HEAD
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
-=======
-        Chapter chapter = new Chapter();
-        chapter.setId(catalog.chapterId());
-        chapter.setName(catalog.chapterName());
->>>>>>> 5269a6bd529cdbf8a3c8ab456e732eab783a4dfd
 
         return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, null, createdRole, examCode);
     }
@@ -168,13 +162,7 @@ public class TestGenerationService {
         Collections.shuffle(questions);
         questions = questions.subList(0, Math.min(questionCount, questions.size()));
 
-<<<<<<< HEAD
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
-=======
-        Chapter chapter = new Chapter();
-        chapter.setId(catalog.chapterId());
-        chapter.setName(catalog.chapterName());
->>>>>>> 5269a6bd529cdbf8a3c8ab456e732eab783a4dfd
 
         return buildAndSaveTest(testName, TestType.CUSTOM, chapter, questions, durationMinutes, createdRole, examCode);
     }
@@ -685,20 +673,20 @@ public class TestGenerationService {
         Chapter chapter = new Chapter();
         chapter.setId(chapterId);
         if (requestedChapterIds != null && requestedChapterIds.size() > 1) {
-            chapter.setTitle("Multiple Chapters");
+            chapter.setName("Multiple Chapters");
             return chapter;
         }
 
         if (chapterId == null) {
-            chapter.setTitle(null);
+            chapter.setName(null);
             return chapter;
         }
         String chapterName = jdbcTemplate.query(
-                "SELECT title FROM chapters WHERE id = ?",
-                rs -> rs.next() ? rs.getString("title") : null,
+                "SELECT name FROM chapters WHERE id = ?",
+                rs -> rs.next() ? rs.getString("name") : null,
                 chapterId
         );
-        chapter.setTitle(chapterName);
+        chapter.setName(chapterName);
         return chapter;
     }
 
