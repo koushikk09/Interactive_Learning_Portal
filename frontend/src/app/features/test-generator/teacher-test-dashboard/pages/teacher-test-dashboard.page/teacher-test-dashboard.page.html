@@ -1,0 +1,13 @@
+<div class="p-6">
+
+      <app-dashboard-header/>
+
+      <app-dashboard-stats
+        [tests]="service.tests()"
+      />
+
+      <app-scheduled-tests
+        [tests]="service.tests()"
+      />
+
+</div>

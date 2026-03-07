@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { MathSymbols } from './math.symbols';
+import { MathSnippets } from './math-snippets';
 
-describe('MathSymbols', () => {
-  let service: MathSymbols;
+describe('MathSnippets', () => {
+  let service: MathSnippets;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(MathSymbols);
+    service = TestBed.inject(MathSnippets);
   });
 
   it('should be created', () => {

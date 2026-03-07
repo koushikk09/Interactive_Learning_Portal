@@ -79,6 +79,6 @@ export class QuestionBankDashboard {
     }
   }
   goToCreateQuestion() {
-  this.router.navigate(['/test-generator/create-question']);
+  this.router.navigate(['/test-generator/question-management/create-question']);
 }
 }

@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { Symbols } from './symbols';
+import { DashboardHeader } from './dashboard-header';
 
-describe('Symbols', () => {
-  let component: Symbols;
-  let fixture: ComponentFixture<Symbols>;
+describe('DashboardHeader', () => {
+  let component: DashboardHeader;
+  let fixture: ComponentFixture<DashboardHeader>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Symbols]
+      imports: [DashboardHeader]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(Symbols);
+    fixture = TestBed.createComponent(DashboardHeader);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

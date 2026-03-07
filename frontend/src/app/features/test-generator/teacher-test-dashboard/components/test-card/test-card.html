@@ -1,0 +1,40 @@
+<div class="bg-white shadow rounded-xl p-5 mb-4 flex justify-between">
+
+  <div>
+
+    <h3 class="font-semibold text-lg">
+      {{test.title}}
+    </h3>
+
+    <p class="text-gray-500 text-sm">
+      {{test.subject}}
+    </p>
+
+    <div class="text-sm text-gray-400 mt-1">
+
+      {{test.date}} , {{test.time}}
+      • {{test.duration}} min
+      • {{test.questions}} Qs
+      • {{test.enrolled}} enrolled
+
+    </div>
+
+  </div>
+
+  <div class="flex gap-2">
+
+    <button class="border px-3 py-1 rounded">
+    View
+    </button>
+
+    <button class="border px-3 py-1 rounded">
+    Edit
+    </button>
+
+    <button class="border px-3 py-1 rounded">
+    Results
+    </button>
+
+  </div>
+
+</div>

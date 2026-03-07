@@ -4,12 +4,7 @@ import { TestGeneratorPageComponent } from './dashboard/pages/test-generator-pag
 import { ExamPageComponent } from './shared/components/exam-page.component/exam-page.component';
 import { ScheduledTestsInstructions } from './scheduled-tests/components/scheduled-tests-instructions copy/scheduled-tests-instructions';
 import { CustomTestsAttempt } from './custom-tests/pages/custom-tests-attempt/custom-tests-attempt/custom-tests-attempt';
-import { BulkUploadComponent } from './question-management/pages/upload-bulk-questions.component/upload-bulk-questions.component';
-import { QuestionBankDashboard } from './question-management/pages/question-bank-dashboard/question-bank-dashboard';
-import { CreateQuestionComponent } from './question-management/pages/question-creation/create-question.component/create-question.component';
-import { AllQuestionsList } from './question-management/components/all-questions-list/all-questions-list';
-import { Symbols } from './question-management/pages/symbols/symbols';
-
+import { TEACHER_TEST_DASHBOARD_ROUTES } from './teacher-test-dashboard/teacher-test-dashboard.routes';
 export const TEST_GENERATOR_ROUTES: Routes = [
   {
     path: '',
@@ -28,24 +23,17 @@ export const TEST_GENERATOR_ROUTES: Routes = [
     component: CustomTestsAttempt
   },
   {
-    path: 'create-question',
-    component: CreateQuestionComponent
+  path: 'question-management',
+  loadChildren: () =>
+    import('./question-management/question-management.routes')
+      .then(m => m.QUESTION_MANAGEMENT_ROUTES)
   },
   {
-    path:'uploadbulk',
-    component: BulkUploadComponent
-  },
-  {
-    path: 'question-bank-dashboard',
-    component: QuestionBankDashboard
-  },
-  {
-    path: 'all-questions',
-    component: AllQuestionsList
-  },
-  {
-    path: 'symbols',
-    component: Symbols
+    path: 'teacher-dashboard',
+    loadChildren: () =>
+      import('./teacher-test-dashboard/teacher-test-dashboard.routes')
+        .then(m => m.TEACHER_TEST_DASHBOARD_ROUTES)
   }
+ 
 ];
 
