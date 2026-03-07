@@ -55,7 +55,7 @@ onRegister() {
   console.log("called");
   if (this.isSubmitting) return;   // stop double call
 
-  this.isSubmitting = true;        
+  this.isSubmitting = true;
 
   this.emailTouched = true;
 
@@ -121,5 +121,12 @@ onRegister() {
 }
 goToHome() {
   this.router.navigate(['/home']);
+}
+ resend() {
+    alert('Verification email resent to ' + this.email);
+  }
+
+  changeRole() {
+  this.router.navigate(['/register']);
 }
 }
