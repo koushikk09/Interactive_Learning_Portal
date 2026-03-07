@@ -2,7 +2,6 @@ package com.interactive_learning_portal.backend.liveclass.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
-import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -20,13 +19,13 @@ public class Quiz {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
+    @Column(name = "quiz_id")
     private Long id;
 
     @JsonIgnore
     @ManyToOne(optional = false)
-    @JoinColumn(name = "course_id", nullable = false)
-    private Course course;
+    @JoinColumn(name = "class_id", nullable = false)
+    private LiveClass liveClass;
 
     @JsonIgnore
     @ManyToOne(optional = false)
@@ -72,7 +71,6 @@ public class Quiz {
         this.id = id;
     }
 
-    // Backward-compatible naming used by existing liveclass services/controllers
     public Long getQuizId() {
         return id;
     }
@@ -81,12 +79,28 @@ public class Quiz {
         this.id = quizId;
     }
 
-    public Course getCourse() {
-        return course;
+    public LiveClass getLiveClass() {
+        return liveClass;
     }
 
-    public void setCourse(Course course) {
-        this.course = course;
+    public void setLiveClass(LiveClass liveClass) {
+        this.liveClass = liveClass;
+    }
+
+    // Kept for compatibility with existing request field name classId.
+    public Long getClassId() {
+        return liveClass != null ? liveClass.getId() : null;
+    }
+
+    public void setClassId(Long classId) {
+        if (classId == null) {
+            this.liveClass = null;
+            return;
+        }
+        if (this.liveClass == null) {
+            this.liveClass = new LiveClass();
+        }
+        this.liveClass.setId(classId);
     }
 
     public Teacher getTeacher() {
@@ -95,30 +109,6 @@ public class Quiz {
 
     public void setTeacher(Teacher teacher) {
         this.teacher = teacher;
-    }
-
-    public Long getCourseId() {
-        return course != null ? course.getId() : null;
-    }
-
-    public void setCourseId(Long courseId) {
-        if (courseId == null) {
-            this.course = null;
-            return;
-        }
-        if (this.course == null) {
-            this.course = new Course();
-        }
-        this.course.setId(courseId);
-    }
-
-    // Kept for compatibility with existing request field name classId.
-    public Long getClassId() {
-        return getCourseId();
-    }
-
-    public void setClassId(Long classId) {
-        setCourseId(classId);
     }
 
     public Long getTeacherId() {
