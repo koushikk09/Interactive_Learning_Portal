@@ -1,5 +1,6 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -11,8 +12,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import lombok.Data;
 
 @Entity
+@Data
 @Table(name = "courses")
 public class Course {
 

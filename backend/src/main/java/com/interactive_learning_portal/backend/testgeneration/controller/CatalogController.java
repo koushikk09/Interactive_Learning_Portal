@@ -32,7 +32,11 @@ public class CatalogController {
     @GetMapping("/topics")
     public ResponseEntity<List<TopicSummary>> getTopics(@RequestParam String subjectName) {
         List<TopicSummary> response = catalogService.getTopicsBySubjectName(subjectName).stream()
+<<<<<<< HEAD
                 .map(topic -> new TopicSummary(topic.getId(), topic.getTitle()))
+=======
+                .map(topic -> new TopicSummary(topic.getName()))
+>>>>>>> 5269a6bd529cdbf8a3c8ab456e732eab783a4dfd
                 .collect(Collectors.toList());
         return ResponseEntity.ok(response);
     }
@@ -42,7 +46,11 @@ public class CatalogController {
             @RequestParam String subjectName,
             @RequestParam String topicName) {
         List<ChapterSummary> response = catalogService.getChaptersBySubjectAndTopicName(subjectName, topicName).stream()
+<<<<<<< HEAD
                 .map(chapter -> new ChapterSummary(chapter.getId(), chapter.getTitle()))
+=======
+                .map(chapter -> new ChapterSummary(chapter.getName()))
+>>>>>>> 5269a6bd529cdbf8a3c8ab456e732eab783a4dfd
                 .collect(Collectors.toList());
         return ResponseEntity.ok(response);
     }

@@ -102,7 +102,13 @@ public class TestGenerationService {
         Collections.shuffle(questions);
         questions = questions.subList(0, questionCount);
 
+<<<<<<< HEAD
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
+=======
+        Chapter chapter = new Chapter();
+        chapter.setId(catalog.chapterId());
+        chapter.setName(catalog.chapterName());
+>>>>>>> 5269a6bd529cdbf8a3c8ab456e732eab783a4dfd
 
         return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, null, createdRole, examCode);
     }
@@ -162,7 +168,13 @@ public class TestGenerationService {
         Collections.shuffle(questions);
         questions = questions.subList(0, Math.min(questionCount, questions.size()));
 
+<<<<<<< HEAD
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
+=======
+        Chapter chapter = new Chapter();
+        chapter.setId(catalog.chapterId());
+        chapter.setName(catalog.chapterName());
+>>>>>>> 5269a6bd529cdbf8a3c8ab456e732eab783a4dfd
 
         return buildAndSaveTest(testName, TestType.CUSTOM, chapter, questions, durationMinutes, createdRole, examCode);
     }
@@ -387,7 +399,7 @@ public class TestGenerationService {
         test.setCreatedAt(LocalDateTime.now());
         test.setDurationMinutes(durationMinutes);
         test.setChapterId(chapter.getId());
-        test.setChapterName(chapter.getTitle());
+        test.setChapterName(chapter.getName());
         test.setCourseId(questions.isEmpty() || questions.get(0).getCourseId() == null
                 ? 1L
                 : questions.get(0).getCourseId().longValue());

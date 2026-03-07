@@ -40,7 +40,7 @@ public class CatalogService {
                 (rs, rowNum) -> {
                     Topic topic = new Topic();
                     topic.setId(rs.getLong("id"));
-                    topic.setTitle(rs.getString("title"));
+                    topic.setName(rs.getString("title"));
                     return topic;
                 },
                 subjectId
@@ -65,7 +65,7 @@ public class CatalogService {
                 (rs, rowNum) -> {
                     Chapter chapter = new Chapter();
                     chapter.setId(rs.getLong("id"));
-                    chapter.setTitle(rs.getString("title"));
+                    chapter.setName(rs.getString("title"));
                     return chapter;
                 },
                 topicId
@@ -142,7 +142,7 @@ public class CatalogService {
                 (rs, rowNum) -> {
                     Chapter chapter = new Chapter();
                     chapter.setId(rs.getLong("id"));
-                    chapter.setTitle(rs.getString("title"));
+                    chapter.setName(rs.getString("title"));
                     return chapter;
                 },
                 chapterId,
@@ -174,8 +174,8 @@ public class CatalogService {
             if (topic == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid topicId: " + topicId);
             }
-            return new CatalogContext(subject.getId(), subject.getName(), topic.getId(), topic.getTitle(),
-                    chapter.getId(), chapter.getTitle());
+            return new CatalogContext(subject.getId(), subject.getName(), topic.getId(), topic.getName(),
+                    chapter.getId(), chapter.getName());
         }
 
         if (isBlank(subjectName) || isBlank(topicName) || isBlank(chapterName)) {
@@ -199,7 +199,7 @@ public class CatalogService {
             ChapterTopicRow row = findChapterTopicByChapterName(rows, chapterName.trim());
             matchedChapter = new Chapter();
             matchedChapter.setId(row.chapterId());
-            matchedChapter.setTitle(row.chapterTitle());
+            matchedChapter.setName(row.chapterTitle());
             matchedTopic = mapTopic(row.topicId(), row.topicTitle());
         }
 
@@ -207,16 +207,16 @@ public class CatalogService {
                 matchedSubject.getId(),
                 matchedSubject.getName(),
                 matchedTopic.getId(),
-                matchedTopic.getTitle(),
+                matchedTopic.getName(),
                 matchedChapter.getId(),
-                matchedChapter.getTitle()
+                matchedChapter.getName()
         );
     }
 
     private Topic mapTopic(Long id, String title) {
         Topic topic = new Topic();
         topic.setId(id);
-        topic.setTitle(title);
+        topic.setName(title);
         return topic;
     }
 
@@ -252,7 +252,7 @@ public class CatalogService {
         Topic best = null;
         int bestScore = -1;
         for (Topic topic : topics) {
-            int score = scoreMatch(topicName, topic.getTitle());
+            int score = scoreMatch(topicName, topic.getName());
             if (score > bestScore) {
                 bestScore = score;
                 best = topic;
@@ -261,7 +261,7 @@ public class CatalogService {
         if (best == null || bestScore <= 0) {
             List<String> available = new ArrayList<>();
             for (Topic topic : topics) {
-                available.add(topic.getTitle());
+                available.add(topic.getName());
             }
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -275,7 +275,7 @@ public class CatalogService {
         Topic best = null;
         int bestScore = -1;
         for (Topic topic : topics) {
-            int score = scoreMatch(topicName, topic.getTitle());
+            int score = scoreMatch(topicName, topic.getName());
             if (score > bestScore) {
                 bestScore = score;
                 best = topic;
@@ -288,7 +288,7 @@ public class CatalogService {
         Chapter best = null;
         int bestScore = -1;
         for (Chapter chapter : chapters) {
-            int score = scoreMatch(chapterName, chapter.getTitle());
+            int score = scoreMatch(chapterName, chapter.getName());
             if (score > bestScore) {
                 bestScore = score;
                 best = chapter;
@@ -297,7 +297,7 @@ public class CatalogService {
         if (best == null || bestScore <= 0) {
             List<String> available = new ArrayList<>();
             for (Chapter chapter : chapters) {
-                available.add(chapter.getTitle());
+                available.add(chapter.getName());
             }
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
