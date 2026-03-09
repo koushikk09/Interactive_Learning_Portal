@@ -81,7 +81,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/teacher/quizzes/**").permitAll()
 
                         .requestMatchers("/api/student/quizzes/**").permitAll()
-                        .requestMatchers("/api/doubts/**").permitAll()
+                        .requestMatchers("/api/doubts/**").authenticated()
 
                         .anyRequest().authenticated()
                 )
