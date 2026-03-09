@@ -6,8 +6,14 @@ export const roleGuard: CanActivateFn = (route) => {
 
   const router = inject(Router);
 
+  const token=localStorage.getItem('token');
   const expectedRole = route.data['role'];
   const userRole = localStorage.getItem('role');
+
+  if(!token){
+    router.navigate(['/login']);
+    return false;
+  }
 
   if (userRole === expectedRole) {
     return true;
