@@ -3,6 +3,7 @@ package com.interactive_learning_portal.backend.liveclass.controller;
 import com.interactive_learning_portal.backend.liveclass.dto.AttendanceReportResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassCountsResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassDetailsResponse;
+import com.interactive_learning_portal.backend.liveclass.dto.LiveClassLookupResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassSummaryResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassRecordingResponse;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
@@ -33,14 +34,19 @@ public class LiveClassController {
         this.recordingService = recordingService;
     }
 
-    @PostMapping("/instant")
+    @PostMapping({"/instant", "/teacher/instant"})
     public LiveClass createInstant(@RequestBody LiveClass liveClass) {
         return service.createInstantMeeting(liveClass);
     }
 
-    @PostMapping("/schedule")
+    @PostMapping({"/schedule", "/teacher/schedule"})
     public LiveClass schedule(@RequestBody LiveClass liveClass) {
         return service.scheduleMeeting(liveClass);
+    }
+
+    @PostMapping("/student/{id}/join")
+    public LiveClass joinAsStudent(@PathVariable Long id) {
+        return service.joinAsStudent(id);
     }
 
     @PutMapping("/{id}/start")
@@ -53,12 +59,12 @@ public class LiveClassController {
         return service.endMeeting(id);
     }
 
-    @PutMapping("/{id}")
+    @PutMapping({"/{id}", "/teacher/{id}"})
     public LiveClass update(@PathVariable Long id, @RequestBody LiveClass liveClass) {
         return service.updateMeeting(id, liveClass);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping({"/{id}", "/teacher/{id}"})
     public String delete(@PathVariable Long id) {
         service.deleteScheduledLiveClass(id);
         return "Live class deleted successfully";
@@ -67,6 +73,15 @@ public class LiveClassController {
     @GetMapping
     public List<LiveClass> getAll() {
         return service.getAll();
+    }
+
+    @GetMapping("/lookups")
+    public LiveClassLookupResponse getLookups(
+            @RequestParam(required = false) List<Long> teacherIds,
+            @RequestParam(required = false) List<Long> courseIds,
+            @RequestParam(required = false) List<Long> subjectIds
+    ) {
+        return service.getLookupData(teacherIds, courseIds, subjectIds);
     }
 
     @GetMapping("/{id}")
