@@ -1,9 +1,9 @@
 package com.interactive_learning_portal.backend.testgeneration.controller;
-
+ 
 import java.util.List;
-
+ 
 import jakarta.validation.Valid;
-
+ 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-
+ 
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.ImageUploadResponse;
@@ -27,56 +27,74 @@ import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestio
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
+import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
-
+ 
 @RestController
 @RequestMapping("/api/teacher/questions")
 public class QuestionController {
-
+ 
     private final QuestionService questionService;
     private final PdfQuestionImportService pdfQuestionImportService;
     private final MathSymbolCatalogService mathSymbolCatalogService;
     private final FileStorageService fileStorageService;
-
+    private final CatalogService catalogService;
+ 
     public QuestionController(QuestionService questionService,
                               PdfQuestionImportService pdfQuestionImportService,
                               MathSymbolCatalogService mathSymbolCatalogService,
-                              FileStorageService fileStorageService) {
+                              FileStorageService fileStorageService,
+                              CatalogService catalogService) {
         this.questionService = questionService;
         this.pdfQuestionImportService = pdfQuestionImportService;
         this.mathSymbolCatalogService = mathSymbolCatalogService;
         this.fileStorageService = fileStorageService;
+        this.catalogService = catalogService;
     }
-
+ 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<CreateQuestionResponse> createQuestion(
             @Valid @RequestBody CreateQuestionRequest request) {
-
+ 
         Question saved = questionService.saveQuestionFromRequest(request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(saved, request));
     }
-
+ 
     @PostMapping(value = "/bulk", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<Question>> createQuestions(
             @RequestBody List<@Valid Question> questions) {
-
+ 
         List<Question> saved = questionService.saveQuestions(questions);
         return ResponseEntity.ok(saved);
     }
-
+ 
     @PostMapping(value = "/upload-pdf", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PdfImportResponse> uploadQuestionsPdf(
             @RequestParam("file") MultipartFile file,
-            @RequestParam Integer subjectId,
-            @RequestParam Integer topicId,
-            @RequestParam Integer chapterId,
+            @RequestParam String subjectName,
+            @RequestParam String topicName,
+            @RequestParam String chapterName,
             @RequestParam(defaultValue = "MEDIUM") Difficulty difficulty,
             @RequestParam(defaultValue = "1") Integer marks,
             @RequestParam(defaultValue = "false") boolean persist) {
-
+ 
         String extractedText = pdfQuestionImportService.extractText(file);
+ 
+        CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
+                null,
+                null,
+                null,
+                subjectName,
+                topicName,
+                chapterName
+        );
+ 
+        Integer subjectId = Math.toIntExact(catalog.subjectId());
+        Integer topicId = Math.toIntExact(catalog.topicId());
+        Integer chapterId = Math.toIntExact(catalog.chapterId());
+ 
         List<Question> questions = pdfQuestionImportService.parseQuestions(
                 extractedText,
                 subjectId,
@@ -85,51 +103,51 @@ public class QuestionController {
                 difficulty.name(),
                 marks
         );
-
+ 
         if (persist) {
             questions = questionService.saveQuestions(questions);
         }
-
+ 
         PdfImportResponse response = new PdfImportResponse();
         response.setExtractedText(extractedText);
         response.setQuestions(questions);
         response.setExtractedCount(questions.size());
         response.setSavedCount(persist ? questions.size() : 0);
-
+ 
         return ResponseEntity.ok(response);
     }
-
+ 
     @GetMapping
     public ResponseEntity<List<TeacherQuestionView>> getAllQuestions(
             @RequestParam(required = false) Long subjectId,
             @RequestParam(required = false) Long topicId,
             @RequestParam(required = false) Long chapterId) {
-
+ 
         if (subjectId != null && topicId != null && chapterId != null) {
             return ResponseEntity.ok(
                     questionService.getTeacherQuestionsBySubjectTopicAndChapter(subjectId, topicId, chapterId)
             );
         }
-
+ 
         if (subjectId != null && topicId != null) {
             return ResponseEntity.ok(
                     questionService.getTeacherQuestionsBySubjectAndTopic(subjectId, topicId)
             );
         }
-
+ 
         return ResponseEntity.ok(questionService.getAllTeacherQuestions());
     }
-
+ 
     @GetMapping({"/symbols", "/math-symbols"})
     public ResponseEntity<List<MathSymbolCategoryDto>> getMathSymbols() {
         return ResponseEntity.ok(mathSymbolCatalogService.getMathSymbols());
     }
-
+ 
     @GetMapping({"/latex-snippets", "/latexSnippets", "/snippets/latex"})
     public ResponseEntity<List<LatexSnippetCategoryDto>> getLatexSnippets() {
         return ResponseEntity.ok(mathSymbolCatalogService.getLatexSnippets());
     }
-
+ 
     @PostMapping(value = "/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ImageUploadResponse> uploadQuestionImage(@RequestParam("file") MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -139,14 +157,14 @@ public class QuestionController {
         if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
             return ResponseEntity.badRequest().build();
         }
-
+ 
         String filename = fileStorageService.storeFile(file);
         ImageUploadResponse response = new ImageUploadResponse();
         response.setFileName(filename);
         response.setImageUrl("/api/doubts/files/download/" + filename);
         return ResponseEntity.ok(response);
     }
-
+ 
     @PutMapping("/{questionText}")
     public ResponseEntity<CreateQuestionResponse> updateQuestionByText(
             @PathVariable String questionText,
@@ -154,13 +172,13 @@ public class QuestionController {
         Question updated = questionService.updateQuestionByText(questionText, request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
     }
-
+ 
     @DeleteMapping("/{questionText}")
     public ResponseEntity<Void> deleteQuestionByText(@PathVariable String questionText) {
         questionService.deleteQuestionByText(questionText);
         return ResponseEntity.noContent().build();
     }
-
+ 
     @PutMapping("/number/{questionNumber}")
     public ResponseEntity<CreateQuestionResponse> updateQuestionByNumber(
             @PathVariable Integer questionNumber,
@@ -168,7 +186,7 @@ public class QuestionController {
         Question updated = questionService.updateQuestionByNumber(questionNumber, request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
     }
-
+ 
     @DeleteMapping("/number/{questionNumber}")
     public ResponseEntity<Void> deleteQuestionByNumber(@PathVariable Integer questionNumber) {
         questionService.deleteQuestionByNumber(questionNumber);

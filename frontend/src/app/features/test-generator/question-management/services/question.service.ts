@@ -31,6 +31,7 @@ export class QuestionService {
   );
 }
   bulkUpload(formData: FormData): Observable<any> {
-    return this.http.post(`${this.apiUrl}/bulk-upload`, formData);
+    console.log('Uploading bulk questions with form data:', formData);
+    return this.http.post(`${this.apiUrl}/upload-pdf`, formData);
   }
 }

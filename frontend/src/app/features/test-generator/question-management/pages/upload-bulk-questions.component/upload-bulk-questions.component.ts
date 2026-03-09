@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { QuestionService } from '../../services/question.service';
 
 @Component({
   selector: 'app-bulk-upload',
@@ -12,29 +12,41 @@ import { HttpClient } from '@angular/common/http';
 export class BulkUploadComponent {
 
   private fb = inject(FormBuilder);
-  private http = inject(HttpClient);
+  private questionService = inject(QuestionService);
 
   form = this.fb.group({
-    courseName: this.fb.control<string>('', {
+    courseName: this.fb.control('', {
       nonNullable: true,
       validators: [Validators.required]
     }),
-    subjectName: this.fb.control<string>('', {
+
+    subjectName: this.fb.control('', {
       nonNullable: true,
       validators: [Validators.required]
     }),
-    chapterName: this.fb.control<string>('', {
+
+    chapterName: this.fb.control('', {
       nonNullable: true,
       validators: [Validators.required]
     }),
-    topicName: this.fb.control<string>('', {
+
+    topicName: this.fb.control('', {
       nonNullable: true,
       validators: [Validators.required]
     }),
-    difficulty: this.fb.control<string>('EASY', {
-      nonNullable: true,
-      validators: [Validators.required]
+
+    difficulty: this.fb.control('MEDIUM', {
+      nonNullable: true
     }),
+
+    marks: this.fb.control(1, {
+      nonNullable: true
+    }),
+
+    persist: this.fb.control(true, {
+      nonNullable: true
+    }),
+
     file: this.fb.control<File | null>(null, {
       validators: [Validators.required]
     })
@@ -47,40 +59,46 @@ export class BulkUploadComponent {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
-    this.form.controls.file.setValue(file);
-  }
 
-  upload(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    if (file && file.type !== 'application/pdf') {
+      alert('Only PDF files are allowed');
       return;
     }
 
-    const formData = new FormData();
-    formData.append('courseName', this.form.controls.courseName.value);
-    formData.append('subjectName', this.form.controls.subjectName.value);
-    formData.append('chapterName', this.form.controls.chapterName.value);
-    formData.append('topicName', this.form.controls.topicName.value);
-    formData.append('difficulty', this.form.controls.difficulty.value);
-
-    if (this.selectedFile) {
-      formData.append('file', this.selectedFile);
-    }
-
-    // Replace with your backend URL
-    this.http.post('/api/questions/bulk-upload', formData)
-      .subscribe({
-        next: () => {
-          alert('Bulk upload successful');
-          this.form.reset({
-            courseName: '',
-            subjectName: '',
-            chapterName: '',
-            topicName: '',
-            difficulty: 'EASY',
-            file: null
-          });
-        }
-      });
+    this.form.controls.file.setValue(file);
   }
+
+  upload() {
+
+  if (this.form.invalid) {
+    this.form.markAllAsTouched();
+    return;
+  }
+
+  const formData = new FormData();
+
+  formData.append('courseName', this.form.value.courseName!);
+  formData.append('subjectName', this.form.value.subjectName!);
+  formData.append('chapterName', this.form.value.chapterName!);
+  formData.append('topicName', this.form.value.topicName!);
+  formData.append('difficulty', this.form.value.difficulty!);
+  formData.append('marks', String(this.form.value.marks));
+  formData.append('persist', String(this.form.value.persist));
+
+  const file = this.form.value.file;
+
+  if (file) {
+    formData.append('file', file);
+  }
+
+  // DEBUG: verify formdata
+  for (const pair of formData.entries()) {
+    console.log(pair[0], pair[1]);
+  }
+
+  this.questionService.bulkUpload(formData).subscribe({
+    next: res => console.log("Upload success", res),
+    error: err => console.error("Upload failed", err)
+  });
+}
 }
