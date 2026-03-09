@@ -27,6 +27,7 @@ import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestio
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
+import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
@@ -39,15 +40,18 @@ public class QuestionController {
     private final PdfQuestionImportService pdfQuestionImportService;
     private final MathSymbolCatalogService mathSymbolCatalogService;
     private final FileStorageService fileStorageService;
+    private final CatalogService catalogService;
 
     public QuestionController(QuestionService questionService,
                               PdfQuestionImportService pdfQuestionImportService,
                               MathSymbolCatalogService mathSymbolCatalogService,
-                              FileStorageService fileStorageService) {
+                              FileStorageService fileStorageService,
+                              CatalogService catalogService) {
         this.questionService = questionService;
         this.pdfQuestionImportService = pdfQuestionImportService;
         this.mathSymbolCatalogService = mathSymbolCatalogService;
         this.fileStorageService = fileStorageService;
+        this.catalogService = catalogService;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -69,14 +73,28 @@ public class QuestionController {
     @PostMapping(value = "/upload-pdf", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PdfImportResponse> uploadQuestionsPdf(
             @RequestParam("file") MultipartFile file,
-            @RequestParam Integer subjectId,
-            @RequestParam Integer topicId,
-            @RequestParam Integer chapterId,
+            @RequestParam String subjectName,
+            @RequestParam String topicName,
+            @RequestParam String chapterName,
             @RequestParam(defaultValue = "MEDIUM") Difficulty difficulty,
             @RequestParam(defaultValue = "1") Integer marks,
             @RequestParam(defaultValue = "false") boolean persist) {
 
         String extractedText = pdfQuestionImportService.extractText(file);
+
+        CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
+                null,
+                null,
+                null,
+                subjectName,
+                topicName,
+                chapterName
+        );
+
+        Integer subjectId = Math.toIntExact(catalog.subjectId());
+        Integer topicId = Math.toIntExact(catalog.topicId());
+        Integer chapterId = Math.toIntExact(catalog.chapterId());
+
         List<Question> questions = pdfQuestionImportService.parseQuestions(
                 extractedText,
                 subjectId,
