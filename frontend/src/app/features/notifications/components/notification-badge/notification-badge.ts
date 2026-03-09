@@ -3,70 +3,93 @@ import {
   Component,
   computed,
   inject,
-  signal,
-  HostListener,
-  OnInit
+  signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { NotificationService } from '../../services/notification.service';
-//import { NotificationItem } from '../notification-item/notification-item';
 import { NotificationList } from '../notification-list/notification-list';
+//for redirection to dummy dashboards
+import { NOTIFICATION_REDIRECT_MAP } from '../../config/notification-redirect.config';
+import { Notification } from '../../models/notification.model';
 
 @Component({
   selector: 'app-notification-badge',
   standalone: true,
-  imports: [CommonModule,  NotificationList],
+  imports: [CommonModule, NotificationList],
   templateUrl: './notification-badge.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class NotificationBadge implements OnInit {
+export class NotificationBadge {
 
   private notificationService = inject(NotificationService);
+  private router = inject(Router);
 
-  unreadCount = this.notificationService.unreadCount;
+  // Dropdown open/close state
+  //isOpen = signal(false);
+  isHovering = signal(false);
+  
+
+  private closeTimeout: any = null;
+//to not flicker dropdown when moving mouse between badge and dropdown
+openDropdown() {
+  if (this.closeTimeout) {
+    clearTimeout(this.closeTimeout);
+  }
+  this.isHovering.set(true);
+}
+
+closeDropdown() {
+  this.closeTimeout = setTimeout(() => {
+    this.isHovering.set(false);
+  }, 150); // small delay prevents flicker
+}
+//for redirection based on notification type
+redirect(notification: Notification) {
+  const config = NOTIFICATION_REDIRECT_MAP[notification.type];
+
+  if (config) {
+    this.router.navigateByUrl(config.path);
+  }
+}
+  // All notifications (already filtered by role in service)
   notifications = this.notificationService.notifications;
+
   loading = this.notificationService.loading;
 
-  displayCount = computed(() => {
-    const count = this.unreadCount();
-    return count > 99 ? '99+' : count;
-  });
+  // 🔴 Instead of unreadCount → we use hasUnread
+  hasUnread = computed(() =>
+    this.notifications().some(n => !n.read)
+  );
 
-  isOpen = signal(false);
+  // Show latest 5 notifications in dropdown
+  topFiveNotifications = computed(() =>
+    [...this.notifications()]
+      .sort((a, b) =>
+        new Date(b.createdAt).getTime() -
+        new Date(a.createdAt).getTime()
+      )
+      .slice(0, 5)
+  );
 
-  ngOnInit(): void {
-    this.notificationService.getNotifications();
-    this.notificationService.startPolling(30000);
-  }
+  // toggleDropdown() {
+  //   this.isOpen.update(v => !v);
+  // }
 
-  toggleDropdown() {
-    this.isOpen.update(value => !value);
-  }
+  // closeDropdown() {
+  //   this.isOpen.set(false);
+  // }
 
-  closeDropdown() {
-    this.isOpen.set(false);
-  }
+  goToDashboard() {
+  this.router.navigate(['/notifications']);
+}
 
   markAsRead(id: string) {
     this.notificationService.markAsRead(id);
   }
 
-  markAll() {
-    this.notificationService.markAllAsRead();
-  }
-
-  delete(id: string) {
+  deleteNotification(id: string) {
     this.notificationService.deleteNotification(id);
   }
 
-  trackById(index: number, item: any) {
-    return item.id;
-  }
-
-  @HostListener('document:click', ['$event'])
-  onClickOutside(event: Event) {
-    if (!(event.target as HTMLElement).closest('.relative')) {
-      this.closeDropdown();
-    }
-  }
 }

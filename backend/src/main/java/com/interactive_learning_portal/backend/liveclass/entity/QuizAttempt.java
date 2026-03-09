@@ -140,4 +140,5 @@ public class QuizAttempt {
     public void setStartedAt(LocalDateTime startedAt) {
         this.startedAt = startedAt;
     }
+
 }

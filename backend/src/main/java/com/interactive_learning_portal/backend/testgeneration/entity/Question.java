@@ -32,6 +32,9 @@ public class Question {
     @Column(name = "course_id")
     private Integer courseId;
 
+    @Column(name = "exam_id")
+    private Integer examId;
+
     @Column(name = "created_by")
     private Long createdBy;
 
@@ -80,6 +83,9 @@ public class Question {
     @Transient
     private String courseName;
 
+    @Transient
+    private String contentFormat;
+
     @NotEmpty(message = "options must contain at least one option")
     @Valid
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
@@ -95,6 +101,14 @@ public class Question {
 
     public void setCourseId(Integer courseId) {
         this.courseId = courseId;
+    }
+
+    public Integer getExamId() {
+        return examId;
+    }
+
+    public void setExamId(Integer examId) {
+        this.examId = examId;
     }
 
     public Integer getSubjectId() {
@@ -207,6 +221,14 @@ public class Question {
 
     public void setCourseName(String courseName) {
         this.courseName = courseName;
+    }
+
+    public String getContentFormat() {
+        return contentFormat;
+    }
+
+    public void setContentFormat(String contentFormat) {
+        this.contentFormat = contentFormat;
     }
 
     public List<QuestionOption> getOptions() {

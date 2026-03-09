@@ -1,0 +1,154 @@
+﻿<style>
+:host { display:block; }
+.page { background:#e8edf1; min-height:100vh; padding:10px 18px 26px; color:#173b48; }
+.top { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }
+h1 { margin:0; font-size:48px; }
+h2 { margin:16px 0 10px; font-size:36px; }
+.top p { margin:6px 0 0; color:#4b6674; }
+.actions { display:flex; gap:8px; }
+.toolbar { display:grid; gap:8px; grid-template-columns: 1fr 300px auto; margin:12px 0 14px; }
+.grid { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:12px; }
+.upcoming-list { display:grid; gap:10px; }
+.card { background:#fff; border:1px solid #d7e1e9; border-radius:12px; padding:12px; }
+.card-header { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.card h3 { margin:0; font-size:22px; }
+.card p { margin:0 0 8px; color:#4f6877; }
+.card.muted { opacity:.78; }
+.row-btns { display:flex; gap:8px; }
+button, input, select { border-radius:8px; border:1px solid #cdd9e2; padding:9px 12px; font-size:16px; display:flex; align-items:center; gap:6px; }
+button { border:0; background:#2c647a; color:#fff; cursor:pointer; }
+button.ghost { background:#dbe6ee; color:#1b4050; }
+button.danger { background:#d94747; }
+@media (max-width: 1100px) {
+  .grid { grid-template-columns: 1fr; }
+  .toolbar { grid-template-columns: 1fr; }
+}
+
+/* instant class modal styles */
+.modal {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.modal-content {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  width: min(600px, 90vw);
+  display: grid;
+  gap: 10px;
+}
+.modal-content label { font-weight:600; display:flex; align-items:center; gap:6px; }
+.modal-content input, .modal-content select { width:100%; }
+.modal-content .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }
+.modal-content .err { color:#cb3f3f; }
+
+</style>
+
+<section class="page">
+  <header class="top">
+    <div>
+      <h1>Live Sessions</h1>
+      <p>{{ teacherName }}</p>
+    </div>
+    <div class="actions">
+      <button class="ghost" (click)="logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logout</button>
+      <button (click)="openInstant()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5.26-2c.71-.71.71-2.37 0-3.08-.72-.72-2.38-.72-3.09 0zM12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> Instant Live Class</button>
+      <button (click)="openSchedule()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Schedule New Session</button>
+    
+    <!-- instant class modal -->
+    <div class="modal" *ngIf="showInstantForm">
+      <div class="modal-content">
+        <h2>Create Instant Live Class</h2>
+        <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg> Session Title</label>
+        <input [(ngModel)]="instantTitle" placeholder="e.g., Calculus: Integration" (keyup.enter)="submitInstant()" />
+
+        <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A2.25 2.25 0 004.25 21h15.5A2.25 2.25 0 0022 18.75V6.042c-.938-.332-1.948-.512-3-.512a8.967 8.967 0 00-6 2.292z"/></svg> Subject</label>
+        <select [(ngModel)]="instantSubjectId">
+          <option [ngValue]="null">-- pick subject --</option>
+          <option *ngFor="let s of subjects" [ngValue]="s.id">{{ s.name }}</option>
+        </select>
+
+        <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M9.568 3H5.25A2.25 2.25 0 002.25 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/><path d="M6 6h.008v.008H6V6z"/></svg> Chapter/Topic (optional)</label>
+        <input [(ngModel)]="instantTopic" placeholder="e.g., Chapter 12" (keyup.enter)="submitInstant()" />
+
+        <p class="err" *ngIf="instantError">{{ instantError }}</p>
+        <div class="actions">
+          <button class="ghost" (click)="showInstantForm=false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Cancel</button>
+          <button (click)="submitInstant()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.631 8.41m5.96 5.96a14.926 14.926 0 01-5.841 2.58m-.119-8.54a6 6 0 00-7.381 5.84h4.8m2.581-5.84a14.926 14.926 0 015.84-2.58m2.58 5.84a14.98 14.98 0 00-12.12-6.16A14.98 14.98 0 002.631 8.41"/></svg> Start Now</button>
+        </div>
+      </div>
+    </div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input placeholder="Search session title" [(ngModel)]="searchText" />
+    <select [(ngModel)]="statusFilter">
+      <option value="">All Status</option>
+      <option value="UPCOMING">Upcoming</option>
+      <option value="ONGOING">Ongoing</option>
+      <option value="COMPLETED">Completed</option>
+    </select>
+    <button class="ghost" (click)="refresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Refresh</button>
+  </div>
+
+  @if (loading) { <p>Loading sessions...</p> }
+
+  <h2>Upcoming Sessions</h2>
+  <div class="upcoming-list">
+    @for (item of upcoming(); track item.id) {
+      <article class="card wide">
+        <div class="card-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5a2.25 2.25 0 002.25-2.25m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5a2.25 2.25 0 012.25 2.25v7.5"/><path d="M9 12h.008v.008H9V12zm0 3h.008v.008H9V12zm3-3h.008v.008H9V12zm0 3h.008v.008H9V12zm3-3h.008v.008H9V12zm0 3h.008v.008H9V12z"/></svg>
+          <h3>{{ item.title }}</h3>
+        </div>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <p>Room: {{ item.meetingLink }}</p>
+        <div class="row-btns">
+          <button (click)="startClass(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><polygon points="5,3 19,12 5,21 5,3"/></svg> Start Session</button>
+          <button class="ghost" (click)="joinClass(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg> Open</button>
+        </div>
+      </article>
+    }
+  </div>
+
+  <h2>Ongoing Sessions</h2>
+  <div class="grid">
+    @for (item of ongoing(); track item.id) {
+      <article class="card">
+        <div class="card-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5a2.25 2.25 0 002.25-2.25m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5a2.25 2.25 0 012.25 2.25v7.5"/><path d="M9 12h.008v.008H9V12zm0 3h.008v.008H9V12zm3-3h.008v.008H9V12zm0 3h.008v.008H9V12zm3-3h.008v.008H9V12zm0 3h.008v.008H9V12z"/></svg>
+          <h3>{{ item.title }}</h3>
+        </div>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <p>Room: {{ item.meetingLink }}</p>
+        <div class="row-btns">
+          <button (click)="joinClass(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0010.5 3H9.75A1.125 1.125 0 008.625 4.125v.75A3.375 3.375 0 005.25 8.25v2.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V8.25a3.375 3.375 0 00-3.375-3.375H15a1.125 1.125 0 00-1.125 1.125v.75zM7.5 10.5h9"/></svg> Join Class</button>
+          <button class="danger" (click)="endClass(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M5.25 7.5A2.25 2.25 0 017.5 5.25h9a2.25 2.25 0 012.25 2.25v9a2.25 2.25 0 01-2.25 2.25h-9a2.25 2.25 0 01-2.25-2.25v-9z"/></svg> End</button>
+          <button class="ghost" (click)="openQuizSection(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"/></svg> Quiz Section</button>
+        </div>
+      </article>
+    }
+  </div>
+
+  <h2>Past Sessions</h2>
+  <div class="grid past">
+    @for (item of completed(); track item.id) {
+      <article class="card muted">
+        <div class="card-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5a2.25 2.25 0 002.25-2.25m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5a2.25 2.25 0 012.25 2.25v7.5"/><path d="M9 12h.008v.008H9V12zm0 3h.008v.008H9V12zm3-3h.008v.008H9V12zm0 3h.008v.008H9V12zm3-3h.008v.008H9V12zm0 3h.008v.008H9V12z"/></svg>
+          <h3>{{ item.title }}</h3>
+        </div>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <p>Status: Completed</p>
+        <button class="ghost" (click)="openQuizSection(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 1.143c.259.318.58.696.86 1.02a1.125 1.125 0 01.203 1.43l-.443 1.213a1.125 1.125 0 001.145 1.559l1.281-.213c.542-.09.94-.56.94-1.11V9.75c0-.55-.398-1.02-.94-1.11l-1.281-.213a1.125 1.125 0 00-1.145.559l-.443 1.213a1.125 1.125 0 01-.86 1.02c-.34.024-.695-.093-1.02-.26a1.125 1.125 0 00-1.43.203l-1.143 1.296a1.125 1.125 0 01-1.37.49l-1.213-.443a1.125 1.125 0 00-1.559 1.145l.213 1.281c.09.542-.398.94-1.11.94h-2.593c-.55 0-1.02-.398-1.11-.94l-.213-1.281a1.125 1.125 0 00-1.145-1.559l-1.281.213c-.542.09-.94.56-.94 1.11v2.593c0 .55.398 1.02.94 1.11l1.281.213a1.125 1.125 0 001.145-1.559l.443-1.213a1.125 1.125 0 01.86-1.02c.34-.024.695.093 1.02.26a1.125 1.125 0 001.43-.203l1.143-1.296a1.125 1.125 0 011.37-.49l1.213.443a1.125 1.125 0 001.559-1.145l-.213-1.281z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg> Manage Quiz</button>
+      </article>
+    }
+  </div>
+</section>
+

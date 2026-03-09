@@ -33,15 +33,14 @@ public class CatalogService {
     public List<Topic> getTopicsBySubject(Long subjectId) {
         validateSubject(subjectId);
         return jdbcTemplate.query(
-                "SELECT t.id, t.title " +
+                "SELECT t.id, t.name AS title " +
                         "FROM TOPICS t " +
-                        "JOIN CHAPTERS c ON c.id = t.chapter_id " +
-                        "WHERE c.subject_id = ? " +
+                        "WHERE t.subject_id = ? " +
                         "ORDER BY t.id",
                 (rs, rowNum) -> {
                     Topic topic = new Topic();
                     topic.setId(rs.getLong("id"));
-                    topic.setTitle(rs.getString("title"));
+                    topic.setName(rs.getString("title"));
                     return topic;
                 },
                 subjectId
@@ -59,19 +58,17 @@ public class CatalogService {
     public List<Chapter> getChaptersByTopic(Long subjectId, Long topicId) {
         validateSubjectAndTopic(subjectId, topicId);
         return jdbcTemplate.query(
-                "SELECT c.id, c.title " +
+                "SELECT c.id, c.name AS title " +
                         "FROM CHAPTERS c " +
-                        "JOIN TOPICS t ON t.chapter_id = c.id " +
-                        "WHERE t.id = ? AND c.subject_id = ? " +
+                        "WHERE c.topic_id = ? " +
                         "ORDER BY c.id",
                 (rs, rowNum) -> {
                     Chapter chapter = new Chapter();
                     chapter.setId(rs.getLong("id"));
-                    chapter.setTitle(rs.getString("title"));
+                    chapter.setName(rs.getString("title"));
                     return chapter;
                 },
-                topicId,
-                subjectId
+                topicId
         );
     }
 
@@ -110,8 +107,7 @@ public class CatalogService {
         Integer scopedTopicCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) " +
                         "FROM TOPICS t " +
-                        "JOIN CHAPTERS c ON c.id = t.chapter_id " +
-                        "WHERE t.id = ? AND c.subject_id = ?",
+                        "WHERE t.id = ? AND t.subject_id = ?",
                 Integer.class,
                 topicId,
                 subject.getId()
@@ -140,19 +136,17 @@ public class CatalogService {
         }
 
         List<Chapter> chapters = jdbcTemplate.query(
-                "SELECT c.id, c.title " +
+                "SELECT c.id, c.name AS title " +
                         "FROM CHAPTERS c " +
-                        "JOIN TOPICS t ON t.chapter_id = c.id " +
-                        "WHERE c.id = ? AND t.id = ? AND c.subject_id = ?",
+                        "WHERE c.id = ? AND c.topic_id = ?",
                 (rs, rowNum) -> {
                     Chapter chapter = new Chapter();
                     chapter.setId(rs.getLong("id"));
-                    chapter.setTitle(rs.getString("title"));
+                    chapter.setName(rs.getString("title"));
                     return chapter;
                 },
                 chapterId,
-                topicId,
-                subjectId
+                topicId
         );
         if (chapters.isEmpty()) {
             throw new ResponseStatusException(
@@ -173,15 +167,15 @@ public class CatalogService {
             Chapter chapter = validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
             Subject subject = validateSubject(subjectId);
             Topic topic = jdbcTemplate.query(
-                    "SELECT t.id, t.title FROM topics t WHERE t.id = ?",
+                    "SELECT t.id, t.name AS title FROM topics t WHERE t.id = ?",
                     rs -> rs.next() ? mapTopic(rs.getLong("id"), rs.getString("title")) : null,
                     topicId
             );
             if (topic == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid topicId: " + topicId);
             }
-            return new CatalogContext(subject.getId(), subject.getName(), topic.getId(), topic.getTitle(),
-                    chapter.getId(), chapter.getTitle());
+            return new CatalogContext(subject.getId(), subject.getName(), topic.getId(), topic.getName(),
+                    chapter.getId(), chapter.getName());
         }
 
         if (isBlank(subjectName) || isBlank(topicName) || isBlank(chapterName)) {
@@ -205,7 +199,7 @@ public class CatalogService {
             ChapterTopicRow row = findChapterTopicByChapterName(rows, chapterName.trim());
             matchedChapter = new Chapter();
             matchedChapter.setId(row.chapterId());
-            matchedChapter.setTitle(row.chapterTitle());
+            matchedChapter.setName(row.chapterTitle());
             matchedTopic = mapTopic(row.topicId(), row.topicTitle());
         }
 
@@ -213,16 +207,16 @@ public class CatalogService {
                 matchedSubject.getId(),
                 matchedSubject.getName(),
                 matchedTopic.getId(),
-                matchedTopic.getTitle(),
+                matchedTopic.getName(),
                 matchedChapter.getId(),
-                matchedChapter.getTitle()
+                matchedChapter.getName()
         );
     }
 
     private Topic mapTopic(Long id, String title) {
         Topic topic = new Topic();
         topic.setId(id);
-        topic.setTitle(title);
+        topic.setName(title);
         return topic;
     }
 
@@ -258,7 +252,7 @@ public class CatalogService {
         Topic best = null;
         int bestScore = -1;
         for (Topic topic : topics) {
-            int score = scoreMatch(topicName, topic.getTitle());
+            int score = scoreMatch(topicName, topic.getName());
             if (score > bestScore) {
                 bestScore = score;
                 best = topic;
@@ -267,7 +261,7 @@ public class CatalogService {
         if (best == null || bestScore <= 0) {
             List<String> available = new ArrayList<>();
             for (Topic topic : topics) {
-                available.add(topic.getTitle());
+                available.add(topic.getName());
             }
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -281,7 +275,7 @@ public class CatalogService {
         Topic best = null;
         int bestScore = -1;
         for (Topic topic : topics) {
-            int score = scoreMatch(topicName, topic.getTitle());
+            int score = scoreMatch(topicName, topic.getName());
             if (score > bestScore) {
                 bestScore = score;
                 best = topic;
@@ -294,7 +288,7 @@ public class CatalogService {
         Chapter best = null;
         int bestScore = -1;
         for (Chapter chapter : chapters) {
-            int score = scoreMatch(chapterName, chapter.getTitle());
+            int score = scoreMatch(chapterName, chapter.getName());
             if (score > bestScore) {
                 bestScore = score;
                 best = chapter;
@@ -303,7 +297,7 @@ public class CatalogService {
         if (best == null || bestScore <= 0) {
             List<String> available = new ArrayList<>();
             for (Chapter chapter : chapters) {
-                available.add(chapter.getTitle());
+                available.add(chapter.getName());
             }
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -354,10 +348,10 @@ public class CatalogService {
 
     private List<ChapterTopicRow> getChapterTopicRowsBySubject(Long subjectId) {
         return jdbcTemplate.query(
-                "SELECT c.id AS chapter_id, c.title AS chapter_title, t.id AS topic_id, t.title AS topic_title " +
+                "SELECT c.id AS chapter_id, c.name AS chapter_title, t.id AS topic_id, t.name AS topic_title " +
                         "FROM chapters c " +
-                        "JOIN topics t ON t.chapter_id = c.id " +
-                        "WHERE c.subject_id = ?",
+                        "JOIN topics t ON c.topic_id = t.id " +
+                        "WHERE t.subject_id = ?",
                 (rs, rowNum) -> new ChapterTopicRow(
                         rs.getLong("chapter_id"),
                         rs.getString("chapter_title"),

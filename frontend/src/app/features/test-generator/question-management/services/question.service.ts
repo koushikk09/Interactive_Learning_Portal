@@ -1,0 +1,36 @@
+import { inject,Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { Question } from '../models/question.model';  
+import { QuestionResponse } from '../models/question-response.model';
+
+
+@Injectable({
+  providedIn: 'root',
+})
+export class QuestionService {
+
+  constructor(private http: HttpClient) {}
+
+  private apiUrl = 'http://localhost:8080/api/teacher/questions';
+
+  createQuestion(question:Question): Observable<Question> {
+    console.log('Creating question:', question);
+    return this.http.post<Question>(this.apiUrl, question);
+  }
+
+  getAllQuestions1(): Observable<Question[]> {
+    return this.http.get<Question[]>(this.apiUrl);
+  }
+  getAllQuestions(): Observable<QuestionResponse[]> {
+  return this.http.get<QuestionResponse[]>(this.apiUrl);
+}
+  deleteQuestion(questionNumber: number) {
+  return this.http.delete(
+    `${this.apiUrl}/number/${questionNumber}`
+  );
+}
+  bulkUpload(formData: FormData): Observable<any> {
+    return this.http.post(`${this.apiUrl}/bulk-upload`, formData);
+  }
+}

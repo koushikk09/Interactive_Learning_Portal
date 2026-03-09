@@ -4,8 +4,7 @@ import { TestGeneratorPageComponent } from './dashboard/pages/test-generator-pag
 import { ExamPageComponent } from './shared/components/exam-page.component/exam-page.component';
 import { ScheduledTestsInstructions } from './scheduled-tests/components/scheduled-tests-instructions copy/scheduled-tests-instructions';
 import { CustomTestsAttempt } from './custom-tests/pages/custom-tests-attempt/custom-tests-attempt/custom-tests-attempt';
-
-
+import { TEACHER_TEST_DASHBOARD_ROUTES } from './teacher-test-dashboard/teacher-test-dashboard.routes';
 export const TEST_GENERATOR_ROUTES: Routes = [
   {
     path: '',
@@ -22,6 +21,19 @@ export const TEST_GENERATOR_ROUTES: Routes = [
   {
     path: 'exam/custom-test/:subject/:topic/:difficulty/:questions/:timer',
     component: CustomTestsAttempt
+  },
+  {
+  path: 'question-management',
+  loadChildren: () =>
+    import('./question-management/question-management.routes')
+      .then(m => m.QUESTION_MANAGEMENT_ROUTES)
+  },
+  {
+    path: 'teacher-dashboard',
+    loadChildren: () =>
+      import('./teacher-test-dashboard/teacher-test-dashboard.routes')
+        .then(m => m.TEACHER_TEST_DASHBOARD_ROUTES)
   }
+ 
 ];
 

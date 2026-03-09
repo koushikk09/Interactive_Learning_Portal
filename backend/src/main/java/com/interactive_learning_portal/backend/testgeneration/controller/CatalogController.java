@@ -24,7 +24,7 @@ public class CatalogController {
     @GetMapping("/subjects")
     public ResponseEntity<List<SubjectSummary>> getSubjects() {
         List<SubjectSummary> response = catalogService.getAllSubjects().stream()
-                .map(subject -> new SubjectSummary(subject.getName()))
+                .map(subject -> new SubjectSummary(subject.getId(), subject.getName()))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(response);
     }
@@ -32,7 +32,7 @@ public class CatalogController {
     @GetMapping("/topics")
     public ResponseEntity<List<TopicSummary>> getTopics(@RequestParam String subjectName) {
         List<TopicSummary> response = catalogService.getTopicsBySubjectName(subjectName).stream()
-                .map(topic -> new TopicSummary(topic.getTitle()))
+                .map(topic -> new TopicSummary(topic.getId(), topic.getName()))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(response);
     }
@@ -42,14 +42,14 @@ public class CatalogController {
             @RequestParam String subjectName,
             @RequestParam String topicName) {
         List<ChapterSummary> response = catalogService.getChaptersBySubjectAndTopicName(subjectName, topicName).stream()
-                .map(chapter -> new ChapterSummary(chapter.getTitle()))
+                .map(chapter -> new ChapterSummary(chapter.getId(), chapter.getName()))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(response);
     }
 
-    public record SubjectSummary(String name) {}
+    public record SubjectSummary(Long id, String name) {}
 
-    public record TopicSummary(String title) {}
+    public record TopicSummary(Long id, String title) {}
 
-    public record ChapterSummary(String title) {}
+    public record ChapterSummary(Long id, String title) {}
 }

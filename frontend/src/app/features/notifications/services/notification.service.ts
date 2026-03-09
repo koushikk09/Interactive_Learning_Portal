@@ -8,6 +8,7 @@ import {
 import { HttpClient } from '@angular/common/http';
 import type { Notification, NotificationPage } from '../models/notification.model';
 import { catchError, of, tap } from 'rxjs';
+import { MockAuthService } from './mock-auth.service';
 
 @Injectable({
   providedIn: 'root'
@@ -16,17 +17,23 @@ export class NotificationService {
 
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
-
+  //mockauth service to simulate role-based notifications (can be removed when backend is ready)
+  private authService = inject(MockAuthService);
   private readonly apiUrl = '/api/notifications';
 
   // 🔴 TEMPORARY MOCK FLAG (SET TO false AFTER TESTING)
+  readonly notifications = computed(() => {
+  const role = this.authService.role();
+  return this._notifications().filter(n => n.role === role);
+});
   private readonly useMockData = true;
-
+ 
   private readonly _notifications = signal<Notification[]>([]);
   private readonly _loading = signal<boolean>(false);
   private readonly _totalElements = signal<number>(0);
 
-  readonly notifications = this._notifications.asReadonly();
+  //readonly notifications = this._notifications.asReadonly();
+
   readonly loading = this._loading.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
 
@@ -53,39 +60,79 @@ export class NotificationService {
 
   // 🔴 TEMPORARY MOCK DATA METHOD
   private loadMockData(): void {
-    const mockNotifications: Notification[] = [
-      {
-        id: '1',
-        title: 'Live Class Scheduled',
-        message: 'Your math class starts at 5 PM.',
-        type: 'LIVE_CLASS_SCHEDULED',
-        role: 'STUDENT',
-        read: false,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: '2',
-        title: 'Exam Scheduled',
-        message: 'Science exam scheduled for Monday.',
-        type: 'EXAM_SCHEDULED',
-        role: 'STUDENT',
-        read: false,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: '3',
-        title: 'Payment Successful',
-        message: 'Your subscription has been renewed.',
-        type: 'PAYMENT_SUCCESSFUL',
-        role: 'STUDENT',
-        read: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
 
-    this._notifications.set(mockNotifications);
-    this._totalElements.set(mockNotifications.length);
-  }
+  const now = new Date().toISOString();
+
+  const mockNotifications: Notification[] = [
+
+    // STUDENT
+    {
+      id: '1',
+      title: 'Live Class Scheduled',
+      message: 'Math class at 5 PM.',
+      type: 'LIVE_CLASS_SCHEDULED',
+      role: 'STUDENT',
+      read: false,
+      createdAt: now
+    },
+    {
+      id: '2',
+      title: 'Test Results Published',
+      message: 'Your science results are available.',
+      type: 'TEST_RESULTS_PUBLISHED',
+      role: 'STUDENT',
+      read: false,
+      createdAt: now
+    },
+
+    // PARENT
+    {
+      id: '3',
+      title: 'Student Inactivity Alert',
+      message: 'Your child has been inactive for 3 days.',
+      type: 'STUDENT_INACTIVITY_ALERT',
+      role: 'PARENT',
+      read: false,
+      createdAt: now
+    },
+
+    // TEACHER
+    {
+      id: '4',
+      title: 'Student Raised Doubt',
+      message: 'A student posted a new doubt.',
+      type: 'STUDENT_RAISED_DOUBT',
+      role: 'TEACHER',
+      read: false,
+      createdAt: now
+    },
+
+    // ADMIN
+    {
+      id: '5',
+      title: 'New User Registration',
+      message: 'A new student registered.',
+      type: 'NEW_USER_REGISTRATION',
+      role: 'ADMIN',
+      read: false,
+      createdAt: now
+    },
+
+    // COMMON
+    {
+      id: '6',
+      title: 'Password Changed',
+      message: 'Your password was updated successfully.',
+      type: 'PASSWORD_CHANGED',
+      role: 'STUDENT',
+      read: true,
+      createdAt: now
+    }
+
+  ];
+
+  this._notifications.set(mockNotifications);
+}
 
   getNotifications(page = 0, size = 20): void {
     if (this.useMockData) return;

@@ -88,6 +88,7 @@ public class TestViewResponse {
 
     public static class QuestionView {
         private String questionText;
+        private String contentFormat;
         private String difficulty;
         private String questionType;
         private Integer marks;
@@ -104,6 +105,14 @@ public class TestViewResponse {
 
         public String getDifficulty() {
             return difficulty;
+        }
+
+        public String getContentFormat() {
+            return contentFormat;
+        }
+
+        public void setContentFormat(String contentFormat) {
+            this.contentFormat = contentFormat;
         }
 
         public void setDifficulty(String difficulty) {

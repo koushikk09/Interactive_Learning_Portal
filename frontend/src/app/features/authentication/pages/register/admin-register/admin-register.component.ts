@@ -1,7 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+
+import { GravityCanvasService } from '../../../../../services/gravity-canvas.service';
+import { AuthService } from '../../../auth.service';
 
 @Component({
   selector: 'app-admin-register',
@@ -10,14 +13,30 @@ import { CommonModule } from '@angular/common';
   templateUrl: './admin-register.component.html',
   styleUrls: ['./admin-register.component.css']
 })
-export class AdminRegisterComponent {
+export class AdminRegisterComponent implements AfterViewInit, OnDestroy {
+
+  @ViewChild('gravityCanvas') canvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('rightPanel') panelRef!: ElementRef<HTMLDivElement>;
 
   fullName = '';
   email = '';
+
   emailTouched = false;
   emailSent = false;
 
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private gravity: GravityCanvasService,
+    private authService: AuthService
+  ) {}
+
+  ngAfterViewInit() {
+    this.gravity.init(this.canvasRef.nativeElement, this.panelRef.nativeElement);
+  }
+
+  ngOnDestroy() {
+    this.gravity.destroy();
+  }
 
   get emailValid() {
     return this.email.endsWith('@gmail.com');
@@ -28,41 +47,41 @@ export class AdminRegisterComponent {
   }
 
   register() {
+
     this.emailTouched = true;
 
-    // Check for full name
-    if (!this.fullName || !this.fullName.trim()) {
-      alert('Please enter your full name');
+    if (!this.fullName.trim()) {
+      alert('Please enter full name');
       return;
     }
 
-    // Check for email
-    if (!this.email || !this.email.trim()) {
-      alert('Please enter your email address');
+    if (!this.email.trim()) {
+      alert('Please enter email address');
       return;
     }
 
-    // Validate email format
     if (!this.emailValid) {
       alert('Email must end with @gmail.com');
       return;
     }
 
-    // If you want to navigate to email-verified component instead of showing the inline email sent UI
-    // Uncomment the line below and remove this.emailSent = true
-
-    // this.router.navigate(['/email-verified'], {
-    //   queryParams: { email: this.email }
-    // });
-
-    // For now, this shows your inline email sent UI
-    this.emailSent = true;
-
-    // Optional: Log the registration data
-    console.log('Admin registration attempted:', {
+    const data = {
       fullName: this.fullName,
       email: this.email
+    };
+
+    this.authService.registerAdmin(data).subscribe({
+
+      next: () => {
+        this.emailSent = true;
+      },
+
+      error: (err) => {
+        alert('Registration failed: ' + (err.error?.message || 'Unknown error'));
+      }
+
     });
+
   }
 
   resend() {
@@ -76,4 +95,5 @@ export class AdminRegisterComponent {
   goToHome() {
     this.router.navigate(['/home']);
   }
+
 }

@@ -32,12 +32,19 @@ public class TestController {
     public ResponseEntity<TestViewResponse> createPracticeTest(@Valid @RequestBody CreatePracticeTestRequest request) {
         Test test = testGenerationService.createPracticeTest(
                 request.getTestName(),
+                request.getExamCode(),
                 request.getSubjectId(),
+                request.getSubjectIds(),
                 request.getTopicId(),
+                request.getTopicIds(),
                 request.getChapterId(),
+                request.getChapterIds(),
                 request.getSubjectName(),
                 request.getTopicName(),
                 request.getChapterName(),
+                request.getDifficulty(),
+                request.getDifficulties(),
+                request.getQuestionTypes(),
                 request.getQuestionCount(),
                 "STUDENT"
         );
@@ -48,13 +55,19 @@ public class TestController {
     public ResponseEntity<TestViewResponse> createCustomTest(@Valid @RequestBody CreateCustomTestRequest request) {
         Test test = testGenerationService.createCustomTest(
                 request.getTestName(),
+                request.getExamCode(),
                 request.getSubjectId(),
+                request.getSubjectIds(),
                 request.getTopicId(),
+                request.getTopicIds(),
                 request.getChapterId(),
+                request.getChapterIds(),
                 request.getSubjectName(),
                 request.getTopicName(),
                 request.getChapterName(),
                 request.getDifficulty(),
+                request.getDifficulties(),
+                request.getQuestionTypes(),
                 request.getQuestionCount(),
                 request.getDurationMinutes(),
                 "STUDENT"

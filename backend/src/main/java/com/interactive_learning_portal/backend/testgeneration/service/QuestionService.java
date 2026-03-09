@@ -1,6 +1,8 @@
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -18,7 +20,9 @@ import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOption
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
+import com.interactive_learning_portal.backend.testgeneration.enums.ContentFormat;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
+import com.interactive_learning_portal.backend.testgeneration.util.ContentFormatUtil;
 
 @Service
 public class QuestionService {
@@ -73,11 +77,12 @@ public class QuestionService {
         CatalogIds catalogIds = resolveCatalogIds(request);
 
         Question question = new Question();
-        question.setCourseId(Math.toIntExact(catalogIds.courseId()));
-        question.setSubjectId(Math.toIntExact(catalogIds.subjectId()));
-        question.setTopicId(Math.toIntExact(catalogIds.topicId()));
-        question.setChapterId(Math.toIntExact(catalogIds.chapterId()));
+        question.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        question.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
+        question.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
+        question.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
         question.setQuestionText(request.getQuestionText());
+        question.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
         question.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         question.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         question.setMarks(request.getMarks());
@@ -98,14 +103,24 @@ public class QuestionService {
         response.setTopicName(question.getTopicName());
         response.setChapterName(question.getChapterName());
         response.setQuestionText(question.getQuestionText());
+        ContentFormat resolvedFormat = ContentFormatUtil.resolve(
+                request == null ? null : request.getContentFormat(),
+                question.getQuestionText()
+        );
+        response.setContentFormat(resolvedFormat.name());
         response.setQuestionType(question.getQuestionType());
         response.setDifficulty(question.getDifficulty());
         response.setMarks(question.getMarks());
         response.setHint(question.getHint());
-        response.setStatus(request.getStatus());
-        response.setSolution(request.getSolution());
+        if (request != null) {
+            response.setStatus(request.getStatus());
+            response.setSolution(request.getSolution());
+        } else {
+            response.setStatus(null);
+            response.setSolution(null);
+        }
         response.setOptions(
-                question.getOptions() == null ? List.of() : question.getOptions().stream()
+                question.getOptions() == null ? Collections.emptyList() : question.getOptions().stream()
                         .map(this::toOptionResponse)
                         .collect(Collectors.toList())
         );
@@ -149,11 +164,12 @@ public class QuestionService {
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
 
-        existing.setCourseId(Math.toIntExact(catalogIds.courseId()));
-        existing.setSubjectId(Math.toIntExact(catalogIds.subjectId()));
-        existing.setTopicId(Math.toIntExact(catalogIds.topicId()));
-        existing.setChapterId(Math.toIntExact(catalogIds.chapterId()));
+        existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
+        existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
+        existing.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
         existing.setQuestionText(request.getQuestionText());
+        existing.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
         existing.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         existing.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         existing.setMarks(request.getMarks());
@@ -173,11 +189,12 @@ public class QuestionService {
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
 
-        existing.setCourseId(Math.toIntExact(catalogIds.courseId()));
-        existing.setSubjectId(Math.toIntExact(catalogIds.subjectId()));
-        existing.setTopicId(Math.toIntExact(catalogIds.topicId()));
-        existing.setChapterId(Math.toIntExact(catalogIds.chapterId()));
+        existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
+        existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
+        existing.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
         existing.setQuestionText(request.getQuestionText());
+        existing.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
         existing.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         existing.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         existing.setMarks(request.getMarks());
@@ -226,7 +243,15 @@ public class QuestionService {
 
     private void applyDefaults(Question question) {
         if (question.getCourseId() == null) {
-            question.setCourseId(1);
+            if (question.getSubjectId() != null) {
+                question.setCourseId(resolveCourseId(null, question.getSubjectId().longValue()).intValue());
+            }
+        }
+        if (question.getExamId() == null) {
+            question.setExamId(resolveExamId(question.getSubjectId()));
+        }
+        if (question.getCourseId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve valid courseId for question");
         }
         if (question.getCreatedBy() == null) {
             question.setCreatedBy(1L);
@@ -258,8 +283,8 @@ public class QuestionService {
         if (question.getTopicId() != null) {
             question.setTopicName(
                     jdbcTemplate.query(
-                            "SELECT title FROM topics WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("title") : null,
+                            "SELECT name FROM topics WHERE id = ?",
+                            rs -> rs.next() ? rs.getString("name") : null,
                             question.getTopicId()
                     )
             );
@@ -267,8 +292,8 @@ public class QuestionService {
         if (question.getChapterId() != null) {
             question.setChapterName(
                     jdbcTemplate.query(
-                            "SELECT title FROM chapters WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("title") : null,
+                            "SELECT name FROM chapters WHERE id = ?",
+                            rs -> rs.next() ? rs.getString("name") : null,
                             question.getChapterId()
                     )
             );
@@ -326,14 +351,38 @@ public class QuestionService {
         }
 
         List<Long> courseIdsFromSubject = jdbcTemplate.query(
-                "SELECT COALESCE(course_id, 1) AS course_id FROM subjects WHERE id = ? LIMIT 1",
-                (rs, rowNum) -> rs.getLong("course_id"),
+                "SELECT id FROM courses WHERE subject_id = ? ORDER BY id LIMIT 1",
+                (rs, rowNum) -> rs.getLong("id"),
                 subjectId
         );
         if (!courseIdsFromSubject.isEmpty()) {
             return courseIdsFromSubject.get(0);
         }
-        return 1L;
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "No valid course found for the selected subject. Create a course for this subject first."
+        );
+    }
+
+    private Integer resolveExamId(Integer subjectId) {
+        if (subjectId != null) {
+            Integer subjectExamId = jdbcTemplate.query(
+                    "SELECT exam_id FROM subjects WHERE id = ? LIMIT 1",
+                    rs -> rs.next() ? rs.getInt("exam_id") : null,
+                    subjectId
+            );
+            if (subjectExamId != null) {
+                return subjectExamId;
+            }
+        }
+        Integer fallbackExamId = jdbcTemplate.query(
+                "SELECT id FROM exams ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getInt("id") : null
+        );
+        if (fallbackExamId != null) {
+            return fallbackExamId;
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve examId for question");
     }
 
     private List<QuestionOption> toOptionEntities(List<QuestionOptionRequest> options) {
@@ -359,9 +408,20 @@ public class QuestionService {
 
     private List<TeacherQuestionView> toTeacherViews(List<Question> questions) {
         List<Question> ordered = questions.stream()
-                .sorted((q1, q2) -> Long.compare(
-                        q1.getId() == null ? Long.MAX_VALUE : q1.getId(),
-                        q2.getId() == null ? Long.MAX_VALUE : q2.getId()))
+                .sorted((q1, q2) -> {
+                    Long id1 = q1.getId();
+                    Long id2 = q2.getId();
+                    if (id1 == null && id2 == null) {
+                        return 0;
+                    }
+                    if (id1 == null) {
+                        return 1;
+                    }
+                    if (id2 == null) {
+                        return -1;
+                    }
+                    return id1.compareTo(id2);
+                })
                 .collect(Collectors.toList());
 
         return java.util.stream.IntStream.range(0, ordered.size())
@@ -377,13 +437,16 @@ public class QuestionService {
         view.setChapterName(question.getChapterName());
         view.setTopicName(question.getTopicName());
         view.setQuestionText(question.getQuestionText());
+        ContentFormat contentFormat = ContentFormatUtil.resolve(parseContentFormat(question.getContentFormat()),
+                question.getQuestionText());
+        view.setContentFormat(contentFormat.name());
         view.setMarks(question.getMarks());
         view.setDifficulty(question.getDifficulty());
         view.setQuestionType(question.getQuestionType());
         view.setHint(question.getHint());
         view.setStatus(question.getStatus());
         view.setOptions(
-                question.getOptions() == null ? List.of() : question.getOptions().stream()
+                question.getOptions() == null ? Collections.emptyList() : question.getOptions().stream()
                         .map(this::toOptionResponse)
                         .collect(Collectors.toList())
         );
@@ -392,8 +455,20 @@ public class QuestionService {
 
     private Question resolveQuestionByNumber(Integer questionNumber) {
         List<Question> ordered = getAllQuestions().stream()
-                .sorted((q1, q2) -> Long.compare(q1.getId() == null ? Long.MAX_VALUE : q1.getId(),
-                        q2.getId() == null ? Long.MAX_VALUE : q2.getId()))
+                .sorted((q1, q2) -> {
+                    Long id1 = q1.getId();
+                    Long id2 = q2.getId();
+                    if (id1 == null && id2 == null) {
+                        return 0;
+                    }
+                    if (id1 == null) {
+                        return 1;
+                    }
+                    if (id2 == null) {
+                        return -1;
+                    }
+                    return id1.compareTo(id2);
+                })
                 .collect(Collectors.toList());
         if (questionNumber > ordered.size()) {
             throw new ResponseStatusException(
@@ -412,20 +487,56 @@ public class QuestionService {
         if (question == null || question.getId() == null) {
             return null;
         }
+        String sql = "SELECT qn.question_number " +
+                "FROM (" +
+                "    SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS question_number " +
+                "    FROM questions " +
+                ") qn " +
+                "WHERE qn.id = ?";
         return jdbcTemplate.query(
-                """
-                SELECT qn.question_number
-                FROM (
-                    SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS question_number
-                    FROM questions
-                ) qn
-                WHERE qn.id = ?
-                """,
+                sql,
                 rs -> rs.next() ? rs.getInt("question_number") : null,
-                question.getId()
-        );
+                question.getId());
     }
 
-    private record CatalogIds(Long courseId, Long subjectId, Long topicId, Long chapterId) {
+    private ContentFormat parseContentFormat(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return ContentFormat.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private static class CatalogIds {
+        private final Long courseId;
+        private final Long subjectId;
+        private final Long topicId;
+        private final Long chapterId;
+
+        private CatalogIds(Long courseId, Long subjectId, Long topicId, Long chapterId) {
+            this.courseId = courseId;
+            this.subjectId = subjectId;
+            this.topicId = topicId;
+            this.chapterId = chapterId;
+        }
+
+        public Long getCourseId() {
+            return courseId;
+        }
+
+        public Long getSubjectId() {
+            return subjectId;
+        }
+
+        public Long getTopicId() {
+            return topicId;
+        }
+
+        public Long getChapterId() {
+            return chapterId;
+        }
     }
 }

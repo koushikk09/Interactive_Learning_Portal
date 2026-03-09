@@ -1,0 +1,11 @@
+<h2 class="text-lg font-semibold mb-4">
+Scheduled Tests
+</h2>
+
+@for(test of tests; track test.id){
+
+  <app-test-card
+    [test]="test"
+  />
+
+}

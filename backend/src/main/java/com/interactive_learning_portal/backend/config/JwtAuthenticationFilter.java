@@ -76,8 +76,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }        
 
     private boolean isPublicPath(String path) {
-    return path.equals("/api/auth/login")
-            || path.equals("/api/auth/register/student")
+    return
+             path.equals("/api/auth/register/student")
             || path.equals("/api/auth/register/teacher")
             || path.equals("/api/auth/register/admin")
             || path.startsWith("/api/auth/verify-email")
@@ -101,6 +101,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             || path.equals("/api/responses")
             || path.startsWith("/api/responses/")
             || path.equals("/api/files")
-            || path.startsWith("/api/files/");
+            || path.startsWith("/api/files/")
+            ||path.startsWith("/api/teacher/question/symbols");
+            
 }
 }
