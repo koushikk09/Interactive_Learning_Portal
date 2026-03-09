@@ -10,30 +10,35 @@
   <h1 class="text-3xl font-bold text-gray-800 mb-2">
     Buy Courses
   </h1>
-  <p class="text-gray-500 mb-8">
-    Select your target exam
-  </p>
+  
+<!-- ================= STEP NAVIGATION ================= -->
+<div class="flex items-center gap-3 text-sm font-medium mb-10">
 
-  <!-- ================= STEP NAVIGATION ================= -->
-  <div class="flex items-center gap-3 text-sm font-medium mb-10">
+  <!-- Step 1 -->
+  <span
+    [ngClass]="{
+      'text-blue-600 font-semibold': currentStep === 1,
+      'text-gray-400': currentStep !== 1
+    }">
+    Select Exam
+  </span>
 
-    <span [ngClass]="{
-        'text-blue-600 font-semibold': currentStep === 1,
-        'text-gray-400': currentStep !== 1
-      }">
-      Select Exam
-    </span>
+  <!-- Step 2 (ONLY SHOW AFTER EXAM SELECTED) -->
+  <ng-container *ngIf="currentStep >= 2">
 
     <span class="text-gray-400">›</span>
 
-    <span [ngClass]="{
+    <span
+      [ngClass]="{
         'text-blue-600 font-semibold': currentStep === 2,
         'text-gray-400': currentStep !== 2
       }">
       Course Type
     </span>
 
-  </div>
+  </ng-container>
+
+</div>
 
   <!-- ================= EXAM SECTION ================= -->
   <h2 class="text-2xl font-bold text-gray-800 mb-6">
