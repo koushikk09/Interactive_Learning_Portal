@@ -56,7 +56,8 @@ public class PdfQuestionImportService {
                                          Integer topicId,
                                          Integer chapterId,
                                          String difficulty,
-                                         Integer marks) {
+                                         Integer marks,
+                                         Long createdBy) {
         if (rawText == null || rawText.isBlank()) {
             return Collections.emptyList();
         }
@@ -74,7 +75,7 @@ public class PdfQuestionImportService {
             Matcher questionMatcher = QUESTION_PATTERN.matcher(line);
             if (questionMatcher.find()) {
                 if (builder != null && builder.isValid()) {
-                    questions.add(builder.build(subjectId, topicId, chapterId, difficulty, marks));
+                    questions.add(builder.build(subjectId, topicId, chapterId, difficulty, marks, createdBy));
                 }
                 builder = new Builder(questionMatcher.group(1).trim());
                 continue;
@@ -106,7 +107,7 @@ public class PdfQuestionImportService {
         }
 
         if (builder != null && builder.isValid()) {
-            questions.add(builder.build(subjectId, topicId, chapterId, difficulty, marks));
+            questions.add(builder.build(subjectId, topicId, chapterId, difficulty, marks, createdBy));
         }
 
         return questions;
@@ -118,9 +119,10 @@ public class PdfQuestionImportService {
                                         Integer chapterId,
                                         String difficulty,
                                         Integer marks,
+                                        Long createdBy,
                                         boolean persist) {
         String rawText = extractText(file);
-        List<Question> parsed = parseQuestions(rawText, subjectId, topicId, chapterId, difficulty, marks);
+        List<Question> parsed = parseQuestions(rawText, subjectId, topicId, chapterId, difficulty, marks, createdBy);
 
         if (parsed.isEmpty()) {
             throw new ResponseStatusException(
@@ -154,11 +156,15 @@ public class PdfQuestionImportService {
                                Integer topicId,
                                Integer chapterId,
                                String difficulty,
-                               Integer marks) {
+                               Integer marks,
+                               Long createdBy) {
             Question q = new Question();
             q.setSubjectId(subjectId);
             q.setTopicId(topicId);
             q.setChapterId(chapterId);
+            if (createdBy != null) {
+                q.setCreatedBy(createdBy);
+            }
             q.setDifficulty((difficulty == null || difficulty.isBlank()) ? "MEDIUM" : difficulty.toUpperCase());
             q.setQuestionType("MCQ");
             q.setStatus("ACTIVE");

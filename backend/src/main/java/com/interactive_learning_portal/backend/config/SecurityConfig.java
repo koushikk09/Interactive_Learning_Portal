@@ -60,9 +60,17 @@ public class SecurityConfig {
 
                         // ✅ ADDED: these were missing — causing 403
                         .requestMatchers("/api/subjects/**").permitAll()
+                        .requestMatchers("/api/exams/**").permitAll()
                         .requestMatchers("/api/courses/**").permitAll()
-                        .requestMatchers("/api/doubts/**").permitAll()
-                        .requestMatchers("/api/responses/**").permitAll()
+
+                        .requestMatchers("/api/course-types/**").permitAll()
+                        .requestMatchers("/api/topics/**").permitAll()
+                        .requestMatchers("/api/chapters/**").permitAll()
+                        .requestMatchers("/api/combos/**").permitAll()
+                        .requestMatchers("/api/hierarchy/**").permitAll()
+                        .requestMatchers("/api/videos/**").permitAll()
+
+                        .requestMatchers("/api/worksheets/**").permitAll()
                         .requestMatchers("/api/files/**").permitAll()
                         .requestMatchers("/api/live-classes/**").permitAll()
                         .requestMatchers("/api/teacher/live-classes/**").permitAll()
@@ -75,7 +83,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/student/attendance/**").permitAll()
                         .requestMatchers("/api/teacher/attendance/**").permitAll()
                         .requestMatchers("/api/teacher/quizzes/**").permitAll()
+
                         .requestMatchers("/api/student/quizzes/**").permitAll()
+                        .requestMatchers("/api/doubts/**").authenticated()
 
                         .anyRequest().authenticated()
                 )

@@ -77,6 +77,9 @@ public class QuestionService {
         CatalogIds catalogIds = resolveCatalogIds(request);
 
         Question question = new Question();
+        if (request.getTeacherId() != null) {
+            question.setCreatedBy(request.getTeacherId());
+        }
         question.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
         question.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
         question.setTopicId(Math.toIntExact(catalogIds.getTopicId()));

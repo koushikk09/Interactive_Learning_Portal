@@ -1,15 +1,16 @@
 package com.interactive_learning_portal.backend.doubtbot.entity;
 
-import com.interactive_learning_portal.backend.doubtbot.entity.Doubt;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
-@Table(name = "DOUBT_RESPONSES")
+@Table(name = "doubt_responses")
 @Data
 public class DoubtResponse {
 
@@ -21,28 +22,48 @@ public class DoubtResponse {
     @JoinColumn(name = "doubt_id", nullable = false)
     private Doubt doubt;
 
-    // teacher_id references TEACHERS table in auth module – stored as FK value only
-    @Column(name = "teacher_id", nullable = false)
-    private Long teacherId;
+    /**
+     * Stores teacher.id OR student.id depending on responderRole.
+     * Resolved at service layer — no cross-module JPA FK.
+     */
+    @Column(name = "responder_id", nullable = false)
+    private Long responderId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "responder_role", nullable = false)
+    private ResponderRole responderRole;
+
+    // Optional: teacher can reference a specific video
     @Column(name = "related_video_id")
     private Long relatedVideoId;
 
+    // Optional: teacher can reference a specific topic
     @Column(name = "related_topic_id")
     private Long relatedTopicId;
 
-    @Column(columnDefinition = "TEXT", nullable = false)
+    @Column(name = "response_text", columnDefinition = "TEXT", nullable = false)
     private String responseText;
 
+    // Student can rate teacher's response
+    @Column(name = "is_helpful")
     private Boolean isHelpful;
 
-    @Column(nullable = false)
+    // true once student opens the doubt — only counts TEACHER responses
+    @Column(name = "is_read", nullable = false)
     private Boolean isRead = false;
 
     @CreationTimestamp
-    @Column(updatable = false)
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @OneToMany(mappedBy = "response", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<DoubtResponseAttachment> attachments = new ArrayList<>();
+
+    public enum ResponderRole {
+        TEACHER, STUDENT
+    }
 }

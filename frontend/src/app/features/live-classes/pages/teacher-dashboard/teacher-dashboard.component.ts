@@ -3,7 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { ApiService, LiveClass, LiveClassStatus } from '../../services/api.service';
+import { ApiService, LiveClass, LiveClassStatus, LookupItem } from '../../services/api.service';
 import { SessionService } from '../../services/session.service';
 import { SubjectApi } from '../../../doubt-clarification/shared/services/subject-api';
 import { Subject } from '../../../doubt-clarification/student/models/subject';
@@ -24,6 +24,7 @@ export class TeacherDashboardComponent implements OnInit {
   searchText = '';
   statusFilter = '';
   loading = false;
+  teachers: LookupItem[] = [];
 
   // instant class modal state
   showInstantForm = false;
@@ -50,6 +51,17 @@ export class TeacherDashboardComponent implements OnInit {
     this.teacherId = user.userId;
     this.teacherName = user.userName;
     this.refresh();
+    this.api.getLiveClassLookups().subscribe({
+      next: (lookups) => {
+        this.teachers = lookups.teachers ?? [];
+        const mappedId = this.resolveTeacherId();
+        if (mappedId > 0) {
+          this.teacherId = mappedId;
+          this.refresh();
+        }
+      },
+      error: () => (this.teachers = []),
+    });
 
     // load available subjects for instant session
     this.subjectApi.getAllSubjects().subscribe({
@@ -114,7 +126,7 @@ export class TeacherDashboardComponent implements OnInit {
     }
 
     const payload: Partial<LiveClass> = {
-      teacherId: this.teacherId,
+      teacherId: this.resolveTeacherId(),
       courseId: 1,
       subjectId: subj.id,
       title: this.instantTitle.trim(),
@@ -160,6 +172,12 @@ export class TeacherDashboardComponent implements OnInit {
   logout(): void {
     this.session.clear();
     this.router.navigate(['/']);
+  }
+
+  private resolveTeacherId(): number {
+    const normalized = this.teacherName.trim().toLowerCase();
+    const match = this.teachers.find((t) => t.name.trim().toLowerCase() === normalized);
+    return match?.id ?? this.teacherId;
   }
 }
 

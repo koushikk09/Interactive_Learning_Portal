@@ -16,6 +16,8 @@ import com.interactive_learning_portal.backend.testgeneration.dto.CreateCustomTe
 import com.interactive_learning_portal.backend.testgeneration.dto.CreatePracticeTestRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.TestViewResponse;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
+import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
+import com.interactive_learning_portal.backend.testgeneration.service.TestAttemptService;
 import com.interactive_learning_portal.backend.testgeneration.service.TestGenerationService;
 
 @RestController
@@ -23,9 +25,12 @@ import com.interactive_learning_portal.backend.testgeneration.service.TestGenera
 public class TestController {
 
     private final TestGenerationService testGenerationService;
+    private final TestAttemptService testAttemptService;
 
-    public TestController(TestGenerationService testGenerationService) {
+    public TestController(TestGenerationService testGenerationService,
+                          TestAttemptService testAttemptService) {
         this.testGenerationService = testGenerationService;
+        this.testAttemptService = testAttemptService;
     }
 
     @PostMapping("/practice")
@@ -83,5 +88,23 @@ public class TestController {
     @GetMapping("/number/{testNumber}")
     public ResponseEntity<TestViewResponse> getTestByNumber(@PathVariable Integer testNumber) {
         return ResponseEntity.ok(testGenerationService.toTestResponse(testGenerationService.getTestByNumber(testNumber), false));
+    }
+
+    @GetMapping("/{testId}")
+    public ResponseEntity<TestViewResponse> getTestById(@PathVariable Long testId) {
+        Test test = testGenerationService.getTestById(testId);
+        return ResponseEntity.ok(testGenerationService.toTestResponse(test, false));
+    }
+
+    @GetMapping("/{testId}/questions")
+    public ResponseEntity<List<TestViewResponse.QuestionView>> getTestQuestions(@PathVariable Long testId) {
+        Test test = testGenerationService.getTestById(testId);
+        TestViewResponse response = testGenerationService.toTestResponse(test, false);
+        return ResponseEntity.ok(response.getQuestions() != null ? response.getQuestions() : List.of());
+    }
+
+    @PostMapping("/{testId}/start")
+    public ResponseEntity<TestAttempt> startTest(@PathVariable Long testId) {
+        return ResponseEntity.ok(testAttemptService.startTestAttempt(testId));
     }
 }

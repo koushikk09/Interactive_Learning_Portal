@@ -8,6 +8,5 @@ import java.util.List;
 
 @Repository
 public interface DoubtAttachmentRepository extends JpaRepository<DoubtAttachment, Long> {
-
     List<DoubtAttachment> findByDoubtId(Long doubtId);
 }

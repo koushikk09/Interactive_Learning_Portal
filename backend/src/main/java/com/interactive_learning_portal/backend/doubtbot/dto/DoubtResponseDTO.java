@@ -1,9 +1,11 @@
 package com.interactive_learning_portal.backend.doubtbot.dto;
 
+import com.interactive_learning_portal.backend.doubtbot.entity.DoubtResponse;
 import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -12,10 +14,10 @@ public class DoubtResponseDTO {
     private Long id;
     private Long doubtId;
 
-    // Teacher info (resolved via auth-module client)
-    private Long teacherId;
-    private String teacherName;
-    private String teacherProfileImage;
+    private Long responderId;
+    private DoubtResponse.ResponderRole responderRole;
+    private String responderName;       // resolved from StudentService / TeacherService
+    private String responderImageUrl;
 
     private String responseText;
     private Long relatedVideoId;
@@ -23,6 +25,8 @@ public class DoubtResponseDTO {
 
     private Boolean isHelpful;
     private Boolean isRead;
+
+    private List<DoubtResponseAttachmentDTO> attachments;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

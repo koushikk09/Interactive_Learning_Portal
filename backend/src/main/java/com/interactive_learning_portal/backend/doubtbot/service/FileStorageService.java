@@ -6,63 +6,60 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.*;
 import java.util.UUID;
 
 @Service
 @Slf4j
 public class FileStorageService {
 
-    @Value("${file.upload-dir:uploads}")
+    @Value("${file.upload-dir:uploads/doubts}")
     private String uploadDir;
 
+    @Value("${app.base-url:http://localhost:8080}")
+    private String baseUrl;
+
     /**
-     * Persists the multipart file to disk and returns the generated filename.
-     *
-     * @param file the uploaded file
-     * @return unique filename (not the full path)
+     * Saves file to disk and returns the public URL.
      */
     public String storeFile(MultipartFile file) {
         try {
-            Path uploadPath = Paths.get(uploadDir);
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
+            Path dir = Paths.get(uploadDir);
+            Files.createDirectories(dir);
+
+            String originalName = file.getOriginalFilename();
+            String extension = "";
+            if (originalName != null && originalName.contains(".")) {
+                extension = originalName.substring(originalName.lastIndexOf("."));
             }
+            String fileName = UUID.randomUUID() + extension;
 
-            String originalFilename = file.getOriginalFilename();
-            String extension = (originalFilename != null && originalFilename.contains("."))
-                    ? originalFilename.substring(originalFilename.lastIndexOf("."))
-                    : "";
-            String filename = UUID.randomUUID() + extension;
+            Path target = dir.resolve(fileName);
+            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
 
-            Path filePath = uploadPath.resolve(filename);
-            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
-            log.info("File stored successfully: {}", filename);
-            return filename;
+            log.info("Stored file: {}", fileName);
+            return baseUrl + "/api/doubts/files/" + fileName;
 
         } catch (IOException e) {
             log.error("Failed to store file", e);
-            throw new RuntimeException("Failed to store file: " + e.getMessage(), e);
+            throw new RuntimeException("Could not store file: " + e.getMessage());
         }
     }
 
     /**
-     * Silently deletes a file from the upload directory.
-     * Used for rollback when the DB save fails after the file is already written.
-     *
-     * @param filename the filename returned by {@link #storeFile}
+     * Returns the Path for serving a stored file.
      */
-    public void deleteFile(String filename) {
+    public Path loadFile(String fileName) {
+        return Paths.get(uploadDir).resolve(fileName).normalize();
+    }
+
+    public void deleteFile(String fileUrl) {
         try {
-            Path filePath = Paths.get(uploadDir).resolve(filename);
-            Files.deleteIfExists(filePath);
-            log.info("File deleted successfully: {}", filename);
+            String fileName = fileUrl.substring(fileUrl.lastIndexOf("/") + 1);
+            Path file = Paths.get(uploadDir).resolve(fileName);
+            Files.deleteIfExists(file);
         } catch (IOException e) {
-            log.error("Failed to delete file: {}", filename, e);
+            log.warn("Could not delete file: {}", fileUrl);
         }
     }
 }

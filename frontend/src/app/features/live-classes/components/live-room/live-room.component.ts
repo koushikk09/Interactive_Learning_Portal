@@ -174,13 +174,6 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         this.checkLiveKitReadiness();
         this.refreshPolls();
         this.startPollAutoRefresh();
-        if (!this.isTeacher) {
-          this.api.markAttendance({
-            liveClassId: this.classId,
-            studentId: this.currentUserId,
-            status: 'ABSENT',
-          }).subscribe();
-        }
       },
       error: () => {
         this.loadingRoom = false;
@@ -622,7 +615,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       this.api.markAttendance({
         liveClassId: this.classId,
         studentId: this.currentUserId || 0,
-        status: 'LEFT',
+        status: 'ABSENT',
       }).subscribe();
     }
 

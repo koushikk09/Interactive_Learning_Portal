@@ -2,7 +2,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ApiService } from '../../services/api.service';
+import { ApiService, LookupItem } from '../../services/api.service';
 import { SessionService } from '../../services/session.service';
 
 @Component({
@@ -13,15 +13,21 @@ import { SessionService } from '../../services/session.service';
   styleUrls: ['./schedule-live-class.component.css'],
 })
 export class ScheduleLiveClassComponent implements OnInit {
-  courseId = 1;
-  subjectId = 1;
+  courseId: number | null = null;
+  subjectId: number | null = null;
+  courseName = '';
+  subjectName = '';
   title = '';
   description = '';
   durationMinutes = 60;
   date = '';
   time = '';
-  teacherId = 0;
+  teacherId: number | null = null;
+  teacherName = '';
   error = '';
+  teachers: LookupItem[] = [];
+  courses: LookupItem[] = [];
+  subjects: LookupItem[] = [];
 
   constructor(
     private readonly api: ApiService,
@@ -36,6 +42,19 @@ export class ScheduleLiveClassComponent implements OnInit {
       return;
     }
     this.teacherId = user.userId;
+    this.teacherName = user.userName;
+    this.api.getLiveClassLookups().subscribe({
+      next: (lookups) => {
+        this.teachers = lookups.teachers ?? [];
+        this.courses = lookups.courses ?? [];
+        this.subjects = lookups.subjects ?? [];
+      },
+      error: () => {
+        this.teachers = [];
+        this.courses = [];
+        this.subjects = [];
+      }
+    });
   }
 
   submit(): void {
@@ -51,10 +70,19 @@ export class ScheduleLiveClassComponent implements OnInit {
       return;
     }
 
+    const resolvedTeacherId = this.resolveId(this.teacherId, this.teacherName, this.teachers);
+    const resolvedCourseId = this.resolveId(this.courseId, this.courseName, this.courses);
+    const resolvedSubjectId = this.resolveId(this.subjectId, this.subjectName, this.subjects);
+
+    if (!resolvedTeacherId || !resolvedCourseId || !resolvedSubjectId) {
+      this.error = 'Unable to map teacher/course/subject name to IDs. Use exact names or IDs.';
+      return;
+    }
+
     this.api.scheduleClass({
-      teacherId: this.teacherId,
-      courseId: Number(this.courseId),
-      subjectId: Number(this.subjectId),
+      teacherId: resolvedTeacherId,
+      courseId: resolvedCourseId,
+      subjectId: resolvedSubjectId,
       title: this.title.trim(),
       durationMinutes: Number(this.durationMinutes),
       scheduledTime,
@@ -103,6 +131,14 @@ export class ScheduleLiveClassComponent implements OnInit {
     }
 
     return null;
+  }
+
+  private resolveId(idValue: number | null, nameValue: string, options: LookupItem[]): number | null {
+    if (idValue && idValue > 0) return idValue;
+    const name = nameValue.trim().toLowerCase();
+    if (!name) return null;
+    const match = options.find((it) => it.name.trim().toLowerCase() === name);
+    return match?.id ?? null;
   }
 }
 

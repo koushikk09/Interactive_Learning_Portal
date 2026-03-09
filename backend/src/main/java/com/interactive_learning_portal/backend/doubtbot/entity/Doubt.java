@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "DOUBTS")
+@Table(name = "doubts")
 @Data
 public class Doubt {
 
@@ -18,25 +18,24 @@ public class Doubt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Plain Long FK — resolved via StudentService (no cross-module JPA)
     @Column(name = "student_id", nullable = false)
     private Long studentId;
 
-    @Column(name = "course_id")          // ✅ nullable
-    private Long courseId;
-
+    // Plain Long FK — resolved via SubjectService (no cross-module JPA)
     @Column(name = "subject_id", nullable = false)
     private Long subjectId;
 
-    @Column(name = "chapter_id")         // ✅ nullable - frontend doesn't send this
+    @Column(name = "chapter_id")
     private Long chapterId;
 
-    @Column(name = "topic_id")           // ✅ nullable - frontend doesn't send this
+    @Column(name = "topic_id")
     private Long topicId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 300)
     private String title;
 
-    @Column(columnDefinition = "TEXT", nullable = false)
+    @Column(name = "question_text", columnDefinition = "TEXT", nullable = false)
     private String questionText;
 
     @Enumerated(EnumType.STRING)
@@ -44,18 +43,17 @@ public class Doubt {
     private DoubtStatus status = DoubtStatus.OPEN;
 
     @Column(nullable = false)
-    private Boolean isActive = true;
-
-    @Column(nullable = false)
     private Boolean resolved = false;
 
+    @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
 
     @CreationTimestamp
-    @Column(updatable = false)
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
     @OneToMany(mappedBy = "doubt", cascade = CascadeType.ALL, fetch = FetchType.LAZY)

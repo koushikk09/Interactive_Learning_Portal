@@ -6,8 +6,11 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * Files uploaded by the student with the original doubt question.
+ */
 @Entity
-@Table(name = "DOUBT_ATTACHMENTS")
+@Table(name = "doubt_attachments")
 @Data
 public class DoubtAttachment {
 
@@ -19,17 +22,19 @@ public class DoubtAttachment {
     @JoinColumn(name = "doubt_id", nullable = false)
     private Doubt doubt;
 
-    @Column(length = 500, nullable = false)
+    @Column(name = "file_url", length = 500, nullable = false)
     private String fileUrl;
 
-    @Column(length = 100)
-    private String fileType;
+    @Column(name = "file_name", length = 255)
+    private String fileName;
 
-    private Integer fileSizeKb;
+    @Column(name = "file_type", length = 100)
+    private String fileType;   // e.g. "image/png", "application/pdf"
 
-    private Boolean uploadedByStudent = true;
+    @Column(name = "file_size_kb")
+    private Long fileSizeKb;
 
     @CreationTimestamp
-    @Column(updatable = false)
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 }

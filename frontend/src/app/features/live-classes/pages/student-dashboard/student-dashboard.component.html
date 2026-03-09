@@ -306,7 +306,7 @@ button {
         <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></div>
         <div class="card-main">
           <h3>{{ item.title }} <span class="live-now">Live Now</span></h3>
-          <p class="teacher">Teacher {{ item.teacherId }}</p>
+          <p class="teacher">{{ teacherLabel(item.teacherId) }}</p>
           <p class="meta">{{ startedAgoLabel(item) }} | {{ studentCount(item) }} students</p>
         </div>
         <button class="join-btn" (click)="joinClass(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><polygon points="5 3 19 12 5 21 5 3"/></svg> Join Live Class</button>
@@ -324,7 +324,7 @@ button {
           <div class="card-icon neutral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
           <div class="card-main">
             <h3>{{ item.title }}</h3>
-            <p class="teacher">Teacher {{ item.teacherId }}</p>
+            <p class="teacher">{{ teacherLabel(item.teacherId) }}</p>
             <p class="meta">{{ scheduleLabel(item) }} | {{ studentCount(item) }}</p>
           </div>
           <button class="remind-btn" (click)="setReminder(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Set Reminder</button>
@@ -341,7 +341,7 @@ button {
       <article class="past-card">
         <div class="card-main">
           <h3>{{ item.title }}</h3>
-          <p class="teacher">Teacher {{ item.teacherId }}</p>
+          <p class="teacher">{{ teacherLabel(item.teacherId) }}</p>
           <p class="meta">{{ item.scheduledTime | date:'mediumDate' }} | Duration: {{ item.durationMinutes }} mins</p>
         </div>
         <div class="past-actions">
