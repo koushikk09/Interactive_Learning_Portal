@@ -13,7 +13,7 @@ import { CommonModule } from '@angular/common';
 })
 export class DifficultyBreakdown {
 
-  constructor(public store: AnalyticsSignalStore) {}
+  constructor(public store: AnalyticsSignalStore) { }
 
   labels = ['Easy', 'Medium', 'Hard'];
 
@@ -21,7 +21,7 @@ export class DifficultyBreakdown {
 
     const diff = this.store.difficulty();
 
-    if (!diff) return [0,0,0];
+    if (!diff) return [0, 0, 0];
 
     return [
       diff.easy,

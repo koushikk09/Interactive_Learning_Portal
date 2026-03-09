@@ -23,9 +23,7 @@ export class BarChart implements OnChanges {
   }
 
   chartOptions: ChartConfiguration<'bar'>['options'] = {
-
     responsive: true,
-
     maintainAspectRatio: false,
 
     plugins: {
@@ -35,8 +33,12 @@ export class BarChart implements OnChanges {
     },
 
     scales: {
-
       x: {
+        ticks: {
+          font: {
+            size: 12
+          }
+        },
         grid: {
           display: false
         }
@@ -44,25 +46,19 @@ export class BarChart implements OnChanges {
 
       y: {
         beginAtZero: true,
-        grid: {
-          color: '#f1f5f9'
+        ticks: {
+          font: {
+            size: 12
+          }
         }
       }
-
     }
-
   }
 
   ngOnChanges() {
-
     this.chartData = {
-
       labels: this.labels,
-
       datasets: this.datasets
-
     }
-
   }
-
 }
