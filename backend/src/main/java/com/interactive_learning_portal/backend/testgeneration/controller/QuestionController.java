@@ -26,12 +26,9 @@ import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportRespo
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
-<<<<<<< HEAD
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
 import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
-=======
-import com.interactive_learning_portal.backend.doubtmodule.service.FileStorageService;
->>>>>>> 34fc5fec3b169c1319fe857c43fdca12bdf11703
+
 import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
