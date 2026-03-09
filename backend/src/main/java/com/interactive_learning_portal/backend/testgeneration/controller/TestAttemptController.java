@@ -32,6 +32,11 @@ public class TestAttemptController {
         this.testGenerationService = testGenerationService;
     }
 
+    @GetMapping("/{attemptId}")
+    public ResponseEntity<TestAttempt> getAttempt(@PathVariable Long attemptId) {
+        return ResponseEntity.ok(attemptService.getAttemptById(attemptId));
+    }
+
     @PostMapping("/start/{testId}")
     public ResponseEntity<TestAttempt> startTest(@PathVariable Long testId) {
         return ResponseEntity.ok(attemptService.startTestAttempt(testId));
