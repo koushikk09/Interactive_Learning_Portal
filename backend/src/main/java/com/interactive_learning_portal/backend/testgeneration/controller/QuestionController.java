@@ -26,9 +26,16 @@ import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportRespo
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
+
 //import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
 import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
+
+//import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
+//import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
+
+
 import com.interactive_learning_portal.backend.doubtmodule.service.FileStorageService;
+
 import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
@@ -42,7 +49,7 @@ public class QuestionController {
     private final MathSymbolCatalogService mathSymbolCatalogService;
     private final FileStorageService fileStorageService;
     private final CatalogService catalogService;
- 
+
     public QuestionController(QuestionService questionService,
                               PdfQuestionImportService pdfQuestionImportService,
                               MathSymbolCatalogService mathSymbolCatalogService,
@@ -82,7 +89,7 @@ public class QuestionController {
             @RequestParam(defaultValue = "false") boolean persist) {
  
         String extractedText = pdfQuestionImportService.extractText(file);
- 
+
         CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
                 null,
                 null,
@@ -91,11 +98,15 @@ public class QuestionController {
                 topicName,
                 chapterName
         );
+
  
         Integer subjectId = Math.toIntExact(catalog.subjectId());
         Integer topicId = Math.toIntExact(catalog.topicId());
         Integer chapterId = Math.toIntExact(catalog.chapterId());
  
+
+
+        
         List<Question> questions = pdfQuestionImportService.parseQuestions(
                 extractedText,
                 subjectId,
