@@ -61,7 +61,6 @@ public class SecurityConfig {
                         // ✅ ADDED: these were missing — causing 403
                         .requestMatchers("/api/subjects/**").permitAll()
                         .requestMatchers("/api/courses/**").permitAll()
-                        .requestMatchers("/api/doubts/**").permitAll()
                         .requestMatchers("/api/responses/**").permitAll()
                         .requestMatchers("/api/files/**").permitAll()
                         .requestMatchers("/api/live-classes/**").permitAll()
@@ -70,6 +69,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/attendance/**").permitAll()
                         .requestMatchers("/api/teacher/quizzes/**").permitAll()
                         .requestMatchers("/api/student/quizzes/**").permitAll()
+                        .requestMatchers("/api/doubts/**").permitAll()
 
                         .anyRequest().authenticated()
                 )
