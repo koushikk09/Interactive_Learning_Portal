@@ -24,7 +24,7 @@ export class DonutChart {
   chartOptions: ChartConfiguration<'doughnut'>['options'] = {
     responsive: true,
     maintainAspectRatio: false,
-    cutout: '70%',
+
     plugins: {
       legend: {
         position: 'bottom'
