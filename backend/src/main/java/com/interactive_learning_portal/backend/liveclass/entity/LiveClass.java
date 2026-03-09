@@ -105,6 +105,7 @@ public class LiveClass {
         this.course.setId(courseId);
     }
 
+
     public Long getSubjectId() { return subject != null ? subject.getId() : null; }
     public void setSubjectId(Long subjectId) {
         if (subjectId == null) {
@@ -117,6 +118,7 @@ public class LiveClass {
         this.subject.setId(subjectId);
     }
 
+
     public Long getTeacherId() { return teacher != null ? teacher.getId() : null; }
     public void setTeacherId(Long teacherId) {
         if (teacherId == null) {
@@ -128,6 +130,7 @@ public class LiveClass {
         }
         this.teacher.setId(teacherId);
     }
+
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }

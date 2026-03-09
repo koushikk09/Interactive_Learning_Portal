@@ -40,6 +40,11 @@ public class TestAttemptService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    public TestAttempt getAttemptById(Long attemptId) {
+        return testAttemptRepository.findById(attemptId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
+    }
+
     @Transactional
     public TestAttempt startTestAttempt(Long testId) {
         Test test = testRepository.findById(testId)

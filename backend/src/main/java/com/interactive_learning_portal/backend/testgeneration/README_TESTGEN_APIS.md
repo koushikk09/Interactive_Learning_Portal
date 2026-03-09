@@ -80,15 +80,22 @@ Frontend flow example:
 ### 4) Create Practice Test
 - Method: `POST`
 - URL: `/api/student/tests/practice`
-- Request body (example):
+- Request body (example, full shape from `CreatePracticeTestRequest`):
 ```json
 {
   "testName": "Practice 1",
   "examCode": "JEE_MAIN",
   "subjectId": 1,
-  "topicId": 1,
-  "chapterId": 1,
+  "subjectIds": [1, 2],
+  "topicId": 10,
+  "topicIds": [10, 11],
+  "chapterId": 100,
+  "chapterIds": [100, 101],
+  "subjectName": "Physics",
+  "topicName": "Kinematics",
+  "chapterName": "Projectile Motion",
   "difficulty": "MEDIUM",
+  "difficulties": ["EASY", "MEDIUM"],
   "questionTypes": ["MCQ"],
   "questionCount": 10
 }
@@ -98,15 +105,22 @@ Frontend flow example:
 ### 5) Create Custom Test
 - Method: `POST`
 - URL: `/api/student/tests/custom`
-- Request body (example):
+- Request body (example, full shape from `CreateCustomTestRequest`):
 ```json
 {
   "testName": "Custom 1",
   "examCode": "JEE_MAIN",
   "subjectId": 1,
-  "topicId": 1,
-  "chapterId": 1,
+  "subjectIds": [1, 2],
+  "topicId": 10,
+  "topicIds": [10, 11],
+  "chapterId": 100,
+  "chapterIds": [100, 101],
+  "subjectName": "Physics",
+  "topicName": "Kinematics",
+  "chapterName": "Projectile Motion",
   "difficulty": "MEDIUM",
+  "difficulties": ["EASY", "MEDIUM", "HARD"],
   "questionTypes": ["MCQ"],
   "questionCount": 20,
   "durationMinutes": 30
@@ -185,13 +199,14 @@ Frontend flow example:
 ### 15) Create Question
 - Method: `POST`
 - URL: `/api/teacher/questions`
-- Request body (example):
+- Request body (example, from `CreateQuestionRequest` – includes optional `teacherId` to track who created it):
 ```json
 {
   "courseName": "Physics for JEE Main",
   "subjectName": "Physics",
   "topicName": "Mechanics",
   "chapterName": "Units and Dimensions",
+  "teacherId": 42,
   "questionText": "SI unit of force is:",
   "contentFormat": "PLAIN",
   "questionType": "MCQ",
@@ -221,10 +236,11 @@ Frontend flow example:
 - URL: `/api/teacher/questions/upload-pdf`
 - Content-Type: `multipart/form-data`
 - Form fields:
-  - `file` (required)
-  - `subjectId` (required)
-  - `topicId` (required)
-  - `chapterId` (required)
+  - `file` (required, PDF)
+  - `subjectName` (required)
+  - `topicName` (required)
+  - `chapterName` (required)
+  - `teacherId` (optional; if provided, stored in `questions.created_by`)
   - `difficulty` (optional, default `MEDIUM`)
   - `marks` (optional, default `1`)
   - `persist` (optional, default `false`)

@@ -3,7 +3,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { ApiService, LiveClass } from '../../services/api.service';
+import { ApiService, LiveClass, LookupItem } from '../../services/api.service';
 import { SessionService } from '../../services/session.service';
 
 @Component({
@@ -28,6 +28,11 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
   playerTitle = '';
   notice = '';
   private refreshTimer?: ReturnType<typeof setInterval>;
+  private teacherNameById = new Map<number, string>();
+  private courseNameById = new Map<number, string>();
+  private subjectNameById = new Map<number, string>();
+  // Optional frontend labels (can differ from backend lookup names)
+  private readonly teacherLabelOverrides: Record<number, string> = {};
 
   constructor(
     private readonly api: ApiService,
@@ -72,6 +77,7 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
           ...this.ongoingClasses,
           ...this.completedClasses,
         ]);
+        this.loadLookupsForVisibleIds();
         this.loading = false;
       },
       error: () => (this.loading = false),
@@ -98,7 +104,10 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
   recorded(): LiveClass[] { return this.classes.filter((it) => this.matches(it, 'RECORDED')); }
 
   joinClass(item: LiveClass): void {
-    this.router.navigate(['/live', item.id, 'student']);
+    this.api.joinClassAsStudent(item.id).subscribe({
+      next: (joined) => this.router.navigate(['/live', joined.id, 'student']),
+      error: () => (this.notice = 'Unable to join this class right now.'),
+    });
   }
 
   setReminder(item: LiveClass): void {
@@ -157,6 +166,46 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
     }
     const seed = (item.id * 37) % 70;
     return 20 + seed;
+  }
+
+  teacherLabel(teacherId: number): string {
+    const override = this.teacherLabelOverrides[teacherId];
+    if (override && override.trim()) return override.trim();
+    return this.teacherNameById.get(teacherId) ?? `Teacher ${teacherId}`;
+  }
+
+  private loadLookupsForVisibleIds(): void {
+    const teacherIds = this.uniqueIds(this.classes.map((it) => it.teacherId));
+    const courseIds = this.uniqueIds(this.classes.map((it) => it.courseId));
+    const subjectIds = this.uniqueIds(this.classes.map((it) => it.subjectId));
+
+    if (!teacherIds.length && !courseIds.length && !subjectIds.length) {
+      this.teacherNameById.clear();
+      this.courseNameById.clear();
+      this.subjectNameById.clear();
+      return;
+    }
+
+    this.api.getLiveClassLookups({ teacherIds, courseIds, subjectIds }).subscribe({
+      next: (lookups) => {
+        this.teacherNameById = this.toMap(lookups.teachers ?? []);
+        this.courseNameById = this.toMap(lookups.courses ?? []);
+        this.subjectNameById = this.toMap(lookups.subjects ?? []);
+      },
+      error: () => {
+        this.teacherNameById.clear();
+        this.courseNameById.clear();
+        this.subjectNameById.clear();
+      },
+    });
+  }
+
+  private uniqueIds(ids: number[]): number[] {
+    return Array.from(new Set((ids ?? []).filter((id) => Number.isFinite(id) && id > 0)));
+  }
+
+  private toMap(items: LookupItem[]): Map<number, string> {
+    return new Map(items.map((item) => [item.id, item.name]));
   }
 }
 
