@@ -8,7 +8,7 @@ import { Course } from '../models/course.model';
 })
 export class CourseService {
 
-  private baseUrl = 'http://localhost:8080/api/courses';
+  private baseUrl = 'http://localhost:8080/api/course-types';
 
   constructor(private http: HttpClient) {}
 

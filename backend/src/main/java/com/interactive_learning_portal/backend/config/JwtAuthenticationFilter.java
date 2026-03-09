@@ -75,7 +75,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.startsWith("/error");
     }        
 
-    private boolean isPublicPath(String path) {
+   private boolean isPublicPath(String path) {
     return
              path.equals("/api/auth/register/student")
             || path.equals("/api/auth/register/teacher")
@@ -87,6 +87,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             || path.equals("/api/student/subjects")
             || path.equals("/api/student/topics")
             || path.equals("/api/student/chapters")
+            || path.startsWith("/api/student/chapters/")
             || path.startsWith("/api/student/tests")
             || path.startsWith("/api/student/attempts")
             || path.startsWith("/api/questions")
@@ -96,14 +97,37 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             || path.startsWith("/api/subjects/")
             || path.equals("/api/courses")
             || path.startsWith("/api/courses/")
+            ||path.startsWith("api/courses/subjects/")
+            ||path.startsWith("api/courses/course-types/")
             || path.equals("/api/doubts")
             || path.startsWith("/api/doubts/")
             || path.equals("/api/responses")
             || path.startsWith("/api/responses/")
             || path.equals("/api/files")
             || path.startsWith("/api/files/")
-            ||path.startsWith("/api/teacher/question/symbols")
-            || path.startsWith("/api/course-types");
+            || path.equals("/api/exams")
+            || path.startsWith("api/exams/")
+            ||path.startsWith("api/course-types")
+            || path.equals("/api/course-types")
+            || path.equals("api/exams")
+            || path.equals("api/topics")
+            || path.startsWith("api/topics/")
+            || path.startsWith("api/topics/subject/")
+            || path.equals("api/chapters")
+            ||path.equals("api/hierarchy")
+            ||path.startsWith("api/hierarchy/")
+            ||path.startsWith("api/hierarchy/exam")
+            ||path.equals("api/combos")
+            || path.startsWith("api/combos/")
+            ||path.equals("api/worksheets")
+            ||path.startsWith("api/worksheets/")
+            || path.startsWith("api/chapters/")
+            ||path.equals("api/videos")
+            ||path.startsWith("api/videos/")
+            ||path.startsWith("api/videos/chapter/")
+            || path.equals("/api/worksheets")
+            || path.startsWith("/api/worksheets/chapter/")
+            || path.startsWith("/api/teacher/question/symbols/");
             
 }
 }

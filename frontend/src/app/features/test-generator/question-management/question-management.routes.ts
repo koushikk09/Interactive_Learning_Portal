@@ -13,7 +13,7 @@ export const QUESTION_MANAGEMENT_ROUTES: Routes = [
   },
   {
     path: 'create-question',
-    canActivate: [questionPasswordGuard],
+   // canActivate: [questionPasswordGuard],
     component: CreateQuestionComponent
   },
   {
