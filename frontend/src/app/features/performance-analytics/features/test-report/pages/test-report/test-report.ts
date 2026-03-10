@@ -9,6 +9,10 @@ import { SubjectFilter } from '../../../../shared/components/subject-filter/subj
 import { AttemptAnalysis } from '../../components/attempt-analysis/attempt-analysis/attempt-analysis';
 import { AccuracyAnalysis } from '../../components/accuracy-analysis/accuracy-analysis/accuracy-analysis';
 import { TimeAnalysis } from '../../components/time-analysis/time-analysis/time-analysis';
+import { AnalyticsChartCard } from '../../../../shared/charts/analytics-chart-card/analytics-chart-card/analytics-chart-card';
+import { BarChart } from '../../../../shared/charts/bar-chart/bar-chart';
+import { DonutChart } from '../../../../shared/charts/donut-chart/donut-chart';
+import { AnalyticsProgressList } from '../../../../shared/components/analytics-progress-list/analytics-progress-list/analytics-progress-list';
 
 
 
@@ -26,7 +30,12 @@ import { TimeAnalysis } from '../../components/time-analysis/time-analysis/time-
     DifficultyBreakdown,
     WeakStrongAnalysisComponent,
     SubjectFilter,
-    TimeAnalysis
+    TimeAnalysis,
+    AnalyticsChartCard,
+    BarChart,
+    DonutChart,
+    AnalyticsProgressList
+
   ],
   templateUrl: './test-report.html'
 })
