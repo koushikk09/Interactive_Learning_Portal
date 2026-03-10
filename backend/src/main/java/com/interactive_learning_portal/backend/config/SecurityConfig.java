@@ -57,8 +57,7 @@ public class SecurityConfig {
                                 "/api/teacher/questions/**",
                                 "/api/teacher/tests/**"
                         ).permitAll()
-
-                        // ✅ ADDED: these were missing — causing 403
+                        .requestMatchers("/swagger-ui/**","v3/api-docs/**","/swagger-ui.html").permitAll()
                         .requestMatchers("/api/subjects/**").permitAll()
                         .requestMatchers("/api/exams/**").permitAll()
                         .requestMatchers("/api/courses/**").permitAll()
