@@ -4,7 +4,7 @@ export const LIVE_CLASSES_ROUTES: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('./pages/role-select/role-select.component').then((m) => m.RoleSelectComponent),
+      import('./components/role-select/role-select.component').then((m) => m.RoleSelectComponent),
   },
   {
     path: 'teacher',
@@ -15,11 +15,6 @@ export const LIVE_CLASSES_ROUTES: Routes = [
     path: 'student',
     loadComponent: () =>
       import('./pages/student-dashboard/student-dashboard.component').then((m) => m.StudentDashboardComponent),
-  },
-  {
-    path: 'teacher/schedule',
-    loadComponent: () =>
-      import('./components/schedule-live-class/schedule-live-class.component').then((m) => m.ScheduleLiveClassComponent),
   },
   {
     path: ':id/teacher',
