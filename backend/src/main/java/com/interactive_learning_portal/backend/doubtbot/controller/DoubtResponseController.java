@@ -17,7 +17,6 @@ public class DoubtResponseController {
     private final DoubtResponseService responseService;
 
     // POST /api/doubts/responses
-    // Body: { doubtId, responderId, responderRole (TEACHER/STUDENT), responseText, relatedVideoId?, relatedTopicId? }
     @PostMapping
     public ResponseEntity<ApiResponse<DoubtResponseDTO>> createResponse(
             @RequestBody CreateDoubtResponseRequest req) {
@@ -25,7 +24,6 @@ public class DoubtResponseController {
     }
 
     // GET /api/doubts/responses/doubt/{doubtId}
-    // Full conversation thread for a doubt
     @GetMapping("/doubt/{doubtId}")
     public ResponseEntity<ApiResponse<List<DoubtResponseDTO>>> getResponsesForDoubt(
             @PathVariable Long doubtId) {
@@ -33,16 +31,14 @@ public class DoubtResponseController {
     }
 
     // POST /api/doubts/responses/{responseId}/attachments
-    // Teacher attaches a file to their response
     @PostMapping("/{responseId}/attachments")
-    public ResponseEntity<ApiResponse<DoubtResponseAttachmentDTO>> addAttachmentToResponse(
+    public ResponseEntity<ApiResponse<AttachmentDTO>> addAttachmentToResponse(
             @PathVariable Long responseId,
             @RequestParam("file") MultipartFile file) {
         return ResponseEntity.ok(ApiResponse.ok(responseService.addAttachmentToResponse(responseId, file)));
     }
 
     // PUT /api/doubts/responses/{responseId}/helpful?isHelpful=true
-    // Student rates a teacher's response
     @PutMapping("/{responseId}/helpful")
     public ResponseEntity<ApiResponse<DoubtResponseDTO>> markHelpful(
             @PathVariable Long responseId,
