@@ -19,9 +19,7 @@ export class QuestionService {
     return this.http.post<Question>(this.apiUrl, question);
   }
 
-  getAllQuestions1(): Observable<Question[]> {
-    return this.http.get<Question[]>(this.apiUrl);
-  }
+ 
   getAllQuestions(): Observable<QuestionResponse[]> {
   return this.http.get<QuestionResponse[]>(this.apiUrl);
 }
@@ -33,5 +31,13 @@ export class QuestionService {
   bulkUpload(formData: FormData): Observable<any> {
     console.log('Uploading bulk questions with form data:', formData);
     return this.http.post(`${this.apiUrl}/upload-pdf`, formData);
+  }
+
+  getQuestionById(questionNumber: number): Observable<QuestionResponse> {
+    return this.http.get<QuestionResponse>(`${this.apiUrl}/number/${questionNumber}`);
+  }
+
+  updateQuestion(questionNumber: number, payload: any) {
+    return this.http.put(`${this.apiUrl}/number/${questionNumber}`, payload);
   }
 }

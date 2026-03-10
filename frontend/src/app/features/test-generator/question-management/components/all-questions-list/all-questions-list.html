@@ -64,18 +64,28 @@
       <!-- Marks + Delete -->
       <div class="flex justify-between items-center text-sm text-gray-600">
 
-        <div>
-          Marks:
-          <span class="font-semibold">{{ q.marks }}</span>
-        </div>
+  <div>
+    Marks:
+    <span class="font-semibold">{{ q.marks }}</span>
+  </div>
 
-        <button
-          (click)="deleteQuestion(q.questionNumber)"
-          class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1 rounded-lg transition">
-          Delete
-        </button>
+  <div class="flex gap-2">
 
-      </div>
+    <button
+      (click)="editQuestion(q.questionNumber)"
+      class="bg-blue-500 hover:bg-blue-600 text-white text-xs px-3 py-1 rounded-lg transition">
+      Edit
+    </button>
+
+    <button
+      (click)="deleteQuestion(q.questionNumber)"
+      class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1 rounded-lg transition">
+      Delete
+    </button>
+
+  </div>
+
+</div>
 
       <!-- MCQ Options -->
       @if (q.questionType === 'MCQ') {

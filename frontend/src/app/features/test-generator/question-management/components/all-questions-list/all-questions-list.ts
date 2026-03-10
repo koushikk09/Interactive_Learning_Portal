@@ -1,9 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, signal } from '@angular/core';
 import { QuestionService } from '../../services/question.service';
 import { QuestionResponse } from '../../models/question-response.model';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef } from '@angular/core';
-import { signal } from '@angular/core';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-all-questions-list',
@@ -14,9 +13,13 @@ import { signal } from '@angular/core';
 })
 export class AllQuestionsList implements OnInit {
 
-questions = signal<QuestionResponse[]>([]);
+  questions = signal<QuestionResponse[]>([]);
 
-  constructor(private questionService: QuestionService, private cdr: ChangeDetectorRef) {}
+  constructor(
+    private questionService: QuestionService,
+    private cdr: ChangeDetectorRef,
+    private router: Router
+  ) {}
 
   ngOnInit(): void {
     this.loadQuestions();
@@ -26,8 +29,7 @@ questions = signal<QuestionResponse[]>([]);
     this.questionService.getAllQuestions().subscribe({
       next: (data: QuestionResponse[]) => {
         this.questions.set(data);
-          console.log('API Response:', data);
-       
+        console.log('API Response:', data);
       },
       error: (err) => {
         console.error('Error fetching questions:', err);
@@ -35,23 +37,26 @@ questions = signal<QuestionResponse[]>([]);
     });
   }
 
-  deleteQuestion(questionNumber: number) :void{
+  editQuestion(questionNumber: number): void {
+    this.router.navigate(['/test-generator/question-management/create-question', questionNumber]);
+  }
 
-  const confirmDelete = confirm('Are you sure you want to delete this question?');
+  deleteQuestion(questionNumber: number): void {
 
-  if (!confirmDelete) return;
+    const confirmDelete = confirm('Are you sure you want to delete this question?');
+    if (!confirmDelete) return;
 
-  this.questionService.deleteQuestion(questionNumber).subscribe({
-    next: () => {
-   
-      this.questions.update(qs =>
-        qs.filter(q => q.questionNumber !== questionNumber)
-      );
-    },
-    error: (err) => {
-      console.error('Delete failed:', err);
-    }
-  });
-}
+    this.questionService.deleteQuestion(questionNumber).subscribe({
+      next: () => {
+        this.questions.update(qs =>
+          qs.filter(q => q.questionNumber !== questionNumber)
+        );
+      },
+      error: (err) => {
+        console.error('Delete failed:', err);
+      }
+    });
+
+  }
 
 }

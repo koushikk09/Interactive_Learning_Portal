@@ -8,7 +8,7 @@ import { Course } from '../models/course.model';
 })
 export class CourseService {
 
-  private baseUrl = 'http://localhost:8080/api/course-types';
+  private baseUrl = 'http://localhost:8080/api/exams';
 
   constructor(private http: HttpClient) {}
 
@@ -21,5 +21,21 @@ export class CourseService {
 }
    getAllTopics() {
   return this.http.get<any[]>('http://localhost:8080/api/topics');
+}
+getSubjectsByExam(examId: number) {
+  return this.http.get<any[]>(
+    `http://localhost:8080/api/exams/${examId}/subjects`
+  );
+}
+getTopicsBySubject(subjectId: number) {
+  console.log("Fetching topics for subject ID:", subjectId);
+  return this.http.get<any[]>(
+    `http://localhost:8080/api/topics/subject/${subjectId}`
+  );
+}
+getChaptersByTopic(topicId: number) {
+  return this.http.get<any[]>(
+    `http://localhost:8080/api/chapters/topic/${topicId}`
+  );
 }
 }

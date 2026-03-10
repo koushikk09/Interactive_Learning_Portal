@@ -1,44 +1,50 @@
 package com.interactive_learning_portal.backend.testgeneration.repository;
-
+ 
 import java.util.List;
 import java.util.Optional;
+ 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+ 
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
-
+ 
 @Repository
 public interface QuestionRepository extends JpaRepository<Question, Long> {
-
+ 
     List<Question> findBySubjectIdAndTopicId(Long subjectId, Long topicId);
-
+ 
     List<Question> findBySubjectIdAndTopicIdAndChapterId(Long subjectId, Long topicId, Integer chapterId);
-
+ 
     List<Question> findBySubjectIdAndTopicIdAndDifficulty(Long subjectId, Long topicId, String difficulty);
-
+ 
     List<Question> findBySubjectIdAndTopicIdAndChapterIdAndDifficulty(
             Long subjectId,
             Long topicId,
             Integer chapterId,
             String difficulty);
-
+ 
     List<Question> findBySubjectIdAndTopicIdAndChapterIdAndQuestionTypeIn(
             Long subjectId,
             Long topicId,
             Integer chapterId,
             List<String> questionTypes);
-
+ 
     List<Question> findBySubjectIdAndTopicIdAndChapterIdAndDifficultyAndQuestionTypeIn(
             Long subjectId,
             Long topicId,
             Integer chapterId,
             String difficulty,
             List<String> questionTypes);
-
+ 
     @Query("SELECT q FROM Question q WHERE LOWER(q.questionText) IN :questionTexts")
     List<Question> findByQuestionTextsIgnoreCase(@Param("questionTexts") List<String> questionTexts);
-
+ 
     Optional<Question> findByQuestionTextIgnoreCase(String questionText);
-
+ 
 }
+ 
+ 
+
+ 

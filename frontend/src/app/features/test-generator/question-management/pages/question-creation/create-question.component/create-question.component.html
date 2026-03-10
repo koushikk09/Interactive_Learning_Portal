@@ -11,21 +11,26 @@
 
       <div class="grid grid-cols-2 gap-4">
 
+        <!-- COURSE -->
         <div>
           <label class="block text-sm font-medium mb-2">Course Name</label>
           <select formControlName="courseName" class="w-full rounded-lg border p-2">
-
             <option value="">Select Course</option>
 
             @for (course of courses(); track course.id) {
             <option [value]="course.id">
-              {{ course.title }}
+              {{ course.name }}
             </option>
             }
 
           </select>
+
+          @if (form.get('courseName')?.touched && form.get('courseName')?.invalid) {
+          <p class="text-red-500 text-sm mt-1">Course is required</p>
+          }
         </div>
 
+        <!-- SUBJECT -->
         <div>
           <label class="block text-sm font-medium mb-2">Subject Name</label>
           <select formControlName="subjectName" class="w-full rounded-lg border p-2">
@@ -33,13 +38,19 @@
             <option value="">Select Subject</option>
 
             @for (subject of subjects(); track subject.id) {
-            <option [value]="subject.name">
+            <option [value]="subject.id">
               {{ subject.name }}
             </option>
             }
 
           </select>
+
+          @if (form.get('subjectName')?.touched && form.get('subjectName')?.invalid) {
+          <p class="text-red-500 text-sm mt-1">Subject is required</p>
+          }
         </div>
+
+        <!-- TOPIC -->
         <div>
           <label class="block text-sm font-medium mb-2">Topic Name</label>
           <select formControlName="topicName" class="w-full rounded-lg border p-2">
@@ -47,19 +58,39 @@
             <option value="">Select Topic</option>
 
             @for (topic of topics(); track topic.id) {
-            <option [value]="topic.name">
+            <option [value]="topic.id">
               {{ topic.name }}
             </option>
             }
 
           </select>
+
+          @if (form.get('topicName')?.touched && form.get('topicName')?.invalid) {
+          <p class="text-red-500 text-sm mt-1">Topic is required</p>
+          }
         </div>
 
+        <!-- CHAPTER -->
         <div>
           <label class="block text-sm font-medium mb-2">Chapter Name</label>
-          <input type="text" formControlName="chapterName" class="w-full rounded-lg border p-2">
-        </div>
 
+          <select formControlName="chapterName" class="w-full rounded-lg border p-2">
+
+            <option value="">Select Chapter</option>
+
+            @for (chapter of chapters(); track chapter.id) {
+            <option [value]="chapter.id">
+              {{ chapter.name }}
+            </option>
+            }
+
+          </select>
+
+          @if (form.get('chapterName')?.touched && form.get('chapterName')?.invalid) {
+          <p class="text-red-500 text-sm mt-1">Chapter is required</p>
+          }
+
+        </div>
 
       </div>
 
@@ -70,13 +101,22 @@
         <textarea formControlName="questionText" rows="3"
           class="w-full rounded-lg border p-3 focus:ring-2 focus:ring-blue-500">
         </textarea>
+
+        @if (form.get('questionText')?.touched && form.get('questionText')?.invalid) {
+        <p class="text-red-500 text-sm mt-1">Question text is required</p>
+        }
       </div>
 
       <!-- ================= MARKS ================= -->
 
       <div>
         <label class="block text-sm font-medium mb-2">Marks</label>
-        <input type="number" formControlName="marks" class="w-full rounded-lg border p-2">
+        <input type="number" formControlName="marks"
+          class="w-full rounded-lg border p-2">
+
+        @if (form.get('marks')?.touched && form.get('marks')?.invalid) {
+        <p class="text-red-500 text-sm mt-1">Marks must be at least 1</p>
+        }
       </div>
 
       <!-- ================= DIFFICULTY ================= -->
@@ -105,8 +145,9 @@
       <!-- ================= HINT ================= -->
 
       <div>
-        <label class="block text-sm font-medium mb-2">Hint </label>
-        <textarea formControlName="hint" rows="2" class="w-full rounded-lg border p-2">
+        <label class="block text-sm font-medium mb-2">Hint</label>
+        <textarea formControlName="hint" rows="2"
+          class="w-full rounded-lg border p-2">
         </textarea>
       </div>
 
@@ -118,29 +159,72 @@
       <div formArrayName="options" class="space-y-4">
 
         <div class="flex justify-between items-center">
-          <h3 class="font-semibold text-lg">Options</h3>
-          <button type="button" (click)="addOption()" class="bg-blue-600 text-white px-4 py-1 rounded-lg">
+
+          <h3 class="font-semibold text-lg text-gray-700">
+            Options
+          </h3>
+
+          <!-- Add Option only for MSQ -->
+          @if (form.get('questionType')?.value === 'MSQ') {
+          <button type="button"
+            (click)="addOption()"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow transition">
+
             + Add Option
+
           </button>
+          }
+
         </div>
 
         @for (option of options.controls; let i = $index; track i) {
 
-        <div [formGroupName]="i" class="flex items-center gap-3 bg-gray-50 p-4 rounded-xl border">
+        <div [formGroupName]="i"
+          class="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
 
-          <input type="text" formControlName="optionText" placeholder="Option text"
-            class="flex-1 rounded-lg border p-2">
+          <span class="text-sm font-semibold text-gray-500 w-6">
+            {{ getOptionLabel(i) }}
+          </span>
 
-          <input type="checkbox" formControlName="correct">
+          <input type="text"
+            formControlName="optionText"
+            placeholder="Option text"
+            class="flex-1 rounded-lg border border-gray-300 p-2">
 
-          <button type="button" (click)="removeOption(i)" class="text-red-500 font-bold">
+          <!-- MCQ RADIO -->
+          @if (form.get('questionType')?.value === 'MCQ') {
+
+          <input type="radio"
+            name="mcqCorrect"
+            (change)="selectMcqCorrect(i)"
+            class="h-4 w-4 text-green-600">
+
+          }
+
+          <!-- MSQ CHECKBOX -->
+          @if (form.get('questionType')?.value === 'MSQ') {
+
+          <input type="checkbox"
+            formControlName="correct"
+            class="h-4 w-4 text-green-600">
+
+          }
+
+          <!-- REMOVE -->
+          <button type="button"
+            (click)="removeOption(i)"
+            class="text-red-500 font-bold">
+
             ✕
+
           </button>
 
         </div>
+
         }
 
       </div>
+
       }
 
       <!-- ================= BOOLEAN ================= -->
@@ -151,11 +235,16 @@
         <label class="block text-sm font-medium mb-2">
           Correct Answer
         </label>
-        <select formControlName="correctAnswer" class="w-full rounded-lg border p-2">
+
+        <select formControlName="correctAnswer"
+          class="w-full rounded-lg border p-2">
+
           <option [ngValue]="true">True</option>
           <option [ngValue]="false">False</option>
+
         </select>
       </div>
+
       }
 
       <!-- ================= NUMERICAL ================= -->
@@ -168,31 +257,49 @@
           <label class="block text-sm font-medium mb-2">
             Min Answer
           </label>
-          <input type="number" formControlName="minAnswer" class="w-full rounded-lg border p-2">
+
+          <input type="number"
+            formControlName="minAnswer"
+            class="w-full rounded-lg border p-2">
         </div>
 
         <div>
           <label class="block text-sm font-medium mb-2">
             Max Answer
           </label>
-          <input type="number" formControlName="maxAnswer" class="w-full rounded-lg border p-2">
+
+          <input type="number"
+            formControlName="maxAnswer"
+            class="w-full rounded-lg border p-2">
         </div>
 
       </div>
+
       }
 
+      <!-- ================= SOLUTION ================= -->
+
       <div>
-        <label class="block text-sm font-medium mb-2">Solution</label>
-        <textarea formControlName="solution" rows="3"
-          class="w-full rounded-lg border p-3 focus:ring-2 focus:ring-blue-500">
+        <label class="block text-sm font-medium mb-2">
+          Solution
+        </label>
+
+        <textarea formControlName="solution"
+          rows="3"
+          class="w-full rounded-lg border p-3">
         </textarea>
       </div>
 
       <!-- ================= SUBMIT ================= -->
 
-      <button type="submit" [disabled]="form.invalid"
+      <button type="submit"
+        [disabled]="form.invalid"
         class="w-full bg-green-600 text-white py-3 rounded-xl font-semibold">
-        Create Question
+
+      <h2 class="text-2xl font-bold mb-6 text-gray-800">
+      {{ route.snapshot.paramMap.get('questionNumber') ? 'Edit Question' : 'Create Question' }}
+</h2>
+
       </button>
 
     </form>

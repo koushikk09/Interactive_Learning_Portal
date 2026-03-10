@@ -21,7 +21,7 @@ public class CourseController {
     public CourseResponseDTO createCourse(@RequestBody CourseRequestDTO request) {
         return courseService.createCourse(request);
     }
-
+    
     @GetMapping("/subjects/{subjectId}")
     public List<CourseResponseDTO> getCoursesBySubject(@PathVariable Long subjectId) {
         return courseService.getCoursesBySubject(subjectId);

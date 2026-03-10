@@ -59,6 +59,7 @@ public class SecurityConfig {
                         ).permitAll()
 
                         // ✅ ADDED: these were missing — causing 403
+                        .requestMatchers("/api/**").permitAll()
                         .requestMatchers("/api/subjects/**").permitAll()
                         .requestMatchers("/api/courses/**").permitAll()
                         .requestMatchers("/api/doubts/**").permitAll()

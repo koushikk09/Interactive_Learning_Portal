@@ -107,7 +107,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             || path.startsWith("/api/files/")
             || path.equals("/api/exams")
             || path.startsWith("api/exams/")
-            ||path.startsWith("api/course-types")
+            ||path.startsWith("/api/course-types")
             || path.equals("/api/course-types")
             || path.equals("api/exams")
             || path.equals("api/topics")
@@ -127,7 +127,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             ||path.startsWith("api/videos/chapter/")
             || path.equals("/api/worksheets")
             || path.startsWith("/api/worksheets/chapter/")
-            || path.startsWith("/api/teacher/question/symbols/");
+            || path.startsWith("/api/teacher/question/symbols/")
+            ||path.startsWith("/api/topics/subject/");
             
 }
 }

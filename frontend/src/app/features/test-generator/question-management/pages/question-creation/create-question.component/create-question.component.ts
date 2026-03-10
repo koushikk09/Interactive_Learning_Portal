@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+
 import {
   FormBuilder,
   FormGroup,
@@ -7,21 +8,24 @@ import {
   Validators,
   ReactiveFormsModule
 } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import { QuestionService } from '../../../services/question.service';
 import { CourseService } from '../../../services/course.service';
 import { signal } from '@angular/core';
+
 @Component({
   standalone: true,
   selector: 'app-create-question',
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './create-question.component.html'
 })
-export class CreateQuestionComponent {
+export class CreateQuestionComponent implements OnInit {
 
   private fb = inject(FormBuilder);
   private questionService = inject(QuestionService);
   private courseService = inject(CourseService);
+  public route = inject(ActivatedRoute);
 
   form: FormGroup = this.fb.group({
     courseName: ['', Validators.required],
@@ -38,30 +42,34 @@ export class CreateQuestionComponent {
     hint: [''],
     solution: [''],
 
-    // Option based
     options: this.fb.array([]),
 
-    // Boolean
     correctAnswer: [null],
 
-    // Numerical
     minAnswer: [null],
     maxAnswer: [null]
   });
+
   courses = signal<any[]>([]);
-  allSubjects= signal<any[]>([]);
   subjects = signal<any[]>([]);
-  allTopics = signal<any[]>([]);
   topics = signal<any[]>([]);
-  constructor() {
-     this.initializeOptions();
-     this.handleQuestionTypeChanges();
-     this.loadCourses();
-     this.loadAllSubjects();     
-     this.handleCourseChanges(); 
-     this.loadAllTopics();
-     this.handleTopicFiltering();
-   }
+  chapters = signal<any[]>([]);
+
+  ngOnInit(): void {
+
+    this.initializeOptions();
+    this.handleQuestionTypeChanges();
+    this.loadCourses();
+    this.handleCourseChanges();
+    this.handleSubjectChanges();
+    this.handleTopicChanges();
+
+    const question = this.route.snapshot.data['question'];
+
+    if (question) {
+    this.populateForm(question);
+  }
+  }
 
   /* ---------------- OPTION ARRAY ---------------- */
 
@@ -70,11 +78,32 @@ export class CreateQuestionComponent {
   }
 
   initializeOptions() {
-    this.addOption();
 
+    const type = this.form.get('questionType')?.value;
+
+    this.options.clear();
+
+    if (type === 'MCQ') {
+
+      for (let i = 0; i < 4; i++) {
+        this.addOption();
+      }
+
+    } else {
+
+      this.addOption();
+
+    }
   }
 
   addOption() {
+
+    const type = this.form.get('questionType')?.value;
+
+    if (type === 'MCQ' && this.options.length >= 4) {
+      return;
+    }
+
     const group = this.fb.group({
       optionText: ['', Validators.required],
       correct: [false]
@@ -90,14 +119,31 @@ export class CreateQuestionComponent {
   /* ---------------- TYPE CHANGE LOGIC ---------------- */
 
   handleQuestionTypeChanges() {
+
     this.form.get('questionType')?.valueChanges.subscribe(type => {
 
-      if (type === 'MCQ' || type === 'MSQ') {
+      if (type === 'MCQ') {
+
+        this.options.clear();
+
+        for (let i = 0; i < 4; i++) {
+          this.addOption();
+        }
+
+      }
+
+      else if (type === 'MSQ') {
+
         if (this.options.length === 0) {
           this.initializeOptions();
         }
-      } else {
+
+      }
+
+      else {
+
         this.options.clear();
+
       }
 
       if (type !== 'BOOLEAN') {
@@ -108,119 +154,208 @@ export class CreateQuestionComponent {
         this.form.patchValue({ minAnswer: null, maxAnswer: null });
       }
     });
+
   }
 
+  /* ---------------- COURSES ---------------- */
 
   loadCourses() {
+
     this.courseService.getAllCourses().subscribe({
       next: (data) => {
-        console.log("Courses from backend:", data);
         this.courses.set(data);
       },
       error: (err) => {
         console.error('Error loading courses', err);
       }
     });
+
   }
 
-  loadAllSubjects() {
-    this.courseService.getAllSubjects().subscribe({
-    next: (data) => {
-      console.log("All subjects:", data);
-      this.allSubjects.set(data);
-    },
-    error: (err) => {
-      console.error('Error loading subjects', err);
-    }
-  });
-  }
-  
- handleCourseChanges() {
-  this.form.get('courseName')?.valueChanges.subscribe(courseId => {
+  handleCourseChanges() {
 
-    this.form.patchValue({ subjectName: '' });
+    this.form.get('courseName')?.valueChanges.subscribe(courseId => {
 
-    if (!courseId) {
+      this.form.patchValue({ subjectName: '' });
       this.subjects.set([]);
-      return;
-    }
 
-    const filtered = this.allSubjects().filter(
-      subject => subject.courseId === +courseId
-    );
+      if (!courseId) return;
 
-    console.log("Filtered subjects:", filtered);
+      this.courseService.getSubjectsByExam(courseId).subscribe({
+        next: (data) => {
+          this.subjects.set(data);
+        },
+        error: (err) => {
+          console.error('Error loading subjects', err);
+        }
+      });
 
-    this.subjects.set(filtered);
-  });
-}
+    });
 
-loadAllTopics() {
-  this.courseService.getAllTopics().subscribe({
-    next: (data) => {
-      console.log("All topics:", data);
-      this.allTopics.set(data);
-    },
-    error: (err) => {
-      console.error('Error loading topics', err);
-    }
-  });
-}
-selectMcqCorrect(index: number) {
-  this.options.controls.forEach((opt, i) => {
-    opt.get('correct')?.setValue(i === index);
-  });
-}
-handleTopicFiltering() {
-
-  this.form.get('courseName')?.valueChanges.subscribe(() => {
-    this.filterTopics();
-  });
-
-  this.form.get('subjectName')?.valueChanges.subscribe(() => {
-    this.filterTopics();
-  });
-}
-filterTopics() {
-
-  const courseId = +this.form.get('courseName')?.value;
-  const subjectName = this.form.get('subjectName')?.value;
-
-  if (!courseId || !subjectName) {
-    this.topics.set([]);
-    return;
   }
 
-  const filtered = this.allTopics().filter(topic =>
-    topic.courseId === courseId &&
-    topic.subjectName === subjectName
-  );
+  handleSubjectChanges() {
 
-  console.log("Filtered topics:", filtered);
+    this.form.get('subjectName')?.valueChanges.subscribe(subjectId => {
 
-  this.topics.set(filtered);
+      this.form.patchValue({ topicName: '' });
+      this.topics.set([]);
+
+      if (!subjectId) return;
+
+      this.courseService.getTopicsBySubject(subjectId).subscribe({
+        next: (data) => {
+          this.topics.set(data);
+        },
+        error: (err) => {
+          console.error('Error loading topics', err);
+        }
+      });
+
+    });
+
+  }
+
+  handleTopicChanges() {
+
+    this.form.get('topicName')?.valueChanges.subscribe(topicId => {
+
+      this.form.patchValue({ chapterName: '' });
+
+      if (!topicId) {
+        this.chapters.set([]);
+        return;
+      }
+
+      this.courseService.getChaptersByTopic(topicId).subscribe({
+        next: (data) => {
+          this.chapters.set(data);
+        },
+        error: (err) => {
+          console.error("Error loading chapters", err);
+        }
+      });
+
+    });
+
+  }
+
+  /* ---------------- POPULATE FORM FOR EDITING ---------------- */
+  populateForm(q: any) {
+
+  this.form.patchValue({
+
+    courseName: q.courseName,
+    subjectName: q.subjectName,
+    chapterName: q.chapterName,
+    topicName: q.topicName,
+
+    questionText: q.questionText,
+    marks: q.marks,
+    difficulty: q.difficulty,
+    questionType: q.questionType,
+
+    hint: q.hint,
+    solution: q.solution
+
+  });
+
+  if (q.questionType === 'MCQ' || q.questionType === 'MSQ') {
+
+    this.options.clear();
+
+    q.options.forEach((opt: any) => {
+
+      this.options.push(
+        this.fb.group({
+          optionText: [opt.optionText, Validators.required],
+          correct: [opt.correct]
+        })
+      );
+
+    });
+
+  }
+
+  if (q.questionType === 'BOOLEAN') {
+    this.form.patchValue({
+      correctAnswer: q.correctAnswer
+    });
+  }
+
+  if (q.questionType === 'NUMERICAL') {
+    this.form.patchValue({
+      minAnswer: q.minAnswer,
+      maxAnswer: q.maxAnswer
+    });
+  }
+
 }
+
+
+  /* ---------------- MCQ SINGLE SELECT ---------------- */
+
+  selectMcqCorrect(index: number) {
+
+    const type = this.form.get('questionType')?.value;
+
+    if (type === 'MCQ') {
+
+      this.options.controls.forEach((opt, i) => {
+        opt.get('correct')?.setValue(i === index);
+      });
+
+    }
+
+  }
+
+  getOptionLabel(index: number): string {
+    return String.fromCharCode(65 + index);
+  }
+
   /* ---------------- SUBMIT ---------------- */
 
   submit() {
+
     if (this.form.invalid) return;
 
     const type = this.form.value.questionType;
-    const teacherId = 1;
-    const status = 'ACTIVE';
+
+    const correctCount = this.options.controls.filter(
+      o => o.value.correct
+    ).length;
+
+    if (type === 'MCQ' && correctCount !== 1) {
+      alert("MCQ must have exactly one correct answer");
+      return;
+    }
+
+    if (type === 'MSQ' && correctCount < 1) {
+      alert("MSQ must have at least one correct answer");
+      return;
+    }
+
+    const course = this.courses().find(c => c.id == this.form.value.courseName);
+    const subject = this.subjects().find(s => s.id == this.form.value.subjectName);
+    const topic = this.topics().find(t => t.id == this.form.value.topicName);
+    const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
 
     let payload: any = {
-      courseName: this.form.value.courseName,
-      subjectName: this.form.value.subjectName,
-      chapterName: this.form.value.chapterName,
-      topicName: this.form.value.topicName,
+
+      courseName: course?.name,
+      subjectName: subject?.name,
+      chapterName: chapter?.name,
+      topicName: topic?.name,
+
       questionText: this.form.value.questionText,
       marks: this.form.value.marks,
       difficulty: this.form.value.difficulty,
       questionType: type,
+
       hint: this.form.value.hint,
-      status: status,
       solution: this.form.value.solution,
+      status: 'ACTIVE'
+
     };
 
     if (type === 'MCQ' || type === 'MSQ') {
@@ -237,17 +372,23 @@ filterTopics() {
     }
 
     this.questionService.createQuestion(payload).subscribe({
+
       next: () => {
+        console.log('Question created successfully');
         alert('Question Created Successfully');
+
         this.form.reset({
           difficulty: 'EASY',
           questionType: 'MCQ',
-          marks: 1,
-
+          marks: 1
         });
-        this.options.clear();
+
         this.initializeOptions();
+
       }
+
     });
+
   }
+
 }
