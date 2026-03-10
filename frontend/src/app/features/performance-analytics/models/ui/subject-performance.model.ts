@@ -8,6 +8,7 @@ export interface SubjectPerformance {
 
   unattempted: number
 
-  timeTaken: number
+  timeTaken: number        // minutes spent in this subject
+  questions: number        // total questions in this subject
 
 }

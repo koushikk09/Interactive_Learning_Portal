@@ -13,6 +13,9 @@ public class CreateQuestionRequest {
     private String chapterName;
     private String topicName;
 
+    // optional: which teacher created this question
+    private Long teacherId;
+
     private String questionText;
     private ContentFormat contentFormat;
     private QuestionType questionType;
@@ -57,6 +60,14 @@ public class CreateQuestionRequest {
 
     public void setTopicName(String topicName) {
         this.topicName = topicName;
+    }
+
+    public Long getTeacherId() {
+        return teacherId;
+    }
+
+    public void setTeacherId(Long teacherId) {
+        this.teacherId = teacherId;
     }
 
     public String getQuestionText() {
