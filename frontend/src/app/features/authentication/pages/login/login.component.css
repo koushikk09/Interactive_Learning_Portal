@@ -243,7 +243,12 @@
 }
 .register-link span:hover::after { transform:scaleX(1); }
 .register-link span:hover { color:#1d4ed8; }
-
+.login-error {
+  color: #2563eb;   
+  font-size: 13px;
+  margin-top: 6px;
+  font-weight: 500;
+}
 /* ══════════════════════════════
    FORGOT PASSWORD MODAL
 ══════════════════════════════ */

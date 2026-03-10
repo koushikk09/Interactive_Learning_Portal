@@ -27,6 +27,7 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
   grade       = '';
   emailTouched = false;
   emailSent    = false;
+  registerError='';
 
   constructor(
     private router: Router,
@@ -65,12 +66,19 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
       gradeLevel: this.grade
     };
     this.authService.registerStudent(data).subscribe({
-      next: () => { this.emailSent = true; },
-      error: (err) => alert('Registration failed: ' + (err.error?.message || 'Unknown error'))
+
+      next: (res:any) => { 
+      this.emailSent = true;
+      this.registerError='';
+     },
+      error: (err) => {
+        this.emailSent=false;
+        this.registerError=err.error?.message || "Account already exists with this mail";        
+      }
     });
 
 
-    this.emailSent = true;
+    // this.emailSent = true;
   }
 
   resend()   { alert('Verification email resent to ' + this.email); }
