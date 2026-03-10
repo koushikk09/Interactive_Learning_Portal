@@ -135,7 +135,7 @@ public class AttendanceService {
         int durationMinutes = liveClass.getDurationMinutes() == null ? 0 : liveClass.getDurationMinutes();
         long halfDurationSeconds = (durationMinutes * 60L) / 2L;
         long attendedSeconds = runtimeTracker.totalSeconds(liveClass.getId(), studentId, LocalDateTime.now());
-        return attendedSeconds > halfDurationSeconds ? AttendanceStatus.PRESENT : AttendanceStatus.LEFT;
+        return attendedSeconds > halfDurationSeconds ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT;
     }
 }
 

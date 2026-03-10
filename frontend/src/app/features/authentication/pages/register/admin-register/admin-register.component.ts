@@ -39,7 +39,7 @@ export class AdminRegisterComponent implements AfterViewInit, OnDestroy {
   }
 
   get emailValid() {
-    return this.email.endsWith('@gmail.com');
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email);
   }
 
   get emailError() {
@@ -61,7 +61,7 @@ export class AdminRegisterComponent implements AfterViewInit, OnDestroy {
     }
 
     if (!this.emailValid) {
-      alert('Email must end with @gmail.com');
+      alert('Please enter a valid email address');
       return;
     }
 

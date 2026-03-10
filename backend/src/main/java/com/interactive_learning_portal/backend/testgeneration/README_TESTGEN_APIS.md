@@ -10,6 +10,7 @@ This document lists the currently working endpoints from the codebase under:
   - `subjectName`, `topicName`
 - Selection order must be:
   - `Subject -> Topic (from selected Subject) -> Chapter (from selected Topic)`
+- Subject, topic, and chapter lists should come from the course generation / course management catalog APIs.
 - Catalog responses include `id` + label fields:
   - use `id` for API payloads
   - show only `name/title` in frontend UI
@@ -22,6 +23,10 @@ This document lists the currently working endpoints from the codebase under:
   - `/api/teacher/tests`
 - `courseName` in teacher question create/update must match an existing value from `courses.title`.
   If no course exists for selected subject, create one first in `courses`.
+- Teacher actions that create/update questions require `teacherId` (no default).
+- Use `/api/teacher/questions/upload-image` to upload question/option images and store the returned `imageUrl`
+  in `questionText` (for question) or `optionImageUrl` (for options).
+- `contentFormat` accepts: `PLAIN`, `HTML`, `LATEX`, `MIXED`.
 
 ---
 
@@ -80,15 +85,22 @@ Frontend flow example:
 ### 4) Create Practice Test
 - Method: `POST`
 - URL: `/api/student/tests/practice`
-- Request body (example):
+- Request body (example, full shape from `CreatePracticeTestRequest`):
 ```json
 {
   "testName": "Practice 1",
   "examCode": "JEE_MAIN",
   "subjectId": 1,
-  "topicId": 1,
-  "chapterId": 1,
+  "subjectIds": [1, 2],
+  "topicId": 10,
+  "topicIds": [10, 11],
+  "chapterId": 100,
+  "chapterIds": [100, 101],
+  "subjectName": "Physics",
+  "topicName": "Kinematics",
+  "chapterName": "Projectile Motion",
   "difficulty": "MEDIUM",
+  "difficulties": ["EASY", "MEDIUM"],
   "questionTypes": ["MCQ"],
   "questionCount": 10
 }
@@ -98,15 +110,22 @@ Frontend flow example:
 ### 5) Create Custom Test
 - Method: `POST`
 - URL: `/api/student/tests/custom`
-- Request body (example):
+- Request body (example, full shape from `CreateCustomTestRequest`):
 ```json
 {
   "testName": "Custom 1",
   "examCode": "JEE_MAIN",
   "subjectId": 1,
-  "topicId": 1,
-  "chapterId": 1,
+  "subjectIds": [1, 2],
+  "topicId": 10,
+  "topicIds": [10, 11],
+  "chapterId": 100,
+  "chapterIds": [100, 101],
+  "subjectName": "Physics",
+  "topicName": "Kinematics",
+  "chapterName": "Projectile Motion",
   "difficulty": "MEDIUM",
+  "difficulties": ["EASY", "MEDIUM", "HARD"],
   "questionTypes": ["MCQ"],
   "questionCount": 20,
   "durationMinutes": 30
@@ -185,13 +204,14 @@ Frontend flow example:
 ### 15) Create Question
 - Method: `POST`
 - URL: `/api/teacher/questions`
-- Request body (example):
+- Request body (example, from `CreateQuestionRequest` – `teacherId` is required to track the teacher):
 ```json
 {
   "courseName": "Physics for JEE Main",
   "subjectName": "Physics",
   "topicName": "Mechanics",
   "chapterName": "Units and Dimensions",
+  "teacherId": 42,
   "questionText": "SI unit of force is:",
   "contentFormat": "PLAIN",
   "questionType": "MCQ",
@@ -204,7 +224,7 @@ Frontend flow example:
     { "optionText": "Newton", "correct": true },
     { "optionText": "Joule", "correct": false },
     { "optionText": "Watt", "correct": false },
-    { "optionText": "Pascal", "correct": false }
+    { "optionImageUrl": "/api/files/option1.png", "correct": false }
   ]
 }
 ```
@@ -214,6 +234,7 @@ Frontend flow example:
 - Method: `POST`
 - URL: `/api/teacher/questions/bulk`
 - Request body: `List<Question>`
+- Each question must include `createdBy` (teacher id).
 - Response type: `List<Question>`
 
 ### 17) Upload PDF and Extract Questions
@@ -221,10 +242,11 @@ Frontend flow example:
 - URL: `/api/teacher/questions/upload-pdf`
 - Content-Type: `multipart/form-data`
 - Form fields:
-  - `file` (required)
-  - `subjectId` (required)
-  - `topicId` (required)
-  - `chapterId` (required)
+  - `file` (required, PDF)
+  - `subjectName` (required)
+  - `topicName` (required)
+  - `chapterName` (required)
+  - `teacherId` (required; stored in `questions.created_by`)
   - `difficulty` (optional, default `MEDIUM`)
   - `marks` (optional, default `1`)
   - `persist` (optional, default `false`)

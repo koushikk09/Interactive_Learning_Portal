@@ -6,6 +6,7 @@ import com.interactive_learning_portal.backend.coursemanagement.repository.Subje
 import com.interactive_learning_portal.backend.liveclass.dto.AttendanceReportResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassCountsResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassDetailsResponse;
+import com.interactive_learning_portal.backend.liveclass.dto.LiveClassLookupResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassSummaryResponse;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
@@ -23,7 +24,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class LiveClassService {
@@ -62,8 +66,8 @@ public class LiveClassService {
         validateForeignKeys(liveClass);
         ensureRoomId(liveClass);
         liveClass.setScheduledTime(LocalDateTime.now());
-        liveClass.setStatus(LiveClassStatus.UPCOMING);
-        liveClass.setIsLive(Boolean.FALSE);
+        liveClass.setStatus(LiveClassStatus.ONGOING);
+        liveClass.setIsLive(Boolean.TRUE);
         if (liveClass.getDurationMinutes() == null || liveClass.getDurationMinutes() < 1) {
             liveClass.setDurationMinutes(60);
         }
@@ -139,6 +143,14 @@ public class LiveClassService {
         LiveClass saved = liveRepo.save(liveClass);
         eventPublisher.publish("CLASS_ENDED", saved.getId());
         return saved;
+    }
+
+    public LiveClass joinAsStudent(Long id) {
+        LiveClass liveClass = getById(id);
+        if (liveClass.getStatus() == LiveClassStatus.CANCELLED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cancelled class cannot be joined");
+        }
+        return liveClass;
     }
 
     public void deleteScheduledLiveClass(Long id) {
@@ -351,6 +363,47 @@ public class LiveClassService {
         if (!subjectRepository.existsById(subjectId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid subjectId: " + subjectId);
         }
+    }
+
+    public LiveClassLookupResponse getLookupData(List<Long> teacherIds,
+                                                 List<Long> courseIds,
+                                                 List<Long> subjectIds) {
+        Set<Long> teacherFilter = toFilterSet(teacherIds);
+        Set<Long> courseFilter = toFilterSet(courseIds);
+        Set<Long> subjectFilter = toFilterSet(subjectIds);
+
+        List<LiveClassLookupResponse.LookupItem> teachers = new ArrayList<>();
+        teacherRepository.findAll().forEach(teacher -> {
+            String name = teacher.getUser() != null ? teacher.getUser().getFullName() : null;
+            if (name != null
+                    && !name.isBlank()
+                    && (teacherFilter.isEmpty() || teacherFilter.contains(teacher.getId()))) {
+                teachers.add(new LiveClassLookupResponse.LookupItem(teacher.getId(), name));
+            }
+        });
+
+        List<LiveClassLookupResponse.LookupItem> courses = courseRepository.findAll().stream()
+                .filter(course -> course.getTitle() != null
+                        && !course.getTitle().isBlank()
+                        && (courseFilter.isEmpty() || courseFilter.contains(course.getId())))
+                .map(course -> new LiveClassLookupResponse.LookupItem(course.getId(), course.getTitle()))
+                .toList();
+
+        List<LiveClassLookupResponse.LookupItem> subjects = subjectRepository.findAll().stream()
+                .filter(subject -> subject.getName() != null
+                        && !subject.getName().isBlank()
+                        && (subjectFilter.isEmpty() || subjectFilter.contains(subject.getId())))
+                .map(subject -> new LiveClassLookupResponse.LookupItem(subject.getId(), subject.getName()))
+                .toList();
+
+        return new LiveClassLookupResponse(teachers, courses, subjects);
+    }
+
+    private Set<Long> toFilterSet(List<Long> rawIds) {
+        if (rawIds == null || rawIds.isEmpty()) {
+            return Set.of();
+        }
+        return rawIds.stream().filter(id -> id != null && id > 0).collect(Collectors.toSet());
     }
 }
 

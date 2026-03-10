@@ -57,8 +57,7 @@ public class SecurityConfig {
                                 "/api/teacher/questions/**",
                                 "/api/teacher/tests/**"
                         ).permitAll()
-
-                        // ✅ ADDED: these were missing — causing 403
+                        .requestMatchers("/swagger-ui/**","v3/api-docs/**","/swagger-ui.html").permitAll()
                         .requestMatchers("/api/subjects/**").permitAll()
                         .requestMatchers("/api/exams/**").permitAll()
                         .requestMatchers("/api/courses/**").permitAll()
@@ -69,19 +68,23 @@ public class SecurityConfig {
                         .requestMatchers("/api/combos/**").permitAll()
                         .requestMatchers("/api/hierarchy/**").permitAll()
                         .requestMatchers("/api/videos/**").permitAll()
-                        .requestMatchers("/api/doubts/**").permitAll()
 
-                        .requestMatchers("/api/responses/**").permitAll()
                         .requestMatchers("/api/worksheets/**").permitAll()
                         .requestMatchers("/api/files/**").permitAll()
                         .requestMatchers("/api/live-classes/**").permitAll()
+                        .requestMatchers("/api/teacher/live-classes/**").permitAll()
+                        .requestMatchers("/api/student/live-classes/**").permitAll()
                         .requestMatchers("/api/livekit/**").permitAll()
+                        .requestMatchers("/api/teacher/livekit/**").permitAll()
+                        .requestMatchers("/api/student/livekit/**").permitAll()
                         .requestMatchers("/api/polls/**").permitAll()
                         .requestMatchers("/api/v1/attendance/**").permitAll()
+                        .requestMatchers("/api/student/attendance/**").permitAll()
+                        .requestMatchers("/api/teacher/attendance/**").permitAll()
                         .requestMatchers("/api/teacher/quizzes/**").permitAll()
 
                         .requestMatchers("/api/student/quizzes/**").permitAll()
-                        .requestMatchers("/api/doubts/**").permitAll()
+                        .requestMatchers("/api/doubts/**").authenticated()
 
                         .anyRequest().authenticated()
                 )

@@ -4,8 +4,8 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { switchMap } from 'rxjs/operators';
-import { SessionService } from '../../../services/session.service';
-import { Question, Quiz, QuizApiService } from '../../../services/quiz-api.service';
+import { AuthService } from '../../../services/auth.service';
+import { Question, Quiz, QuizService } from '../../../services/quiz.service';
 
 @Component({
   selector: 'app-teacher-quiz',
@@ -41,8 +41,8 @@ export class TeacherQuizComponent implements OnInit {
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
-    private readonly session: SessionService,
-    private readonly quizApi: QuizApiService,
+    private readonly session: AuthService,
+    private readonly quizApi: QuizService,
   ) {}
 
   ngOnInit(): void {

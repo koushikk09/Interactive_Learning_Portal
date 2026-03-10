@@ -12,36 +12,75 @@ import java.util.List;
 public interface StudentPurchaseRepository extends JpaRepository<StudentPurchase, Long> {
 
     /**
-     * Returns all subject IDs the student can access right now.
-     * A purchased course (JEE Full Course) gives access to all subjects under it.
-     * Used by DoubtService to gate doubt creation.
+     * CASE 1: Direct single-subject course purchases.
+     * e.g. "JEE Maths Video Course" has subject_id = 3 on the course row.
      */
-    @Query("""
-        SELECT DISTINCT c.subject.id
-        FROM StudentPurchase sp
-        JOIN sp.plan pl
-        JOIN pl.course c
-        WHERE sp.student.id = :studentId
-          AND sp.isActive = true
-          AND (sp.expiryDate IS NULL OR sp.expiryDate > CURRENT_TIMESTAMP)
-          AND c.subject IS NOT NULL
-    """)
-    List<Long> findAccessibleSubjectIdsByStudentId(@Param("studentId") Long studentId);
+    @Query(value = """
+        SELECT DISTINCT c.subject_id
+        FROM student_purchases sp
+        JOIN purchase_plans pp ON pp.id = sp.plan_id
+        JOIN courses c         ON c.id  = pp.course_id
+        WHERE sp.student_id = :studentId
+          AND sp.is_active   = true
+          AND (sp.expiry_date IS NULL OR sp.expiry_date > NOW())
+          AND c.subject_id IS NOT NULL
+    """, nativeQuery = true)
+    List<Long> findDirectSubjectIdsByStudentId(@Param("studentId") Long studentId);
 
     /**
-     * Single boolean check: does this student have active access to this subject?
+     * CASE 2: Bundle course purchases — expand via course_bundles table.
+     * e.g. "JEE Full Course" has subject_id = NULL on the course row.
+     * course_bundles links it to child courses (Physics, Chemistry, Maths).
      */
-    @Query("""
-        SELECT COUNT(sp) > 0
-        FROM StudentPurchase sp
-        JOIN sp.plan pl
-        JOIN pl.course c
-        WHERE sp.student.id = :studentId
-          AND c.subject.id = :subjectId
-          AND sp.isActive = true
-          AND (sp.expiryDate IS NULL OR sp.expiryDate > CURRENT_TIMESTAMP)
-    """)
-    boolean hasActiveAccessToSubject(
+    @Query(value = """
+        SELECT DISTINCT child.subject_id
+        FROM student_purchases sp
+        JOIN purchase_plans pp    ON pp.id              = sp.plan_id
+        JOIN courses bundle_c     ON bundle_c.id         = pp.course_id
+        JOIN course_bundles cb    ON cb.bundle_course_id = bundle_c.id
+        JOIN courses child        ON child.id            = cb.included_course_id
+        WHERE sp.student_id = :studentId
+          AND sp.is_active   = true
+          AND (sp.expiry_date IS NULL OR sp.expiry_date > NOW())
+          AND bundle_c.subject_id IS NULL
+          AND child.subject_id IS NOT NULL
+    """, nativeQuery = true)
+    List<Long> findBundleSubjectIdsByStudentId(@Param("studentId") Long studentId);
+
+    /**
+     * Access check — direct single-subject course.
+     */
+    @Query(value = """
+        SELECT COUNT(*) > 0
+        FROM student_purchases sp
+        JOIN purchase_plans pp ON pp.id = sp.plan_id
+        JOIN courses c         ON c.id  = pp.course_id
+        WHERE sp.student_id = :studentId
+          AND c.subject_id  = :subjectId
+          AND sp.is_active  = true
+          AND (sp.expiry_date IS NULL OR sp.expiry_date > NOW())
+    """, nativeQuery = true)
+    Long hasDirectAccessToSubject(
+            @Param("studentId") Long studentId,
+            @Param("subjectId") Long subjectId);
+
+    /**
+     * Access check — via bundle course.
+     */
+    @Query(value = """
+        SELECT COUNT(*) > 0
+        FROM student_purchases sp
+        JOIN purchase_plans pp  ON pp.id              = sp.plan_id
+        JOIN courses bundle_c   ON bundle_c.id         = pp.course_id
+        JOIN course_bundles cb  ON cb.bundle_course_id = bundle_c.id
+        JOIN courses child      ON child.id            = cb.included_course_id
+        WHERE sp.student_id    = :studentId
+          AND child.subject_id = :subjectId
+          AND sp.is_active     = true
+          AND (sp.expiry_date IS NULL OR sp.expiry_date > NOW())
+          AND bundle_c.subject_id IS NULL
+    """, nativeQuery = true)
+    Long hasBundleAccessToSubject(
             @Param("studentId") Long studentId,
             @Param("subjectId") Long subjectId);
 }

@@ -16,12 +16,13 @@ export class StudentDashboardComponent {
   darkMode = false;
 
   sidebarItems = [
-    { label: 'Dashboard',            active: true,  badge: null },
-    { label: 'Buy Courses',          active: false, badge: null },
-    { label: 'My Courses',           active: false, badge: null },
-    { label: 'Performance Analytics',active: false, badge: null },
-    { label: 'Doubts & Chat',        active: false, badge: 3   },
-    { label: 'Feedback',             active: false, badge: null },
+    { label: 'Dashboard',             active: true,  badge: null },
+    { label: 'Buy Courses',           active: false, badge: null },
+    { label: 'My Courses',            active: false, badge: null },
+    { label: 'Performance Analytics', active: false, badge: null },
+    { label: 'Doubts & Chat',         active: false, badge: 3   },
+    { label: 'Notes',                 active: false, badge: null },
+    { label: 'Feedback',              active: false, badge: null },
   ];
 
   weeklyData = [
@@ -49,6 +50,10 @@ export class StudentDashboardComponent {
 
   setActive(index: number) {
     this.sidebarItems.forEach((item, i) => item.active = i === index);
+    // Navigate to Notes page when Notes item (index 5) is clicked
+    if (index === 5) {
+      this.router.navigate(['/student/notes']);
+    }
   }
 
   logout() { this.router.navigate(['/login']); }

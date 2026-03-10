@@ -21,6 +21,17 @@ export interface LiveClass {
   totalAttended?: number;
 }
 
+export interface LookupItem {
+  id: number;
+  name: string;
+}
+
+export interface LiveClassLookups {
+  teachers: LookupItem[];
+  courses: LookupItem[];
+  subjects: LookupItem[];
+}
+
 export interface AttendanceRequest {
   liveClassId: number;
   studentId: number;
@@ -82,7 +93,7 @@ export interface LiveKitHealthResponse {
 }
 
 @Injectable({ providedIn: 'root' })
-export class ApiService {
+export class LiveSessionService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = 'http://localhost:8080/api';
 
@@ -92,6 +103,14 @@ export class ApiService {
 
   getAllClasses(): Observable<LiveClass[]> {
     return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes`);
+  }
+
+  getLiveClassLookups(filters?: { teacherIds?: number[]; courseIds?: number[]; subjectIds?: number[] }): Observable<LiveClassLookups> {
+    const params: Record<string, string | string[]> = {};
+    if (filters?.teacherIds?.length) params['teacherIds'] = filters.teacherIds.map(String);
+    if (filters?.courseIds?.length) params['courseIds'] = filters.courseIds.map(String);
+    if (filters?.subjectIds?.length) params['subjectIds'] = filters.subjectIds.map(String);
+    return this.http.get<LiveClassLookups>(`${this.baseUrl}/live-classes/lookups`, { params });
   }
 
   getUpcomingClasses(): Observable<LiveClass[]> {
@@ -111,11 +130,15 @@ export class ApiService {
   }
 
   createInstantClass(payload: Partial<LiveClass>): Observable<LiveClass> {
-    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/instant`, payload);
+    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/teacher/instant`, payload);
   }
 
   scheduleClass(payload: Partial<LiveClass>): Observable<LiveClass> {
-    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/schedule`, payload);
+    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/teacher/schedule`, payload);
+  }
+
+  joinClassAsStudent(id: number): Observable<LiveClass> {
+    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/student/${id}/join`, {});
   }
 
   startClass(id: number): Observable<LiveClass> {
@@ -127,19 +150,19 @@ export class ApiService {
   }
 
   markAttendance(payload: AttendanceRequest) {
-    return this.http.post(`${this.baseUrl}/v1/attendance/mark`, payload);
+    return this.http.post(`${this.baseUrl}/student/attendance/mark`, payload);
   }
 
   createPoll(payload: PollCreateRequest): Observable<Poll> {
-    return this.http.post<Poll>(`${this.baseUrl}/polls`, payload);
+    return this.http.post<Poll>(`${this.baseUrl}/polls/teacher`, payload);
   }
 
   votePoll(pollId: number, payload: PollVoteRequest): Observable<Poll> {
-    return this.http.post<Poll>(`${this.baseUrl}/polls/${pollId}/vote`, payload);
+    return this.http.post<Poll>(`${this.baseUrl}/polls/student/${pollId}/vote`, payload);
   }
 
   closePoll(pollId: number): Observable<Poll> {
-    return this.http.put<Poll>(`${this.baseUrl}/polls/${pollId}/close`, {});
+    return this.http.put<Poll>(`${this.baseUrl}/polls/teacher/${pollId}/close`, {});
   }
 
   getPollsByClass(liveClassId: number): Observable<Poll[]> {
@@ -158,13 +181,13 @@ export class ApiService {
   }
 
   getLiveKitToken(payload: LiveKitTokenRequest): Observable<LiveKitTokenResponse> {
-    return this.http.get<LiveKitTokenResponse>(`${this.baseUrl}/livekit/token`, {
+    const path = payload.role === 'teacher' ? 'teacher/livekit/token' : 'student/livekit/token';
+    return this.http.get<LiveKitTokenResponse>(`${this.baseUrl}/${path}`, {
       params: {
         classId: String(payload.classId),
         roomId: payload.roomId,
         userId: payload.userId,
         userName: payload.userName,
-        role: payload.role,
       },
     });
   }

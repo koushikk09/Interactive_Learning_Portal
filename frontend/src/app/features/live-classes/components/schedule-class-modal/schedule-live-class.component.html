@@ -19,10 +19,19 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
   <div class="form-card">
     <h1>Schedule Live Class</h1>
 
-    <label>Course ID</label>
+    <label>Teacher Name</label>
+    <input [(ngModel)]="teacherName" placeholder="Enter teacher name" />
+
+    <label>Course Name</label>
+    <input [(ngModel)]="courseName" placeholder="Enter course name" />
+
+    <label>Subject Name</label>
+    <input [(ngModel)]="subjectName" placeholder="Enter subject name" />
+
+    <label>Course ID (optional)</label>
     <input [(ngModel)]="courseId" type="number" />
 
-    <label>Subject ID</label>
+    <label>Subject ID (optional)</label>
     <input [(ngModel)]="subjectId" type="number" />
 
     <label>Title</label>
@@ -53,8 +62,8 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
     <p class="err" *ngIf="error">{{ error }}</p>
 
     <div class="actions">
-      <button class="ghost" (click)="cancel()">Cancel</button>
-      <button (click)="submit()">Schedule Class</button>
+      <button type="button" class="ghost" (click)="cancel()">Cancel</button>
+      <button type="button" (click)="submit()">Schedule Class</button>
     </div>
   </div>
 </section>

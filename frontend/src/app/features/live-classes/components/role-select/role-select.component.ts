@@ -2,7 +2,7 @@
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { SessionService } from '../../services/session.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-role-select',
@@ -17,7 +17,7 @@ export class RoleSelectComponent {
 
   constructor(
     private readonly router: Router,
-    private readonly session: SessionService,
+    private readonly session: AuthService,
   ) {}
 
   enterTeacher(): void {

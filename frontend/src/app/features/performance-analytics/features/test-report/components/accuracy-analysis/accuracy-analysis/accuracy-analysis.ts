@@ -4,6 +4,7 @@ import { AnalyticsSignalStore } from '../../../../../store/analytics.signal-stor
 import { BarChart } from '../../../../../shared/charts/bar-chart/bar-chart';
 import { AnalyticsChartCard } from '../../../../../shared/charts/analytics-chart-card/analytics-chart-card/analytics-chart-card';
 
+
 @Component({
   selector: 'app-accuracy-analysis',
   standalone: true,
@@ -18,31 +19,43 @@ export class AccuracyAnalysis {
 
   constructor(public store: AnalyticsSignalStore) {}
 
-  subjects = computed(() => this.store.subjects())
+  /* SUBJECT ACCURACY */
 
-  labels = computed(() =>
+  subjectLabels = computed(() =>
     this.store.subjects().map(s => s.subject)
   )
 
-  accuracyData = computed(() =>
+  subjectAccuracy = computed(() =>
     this.store.subjects().map(s =>
       Math.round(
-        (s.correct /
-        (s.correct + s.wrong + s.unattempted)) * 100
+        (s.correct / (s.correct + s.wrong + s.unattempted)) * 100
       )
     )
   )
 
-  correctData = computed(() =>
-    this.store.subjects().map(s => s.correct)
-  )
 
-  wrongData = computed(() =>
-    this.store.subjects().map(s => s.wrong)
-  )
+  /* DIFFICULTY ACCURACY */
 
-  unattemptedData = computed(() =>
-    this.store.subjects().map(s => s.unattempted)
-  )
+  difficultyLabels = ['Easy', 'Medium', 'Hard']
+
+  difficultyAccuracy = computed(() => {
+
+    const diff = this.store.difficulty()
+
+    if (!diff) return [0,0,0]
+
+    const total = diff.easy + diff.medium + diff.hard
+
+    return [
+
+      Math.round((diff.easy / total) * 100),
+
+      Math.round((diff.medium / total) * 100),
+
+      Math.round((diff.hard / total) * 100)
+
+    ]
+
+  })
 
 }

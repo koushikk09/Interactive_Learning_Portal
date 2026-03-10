@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
+import { TEST_REPORT_MOCK } from '../../assets/mock-data/test-report.mock';
 
 @Injectable({
   providedIn: 'root'
@@ -7,58 +8,48 @@ import { Observable, of } from 'rxjs';
 export class AnalyticsMock {
 
   getTestReport(testId: string): Observable<any> {
+    return of(TEST_REPORT_MOCK);
+  }
+  getSubjectAnalysis(subject: string): Observable<any> {
 
     const response = {
+      subject: subject,
 
-      test: {
-        title: "Physics Mock Test",
-        completedAt: "2026-03-01T15:45:00"
+      score: 72,
+      rank: 145,
+      accuracy: 78,
+      timeSpent: 42,
+
+      performance: {
+        correct: 18,
+        wrong: 6,
+        unattempted: 3
       },
 
-      summary: {
-        score: 85,
-        total: 100,
-        rank: 12,
-        totalStudents: 850,
-        timeTaken: 165,
-        maxTime: 180,
-        avgTimePerQuestion: 2.75
+      difficultyBreakdown: {
+        easy: 10,
+        medium: 9,
+        hard: 5
       },
 
-      subjects: [
-        { subject: "Physics", correct: 15, wrong: 3, unattempted: 2 },
-        { subject: "Chemistry", correct: 12, wrong: 5, unattempted: 3 },
-        { subject: "Maths", correct: 18, wrong: 1, unattempted: 1 }
-      ],
-//       subjects: [
-//   {
-//     subject: "Mathematics",
-//     correct: 18,
-//     wrong: 4,
-//     unattempted: 3
-//   }
-// ],
-
-      difficulty: {
-        easy: 40,
-        medium: 35,
-        hard: 25
+      difficultyAccuracy: {
+        easy: 92,
+        medium: 74,
+        hard: 48
       },
 
-      weakChapters: [
-        { name: "Electromagnetic Induction", correct: 2, total: 5 },
-        { name: "Thermodynamics", correct: 4, total: 8 }
+      strongTopics: [
+        { name: "Algebra", correct: 8, total: 9 },
+        { name: "Functions", correct: 7, total: 8 }
       ],
 
-      strongChapters: [
-        { name: "Calculus", correct: 9, total: 10 },
-        { name: "Organic Reactions", correct: 7, total: 8 }
+      weakTopics: [
+        { name: "Calculus", correct: 3, total: 8 },
+        { name: "Probability", correct: 2, total: 7 }
       ]
+    }
 
-    };
-
-    return of(response);
+    return of(response)
 
   }
-
 }

@@ -26,8 +26,8 @@ import {
   RoomEvent,
   Track,
 } from '../../services/livekit-client-shim';
-import { ApiService, LiveClass, Poll } from '../../services/api.service';
-import { SessionService } from '../../services/session.service';
+import { LiveSessionService, LiveClass, Poll } from '../../services/live-session.service';
+import { AuthService } from '../../services/auth.service';
 
 type SessionPhase = 'CREATED' | 'LOBBY' | 'LIVE' | 'ENDED';
 
@@ -81,6 +81,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   displayName = '';
   roomId = '';
   participants: Participant[] = [];
+  autoJoin = false;
 
   micOn = true;
   cameraOn = true;
@@ -119,6 +120,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   private teacherIdentity = '';
   private wasLiveDuringSession = false;
   private quizRedirected = false;
+  private autoJoinTriggered = false;
   private classTimerId?: ReturnType<typeof setInterval>;
   private pollRefreshTimer?: ReturnType<typeof setInterval>;
 
@@ -136,8 +138,8 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
-    private readonly api: ApiService,
-    private readonly session: SessionService,
+    private readonly api: LiveSessionService,
+    private readonly session: AuthService,
     private readonly ngZone: NgZone,
     private readonly cdr: ChangeDetectorRef,
   ) {}
@@ -152,6 +154,9 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.classId = Number(this.route.snapshot.paramMap.get('id') || 0);
     const role = this.route.snapshot.paramMap.get('role') || 'student';
     this.isTeacher = role === 'teacher';
+    const query = this.route.snapshot.queryParamMap;
+    const autoJoin = (query.get('autojoin') || '').toLowerCase();
+    this.autoJoin = autoJoin === '1' || autoJoin === 'true' || autoJoin === 'yes';
     this.displayName = (user.userName || '').trim() || (this.isTeacher ? 'Teacher' : 'Student');
     this.currentUserId = Number(user.userId) || 0;
 
@@ -171,16 +176,9 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
           this.stopClassTimer(true);
         }
         this.loadingRoom = false;
-        this.checkLiveKitReadiness();
+        void this.checkLiveKitReadiness().then(() => this.autoJoinIfNeeded());
         this.refreshPolls();
         this.startPollAutoRefresh();
-        if (!this.isTeacher) {
-          this.api.markAttendance({
-            liveClassId: this.classId,
-            studentId: this.currentUserId,
-            status: 'ABSENT',
-          }).subscribe();
-        }
       },
       error: () => {
         this.loadingRoom = false;
@@ -622,7 +620,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       this.api.markAttendance({
         liveClassId: this.classId,
         studentId: this.currentUserId || 0,
-        status: 'LEFT',
+        status: 'ABSENT',
       }).subscribe();
     }
 
@@ -1322,5 +1320,15 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       return String(id);
     }
     return defaultValue;
+  }
+
+  private async autoJoinIfNeeded(): Promise<void> {
+    if (!this.autoJoin || this.autoJoinTriggered || !this.isTeacher || this.joined) return;
+    this.autoJoinTriggered = true;
+    if (!this.liveKitReady) {
+      await this.checkLiveKitReadiness();
+    }
+    if (!this.liveKitReady) return;
+    await this.joinRoom();
   }
 }

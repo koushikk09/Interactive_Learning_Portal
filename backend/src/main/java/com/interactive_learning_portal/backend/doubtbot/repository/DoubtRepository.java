@@ -76,7 +76,7 @@ public interface DoubtRepository extends JpaRepository<Doubt, Long> {
         JOIN r.doubt d
         WHERE d.studentId = :studentId
           AND d.subjectId IN :subjectIds
-          AND r.responderRole = com.interactive_learning_portal.backend.doubtbot.entity.DoubtResponse$ResponderRole.TEACHER
+          AND r.responderRole = com.interactive_learning_portal.backend.doubtbot.entity.DoubtResponse.ResponderRole.TEACHER
           AND r.isRead = false
     """)
     Long countUnreadTeacherResponsesByStudentAndSubjects(

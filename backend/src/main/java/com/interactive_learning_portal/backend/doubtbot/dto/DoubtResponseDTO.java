@@ -16,7 +16,7 @@ public class DoubtResponseDTO {
 
     private Long responderId;
     private DoubtResponse.ResponderRole responderRole;
-    private String responderName;       // resolved from StudentService / TeacherService
+    private String responderName;
     private String responderImageUrl;
 
     private String responseText;
@@ -26,7 +26,7 @@ public class DoubtResponseDTO {
     private Boolean isHelpful;
     private Boolean isRead;
 
-    private List<DoubtResponseAttachmentDTO> attachments;
+    private List<AttachmentDTO> attachments;        // response attachments (responseId = this.id)
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

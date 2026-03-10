@@ -14,11 +14,11 @@ public class DoubtDTO {
     private Long id;
 
     private Long studentId;
-    private String studentName;        // resolved from StudentService
+    private String studentName;
     private String studentImageUrl;
 
     private Long subjectId;
-    private String subjectName;        // resolved from SubjectService
+    private String subjectName;
 
     private Long chapterId;
     private Long topicId;
@@ -30,10 +30,10 @@ public class DoubtDTO {
     private Boolean resolved;
     private LocalDateTime resolvedAt;
 
-    private List<DoubtAttachmentDTO> attachments;
-    private List<DoubtResponseDTO> responses;   // null unless fetching full detail
+    private List<AttachmentDTO> attachments;        // question attachments (responseId = null)
+    private List<DoubtResponseDTO> responses;       // null unless full detail view
 
-    private Long unreadResponseCount;  // only teacher responses, not read yet
+    private Long unreadResponseCount;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

@@ -31,7 +31,7 @@ public interface DoubtResponseRepository extends JpaRepository<DoubtResponse, Lo
         UPDATE DoubtResponse r
         SET r.isRead = true
         WHERE r.doubt.id = :doubtId
-          AND r.responderRole = com.interactive_learning_portal.backend.doubtbot.entity.DoubtResponse$ResponderRole.TEACHER
+          AND r.responderRole = com.interactive_learning_portal.backend.doubtbot.entity.DoubtResponse.ResponderRole.TEACHER
           AND r.isRead = false
     """)
     int markTeacherResponsesAsRead(@Param("doubtId") Long doubtId);
