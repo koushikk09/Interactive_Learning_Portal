@@ -60,7 +60,7 @@ public interface StudentPurchaseRepository extends JpaRepository<StudentPurchase
           AND sp.is_active  = true
           AND (sp.expiry_date IS NULL OR sp.expiry_date > NOW())
     """, nativeQuery = true)
-    boolean hasDirectAccessToSubject(
+    Long hasDirectAccessToSubject(
             @Param("studentId") Long studentId,
             @Param("subjectId") Long subjectId);
 
@@ -80,7 +80,7 @@ public interface StudentPurchaseRepository extends JpaRepository<StudentPurchase
           AND (sp.expiry_date IS NULL OR sp.expiry_date > NOW())
           AND bundle_c.subject_id IS NULL
     """, nativeQuery = true)
-    boolean hasBundleAccessToSubject(
+    Long hasBundleAccessToSubject(
             @Param("studentId") Long studentId,
             @Param("subjectId") Long subjectId);
 }

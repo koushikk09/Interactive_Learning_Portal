@@ -2,8 +2,8 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ApiService, LookupItem } from '../../services/api.service';
-import { SessionService } from '../../services/session.service';
+import { LiveSessionService, LookupItem } from '../../services/live-session.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-schedule-live-class',
@@ -30,8 +30,8 @@ export class ScheduleLiveClassComponent implements OnInit {
   subjects: LookupItem[] = [];
 
   constructor(
-    private readonly api: ApiService,
-    private readonly session: SessionService,
+    private readonly api: LiveSessionService,
+    private readonly session: AuthService,
     private readonly router: Router,
   ) {}
 
@@ -135,10 +135,24 @@ export class ScheduleLiveClassComponent implements OnInit {
 
   private resolveId(idValue: number | null, nameValue: string, options: LookupItem[]): number | null {
     if (idValue && idValue > 0) return idValue;
-    const name = nameValue.trim().toLowerCase();
-    if (!name) return null;
-    const match = options.find((it) => it.name.trim().toLowerCase() === name);
-    return match?.id ?? null;
+    const numeric = Number(nameValue);
+    if (Number.isFinite(numeric)) {
+      const idMatch = options.find((it) => it.id === numeric);
+      if (idMatch) return idMatch.id;
+    }
+    const name = this.normalizeName(nameValue);
+    if (!name) {
+      return options.length === 1 ? options[0].id : null;
+    }
+    const exact = options.find((it) => this.normalizeName(it.name) === name);
+    if (exact) return exact.id;
+    const partial = options.filter((it) => this.normalizeName(it.name).includes(name));
+    if (partial.length === 1) return partial[0].id;
+    return options.length === 1 ? options[0].id : null;
+  }
+
+  private normalizeName(value: string): string {
+    return value.trim().toLowerCase().replace(/\s+/g, ' ');
   }
 }
 

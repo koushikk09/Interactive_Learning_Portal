@@ -7,7 +7,7 @@ import { AnalyticsMock } from '../mock/analytics-mock';
 })
 export class AnalyticsApiService {
 
-  constructor(private mock: AnalyticsMock) {}
+  constructor(private mock: AnalyticsMock) { }
 
   getTestReport(testId: string): Observable<any> {
 
@@ -17,5 +17,9 @@ export class AnalyticsApiService {
     return this.mock.getTestReport(testId);
 
   }
+  getSubjectAnalysis(subject: string) {
 
+    //return this.http.get(`/api/analytics/subject-analysis/${subject}`)
+    return this.mock.getSubjectAnalysis(subject);
+  }
 }

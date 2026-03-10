@@ -58,7 +58,7 @@ interface AddQuestionPayload {
 }
 
 @Injectable({ providedIn: 'root' })
-export class QuizApiService {
+export class QuizService {
   private readonly apiBase = 'http://localhost:8080/api';
 
   constructor(private readonly http: HttpClient) {}

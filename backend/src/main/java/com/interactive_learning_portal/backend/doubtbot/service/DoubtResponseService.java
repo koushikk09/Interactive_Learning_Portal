@@ -2,8 +2,8 @@ package com.interactive_learning_portal.backend.doubtbot.service;
 
 import com.interactive_learning_portal.backend.authnotes.dto.TeacherDTO;
 import com.interactive_learning_portal.backend.authnotes.service.TeacherService;
+import com.interactive_learning_portal.backend.doubtbot.dto.AttachmentDTO;
 import com.interactive_learning_portal.backend.doubtbot.dto.CreateDoubtResponseRequest;
-import com.interactive_learning_portal.backend.doubtbot.dto.DoubtResponseAttachmentDTO;
 import com.interactive_learning_portal.backend.doubtbot.dto.DoubtResponseDTO;
 import com.interactive_learning_portal.backend.doubtbot.entity.*;
 import com.interactive_learning_portal.backend.doubtbot.repository.*;
@@ -23,7 +23,7 @@ public class DoubtResponseService {
 
     private final DoubtRepository doubtRepository;
     private final DoubtResponseRepository responseRepository;
-    private final DoubtResponseAttachmentRepository responseAttachmentRepository;
+    private final DoubtAttachmentRepository attachmentRepository;   // single repo — no more DoubtResponseAttachmentRepository
     private final TeacherService teacherService;
     private final FileStorageService fileStorageService;
 
@@ -45,7 +45,6 @@ public class DoubtResponseService {
         response.setRelatedVideoId(req.getRelatedVideoId());
         response.setRelatedTopicId(req.getRelatedTopicId());
 
-        // Update doubt status
         if (req.getResponderRole() == DoubtResponse.ResponderRole.TEACHER) {
             doubt.setStatus(Doubt.DoubtStatus.RESPONDED);
             doubtRepository.save(doubt);
@@ -58,30 +57,33 @@ public class DoubtResponseService {
     }
 
     // ═══════════════════════════════════════════════════════════
-    // ATTACH FILE TO RESPONSE
+    // ATTACH FILE TO RESPONSE — response_id set, same table
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
-    public DoubtResponseAttachmentDTO addAttachmentToResponse(Long responseId, MultipartFile file) {
+    public AttachmentDTO addAttachmentToResponse(Long responseId, MultipartFile file) {
 
         DoubtResponse response = responseRepository.findById(responseId)
                 .orElseThrow(() -> new RuntimeException("Response not found: " + responseId));
 
         String url = fileStorageService.storeFile(file);
 
-        DoubtResponseAttachment attachment = new DoubtResponseAttachment();
-        attachment.setResponse(response);
+        DoubtAttachment attachment = new DoubtAttachment();
+        attachment.setDoubt(response.getDoubt());       // doubt_id still required (NOT NULL)
+        attachment.setResponse(response);               // response_id set → marks as response attachment
         attachment.setFileUrl(url);
         attachment.setFileName(file.getOriginalFilename());
         attachment.setFileType(file.getContentType());
         attachment.setFileSizeKb(file.getSize() / 1024);
 
-        DoubtResponseAttachment saved = responseAttachmentRepository.save(attachment);
+        DoubtAttachment saved = attachmentRepository.save(attachment);
 
-        return DoubtResponseAttachmentDTO.builder()
+        return AttachmentDTO.builder()
                 .id(saved.getId())
-                .fileUrl(saved.getFileUrl())
+                .doubtId(saved.getDoubt().getId())
+                .responseId(saved.getResponse().getId())
                 .fileName(saved.getFileName())
+                .fileUrl(saved.getFileUrl())
                 .fileType(saved.getFileType())
                 .fileSizeKb(saved.getFileSizeKb())
                 .createdAt(saved.getCreatedAt())
@@ -108,9 +110,7 @@ public class DoubtResponseService {
     @Transactional(readOnly = true)
     public List<DoubtResponseDTO> getResponsesByDoubt(Long doubtId) {
         return responseRepository.findByDoubtIdWithAttachments(doubtId)
-                .stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
+                .stream().map(this::toDTO).collect(Collectors.toList());
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -119,23 +119,23 @@ public class DoubtResponseService {
 
     private DoubtResponseDTO toDTO(DoubtResponse r) {
 
-        String responderName = "";
-        String responderImage = "";
-
+        String responderName = "", responderImage = "";
         try {
             if (r.getResponderRole() == DoubtResponse.ResponderRole.TEACHER) {
                 TeacherDTO teacher = teacherService.getTeacherById(r.getResponderId());
                 responderName = teacher.getFullName();
                 responderImage = teacher.getProfileImageUrl();
             }
-            // STUDENT responder name resolved by DoubtService (which has StudentService)
         } catch (Exception ignored) {}
 
-        List<DoubtResponseAttachmentDTO> attachments = r.getAttachments() == null ? List.of() :
-                r.getAttachments().stream().map(a -> DoubtResponseAttachmentDTO.builder()
+        // Fetch response attachments from unified table (response_id = r.getId())
+        List<AttachmentDTO> attachments = attachmentRepository.findByResponseId(r.getId())
+                .stream().map(a -> AttachmentDTO.builder()
                         .id(a.getId())
-                        .fileUrl(a.getFileUrl())
+                        .doubtId(a.getDoubt().getId())
+                        .responseId(a.getResponse().getId())
                         .fileName(a.getFileName())
+                        .fileUrl(a.getFileUrl())
                         .fileType(a.getFileType())
                         .fileSizeKb(a.getFileSizeKb())
                         .createdAt(a.getCreatedAt())

@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 public class DoubtService {
 
     private final DoubtRepository doubtRepository;
-    private final DoubtAttachmentRepository attachmentRepository;
+    private final DoubtAttachmentRepository attachmentRepository;   // single merged repo
     private final DoubtResponseRepository responseRepository;
     private final StudentPurchaseRepository purchaseRepository;
     private final SubjectRepository subjectRepository;
@@ -34,8 +34,7 @@ public class DoubtService {
     private final FileStorageService fileStorageService;
 
     // ═══════════════════════════════════════════════════════════
-    // HELPER — get all accessible subject IDs for a student
-    // Combines direct purchases + bundle purchases
+    // PRIVATE HELPERS — purchase access (direct + bundle)
     // ═══════════════════════════════════════════════════════════
 
     private List<Long> getAccessibleSubjectIds(Long studentId) {
@@ -46,18 +45,17 @@ public class DoubtService {
     }
 
     private boolean hasAccessToSubject(Long studentId, Long subjectId) {
-        return purchaseRepository.hasDirectAccessToSubject(studentId, subjectId)
-                || purchaseRepository.hasBundleAccessToSubject(studentId, subjectId);
+        return purchaseRepository.hasDirectAccessToSubject(studentId, subjectId) >0
+                || purchaseRepository.hasBundleAccessToSubject(studentId, subjectId)>0;
     }
 
     // ═══════════════════════════════════════════════════════════
-    // CREATE
+    // CREATE — DOUBT
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
     public DoubtDTO createDoubt(CreateDoubtRequest req) {
 
-        // Check both direct course access AND bundle access
         boolean hasAccess = hasAccessToSubject(req.getStudentId(), req.getSubjectId());
         if (!hasAccess) {
             throw new RuntimeException("You do not have an active subscription for this subject.");
@@ -77,8 +75,13 @@ public class DoubtService {
         return toDTO(saved, false);
     }
 
+    // ═══════════════════════════════════════════════════════════
+    // CREATE — DOUBT ATTACHMENT (question attachment, response=null)
+    // Stored in: doubt_attachments table, response_id IS NULL
+    // ═══════════════════════════════════════════════════════════
+
     @Transactional
-    public DoubtAttachmentDTO addAttachmentToDoubt(Long doubtId, MultipartFile file) {
+    public AttachmentDTO addAttachmentToDoubt(Long doubtId, MultipartFile file) {
 
         Doubt doubt = doubtRepository.findById(doubtId)
                 .orElseThrow(() -> new RuntimeException("Doubt not found: " + doubtId));
@@ -87,13 +90,13 @@ public class DoubtService {
 
         DoubtAttachment attachment = new DoubtAttachment();
         attachment.setDoubt(doubt);
+        attachment.setResponse(null);           // null = question attachment
         attachment.setFileUrl(url);
         attachment.setFileName(file.getOriginalFilename());
         attachment.setFileType(file.getContentType());
         attachment.setFileSizeKb(file.getSize() / 1024);
 
-        DoubtAttachment saved = attachmentRepository.save(attachment);
-        return toAttachmentDTO(saved);
+        return toAttachmentDTO(attachmentRepository.save(attachment));
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -124,14 +127,13 @@ public class DoubtService {
     }
 
     /**
-     * Student sidebar — returns purchased subjects with unread counts.
-     * Now correctly handles both direct course purchases AND bundle purchases.
-     * e.g. JEE Full Course (subject_id=NULL) expands to Physics, Chemistry, Maths.
+     * Student sidebar — purchased subjects with unread counts.
+     * Handles both direct course purchases AND bundle purchases (subject_id=NULL course).
+     * e.g. JEE Full Course expands to Physics, Chemistry, Maths.
      */
     @Transactional(readOnly = true)
     public List<SubjectWithUnreadDTO> getStudentAccessibleSubjectsWithUnread(Long studentId) {
 
-        // Merge direct + bundle subject IDs, deduplicated
         List<Long> subjectIds = getAccessibleSubjectIds(studentId);
 
         return subjectIds.stream().map(subjectId -> {
@@ -188,12 +190,16 @@ public class DoubtService {
                 .stream().map(Subject::getId).collect(Collectors.toList());
 
         return doubtRepository.findDistinctStudentIdsBySubjectIds(subjectIds).stream()
-                .map(id -> { try { return studentService.getStudentById(id); } catch (Exception e) { return null; } })
-                .filter(s -> s != null).collect(Collectors.toList());
+                .map(id -> {
+                    try { return studentService.getStudentById(id); }
+                    catch (Exception e) { return null; }
+                })
+                .filter(s -> s != null)
+                .collect(Collectors.toList());
     }
 
     // ═══════════════════════════════════════════════════════════
-    // READ — SINGLE DOUBT
+    // READ — SINGLE DOUBT (marks teacher responses as read)
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
@@ -224,7 +230,7 @@ public class DoubtService {
     }
 
     // ═══════════════════════════════════════════════════════════
-    // SCHEDULER
+    // SCHEDULER — auto-delete resolved doubts after 7 days
     // ═══════════════════════════════════════════════════════════
 
     @Scheduled(cron = "0 0 2 * * *")
@@ -247,16 +253,19 @@ public class DoubtService {
         String studentName = "", studentImage = "";
         try {
             StudentDTO student = studentService.getStudentById(d.getStudentId());
-            studentName = student.getFullName();
+            studentName  = student.getFullName();
             studentImage = student.getProfileImageUrl();
         } catch (Exception ignored) {}
 
         String subjectName = subjectRepository.findById(d.getSubjectId())
                 .map(Subject::getName).orElse("");
 
-        List<DoubtAttachmentDTO> attachmentDTOs = d.getAttachments() == null ? List.of() :
-                d.getAttachments().stream().map(this::toAttachmentDTO).collect(Collectors.toList());
+        // Only question attachments — response_id IS NULL
+        List<AttachmentDTO> attachmentDTOs = attachmentRepository
+                .findByDoubtIdAndResponseIsNull(d.getId())
+                .stream().map(this::toAttachmentDTO).collect(Collectors.toList());
 
+        // Responses + their attachments — response_id IS NOT NULL
         List<DoubtResponseDTO> responseDTOs = null;
         if (includeResponses) {
             List<DoubtResponse> responses = responseRepository.findByDoubtIdWithAttachments(d.getId());
@@ -290,22 +299,17 @@ public class DoubtService {
         try {
             if (r.getResponderRole() == DoubtResponse.ResponderRole.STUDENT) {
                 StudentDTO s = studentService.getStudentById(r.getResponderId());
-                responderName = s.getFullName();
+                responderName  = s.getFullName();
                 responderImage = s.getProfileImageUrl();
             } else {
                 responderName = "Teacher";
             }
         } catch (Exception ignored) {}
 
-        List<DoubtResponseAttachmentDTO> attachmentDTOs = r.getAttachments() == null ? List.of() :
-                r.getAttachments().stream().map(a -> DoubtResponseAttachmentDTO.builder()
-                        .id(a.getId())
-                        .fileUrl(a.getFileUrl())
-                        .fileName(a.getFileName())
-                        .fileType(a.getFileType())
-                        .fileSizeKb(a.getFileSizeKb())
-                        .createdAt(a.getCreatedAt())
-                        .build()).collect(Collectors.toList());
+        // Response attachments — response_id = r.getId()
+        List<AttachmentDTO> attachmentDTOs = attachmentRepository
+                .findByResponseId(r.getId())
+                .stream().map(this::toAttachmentDTO).collect(Collectors.toList());
 
         return DoubtResponseDTO.builder()
                 .id(r.getId())
@@ -325,11 +329,14 @@ public class DoubtService {
                 .build();
     }
 
-    private DoubtAttachmentDTO toAttachmentDTO(DoubtAttachment a) {
-        return DoubtAttachmentDTO.builder()
+    // Single converter — works for both question and response attachments
+    private AttachmentDTO toAttachmentDTO(DoubtAttachment a) {
+        return AttachmentDTO.builder()
                 .id(a.getId())
-                .fileUrl(a.getFileUrl())
+                .doubtId(a.getDoubt() != null ? a.getDoubt().getId() : null)
+                .responseId(a.getResponse() != null ? a.getResponse().getId() : null)
                 .fileName(a.getFileName())
+                .fileUrl(a.getFileUrl())
                 .fileType(a.getFileType())
                 .fileSizeKb(a.getFileSizeKb())
                 .createdAt(a.getCreatedAt())

@@ -3,8 +3,8 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { ApiService, LiveClass, LookupItem } from '../../services/api.service';
-import { SessionService } from '../../services/session.service';
+import { LiveSessionService, LiveClass, LookupItem } from '../../services/live-session.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-student-dashboard',
@@ -35,8 +35,8 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
   private readonly teacherLabelOverrides: Record<number, string> = {};
 
   constructor(
-    private readonly api: ApiService,
-    private readonly session: SessionService,
+    private readonly api: LiveSessionService,
+    private readonly session: AuthService,
     private readonly router: Router,
   ) {}
 

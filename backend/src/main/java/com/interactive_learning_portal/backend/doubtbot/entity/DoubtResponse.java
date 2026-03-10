@@ -61,7 +61,7 @@ public class DoubtResponse {
     private LocalDateTime updatedAt;
 
     @OneToMany(mappedBy = "response", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<DoubtResponseAttachment> attachments = new ArrayList<>();
+    private List<DoubtAttachment> attachments = new ArrayList<>();
 
     public enum ResponderRole {
         TEACHER, STUDENT

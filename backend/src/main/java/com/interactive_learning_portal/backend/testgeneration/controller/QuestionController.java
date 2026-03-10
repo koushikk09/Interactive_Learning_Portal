@@ -2,12 +2,10 @@ package com.interactive_learning_portal.backend.testgeneration.controller;
 
 import java.util.List;
 
-import jakarta.validation.Valid;
-
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -17,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.ImageUploadResponse;
@@ -26,13 +25,12 @@ import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportRespo
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
-
-
-import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
 import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/teacher/questions")
@@ -78,7 +76,7 @@ public class QuestionController {
             @RequestParam String subjectName,
             @RequestParam String topicName,
             @RequestParam String chapterName,
-            @RequestParam(required = false) Long teacherId,
+            @RequestParam Long teacherId,
             @RequestParam(defaultValue = "MEDIUM") Difficulty difficulty,
             @RequestParam(defaultValue = "1") Integer marks,
             @RequestParam(defaultValue = "false") boolean persist) {
@@ -165,8 +163,17 @@ public class QuestionController {
         String filename = fileStorageService.storeFile(file);
         ImageUploadResponse response = new ImageUploadResponse();
         response.setFileName(filename);
-        response.setImageUrl("/api/doubts/files/download/" + filename);
+        response.setImageUrl("/api/files/" + filename);
         return ResponseEntity.ok(response);
+    }
+    @GetMapping("/number/{questionNumber}")
+    public ResponseEntity<TeacherQuestionView> getQuestionByNumber(
+        @PathVariable Integer questionNumber) {
+
+    TeacherQuestionView question =
+            questionService.getTeacherQuestionByNumber(questionNumber);
+
+    return ResponseEntity.ok(question);
     }
 
     @PutMapping("/{questionText}")
