@@ -34,7 +34,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
 
 
-        // ✅ TEMPORARY DEBUG LINES - paste what these print in console
         System.out.println(">>> PATH: " + path);
         System.out.println(">>> PUBLIC: " + isPublicPath(path));
 

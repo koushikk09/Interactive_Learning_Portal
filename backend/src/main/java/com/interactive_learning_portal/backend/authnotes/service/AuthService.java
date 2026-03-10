@@ -34,19 +34,30 @@ public class AuthService {
     private final EmailService emailService;
     private final ParentRepository parentRepo;
 
-    // ================= RANDOM PASSWORD =================
     private String generatePassword() {
 
-        String chars =
-                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        String upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        String lower = "abcdefghijklmnopqrstuvwxyz";
+        String numbers = "0123456789";
+        String symbols = "@#$%&*!";
+
+        String allChars = upper + lower + numbers + symbols;
 
         SecureRandom random = new SecureRandom();
-        StringBuilder pass = new StringBuilder();
+        StringBuilder password = new StringBuilder();
 
-        for(int i=0;i<10;i++)
-            pass.append(chars.charAt(random.nextInt(chars.length())));
+        // ensure at least one from each category
+        password.append(upper.charAt(random.nextInt(upper.length())));
+        password.append(lower.charAt(random.nextInt(lower.length())));
+        password.append(numbers.charAt(random.nextInt(numbers.length())));
+        password.append(symbols.charAt(random.nextInt(symbols.length())));
 
-        return pass.toString();
+        // remaining characters
+        for (int i = 4; i < 12; i++) {
+            password.append(allChars.charAt(random.nextInt(allChars.length())));
+        }
+
+        return password.toString();
     }
 
     // ================= CREATE TOKEN =================
