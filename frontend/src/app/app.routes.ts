@@ -60,7 +60,7 @@ export const routes: Routes = [
         .then(m => m.ResetPasswordComponent)
   },
 
-  //  DASHBOARDS 
+  //  DASHBOARDS
 
   {
     path: 'dashboard/student',
@@ -97,7 +97,7 @@ export const routes: Routes = [
       .then(m=>m.AdminDashboardComponent)
   },
 
-  // LANDING 
+  // LANDING
 
   {
     path: 'home',
@@ -106,7 +106,7 @@ export const routes: Routes = [
         .then(m => m.LandingComponent)
   },
 
-  // FEATURES 
+  // FEATURES
 
   {
     path: 'doubts',
@@ -174,7 +174,7 @@ export const routes: Routes = [
 
 
 
- 
+
   {
     path: 'notifications',
     loadChildren: () =>
@@ -182,7 +182,23 @@ export const routes: Routes = [
         .then(m => m.NotificationsRoutes)
   },
 
-  // DEFAULT ROUTES 
+
+  {
+  path: 'student/dashboard',
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-student/student-dashboard.component')
+      .then(m => m.StudentDashboardComponent)
+},
+
+{
+  path: 'student/notes',
+  loadComponent: () =>
+    import('./features/notes/notes.component')
+      .then(m => m.NotesComponent)
+},
+
+
+  // DEFAULT ROUTES
   {
     path: '',
     redirectTo: 'home',

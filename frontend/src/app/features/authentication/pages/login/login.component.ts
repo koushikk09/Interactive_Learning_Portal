@@ -58,7 +58,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    
+
     this.authService.login({ email: this.email, password: this.password }).subscribe({
       next: (response: any) => {
 
@@ -72,7 +72,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
         localStorage.setItem('role', response.role);
 
         //  Navigate based on role
-        
+
         if(response.redirect){
           this.router.navigate([response.redirect]);
         }
@@ -97,7 +97,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       }
     
     });
-    
+
   }
 
   openForgotModal() {

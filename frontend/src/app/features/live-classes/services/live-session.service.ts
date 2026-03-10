@@ -93,7 +93,7 @@ export interface LiveKitHealthResponse {
 }
 
 @Injectable({ providedIn: 'root' })
-export class ApiService {
+export class LiveSessionService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = 'http://localhost:8080/api';
 

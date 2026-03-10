@@ -1,0 +1,444 @@
+<div class="dashboard" [class.dark]="darkMode">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+
+    <div class="sidebar-logo">
+      <div class="logo-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+          <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+        </svg>
+      </div>
+      <span class="logo-text">eGradTutor</span>
+    </div>
+
+    <div class="portal-pill">
+      <span class="portal-dot"></span>
+      Student Portal
+    </div>
+
+    <nav class="sidebar-nav">
+
+      <div class="nav-item" [class.active]="sidebarItems[0].active" (click)="navigate(sidebarItems[0])">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
+        </span>
+        <span class="nav-label">Dashboard</span>
+      </div>
+
+      <div class="nav-item" [class.active]="sidebarItems[1].active" (click)="navigate(sidebarItems[1])">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+        </span>
+        <span class="nav-label">Buy Courses</span>
+      </div>
+
+      <div class="nav-item" [class.active]="sidebarItems[2].active" (click)="navigate(sidebarItems[2])">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+        </span>
+        <span class="nav-label">My Courses</span>
+      </div>
+
+      <div class="nav-item" [class.active]="sidebarItems[3].active" (click)="navigate(sidebarItems[3])">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6"  y1="20" x2="6"  y2="14"/>
+            <line x1="2"  y1="20" x2="22" y2="20"/>
+          </svg>
+        </span>
+        <span class="nav-label">Performance Analytics</span>
+      </div>
+
+      <div class="nav-item" [class.active]="sidebarItems[4].active" (click)="navigate(sidebarItems[4])">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Doubts & Chat</span>
+        <span class="nav-badge">3</span>
+      </div>
+
+      <!-- Notes — active -->
+      <div class="nav-item" [class.active]="sidebarItems[5].active" (click)="navigate(sidebarItems[5])">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </span>
+        <span class="nav-label">Notes</span>
+        <span class="nav-badge notes-badge" *ngIf="notes.length > 0">{{ notes.length }}</span>
+      </div>
+
+      <div class="nav-item" [class.active]="sidebarItems[6].active" (click)="navigate(sidebarItems[6])">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Feedback</span>
+      </div>
+
+    </nav>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="sidebar-bottom">
+      <div class="nav-item">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </span>
+        <span class="nav-label">Help & Support</span>
+      </div>
+
+      <div class="nav-item">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Settings</span>
+      </div>
+
+      <div class="nav-item logout-item" (click)="logout()">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </span>
+        <span class="nav-label logout-label">Logout</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left"></div>
+      <div class="topbar-right">
+        <button class="icon-btn" (click)="toggleDarkMode()">
+          <svg *ngIf="!darkMode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg *ngIf="darkMode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+        <button class="icon-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="notif-dot"></span>
+        </button>
+        <div class="user-pill" (click)="logout()">
+          <div class="user-avatar">AK</div>
+          <div>
+            <span class="user-name">Alex Kumar</span>
+            <span class="user-role">Student</span>
+          </div>
+          <span class="chevron">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- Breadcrumb -->
+      <div class="breadcrumb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span class="bc-sep">›</span>
+        <span class="bc-link" (click)="navigate(sidebarItems[0])">Student</span>
+        <span class="bc-sep">›</span>
+        <span class="bc-cur">My Notes</span>
+      </div>
+
+      <!-- Page header row -->
+      <div class="page-header">
+        <div>
+          <h1>My Notes 📝</h1>
+          <p>{{ notes.length }} note{{ notes.length !== 1 ? 's' : '' }} saved
+            <span *ngIf="pinnedCount > 0"> · {{ pinnedCount }} pinned</span>
+          </p>
+        </div>
+        <button class="add-btn" (click)="openAdd()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          New Note
+        </button>
+      </div>
+
+      <!-- Controls row: search + category filters -->
+      <div class="controls-row">
+
+        <!-- Search -->
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            class="search-input"
+            type="text"
+            placeholder="Search notes..."
+            [(ngModel)]="searchQuery"
+          />
+          <button class="search-clear" *ngIf="searchQuery" (click)="searchQuery=''">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Category pills -->
+        <div class="cat-pills">
+          <button
+            class="cat-pill"
+            *ngFor="let cat of categories"
+            [class.active]="activeCategory === cat"
+            (click)="activeCategory = cat"
+          >
+            {{ cat }}
+            <span class="pill-count">{{ countFor(cat) }}</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" *ngIf="filteredNotes.length === 0">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="40" height="40">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+        </div>
+        <p class="empty-title">No notes found</p>
+        <p class="empty-sub" *ngIf="searchQuery">No results for "{{ searchQuery }}"</p>
+        <p class="empty-sub" *ngIf="!searchQuery">Create your first note to get started</p>
+        <button class="add-btn" (click)="openAdd()" style="margin-top:16px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          New Note
+        </button>
+      </div>
+
+      <!-- Notes grid -->
+      <div class="notes-grid" *ngIf="filteredNotes.length > 0">
+        <div
+          class="note-card"
+          *ngFor="let note of filteredNotes"
+          [style.background]="darkMode ? 'var(--surface)' : note.color"
+          [style.border-color]="darkMode ? 'var(--border)' : note.accent + '44'"
+          (click)="openEdit(note)"
+        >
+          <!-- Top row: category tag + actions -->
+          <div class="note-top">
+            <span class="note-tag" [style.background]="note.accent + '18'" [style.color]="note.accent">
+              {{ note.category }}
+            </span>
+            <div class="note-actions" (click)="$event.stopPropagation()">
+              <!-- Pin -->
+              <button
+                class="note-action-btn"
+                [class.pinned]="note.pinned"
+                [title]="note.pinned ? 'Unpin' : 'Pin'"
+                (click)="togglePin(note, $event)"
+              >
+                <svg viewBox="0 0 24 24" fill="none" [attr.fill]="note.pinned ? note.accent : 'none'" [attr.stroke]="note.pinned ? note.accent : 'currentColor'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                  <line x1="12" y1="17" x2="12" y2="22"/>
+                  <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17z"/>
+                </svg>
+              </button>
+              <!-- Delete -->
+              <button class="note-action-btn delete-btn" title="Delete" (click)="confirmDelete(note.id, $event)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                  <path d="M10 11v6"/><path d="M14 11v6"/>
+                  <path d="M9 6V4h6v2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pinned indicator -->
+          <div class="pin-ribbon" *ngIf="note.pinned" [style.background]="note.accent">
+            <svg viewBox="0 0 24 24" fill="white" stroke="none" width="9" height="9">
+              <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17z"/>
+            </svg>
+          </div>
+
+          <!-- Note title -->
+          <h3 class="note-title">{{ note.title }}</h3>
+
+          <!-- Note preview -->
+          <p class="note-preview">{{ note.content }}</p>
+
+          <!-- Footer -->
+          <div class="note-footer">
+            <span class="note-time">{{ timeAgo(note.updatedAt) }}</span>
+            <span class="note-edit-hint">Click to edit</span>
+          </div>
+
+          <!-- Accent bottom bar -->
+          <div class="note-accent-bar" [style.background]="note.accent"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ══════════════════════════════════════
+       ADD / EDIT MODAL
+  ══════════════════════════════════════ -->
+  <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h2>{{ editingNote ? 'Edit Note' : 'New Note' }}</h2>
+        <button class="modal-close" (click)="closeModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Title -->
+      <div class="field">
+        <label class="field-label">Title</label>
+        <input
+          class="field-input"
+          type="text"
+          placeholder="Give your note a title..."
+          [(ngModel)]="form.title"
+          maxlength="80"
+        />
+      </div>
+
+      <!-- Content -->
+      <div class="field">
+        <label class="field-label">Content</label>
+        <textarea
+          class="field-textarea"
+          placeholder="Write your note here..."
+          [(ngModel)]="form.content"
+          rows="6"
+        ></textarea>
+      </div>
+
+      <!-- Category + Color row -->
+      <div class="modal-row">
+
+        <!-- Category select -->
+        <div class="field" style="flex:1">
+          <label class="field-label">Category</label>
+          <select class="field-select" [(ngModel)]="form.category">
+            <option *ngFor="let cat of categories.slice(1)" [value]="cat">{{ cat }}</option>
+          </select>
+        </div>
+
+        <!-- Color picker -->
+        <div class="field" style="flex:1">
+          <label class="field-label">Color</label>
+          <div class="color-swatches">
+            <button
+              class="swatch"
+              *ngFor="let c of noteColors"
+              [style.background]="c.accent"
+              [class.selected]="form.color === c.value"
+              (click)="selectColor(c)"
+              [title]="c.label"
+            ></button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Preview bar -->
+      <div class="color-preview" [style.background]="form.color" [style.border-color]="form.accent + '55'">
+        <span class="cp-tag" [style.background]="form.accent + '20'" [style.color]="form.accent">{{ form.category }}</span>
+        <span class="cp-title" [style.color]="form.accent">{{ form.title || 'Note preview' }}</span>
+        <div class="cp-bar" [style.background]="form.accent"></div>
+      </div>
+
+      <!-- Actions -->
+      <div class="modal-actions">
+        <button class="btn-secondary" (click)="closeModal()">Cancel</button>
+        <button
+          class="btn-primary"
+          [style.background]="form.accent"
+          [disabled]="!form.title.trim()"
+          (click)="saveNote()"
+        >
+          {{ editingNote ? 'Save Changes' : 'Create Note' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       DELETE CONFIRM
+  ══════════════════════════════════════ -->
+  <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
+    <div class="modal confirm-modal" (click)="$event.stopPropagation()">
+      <div class="confirm-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="28" height="28">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          <path d="M10 11v6"/><path d="M14 11v6"/>
+          <path d="M9 6V4h6v2"/>
+        </svg>
+      </div>
+      <h2 class="confirm-title">Delete Note?</h2>
+      <p class="confirm-text">This action cannot be undone. The note will be permanently removed.</p>
+      <div class="modal-actions">
+        <button class="btn-secondary" (click)="cancelDelete()">Cancel</button>
+        <button class="btn-danger" (click)="doDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+</div>

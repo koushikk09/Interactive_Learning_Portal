@@ -399,3 +399,15 @@
   .left-panel,.right-panel{width:100%}
   .stats{gap:30px}
 }
+
+
+.login-error {
+  background: #fff1f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
