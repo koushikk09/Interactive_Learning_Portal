@@ -81,6 +81,7 @@ export class TeacherDashboardComponent implements OnInit {
 
   refresh(): void {
     this.loading = true;
+    this.teacherId = this.resolveTeacherId();
     forkJoin([
       this.api.getUpcomingClasses(),
       this.api.getOngoingClasses(),
@@ -97,9 +98,14 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   private byTeacherSorted(classes: LiveClass[] | null | undefined): LiveClass[] {
-    return (classes ?? [])
-      .filter((item) => item.teacherId === this.teacherId)
-      .sort((a, b) => new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime());
+    const teacherId = Number(this.teacherId);
+    const list = classes ?? [];
+    const filtered = teacherId > 0
+      ? list.filter((item) => Number(item.teacherId) === teacherId)
+      : list;
+    return filtered.sort(
+      (a, b) => new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime(),
+    );
   }
 
   private matches(item: LiveClass, status: LiveClassStatus): boolean {
