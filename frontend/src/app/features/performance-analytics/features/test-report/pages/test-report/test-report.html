@@ -1,29 +1,26 @@
-<div class="p-6 space-y-6 bg-gray-50 min-h-screen">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 overflow-x-hidden">
 
   <!-- HEADER -->
-  <div class="flex items-start justify-between">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
 
-    <div class="space-y-1">
-      @if (analyticsStore.testInfo(); as test) {
+    <div>
+      <h1 class="text-lg sm:text-xl lg:text-2xl font-semibold text-gray-800">
+        {{ store.testInfo()?.title }}
+      </h1>
 
-<h1 class="text-2xl font-semibold text-gray-900">
-{{ test.title }}
-</h1>
-
-<p class="text-sm text-gray-500">
-Completed on {{ test.completedAt }}
-</p>
-
-}
+      <p class="text-xs sm:text-sm text-gray-500">
+        Completed on {{ store.testInfo()?.completedAt | date:'medium' }}
+      </p>
     </div>
 
-    <button
-      class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg shadow-sm">
+    <button class="bg-blue-600 text-white text-sm px-4 py-2 rounded-lg hover:bg-blue-700 transition">
       View Solutions
     </button>
 
   </div>
-  <!-- NEW SUBJECT FILTER -->
+
+</div>
+<!-- NEW SUBJECT FILTER -->
 
 <app-subject-filter></app-subject-filter>
 
@@ -34,31 +31,31 @@ Completed on {{ test.completedAt }}
   <app-score-summary></app-score-summary>
 
   <!-- CHART ROW -->
-  <div class="grid grid-cols-2 gap-6">
-    @if (!analyticsStore.isSingleSubject()) {
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+    @if (!store.isSingleSubject()) {
 
-<app-subject-breakdown></app-subject-breakdown>
+    <app-subject-breakdown></app-subject-breakdown>
 
-}
+    }
 
-@if (analyticsStore.isSingleSubject()) {
+    @if (store.isSingleSubject()) {
 
-<app-attempt-analysis></app-attempt-analysis>
+    <app-attempt-analysis></app-attempt-analysis>
 
-}
+    }
     <app-difficulty-breakdown></app-difficulty-breakdown>
   </div>
 
 
 
-    <!--accuracy and  time analysis sections-->
-  <div class="grid grid-cols-2 gap-6 mt-6">
+  <!--accuracy and  time analysis sections-->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
 
-  <app-accuracy-analysis></app-accuracy-analysis>
+    <app-accuracy-analysis></app-accuracy-analysis>
+    <app-time-analysis></app-time-analysis>
 
-  <app-subject-accuracy></app-subject-accuracy>
 
-</div>
+  </div>
 
 
 

@@ -1,37 +1,21 @@
 @if (store.summary(); as s) {
 
-<div class="grid grid-cols-4 gap-5">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-  <app-metric-card
-    title="Total Score"
-    [value]="s.score + '/' + s.total"
-    subtitle="Marks obtained"
-    iconName="award"
+  <app-metric-card title="Total Score" [value]="s.score + '/' + s.total" subtitle="Marks obtained" iconName="award"
     iconColor="text-green-500">
   </app-metric-card>
 
-  <app-metric-card
-    title="Your Rank"
-    [value]="'#' + s.rank"
-    [subtitle]="'Out of ' + s.totalStudents"
-    iconName="target"
+  <app-metric-card title="Your Rank" [value]="'#' + s.rank" [subtitle]="'Out of ' + s.totalStudents" iconName="target"
     iconColor="text-blue-500">
   </app-metric-card>
 
-  <app-metric-card
-    title="Time Taken"
-    [value]="s.timeTaken + 'm'"
-    [subtitle]="'Of ' + s.maxTime + ' min'"
-    iconName="clock"
-    iconColor="text-purple-500">
+  <app-metric-card title="Time Taken" [value]="s.timeTaken + 'm'" [subtitle]="'Of ' + s.maxTime + ' min'"
+    iconName="clock" iconColor="text-purple-500">
   </app-metric-card>
 
-  <app-metric-card
-    title="Accuracy"
-    [value]="((s.score / s.total) * 100).toFixed(1) + '%'"
-    subtitle="Correct answers"
-    iconName="check-circle"
-    iconColor="text-emerald-500">
+  <app-metric-card title="Accuracy" [value]="((s.score / s.total) * 100).toFixed(1) + '%'" subtitle="Correct answers"
+    iconName="check-circle" iconColor="text-emerald-500">
   </app-metric-card>
 
 </div>
