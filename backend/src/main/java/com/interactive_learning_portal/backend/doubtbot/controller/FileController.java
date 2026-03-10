@@ -1,18 +1,23 @@
 package com.interactive_learning_portal.backend.doubtbot.controller;
 
-import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
-import lombok.RequiredArgsConstructor;
+import java.nio.file.Path;
+
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.file.Path;
+import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
+
+import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/doubts/files")
+@RequestMapping("/api/files")
 @RequiredArgsConstructor
 public class FileController {
 
@@ -20,7 +25,7 @@ public class FileController {
 
     /**
      * Serves a stored file by filename.
-     * GET /api/doubts/files/{fileName}
+     * GET /api/files/{fileName}
      */
     @GetMapping("/{fileName:.+}")
     public ResponseEntity<Resource> serveFile(@PathVariable String fileName) {

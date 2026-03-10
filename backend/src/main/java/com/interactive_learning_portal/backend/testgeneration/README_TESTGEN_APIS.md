@@ -10,6 +10,7 @@ This document lists the currently working endpoints from the codebase under:
   - `subjectName`, `topicName`
 - Selection order must be:
   - `Subject -> Topic (from selected Subject) -> Chapter (from selected Topic)`
+- Subject, topic, and chapter lists should come from the course generation / course management catalog APIs.
 - Catalog responses include `id` + label fields:
   - use `id` for API payloads
   - show only `name/title` in frontend UI
@@ -22,6 +23,10 @@ This document lists the currently working endpoints from the codebase under:
   - `/api/teacher/tests`
 - `courseName` in teacher question create/update must match an existing value from `courses.title`.
   If no course exists for selected subject, create one first in `courses`.
+- Teacher actions that create/update questions require `teacherId` (no default).
+- Use `/api/teacher/questions/upload-image` to upload question/option images and store the returned `imageUrl`
+  in `questionText` (for question) or `optionImageUrl` (for options).
+- `contentFormat` accepts: `PLAIN`, `HTML`, `LATEX`, `MIXED`.
 
 ---
 
@@ -199,7 +204,7 @@ Frontend flow example:
 ### 15) Create Question
 - Method: `POST`
 - URL: `/api/teacher/questions`
-- Request body (example, from `CreateQuestionRequest` – includes optional `teacherId` to track who created it):
+- Request body (example, from `CreateQuestionRequest` – `teacherId` is required to track the teacher):
 ```json
 {
   "courseName": "Physics for JEE Main",
@@ -219,7 +224,7 @@ Frontend flow example:
     { "optionText": "Newton", "correct": true },
     { "optionText": "Joule", "correct": false },
     { "optionText": "Watt", "correct": false },
-    { "optionText": "Pascal", "correct": false }
+    { "optionImageUrl": "/api/files/option1.png", "correct": false }
   ]
 }
 ```
@@ -229,6 +234,7 @@ Frontend flow example:
 - Method: `POST`
 - URL: `/api/teacher/questions/bulk`
 - Request body: `List<Question>`
+- Each question must include `createdBy` (teacher id).
 - Response type: `List<Question>`
 
 ### 17) Upload PDF and Extract Questions
@@ -240,7 +246,7 @@ Frontend flow example:
   - `subjectName` (required)
   - `topicName` (required)
   - `chapterName` (required)
-  - `teacherId` (optional; if provided, stored in `questions.created_by`)
+  - `teacherId` (required; stored in `questions.created_by`)
   - `difficulty` (optional, default `MEDIUM`)
   - `marks` (optional, default `1`)
   - `persist` (optional, default `false`)
