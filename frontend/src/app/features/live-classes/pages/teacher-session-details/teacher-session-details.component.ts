@@ -97,7 +97,7 @@ export class TeacherSessionDetailsComponent implements OnInit {
     this.loading = true;
     this.error = '';
     this.api.getLiveClassDetails(this.classId).subscribe({
-      next: (details) => {
+      next: (details: LiveClassDetailsResponse) => {
         this.details = details;
         this.loading = false;
         const subjectId = details?.summary?.subjectId;

@@ -70,6 +70,33 @@ export interface LiveClassRecording {
   downloadUrl: string;
 }
 
+export interface LiveClassSummary {
+  liveClassId: number;
+  title: string;
+  courseId: number;
+  subjectId: number;
+  teacherId: number;
+  status: LiveClassStatus;
+  scheduledTime: string;
+  durationMinutes: number;
+  isLive: boolean;
+  pollCount: number;
+  quizCount: number;
+  activeQuizCount: number;
+  startedMinutesAgo?: number | null;
+}
+
+export interface LiveClassDetailsResponse {
+  summary: LiveClassSummary;
+  totalAttendance: number;
+  presentCount: number;
+  leftCount: number;
+  absentCount: number;
+  recordingCount: number;
+  totalAttended?: number | null;
+  attendancePercentage?: number | null;
+}
+
 export interface LiveKitTokenRequest {
   classId: number;
   roomId: string;
@@ -127,6 +154,10 @@ export class LiveSessionService {
 
   getClassById(id: number): Observable<LiveClass> {
     return this.http.get<LiveClass>(`${this.baseUrl}/live-classes/${id}`);
+  }
+
+  getLiveClassDetails(id: number): Observable<LiveClassDetailsResponse> {
+    return this.http.get<LiveClassDetailsResponse>(`${this.baseUrl}/live-classes/${id}/details`);
   }
 
   createInstantClass(payload: Partial<LiveClass>): Observable<LiveClass> {
