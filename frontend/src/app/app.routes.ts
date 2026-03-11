@@ -14,6 +14,23 @@ export const routes: Routes = [
   { path: 'register/admin',    loadComponent: () => import('./features/authentication/pages/register/admin-register/admin-register.component').then(m => m.AdminRegisterComponent) },
   { path: 'reset-password',    loadComponent: () => import('./features/authentication/pages/reset-password/reset-password.component').then(m => m.ResetPasswordComponent) },
 
+  // ── PARENT LAYOUT (sidebar + topbar static) ──
+  {
+    path: 'parent',
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-parent/parent-layout.component')
+        .then(m => m.ParentLayoutComponent),
+    children: [
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboards/dashboard-parent/parent-dashboard.component')
+            .then(m => m.ParentDashboardComponent)
+      },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
+    ]
+  },
+
   // ── STUDENT LAYOUT (sidebar + topbar static, content changes) ──
   {
     path: 'student',
@@ -40,7 +57,12 @@ export const routes: Routes = [
   // ── OTHER DASHBOARDS (untouched) ──
   { path: 'dashboard/student',  canActivate: [authGuard, roleGuard], data: { role: 'STUDENT' }, loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
   { path: 'dashboard/parent',   canActivate: [authGuard, roleGuard], data: { role: 'PARENT'  }, loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
-  { path: 'dashboard/teacher',  canActivate: [authGuard, roleGuard], data: { role: 'TEACHER' }, loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
+  {
+  path: 'instructor/dashboard',
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-instructor/instructor-dashboard.component')
+      .then(m => m.DashboardInstructorComponent)
+},
   { path: 'dashboard/admin',    canActivate: [authGuard, roleGuard], data: { role: 'ADMIN'   }, loadComponent: () => import('./features/dashboards/dashboard-admin/admin-dashboard.component').then(m => m.AdminDashboardComponent) },
 
   // ── LANDING ──
