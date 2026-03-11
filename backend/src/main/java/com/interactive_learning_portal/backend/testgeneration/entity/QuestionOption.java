@@ -11,8 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.NotBlank;
-
 @Entity
 @Table(name = "options")
 public class QuestionOption {
@@ -21,9 +19,11 @@ public class QuestionOption {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "optionText is required")
     @Column(name = "option_text")
     private String optionText;
+
+    @Column(name = "option_image_url")
+    private String optionImageUrl;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "is_correct")
@@ -41,6 +41,9 @@ public class QuestionOption {
 
     public String getOptionText() { return optionText; }
     public void setOptionText(String optionText) { this.optionText = optionText; }
+
+    public String getOptionImageUrl() { return optionImageUrl; }
+    public void setOptionImageUrl(String optionImageUrl) { this.optionImageUrl = optionImageUrl; }
 
     public boolean isCorrect() { return correct; }
     public void setCorrect(boolean correct) { this.correct = correct; }

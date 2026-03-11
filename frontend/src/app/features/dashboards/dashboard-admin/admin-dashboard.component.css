@@ -12,7 +12,7 @@
   --topbar-bg: #ffffff;
   --input-bg:  #f5f7ff;
   --nav-hover: #f5f7ff;
-  --primary:   #3b82f6;
+  --primary:   #2563eb;
   display: flex;
   width: 100vw; height: 100vh;
   font-family: 'Segoe UI', system-ui, sans-serif;
@@ -50,7 +50,7 @@
 
 .logo-icon-wrap {
   width: 34px; height: 34px;
-  background: #3b82f6; border-radius: 8px;
+  background: #2563eb; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
   color: white; flex-shrink: 0;
 }
@@ -104,7 +104,7 @@
 .nav-item:hover { background: var(--nav-hover); color: var(--primary); }
 
 .nav-item.active {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  background: linear-gradient(135deg, #2563eb, #2563eb);
   color: white; font-weight: 600;
   box-shadow: 0 4px 12px rgba(59,130,246,0.3);
 }
@@ -140,7 +140,7 @@
   flex: 1; max-width: 380px; transition: all 0.2s ease;
 }
 
-.search-box:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.search-box:focus-within { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
 .search-box svg { width: 14px; height: 14px; color: var(--text3); flex-shrink: 0; }
 .search-box input { border: none; outline: none; background: transparent; font-size: 13px; color: var(--text); width: 100%; }
 .search-box input::placeholder { color: var(--text3); }
@@ -155,7 +155,7 @@
   position: relative; transition: all 0.2s ease;
 }
 
-.icon-btn:hover { color: #3b82f6; border-color: #3b82f6; background: var(--nav-hover); }
+.icon-btn:hover { color: #2563eb; border-color: #2563eb; background: var(--nav-hover); }
 .icon-btn svg { width: 17px; height: 17px; }
 
 .notif-dot {
@@ -171,7 +171,7 @@
   background: var(--surface); cursor: pointer; transition: all 0.2s ease;
 }
 
-.user-pill:hover { border-color: #3b82f6; }
+.user-pill:hover { border-color: #2563eb; }
 
 .user-avatar {
   width: 30px; height: 30px; border-radius: 7px;
@@ -208,12 +208,12 @@
   display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;
 }
 
-.export-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+.export-btn:hover { border-color: #2563eb; color: #2563eb; }
 .export-btn svg { width: 14px; height: 14px; }
 
 .settings-btn {
   padding: 8px 18px; border-radius: 8px; border: none;
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  background: linear-gradient(135deg, #2563eb, #2563eb);
   color: white; font-size: 12.5px; font-weight: 600; cursor: pointer;
   display: flex; align-items: center; gap: 7px;
   box-shadow: 0 2px 8px rgba(37,99,235,0.3); transition: all 0.2s ease;
@@ -352,7 +352,7 @@
 .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .section-title  { font-size: 14px; font-weight: 600; color: var(--text); }
 
-.view-all { font-size: 12px; color: #3b82f6; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 2px; }
+.view-all { font-size: 12px; color: #2563eb; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 2px; }
 .view-all svg { width: 13px; height: 13px; }
 
 .user-item {

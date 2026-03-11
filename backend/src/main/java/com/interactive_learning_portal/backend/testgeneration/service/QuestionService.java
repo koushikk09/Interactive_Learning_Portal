@@ -70,6 +70,7 @@ public class QuestionService {
         List<Question> questions = getAllQuestions();
         return toTeacherViews(questions);
     }
+
     public TeacherQuestionView getTeacherQuestionByNumber(Integer questionNumber) {
  
         Question question = resolveQuestionByNumber(questionNumber);
@@ -78,8 +79,13 @@ public class QuestionService {
  
         return toTeacherView(question, questionNumber);
     }
- 
- 
+
+
+   // public TeacherQuestionView getTeacherQuestionByNumber(Integer questionNumber) {
+   //     Question question = resolveQuestionByNumber(questionNumber);
+   ///     return toTeacherView(question, questionNumber);
+  //  }
+
     public Question saveQuestionFromRequest(CreateQuestionRequest request) {
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
@@ -171,7 +177,10 @@ public class QuestionService {
  
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
- 
+
+
+        existing.setCreatedBy(request.getTeacherId());
+
         existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
         existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
         existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
@@ -197,7 +206,11 @@ public class QuestionService {
  
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
- 
+
+
+
+        existing.setCreatedBy(request.getTeacherId());
+
         existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
         existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
         existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
@@ -263,7 +276,7 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve valid courseId for question");
         }
         if (question.getCreatedBy() == null) {
-            question.setCreatedBy(1L);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
     }
  
@@ -321,6 +334,9 @@ public class QuestionService {
                     HttpStatus.BAD_REQUEST,
                     "courseName, subjectName, topicName and chapterName are required"
             );
+        }
+        if (request.getTeacherId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
     }
  
@@ -400,8 +416,15 @@ public class QuestionService {
         }
         return options.stream()
                 .map(option -> {
+                    if (isBlank(option.getOptionText()) && isBlank(option.getOptionImageUrl())) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Each option must include optionText or optionImageUrl"
+                        );
+                    }
                     QuestionOption entity = new QuestionOption();
-                    entity.setOptionText(option.getOptionText());
+                    entity.setOptionText(isBlank(option.getOptionText()) ? null : option.getOptionText().trim());
+                    entity.setOptionImageUrl(isBlank(option.getOptionImageUrl()) ? null : option.getOptionImageUrl().trim());
                     entity.setCorrect(option.isCorrect());
                     return entity;
                 })
@@ -411,6 +434,7 @@ public class QuestionService {
     private QuestionOptionResponse toOptionResponse(QuestionOption option) {
         QuestionOptionResponse response = new QuestionOptionResponse();
         response.setOptionText(option.getOptionText());
+        response.setOptionImageUrl(option.getOptionImageUrl());
         response.setCorrect(option.isCorrect());
         return response;
     }

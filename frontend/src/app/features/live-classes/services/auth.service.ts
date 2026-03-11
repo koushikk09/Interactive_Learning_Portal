@@ -7,7 +7,7 @@ export interface UserSession {
 }
 
 @Injectable({ providedIn: 'root' })
-export class SessionService {
+export class AuthService {
   private readonly storageKey = 'liveclass_session';
 
   private getStorage(): Storage | null {

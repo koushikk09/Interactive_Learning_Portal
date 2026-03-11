@@ -62,8 +62,8 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
     <p class="err" *ngIf="error">{{ error }}</p>
 
     <div class="actions">
-      <button class="ghost" (click)="cancel()">Cancel</button>
-      <button (click)="submit()">Schedule Class</button>
+      <button type="button" class="ghost" (click)="cancel()">Cancel</button>
+      <button type="button" (click)="submit()">Schedule Class</button>
     </div>
   </div>
 </section>

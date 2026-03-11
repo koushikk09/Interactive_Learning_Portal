@@ -365,10 +365,6 @@ public class LiveClassService {
         }
     }
 
-    public LiveClassLookupResponse getLookupData() {
-        return getLookupData(null, null, null);
-    }
-
     public LiveClassLookupResponse getLookupData(List<Long> teacherIds,
                                                  List<Long> courseIds,
                                                  List<Long> subjectIds) {

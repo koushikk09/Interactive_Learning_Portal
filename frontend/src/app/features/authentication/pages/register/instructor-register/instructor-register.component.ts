@@ -42,7 +42,7 @@ export class InstructorRegisterComponent implements AfterViewInit, OnDestroy {
   }
 
   get emailValid() {
-    return this.email.endsWith('@gmail.com');
+     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email);
   }
 
   get emailError() {
@@ -84,7 +84,7 @@ onRegister() {
   }
 
   if (!this.emailValid) {
-    alert('Email must end with @gmail.com');
+    alert('Please enter a valid email address');
     this.isSubmitting = false;
     return;
   }

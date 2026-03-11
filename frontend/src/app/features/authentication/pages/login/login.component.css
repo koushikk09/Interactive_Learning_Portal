@@ -243,7 +243,12 @@
 }
 .register-link span:hover::after { transform:scaleX(1); }
 .register-link span:hover { color:#1d4ed8; }
-
+.login-error {
+  color: #2563eb;   
+  font-size: 13px;
+  margin-top: 6px;
+  font-weight: 500;
+}
 /* ══════════════════════════════
    FORGOT PASSWORD MODAL
 ══════════════════════════════ */
@@ -393,4 +398,16 @@
   .login-page{flex-direction:column}
   .left-panel,.right-panel{width:100%}
   .stats{gap:30px}
+}
+
+
+.login-error {
+  background: #fff1f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
 }

@@ -27,6 +27,7 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
   grade       = '';
   emailTouched = false;
   emailSent    = false;
+  registerError='';
 
   constructor(
     private router: Router,
@@ -42,7 +43,7 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
     this.gravity.destroy();
   }
 
-  get emailValid() { return this.email.endsWith('@gmail.com'); }
+  get emailValid() { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email); }
   get emailError() { return this.emailTouched && this.email.length > 0 && !this.emailValid; }
 
   register() {
@@ -53,9 +54,9 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
     if (!this.parentEmail.trim()) { alert('Please enter parent email');      return; }
     if (!this.dob)                { alert('Please enter date of birth');     return; }
     if (!this.grade.trim())       { alert('Please enter grade level');       return; }
-    if (!this.emailValid)         { alert('Email must end with @gmail.com'); return; }
+    if (!this.emailValid) { alert('Please enter a valid email address'); return; }
 
-    
+
     const data = {
       fullName: this.fullName,
       email: this.email,
@@ -65,12 +66,19 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
       gradeLevel: this.grade
     };
     this.authService.registerStudent(data).subscribe({
-      next: () => { this.emailSent = true; },
-      error: (err) => alert('Registration failed: ' + (err.error?.message || 'Unknown error'))
-    });
-    
 
-    this.emailSent = true;
+      next: (res:any) => { 
+      this.emailSent = true;
+      this.registerError='';
+     },
+      error: (err) => {
+        this.emailSent=false;
+        this.registerError=err.error?.message || "Account already exists with this mail";        
+      }
+    });
+
+
+    // this.emailSent = true;
   }
 
   resend()   { alert('Verification email resent to ' + this.email); }

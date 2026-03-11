@@ -10,7 +10,7 @@ export class AnalyticsSignalStore {
   constructor(private api: AnalyticsApiService) { }
 
   private reportSignal = signal<any | null>(null);
-
+  private subjectAnalysisSignal = signal<any | null>(null)
   loading = signal(false);
   error = signal<string | null>(null);
 
@@ -50,6 +50,72 @@ export class AnalyticsSignalStore {
     };
 
   });
+  subjectAnalysis = computed(() => this.subjectAnalysisSignal())
+
+  subjectPerformance = computed(() => {
+    const data = this.subjectAnalysis()
+    if (!data) return []
+
+    return [
+      data.performance.correct,
+      data.performance.wrong,
+      data.performance.unattempted
+    ]
+  });
+  subjectAvgTime = computed(() => {
+
+    const subject = this.subjectAnalysis()
+
+    if (!subject) return 0
+
+    const totalQuestions =
+      subject.performance.correct +
+      subject.performance.wrong +
+      subject.performance.unattempted
+
+    return Number((subject.timeSpent / totalQuestions).toFixed(2))
+
+  })
+
+
+
+  difficultyBreakdown = computed(() => {
+    const data = this.subjectAnalysis()
+    if (!data) return [0, 0, 0]
+
+    return [
+      data.difficultyBreakdown.easy,
+      data.difficultyBreakdown.medium,
+      data.difficultyBreakdown.hard
+    ]
+  })
+
+  difficultyAccuracy = computed(() => {
+    const data = this.subjectAnalysis()
+    if (!data) return [0, 0, 0]
+
+    return [
+      data.difficultyAccuracy.easy,
+      data.difficultyAccuracy.medium,
+      data.difficultyAccuracy.hard
+    ]
+  })
+
+  strongTopics = computed(() =>
+    this.subjectAnalysis()?.strongTopics ?? []
+  )
+
+  weakTopics = computed(() =>
+    this.subjectAnalysis()?.weakTopics ?? []
+  )
+  loadSubjectAnalysis(subject: string) {
+
+    this.api.getSubjectAnalysis(subject).subscribe({
+      next: data => this.subjectAnalysisSignal.set(data),
+      error: () => console.error("Subject analysis failed")
+    })
+
+  }
 
 
   testInfo = computed(() => this.reportSignal()?.test);
@@ -137,15 +203,37 @@ export class AnalyticsSignalStore {
       { label: 'Weak Subject', value: sorted[sorted.length - 1].subject }
     ];
   });
-
+  avgTimePerQuestionValues = computed(() =>
+    this.subjects().map(s => ({
+      subject: s.subject,
+      avg: Number((s.timeTaken / s.questions).toFixed(2))
+    }))
+  );
 
 
 
   /* ACTION */
 
   selectSubject(subject: string) {
-    this.selectedSubject.set(subject);
+
+    this.selectedSubject.set(subject)
+
+    // If user clicks ALL → show full test report
+    if (subject === 'ALL') {
+      return
+    }
+
+    // Otherwise load subject analysis
+    this.loadSubjectAnalysis(subject)
+
   }
+  isSubjectView = computed(() => {
+
+    const subject = this.selectedSubject()
+
+    return subject !== 'ALL'
+
+  })
 
   loadTestReport(testId: string) {
 

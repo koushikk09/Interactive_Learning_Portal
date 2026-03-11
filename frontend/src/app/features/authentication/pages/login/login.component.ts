@@ -30,6 +30,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   forgotEmail = '';
   forgotStep = 1;
   forgotError = '';
+  loginError='';
 
   constructor(
     private router: Router,
@@ -51,12 +52,13 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   goToRegister()   { this.router.navigate(['/register']); }
 
   login() {
+    this.loginError='';
     if (!this.email || !this.password) {
       alert('Please enter email and password');
       return;
     }
 
-    
+
     this.authService.login({ email: this.email, password: this.password }).subscribe({
       next: (response: any) => {
 
@@ -70,7 +72,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
         localStorage.setItem('role', response.role);
 
         //  Navigate based on role
-        
+
         if(response.redirect){
           this.router.navigate([response.redirect]);
         }
@@ -87,10 +89,15 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
           default:         this.router.navigate(['/login']);
         }
       }
-      error: () => alert('Invalid email or password')
-    }
-    });
+    },
+      error: (err) => {
+        console.log("ERROR COMING",)
+         this.loginError = err.error?.message || 'Incorrect password, please enter correct password';
+         this.cd.detectChanges();
+      }
     
+    });
+
   }
 
   openForgotModal() {
@@ -125,7 +132,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
     error: () => {
       this.isSending=false;
-      this.forgotError="Failed to send reset link.";
+      this.forgotError="This email is not registered. Please sign up.";
        this.cd.detectChanges();
     }
 
