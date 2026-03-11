@@ -1,29 +1,43 @@
-<div class="p-10">
+<div class="min-h-screen bg-gray-100 p-8">
 
-<h1 class="text-3xl font-bold mb-8">
-Available Courses
-</h1>
+  <h1 class="text-2xl font-bold text-gray-800 mb-6">
+    Available Courses
+  </h1>
 
-<div class="grid grid-cols-3 gap-6">
+  <!-- Back Button -->
+  <button 
+    (click)="goBack()"
+    class="mb-4 px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 text-gray-800">
+    ← Back
+  </button>
 
-<div
-*ngFor="let course of courses()"
-class="border p-6 rounded shadow">
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-<h3 class="font-bold mb-4">
-{{course.title}}
-</h3>
+    <div
+      *ngFor="let course of courses()"
+      class="bg-white border rounded-xl p-6 shadow-sm hover:shadow-lg transition">
 
-<button
-(click)="buy(course)"
-class="bg-green-600 text-white px-4 py-2 rounded">
+      <h3 class="text-lg font-semibold text-blue-600 mb-2">
+        {{course.title}}
+      </h3>
 
-Buy Now
+      <p class="text-gray-600 text-sm mb-1">
+        Exam: {{course.exam?.name}}
+      </p>
 
-</button>
+      <p class="text-gray-600 text-sm mb-4">
+        Subject: {{course.subject?.name}}
+      </p>
 
-</div>
+      <div class="flex gap-2">
+        <button
+          (click)="buyCourse(course)"
+          class="px-3 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+          Buy Now
+        </button>
 
-</div>
 
+    </div>
+
+  </div>
 </div>

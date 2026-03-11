@@ -18,9 +18,8 @@ export class BuyCoursesComponent implements OnInit {
 
   courseTypes = [
     { id:1, name:'Video Lectures', desc:'Recorded videos covering complete syllabus.' },
-    { id:2, name:'Test Series', desc:'Full-length mock exams for practice.' },
-    { id:3, name:'Worksheets', desc:'Structured practice sheets for students.' },
-    { id:4, name:'Test Generator', desc:'Generate unlimited custom tests.' },
+    { id:3, name:'Test Series', desc:'Full-length mock exams for practice.' },
+    { id:2, name:'Worksheets', desc:'Structured practice sheets for students.' },
     { id:5, name:'Combo Pack', desc:'Combination of videos + tests + worksheets.' }
   ];
 
@@ -37,8 +36,7 @@ export class BuyCoursesComponent implements OnInit {
 
   }
 
-  /* Search Function */
-
+  // Search Function
   filteredExams = computed(()=>{
     return this.exams().filter(e =>
       e.name.toLowerCase().includes(this.searchText().toLowerCase())
@@ -60,10 +58,13 @@ export class BuyCoursesComponent implements OnInit {
 
   explore(typeId:number){
 
-    if(!this.selectedExam()) return;
+    const exam = this.selectedExam();
+
+    if(!exam) return;
 
     this.router.navigate([
       '/buy-courses/courses',
+      exam.id,
       typeId
     ]);
 

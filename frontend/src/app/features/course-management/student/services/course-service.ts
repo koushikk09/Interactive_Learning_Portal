@@ -8,12 +8,13 @@ import { Course } from '../models/models/course';
 })
 export class CourseService {
 
-  private api = "http://localhost:8080/api/courses";
+  private baseUrl = 'http://localhost:8080/api/courses';
 
   constructor(private http: HttpClient) {}
 
-  getCoursesByType(typeId:number):Observable<Course[]>{
-    return this.http.get<Course[]>(`${this.api}/course-types/${typeId}`);
+  getCourses(examId: number, courseTypeId: number): Observable<Course[]> {
+    return this.http.get<Course[]>(
+      `${this.baseUrl}/exams/${examId}/course-types/${courseTypeId}`
+    );
   }
-
 }

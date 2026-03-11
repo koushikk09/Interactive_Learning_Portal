@@ -74,7 +74,7 @@ export const routes: Routes = [
       .then(m => m.BuyCoursesComponent)
   },
   {
-    path: 'buy-courses/courses/:typeId',
+    path: 'buy-courses/courses/:examId/:typeId',
     loadComponent: () => import('./features/course-management/student/components/course-list/course-list')
       .then(m => m.CourseListComponent)
   },
