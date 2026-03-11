@@ -27,11 +27,6 @@ export class CreateQuestionComponent implements OnInit {
   private questionService = inject(QuestionService);
   private courseService = inject(CourseService);
   public route = inject(ActivatedRoute);
-
-  isEditMode = false;
-  isInitializing = false;
-  questionNumber: number | null = null;
-
   form: FormGroup = this.fb.group({
     courseName: ['', Validators.required],
     subjectName: ['', Validators.required],
@@ -70,25 +65,7 @@ export class CreateQuestionComponent implements OnInit {
   this.handleSubjectChanges();
   this.handleTopicChanges();
 
-  const questionNumber = this.route.snapshot.paramMap.get('questionNumber');
 
-  if (questionNumber) {
-
-    this.isEditMode = true;
-    this.questionNumber = Number(questionNumber);
-
-    this.questionService.getQuestionById(this.questionNumber).subscribe({
-      next: (question) => {
-
-        console.log("Question loaded:", question);
-
-        this.populateForm(question);
-
-      },
-      error: err => console.error("Error loading question", err)
-    });
-
-  }
 
 }
   /* ---------------- OPTION ARRAY ---------------- */
@@ -199,8 +176,7 @@ export class CreateQuestionComponent implements OnInit {
 
     this.form.get('courseName')?.valueChanges.subscribe(courseId => {
 
-      if (this.isEditMode) return;
-          if (this.isInitializing) return;
+      
 
 
       this.form.patchValue({ subjectName: '' });
@@ -224,8 +200,7 @@ export class CreateQuestionComponent implements OnInit {
 
     this.form.get('subjectName')?.valueChanges.subscribe(subjectId => {
 
-      if (this.isEditMode) return;
-          if (this.isInitializing) return;
+     
 
 
       this.form.patchValue({ topicName: '' });
@@ -249,8 +224,7 @@ export class CreateQuestionComponent implements OnInit {
 
     this.form.get('topicName')?.valueChanges.subscribe(topicId => {
 
-      if (this.isEditMode) return;
-          if (this.isInitializing) return;
+     
 
 
       this.form.patchValue({ chapterName: '' });
@@ -270,38 +244,8 @@ export class CreateQuestionComponent implements OnInit {
 
   }
 
-  /* ---------------- POPULATE FORM (EDIT MODE) ---------------- */
 
- populateForm(q: any) {
 
-  this.form.patchValue({
-    courseName: q.courseId,
-    subjectName: q.subjectId,
-    topicName: q.topicId,
-    chapterName: q.chapterId,
-    questionText: q.questionText,
-    marks: q.marks,
-    difficulty: q.difficulty,
-    questionType: q.questionType,
-    hint: q.hint,
-    solution: q.solution
-  }, { emitEvent: false });
-  if (q.options) {
-
-    this.options.clear();
-
-    q.options.forEach((opt: any) => {
-      this.options.push(
-        this.fb.group({
-          optionText: [opt.optionText],
-          correct: [opt.correct]
-        })
-      );
-    });
-
-  }
-
-}
 
   /* ---------------- MCQ SINGLE SELECT ---------------- */
 
@@ -327,79 +271,83 @@ export class CreateQuestionComponent implements OnInit {
 
   submit() {
 
-    if (this.form.invalid) return;
+  if (this.form.invalid) return;
 
-    const type = this.form.value.questionType;
+  const token = localStorage.getItem("token");
+  console.log("Token retrieved from localStorage:", token);
 
-    const correctCount = this.options.controls.filter(
-      o => o.value.correct
-    ).length;
+  if (!token) {
+    alert("User not logged in");
+    return;
+  }
 
-    if (type === 'MCQ' && correctCount !== 1) {
-      alert("MCQ must have exactly one correct answer");
-      return;
-    }
+  const decoded: any = JSON.parse(atob(token.split('.')[1]));
+  console.log("Decoded token:", decoded);
+  const teacherId = decoded.teacherId;
+  console.log("Decoded teacherId from token:", teacherId);
 
-    if (type === 'MSQ' && correctCount < 1) {
-      alert("MSQ must have at least one correct answer");
-      return;
-    }
+  const type = this.form.value.questionType;
 
-    const course = this.courses().find(c => c.id == this.form.value.courseName);
-    const subject = this.subjects().find(s => s.id == this.form.value.subjectName);
-    const topic = this.topics().find(t => t.id == this.form.value.topicName);
-    const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
+  const correctCount = this.options.controls.filter(
+    o => o.value.correct
+  ).length;
 
-    let payload: any = {
+  if (type === 'MCQ' && correctCount !== 1) {
+    alert("MCQ must have exactly one correct answer");
+    return;
+  }
 
-      courseName: course?.name,
-      subjectName: subject?.name,
-      chapterName: chapter?.name,
-      topicName: topic?.name,
+  if (type === 'MSQ' && correctCount < 1) {
+    alert("MSQ must have at least one correct answer");
+    return;
+  }
 
-      questionText: this.form.value.questionText,
-      marks: this.form.value.marks,
-      difficulty: this.form.value.difficulty,
-      questionType: type,
+  const course = this.courses().find(c => c.id == this.form.value.courseName);
+  const subject = this.subjects().find(s => s.id == this.form.value.subjectName);
+  const topic = this.topics().find(t => t.id == this.form.value.topicName);
+  const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
 
-      hint: this.form.value.hint,
-      solution: this.form.value.solution,
-      status: 'ACTIVE'
+  let payload: any = {
 
-    };
+    teacherId: teacherId,
 
-    if (type === 'MCQ' || type === 'MSQ') {
-      payload.options = this.form.value.options;
-    }
+    courseName: course?.name,
+    subjectName: subject?.name,
+    chapterName: chapter?.name,
+    topicName: topic?.name,
 
-    if (type === 'BOOLEAN') {
-      payload.correctAnswer = this.form.value.correctAnswer;
-    }
+    questionText: this.form.value.questionText,
+    marks: this.form.value.marks,
+    difficulty: this.form.value.difficulty,
+    questionType: type,
 
-    if (type === 'NUMERICAL') {
-      payload.minAnswer = this.form.value.minAnswer;
-      payload.maxAnswer = this.form.value.maxAnswer;
-    }
+    hint: this.form.value.hint,
+    solution: this.form.value.solution,
+    status: 'ACTIVE'
+  };
 
-    /* EDIT MODE */
+  if (type === 'MCQ' || type === 'MSQ') {
+    payload.options = this.form.value.options;
+  }
 
-   if (this.isEditMode && this.questionNumber) {
+  if (type === 'BOOLEAN') {
+    payload.correctAnswer = this.form.value.correctAnswer;
+  }
 
-  this.questionService.updateQuestion(this.questionNumber, payload)
-    .subscribe({
-      next: () => alert("Question Updated Successfully"),
-      error: err => console.error("Update failed", err)
-    });
-
-} else {
+  if (type === 'NUMERICAL') {
+    payload.minAnswer = this.form.value.minAnswer;
+    payload.maxAnswer = this.form.value.maxAnswer;
+  }
 
   this.questionService.createQuestion(payload)
     .subscribe({
-      next: () => alert("Question Created Successfully")
+      next: () => alert("Question Created Successfully"),
+      error: (err) => {
+        console.error("Error creating question", err);
+        alert("Failed to create question");
+      }
     });
 
 }
-
-  }
 
 }

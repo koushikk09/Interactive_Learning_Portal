@@ -1,13 +1,9 @@
 package com.interactive_learning_portal.backend.testgeneration.controller;
  
 import java.util.List;
-<<<<<<< HEAD
+
  
 import jakarta.validation.Valid;
- 
-=======
-
->>>>>>> 1ab10bcb7dbdc2708c65cd6e86239cc0ad910d2b
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,12 +16,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-<<<<<<< HEAD
+
  
-=======
 
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
->>>>>>> 1ab10bcb7dbdc2708c65cd6e86239cc0ad910d2b
+
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.ImageUploadResponse;
@@ -35,23 +30,17 @@ import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportRespo
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
-<<<<<<< HEAD
+
  
  
-import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
-=======
->>>>>>> 1ab10bcb7dbdc2708c65cd6e86239cc0ad910d2b
+
 import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
-<<<<<<< HEAD
- 
-=======
 
-import jakarta.validation.Valid;
 
->>>>>>> 1ab10bcb7dbdc2708c65cd6e86239cc0ad910d2b
+
 @RestController
 @RequestMapping("/api/teacher/questions")
 public class QuestionController {
@@ -189,23 +178,17 @@ public class QuestionController {
     @GetMapping("/number/{questionNumber}")
     public ResponseEntity<TeacherQuestionView> getQuestionByNumber(
         @PathVariable Integer questionNumber) {
-<<<<<<< HEAD
- 
+
     TeacherQuestionView question =
             questionService.getTeacherQuestionByNumber(questionNumber);
  
     return ResponseEntity.ok(question);
     }
  
-=======
 
-    TeacherQuestionView question =
-            questionService.getTeacherQuestionByNumber(questionNumber);
 
-    return ResponseEntity.ok(question);
-    }
+    
 
->>>>>>> 1ab10bcb7dbdc2708c65cd6e86239cc0ad910d2b
     @PutMapping("/{questionText}")
     public ResponseEntity<CreateQuestionResponse> updateQuestionByText(
             @PathVariable String questionText,

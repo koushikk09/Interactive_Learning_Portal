@@ -21,7 +21,7 @@
 
         <div class="flex-1">
 
-          <!-- 🔥 Dynamic UI Numbering -->
+          <!-- Dynamic UI Numbering -->
           <h3 class="text-lg font-semibold text-gray-800">
             Q{{ i + 1 }}. {{ q.questionText }}
           </h3>
@@ -61,38 +61,38 @@
 
       </div>
 
-      <!-- Marks + Delete -->
+      <!-- Marks + Buttons -->
       <div class="flex justify-between items-center text-sm text-gray-600">
 
-  <div>
-    Marks:
-    <span class="font-semibold">{{ q.marks }}</span>
-  </div>
+        <div>
+          Marks:
+          <span class="font-semibold">{{ q.marks }}</span>
+        </div>
 
-  <div class="flex gap-2">
+        <div class="flex gap-2">
 
-    <button
-      (click)="editQuestion(q.questionNumber)"
-      class="bg-blue-500 hover:bg-blue-600 text-white text-xs px-3 py-1 rounded-lg transition">
-      Edit
-    </button>
+          <button
+            (click)="editQuestion(q.questionNumber)"
+            class="bg-blue-500 hover:bg-blue-600 text-white text-xs px-3 py-1 rounded-lg transition">
+            Edit
+          </button>
 
-    <button
-      (click)="deleteQuestion(q.questionNumber)"
-      class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1 rounded-lg transition">
-      Delete
-    </button>
+          <button
+            (click)="deleteQuestion(q.questionNumber)"
+            class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1 rounded-lg transition">
+            Delete
+          </button>
 
-  </div>
+        </div>
 
-</div>
+      </div>
 
       <!-- MCQ Options -->
       @if (q.questionType === 'MCQ') {
 
         <div class="grid gap-2 mt-2">
 
-          @for (opt of q.options; track opt.optionText) {
+          @for (opt of q.options; track $index) {
 
             <div class="flex items-center justify-between border rounded-lg px-4 py-2 hover:bg-gray-50">
 

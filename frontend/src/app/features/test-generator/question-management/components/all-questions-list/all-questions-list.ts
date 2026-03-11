@@ -38,7 +38,7 @@ export class AllQuestionsList implements OnInit {
   }
 
   editQuestion(questionNumber: number): void {
-    this.router.navigate(['/test-generator/question-management/create-question', questionNumber]);
+    this.router.navigate(['/test-generator/question-management/update-question', questionNumber]);
   }
 
   deleteQuestion(questionNumber: number): void {
