@@ -6,6 +6,7 @@ public class TeacherQuestionView {
 
     private Integer questionNumber;
     private String courseName;
+    private String examName;
     private String subjectName;
     private String chapterName;
     private String topicName;
@@ -32,6 +33,14 @@ public class TeacherQuestionView {
 
     public void setCourseName(String courseName) {
         this.courseName = courseName;
+    }
+
+    public String getExamName() {
+        return examName;
+    }
+
+    public void setExamName(String examName) {
+        this.examName = examName;
     }
 
     public String getSubjectName() {

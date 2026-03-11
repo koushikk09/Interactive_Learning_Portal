@@ -1,4 +1,4 @@
-# Test Generation APIs (Working Reference)
+﻿# Test Generation APIs (Working Reference)
 
 Base URL (local): `http://localhost:8080`
 
@@ -8,8 +8,12 @@ This document lists the currently working endpoints from the codebase under:
 ## Notes
 - Student catalog APIs use **names** in query params:
   - `subjectName`, `topicName`
-- Selection order must be:
-  - `Subject -> Topic (from selected Subject) -> Chapter (from selected Topic)`
+- Selection rules:
+  - Practice tests still support `Subject -> Topic -> Chapter`.
+  - Custom tests support **one of**:
+    - `Subject` only
+    - `Subject -> Topic`
+    - `Subject -> Topic -> Chapter`
 - Subject, topic, and chapter lists should come from the course generation / course management catalog APIs.
 - Catalog responses include `id` + label fields:
   - use `id` for API payloads
@@ -21,9 +25,11 @@ This document lists the currently working endpoints from the codebase under:
   - `/api/teacher/questions`
 - Teacher test APIs are under:
   - `/api/teacher/tests`
+- Teacher APIs require `Authorization: Bearer <JWT>` header.
 - `courseName` in teacher question create/update must match an existing value from `courses.title`.
   If no course exists for selected subject, create one first in `courses`.
-- Teacher actions that create/update questions require `teacherId` (no default).
+- Teacher actions that create/update questions use the authenticated teacher from JWT.
+  - `teacherId` in the request is optional and must match the JWT user id if provided.
 - Use `/api/teacher/questions/upload-image` to upload question/option images and store the returned `imageUrl`
   in `questionText` (for question) or `optionImageUrl` (for options).
 - `contentFormat` accepts: `PLAIN`, `HTML`, `LATEX`, `MIXED`.
@@ -126,12 +132,11 @@ Frontend flow example:
   "chapterName": "Projectile Motion",
   "difficulty": "MEDIUM",
   "difficulties": ["EASY", "MEDIUM", "HARD"],
-  "questionTypes": ["MCQ"],
-  "questionCount": 20,
-  "durationMinutes": 30
+  "questionTypes": ["MCQ"]
 }
 ```
 - Response type: `TestViewResponse`
+  - `questionCount` and `durationMinutes` are derived from the final exam pattern for `examCode`.
 
 ### 6) Get All Student Tests
 - Method: `GET`
@@ -204,7 +209,7 @@ Frontend flow example:
 ### 15) Create Question
 - Method: `POST`
 - URL: `/api/teacher/questions`
-- Request body (example, from `CreateQuestionRequest` – `teacherId` is required to track the teacher):
+- Request body (example, from `CreateQuestionRequest` – `teacherId` is optional; JWT is authoritative):
 ```json
 {
   "courseName": "Physics for JEE Main",
@@ -234,7 +239,7 @@ Frontend flow example:
 - Method: `POST`
 - URL: `/api/teacher/questions/bulk`
 - Request body: `List<Question>`
-- Each question must include `createdBy` (teacher id).
+- Each question may include `createdBy` (user id); if provided it must match the JWT user id.
 - Response type: `List<Question>`
 
 ### 17) Upload PDF and Extract Questions
@@ -246,7 +251,7 @@ Frontend flow example:
   - `subjectName` (required)
   - `topicName` (required)
   - `chapterName` (required)
-  - `teacherId` (required; stored in `questions.created_by`)
+  - `teacherId` (optional; must match JWT user id if provided; stored in `questions.created_by` (user id))
   - `difficulty` (optional, default `MEDIUM`)
   - `marks` (optional, default `1`)
   - `persist` (optional, default `false`)
@@ -260,6 +265,7 @@ Frontend flow example:
   - `topicId`
   - `chapterId`
 - Response type: `List<TeacherQuestionView>`
+  - Each question includes `examName` in the response.
 
 ### 19) Math Symbols
 - Method: `GET`
@@ -377,7 +383,7 @@ Validation error (`400`):
   "message": "Request body validation failed",
   "path": "/api/student/tests/custom",
   "fields": {
-    "questionCount": "questionCount must be at least 1"
+    "examCode": "examCode is required for custom tests"
   }
 }
 ```
