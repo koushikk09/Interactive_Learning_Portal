@@ -19,32 +19,23 @@ public class PollController {
         this.pollService = pollService;
     }
 
-    @PostMapping({"", "/teacher"})
+    @PostMapping("/teacher")
     public PollResponse create(@RequestBody PollCreateRequest request) {
         return pollService.createPoll(request);
     }
 
-    @PostMapping({"/{pollId}/vote", "/student/{pollId}/vote"})
+    @PostMapping("/student/{pollId}/vote")
     public PollResponse vote(@PathVariable Long pollId,
                              @RequestBody PollVoteRequest request) {
         return pollService.vote(pollId, request);
     }
 
-    @PutMapping({"/{pollId}/close", "/teacher/{pollId}/close"})
+    @PutMapping("/teacher/{pollId}/close")
     public PollResponse close(@PathVariable Long pollId) {
         return pollService.closePoll(pollId);
     }
 
-    @GetMapping({"/{pollId}", "/teacher/{pollId}", "/student/{pollId}"})
-    public PollResponse getById(@PathVariable Long pollId) {
-        return pollService.getById(pollId);
-    }
-
-    @GetMapping({
-            "/live-class/{liveClassId}",
-            "/teacher/live-class/{liveClassId}",
-            "/student/live-class/{liveClassId}"
-    })
+    @GetMapping({"/teacher/live-class/{liveClassId}", "/student/live-class/{liveClassId}"})
     public List<PollResponse> getByLiveClass(@PathVariable Long liveClassId) {
         return pollService.getByLiveClass(liveClassId);
     }
