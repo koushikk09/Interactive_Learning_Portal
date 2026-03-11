@@ -360,7 +360,12 @@
 }
 .signin-note span:hover::after { transform:scaleX(1); }
 .signin-note span:hover { color:#1d4ed8; }
-
+.register-error {
+  color: #dc2626;   /* clean red */
+  font-size: 14px;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
 /* ── SHARED KEYFRAMES ── */
 @keyframes slideInLeft  { from{transform:translateX(-100%);opacity:0} to{transform:translateX(0);opacity:1} }
 @keyframes slideInRight { from{transform:translateX(100%);opacity:0}  to{transform:translateX(0);opacity:1} }

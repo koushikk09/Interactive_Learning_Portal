@@ -64,7 +64,8 @@
             <span class="field-icon" *ngIf="emailTouched && emailValid">✅</span>
             <span class="field-icon error" *ngIf="emailError">❌</span>
           </div>
-             <div class="field-hint error" *ngIf="emailError">⚠️ Please enter a valid email address</div>        </div>
+          <!-- <div class="field-hint error" *ngIf="emailError">⚠️ Email must end with @gmail.com</div> -->
+        </div>
 
         <div class="input-group">
           <label>Parent Name</label>
@@ -84,12 +85,10 @@
           <label>Date of Birth</label>
           <div class="input-wrap">
             <input type="date" [(ngModel)]="dob" />
+          </div>
+       
         </div>
-        <div class="register-error" *ngIf="registerError">
-          {{ registerError }}
-        </div>
-        </div>
-        <div class="input-group">
+        <div class="input-group">..
           <label>Grade Level</label>
           <div class="input-wrap">
             <input type="text" placeholder="e.g. Grade 10 / B.Tech" [(ngModel)]="grade" />
@@ -98,7 +97,10 @@
 
       </div>
 
-      <button class="primary-btn" (click)="register()">Create Account →</button>
+      <div class="register-error" *ngIf="registerError">
+         {{ registerError }}
+       </div>
+      <button type="button" class="primary-btn" (click)="register()">Create Account →</button>
       <button class="secondary-btn" (click)="goBack()">← Change Role</button>
     </div>
   
