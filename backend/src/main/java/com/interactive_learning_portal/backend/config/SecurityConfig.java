@@ -68,6 +68,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/combos/**").permitAll()
                         .requestMatchers("/api/hierarchy/**").permitAll()
                         .requestMatchers("/api/videos/**").permitAll()
+                        .requestMatchers("/api/bookmarks/**").permitAll()
 
                         .requestMatchers("/api/worksheets/**").permitAll()
                         .requestMatchers("/api/files/**").permitAll()

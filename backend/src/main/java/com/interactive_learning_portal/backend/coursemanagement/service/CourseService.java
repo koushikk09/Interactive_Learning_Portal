@@ -72,4 +72,7 @@ public class CourseService {
                 .map(c -> new CourseResponseDTO(c.getId(), c.getTitle()))
                 .collect(Collectors.toList());
     }
+    public List<Course> getCoursesByExamAndCourseType(Long examId, Long courseTypeId) {
+        return courseRepository.findByExamIdAndCourseTypeId(examId, courseTypeId);
+    }
 }
