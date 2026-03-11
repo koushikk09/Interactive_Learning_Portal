@@ -23,9 +23,12 @@ export class ScoreSummaryComponent {
 
       return {
         score: subject.score,
+        total: subject.total,
         rank: subject.rank,
+        totalStudents: subject.totalStudents,
         accuracy: subject.accuracy,
-        timeTaken: subject.timeSpent
+        timeTaken: subject.timeSpent,
+        maxTime: subject.maxTime
       }
 
     }

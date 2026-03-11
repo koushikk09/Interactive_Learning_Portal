@@ -5,6 +5,8 @@ import { BarChart } from '../../../../../shared/charts/bar-chart/bar-chart';
 import { AnalyticsChartCard } from '../../../../../shared/charts/analytics-chart-card/analytics-chart-card/analytics-chart-card';
 
 
+import { SubjectPerformance } from '../../../../../models/ui/subject-performance.model';
+
 @Component({
   selector: 'app-accuracy-analysis',
   standalone: true,
@@ -17,16 +19,16 @@ import { AnalyticsChartCard } from '../../../../../shared/charts/analytics-chart
 })
 export class AccuracyAnalysis {
 
-  constructor(public store: AnalyticsSignalStore) {}
+  constructor(public store: AnalyticsSignalStore) { }
 
   /* SUBJECT ACCURACY */
 
   subjectLabels = computed(() =>
-    this.store.subjects().map(s => s.subject)
+    this.store.subjects().map((s: SubjectPerformance) => s.subject)
   )
 
   subjectAccuracy = computed(() =>
-    this.store.subjects().map(s =>
+    this.store.subjects().map((s: SubjectPerformance) =>
       Math.round(
         (s.correct / (s.correct + s.wrong + s.unattempted)) * 100
       )
@@ -42,7 +44,7 @@ export class AccuracyAnalysis {
 
     const diff = this.store.difficulty()
 
-    if (!diff) return [0,0,0]
+    if (!diff) return [0, 0, 0]
 
     const total = diff.easy + diff.medium + diff.hard
 

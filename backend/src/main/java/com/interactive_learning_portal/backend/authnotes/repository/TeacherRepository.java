@@ -31,4 +31,27 @@ public interface TeacherRepository
            """)
     Optional<Teacher> findByUserId(Long userId);
 
+    // Find Teacher using User email
+    @Query("""
+           SELECT t
+           FROM Teacher t
+           JOIN FETCH t.user
+           WHERE LOWER(t.user.email) = LOWER(:email)
+           """)
+    Optional<Teacher> findByUserEmail(String email);
+
+    @Query("""
+           SELECT t.user.id
+           FROM Teacher t
+           WHERE t.user.id = :userId
+           """)
+    Optional<Long> findUserIdByUserId(Long userId);
+
+    @Query("""
+           SELECT t.user.id
+           FROM Teacher t
+           WHERE LOWER(t.user.email) = LOWER(:email)
+           """)
+    Optional<Long> findUserIdByEmail(String email);
+
 }

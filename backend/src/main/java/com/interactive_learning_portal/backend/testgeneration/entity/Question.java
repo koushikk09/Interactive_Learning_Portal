@@ -84,6 +84,9 @@ public class Question {
     private String courseName;
 
     @Transient
+    private String examName;
+
+    @Transient
     private String contentFormat;
 
     @NotEmpty(message = "options must contain at least one option")
@@ -221,6 +224,14 @@ public class Question {
 
     public void setCourseName(String courseName) {
         this.courseName = courseName;
+    }
+
+    public String getExamName() {
+        return examName;
+    }
+
+    public void setExamName(String examName) {
+        this.examName = examName;
     }
 
     public String getContentFormat() {

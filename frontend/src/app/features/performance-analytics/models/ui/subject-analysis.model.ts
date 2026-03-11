@@ -1,9 +1,12 @@
 export interface SubjectAnalysis {
     subject: string;
     score: number;
+    total: number;
     rank: number;
+    totalStudents: number;
     accuracy: number;
     timeSpent: number;
+    maxTime: number;
     performance: {
         correct: number;
         wrong: number;

@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-student-dashboard',
@@ -10,20 +9,6 @@ import { Router } from '@angular/router';
   styleUrls: ['./student-dashboard.component.css']
 })
 export class StudentDashboardComponent {
-
-  constructor(private router: Router) {}
-
-  darkMode = false;
-
-  sidebarItems = [
-    { label: 'Dashboard',             active: true,  badge: null },
-    { label: 'Buy Courses',           active: false, badge: null },
-    { label: 'My Courses',            active: false, badge: null },
-    { label: 'Performance Analytics', active: false, badge: null },
-    { label: 'Doubts & Chat',         active: false, badge: 3   },
-    { label: 'Notes',                 active: false, badge: null },
-    { label: 'Feedback',              active: false, badge: null },
-  ];
 
   weeklyData = [
     { day: 'Mon', hours: 2.5 },
@@ -46,19 +31,7 @@ export class StudentDashboardComponent {
     { title: "Newton's Laws Workshop",            time: 'Tomorrow, 9:00 AM', status: 'Live',     live: true  },
   ];
 
-  toggleDarkMode() { this.darkMode = !this.darkMode; }
-
-  setActive(index: number) {
-    this.sidebarItems.forEach((item, i) => item.active = i === index);
-    // Navigate to Notes page when Notes item (index 5) is clicked
-    if (index === 5) {
-      this.router.navigate(['/student/notes']);
-    }
-  }
-
-  logout() { this.router.navigate(['/login']); }
-
-  // ── Bezier curve for SVG line chart (500 × 120) ──
+  // ── SVG Bezier line chart ──
   get svgPath(): string {
     const W = 500, H = 120, max = 6;
     const pts = this.weeklyData.map((d, i) => ({

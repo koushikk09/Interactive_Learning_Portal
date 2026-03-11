@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { DoubtApi } from './doubt-api';
+import { DoubtApiService } from './doubt-api';
 
-describe('DoubtApi', () => {
-  let service: DoubtApi;
+describe('DoubtApiService', () => {
+  let service: DoubtApiService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(DoubtApi);
+    service = TestBed.inject(DoubtApiService);
   });
 
   it('should be created', () => {
