@@ -1,0 +1,91 @@
+<section class="min-h-screen bg-[#f5f7fb] font-sans">
+  <div class="max-w-6xl mx-auto px-6 py-6">
+    <!-- Breadcrumbs -->
+    <div class="flex items-center gap-2 text-xs text-gray-400 mb-6">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 10.5l9-7 9 7"/>
+        <path d="M5 9.5V20h14V9.5"/>
+      </svg>
+      <span>Teacher</span>
+      <span>/</span>
+      <span class="text-gray-500">Live Sessions</span>
+    </div>
+
+    <!-- Back -->
+    <button type="button" (click)="goBack()" class="flex items-center gap-2 text-sm text-gray-600 mb-6">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+      Back to Sessions
+    </button>
+
+    @if (loading) {
+      <p class="text-sm text-gray-400 mb-4">Loading session details...</p>
+    }
+    @if (error) {
+      <p class="text-sm text-red-500 mb-4">{{ error }}</p>
+    }
+
+    <!-- Title -->
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-gray-900">{{ sessionTitle() }}</h1>
+      <p class="text-sm text-gray-500 mt-1">Session Analytics</p>
+    </div>
+
+    <!-- Analytics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="bg-white border border-[#dbe3f0] rounded-2xl p-6 min-h-[140px] flex flex-col items-center justify-center text-center">
+        <svg class="text-blue-600 mb-2" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="20" x2="20" y2="20"/>
+          <line x1="7" y1="20" x2="7" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="6"/>
+          <line x1="17" y1="20" x2="17" y2="13"/>
+        </svg>
+        <div class="text-3xl font-bold text-gray-900">{{ pollCount() }}</div>
+        <div class="text-sm text-gray-500 mt-1">Live Polls Conducted</div>
+      </div>
+
+      <div class="bg-white border border-[#dbe3f0] rounded-2xl p-6 min-h-[140px] flex flex-col items-center justify-center text-center">
+        <svg class="text-green-600 mb-2" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/>
+        </svg>
+        <div class="text-3xl font-bold text-gray-900">{{ quizCount() }}</div>
+        <div class="text-sm text-gray-500 mt-1">Quizzes Conducted</div>
+      </div>
+
+      <div class="bg-white border border-[#dbe3f0] rounded-2xl p-6 min-h-[140px] flex flex-col items-center justify-center text-center">
+        <svg class="text-purple-600 mb-2" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="7" width="12" height="10" rx="2" ry="2"/>
+          <path d="M15 10.5l6-3v9l-6-3z"/>
+        </svg>
+        <div class="text-3xl font-bold text-gray-900">{{ recordingStatus() }}</div>
+        <div class="text-sm text-gray-500 mt-1">Recording Status</div>
+      </div>
+    </div>
+
+    <!-- Session Info -->
+    <div class="bg-white border border-[#dbe3f0] rounded-2xl p-5">
+      <h3 class="text-sm font-semibold text-gray-800 mb-3">Session Information</h3>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div>
+          <p class="text-xs text-gray-500">Subject</p>
+          <p class="text-sm font-semibold text-gray-900">{{ subjectLabel() }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500">Date</p>
+          <p class="text-sm font-semibold text-gray-900">
+            {{ details?.summary?.scheduledTime ? (details?.summary?.scheduledTime | date:'dd/MM/yyyy') : '—' }}
+          </p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500">Duration</p>
+          <p class="text-sm font-semibold text-gray-900">{{ durationLabel() }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500">Students Attended</p>
+          <p class="text-sm font-semibold text-gray-900">{{ studentsAttended() }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
