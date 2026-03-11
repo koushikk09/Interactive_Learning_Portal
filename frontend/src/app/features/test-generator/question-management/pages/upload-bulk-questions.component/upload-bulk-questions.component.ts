@@ -67,6 +67,7 @@ export class BulkUploadComponent {
 
     this.form.controls.file.setValue(file);
   }
+  teacherId = 123; // Replace with actual teacher ID retrieval logic
 
   upload() {
 
@@ -81,6 +82,7 @@ export class BulkUploadComponent {
   formData.append('subjectName', this.form.value.subjectName!);
   formData.append('chapterName', this.form.value.chapterName!);
   formData.append('topicName', this.form.value.topicName!);
+  formData.append('teacherId', String(this.teacherId));
   formData.append('difficulty', this.form.value.difficulty!);
   formData.append('marks', String(this.form.value.marks));
   formData.append('persist', String(this.form.value.persist));

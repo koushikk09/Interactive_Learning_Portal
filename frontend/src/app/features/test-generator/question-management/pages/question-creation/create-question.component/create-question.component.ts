@@ -8,6 +8,7 @@ import {
   Validators,
   ReactiveFormsModule
 } from '@angular/forms';
+
 import { ActivatedRoute } from '@angular/router';
 
 import { QuestionService } from '../../../services/question.service';
@@ -26,6 +27,10 @@ export class CreateQuestionComponent implements OnInit {
   private questionService = inject(QuestionService);
   private courseService = inject(CourseService);
   public route = inject(ActivatedRoute);
+
+  isEditMode = false;
+  isInitializing = false;
+  questionNumber: number | null = null;
 
   form: FormGroup = this.fb.group({
     courseName: ['', Validators.required],
@@ -55,22 +60,37 @@ export class CreateQuestionComponent implements OnInit {
   topics = signal<any[]>([]);
   chapters = signal<any[]>([]);
 
+ 
   ngOnInit(): void {
 
-    this.initializeOptions();
-    this.handleQuestionTypeChanges();
-    this.loadCourses();
-    this.handleCourseChanges();
-    this.handleSubjectChanges();
-    this.handleTopicChanges();
+  this.initializeOptions();
+  this.handleQuestionTypeChanges();
+  this.loadCourses();
+  this.handleCourseChanges();
+  this.handleSubjectChanges();
+  this.handleTopicChanges();
 
-    const question = this.route.snapshot.data['question'];
+  const questionNumber = this.route.snapshot.paramMap.get('questionNumber');
 
-    if (question) {
-    this.populateForm(question);
+  if (questionNumber) {
+
+    this.isEditMode = true;
+    this.questionNumber = Number(questionNumber);
+
+    this.questionService.getQuestionById(this.questionNumber).subscribe({
+      next: (question) => {
+
+        console.log("Question loaded:", question);
+
+        this.populateForm(question);
+
+      },
+      error: err => console.error("Error loading question", err)
+    });
+
   }
-  }
 
+}
   /* ---------------- OPTION ARRAY ---------------- */
 
   get options(): FormArray<FormGroup> {
@@ -94,15 +114,14 @@ export class CreateQuestionComponent implements OnInit {
       this.addOption();
 
     }
+
   }
 
   addOption() {
 
     const type = this.form.get('questionType')?.value;
 
-    if (type === 'MCQ' && this.options.length >= 4) {
-      return;
-    }
+    if (type === 'MCQ' && this.options.length >= 4) return;
 
     const group = this.fb.group({
       optionText: ['', Validators.required],
@@ -110,13 +129,14 @@ export class CreateQuestionComponent implements OnInit {
     });
 
     this.options.push(group);
+
   }
 
   removeOption(index: number) {
     this.options.removeAt(index);
   }
 
-  /* ---------------- TYPE CHANGE LOGIC ---------------- */
+  /* ---------------- QUESTION TYPE CHANGE ---------------- */
 
   handleQuestionTypeChanges() {
 
@@ -153,11 +173,12 @@ export class CreateQuestionComponent implements OnInit {
       if (type !== 'NUMERICAL') {
         this.form.patchValue({ minAnswer: null, maxAnswer: null });
       }
+
     });
 
   }
 
-  /* ---------------- COURSES ---------------- */
+  /* ---------------- LOAD COURSES ---------------- */
 
   loadCourses() {
 
@@ -172,9 +193,15 @@ export class CreateQuestionComponent implements OnInit {
 
   }
 
+  /* ---------------- COURSE CHANGE ---------------- */
+
   handleCourseChanges() {
 
     this.form.get('courseName')?.valueChanges.subscribe(courseId => {
+
+      if (this.isEditMode) return;
+          if (this.isInitializing) return;
+
 
       this.form.patchValue({ subjectName: '' });
       this.subjects.set([]);
@@ -184,9 +211,6 @@ export class CreateQuestionComponent implements OnInit {
       this.courseService.getSubjectsByExam(courseId).subscribe({
         next: (data) => {
           this.subjects.set(data);
-        },
-        error: (err) => {
-          console.error('Error loading subjects', err);
         }
       });
 
@@ -194,9 +218,15 @@ export class CreateQuestionComponent implements OnInit {
 
   }
 
+  /* ---------------- SUBJECT CHANGE ---------------- */
+
   handleSubjectChanges() {
 
     this.form.get('subjectName')?.valueChanges.subscribe(subjectId => {
+
+      if (this.isEditMode) return;
+          if (this.isInitializing) return;
+
 
       this.form.patchValue({ topicName: '' });
       this.topics.set([]);
@@ -206,9 +236,6 @@ export class CreateQuestionComponent implements OnInit {
       this.courseService.getTopicsBySubject(subjectId).subscribe({
         next: (data) => {
           this.topics.set(data);
-        },
-        error: (err) => {
-          console.error('Error loading topics', err);
         }
       });
 
@@ -216,9 +243,15 @@ export class CreateQuestionComponent implements OnInit {
 
   }
 
+  /* ---------------- TOPIC CHANGE ---------------- */
+
   handleTopicChanges() {
 
     this.form.get('topicName')?.valueChanges.subscribe(topicId => {
+
+      if (this.isEditMode) return;
+          if (this.isInitializing) return;
+
 
       this.form.patchValue({ chapterName: '' });
 
@@ -230,9 +263,6 @@ export class CreateQuestionComponent implements OnInit {
       this.courseService.getChaptersByTopic(topicId).subscribe({
         next: (data) => {
           this.chapters.set(data);
-        },
-        error: (err) => {
-          console.error("Error loading chapters", err);
         }
       });
 
@@ -240,58 +270,38 @@ export class CreateQuestionComponent implements OnInit {
 
   }
 
-  /* ---------------- POPULATE FORM FOR EDITING ---------------- */
-  populateForm(q: any) {
+  /* ---------------- POPULATE FORM (EDIT MODE) ---------------- */
+
+ populateForm(q: any) {
 
   this.form.patchValue({
-
-    courseName: q.courseName,
-    subjectName: q.subjectName,
-    chapterName: q.chapterName,
-    topicName: q.topicName,
-
+    courseName: q.courseId,
+    subjectName: q.subjectId,
+    topicName: q.topicId,
+    chapterName: q.chapterId,
     questionText: q.questionText,
     marks: q.marks,
     difficulty: q.difficulty,
     questionType: q.questionType,
-
     hint: q.hint,
     solution: q.solution
-
-  });
-
-  if (q.questionType === 'MCQ' || q.questionType === 'MSQ') {
+  }, { emitEvent: false });
+  if (q.options) {
 
     this.options.clear();
 
     q.options.forEach((opt: any) => {
-
       this.options.push(
         this.fb.group({
-          optionText: [opt.optionText, Validators.required],
+          optionText: [opt.optionText],
           correct: [opt.correct]
         })
       );
-
     });
 
-  }
-
-  if (q.questionType === 'BOOLEAN') {
-    this.form.patchValue({
-      correctAnswer: q.correctAnswer
-    });
-  }
-
-  if (q.questionType === 'NUMERICAL') {
-    this.form.patchValue({
-      minAnswer: q.minAnswer,
-      maxAnswer: q.maxAnswer
-    });
   }
 
 }
-
 
   /* ---------------- MCQ SINGLE SELECT ---------------- */
 
@@ -371,23 +381,24 @@ export class CreateQuestionComponent implements OnInit {
       payload.maxAnswer = this.form.value.maxAnswer;
     }
 
-    this.questionService.createQuestion(payload).subscribe({
+    /* EDIT MODE */
 
-      next: () => {
-        console.log('Question created successfully');
-        alert('Question Created Successfully');
+   if (this.isEditMode && this.questionNumber) {
 
-        this.form.reset({
-          difficulty: 'EASY',
-          questionType: 'MCQ',
-          marks: 1
-        });
-
-        this.initializeOptions();
-
-      }
-
+  this.questionService.updateQuestion(this.questionNumber, payload)
+    .subscribe({
+      next: () => alert("Question Updated Successfully"),
+      error: err => console.error("Update failed", err)
     });
+
+} else {
+
+  this.questionService.createQuestion(payload)
+    .subscribe({
+      next: () => alert("Question Created Successfully")
+    });
+
+}
 
   }
 
