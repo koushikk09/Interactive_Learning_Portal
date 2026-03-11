@@ -196,7 +196,7 @@ public class FeedbackController {
     // ═══════════════════════════════════════════════════════════════════════════
 
     private Long extractUserId(UserDetails userDetails) {
-        return Long.parseLong(userDetails.getUsername());
+        return ((com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails) userDetails).getId();
     }
 
     private String extractRole(UserDetails userDetails) {
