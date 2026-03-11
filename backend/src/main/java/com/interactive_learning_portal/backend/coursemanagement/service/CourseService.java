@@ -74,5 +74,10 @@ public class CourseService {
     }
 
 
+
     
+
+    public List<Course> getCoursesByExamAndCourseType(Long examId, Long courseTypeId) {
+        return courseRepository.findByExamIdAndCourseTypeId(examId, courseTypeId);
+    }
 }

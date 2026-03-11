@@ -2,6 +2,7 @@ import { Component, computed } from '@angular/core';
 import { BarChart } from '../../../../../shared/charts/bar-chart/bar-chart';
 import { AnalyticsSignalStore } from '../../../../../store/analytics.signal-store';
 import { AnalyticsChartCard } from '../../../../../shared/charts/analytics-chart-card/analytics-chart-card/analytics-chart-card';
+import { SubjectPerformance } from '../../../../../models/ui/subject-performance.model';
 
 
 
@@ -13,17 +14,17 @@ import { AnalyticsChartCard } from '../../../../../shared/charts/analytics-chart
 })
 export class SubjectAccuracy {
 
-  constructor(public store: AnalyticsSignalStore) {}
+  constructor(public store: AnalyticsSignalStore) { }
 
   labels = computed(() =>
-    this.store.subjects().map(s => s.subject)
+    this.store.subjects().map((s: SubjectPerformance) => s.subject)
   );
 
   datasets = computed(() => {
 
     const subjects = this.store.subjects();
 
-    const accuracy = subjects.map(s => {
+    const accuracy = subjects.map((s: SubjectPerformance) => {
 
       const attempted = s.correct + s.wrong;
 

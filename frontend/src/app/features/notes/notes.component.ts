@@ -2,14 +2,14 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-
+import { ThemeService } from '../dashboards/dashboard-student/theme.service';
 export interface Note {
-   id: string;
+  id: string;
   title: string;
   content: string;
   category: string;
   color: string;
-  accent: string;   // ← ADD THIS LINE
+  accent: string;
   pinned: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -24,9 +24,8 @@ export interface Note {
 })
 export class NotesComponent implements OnInit {
 
-  constructor(private router: Router) {}
+  constructor(private router: Router, public theme: ThemeService) {}
 
-  darkMode = false;
   searchQuery = '';
   activeCategory = 'All';
   showModal = false;
@@ -45,24 +44,8 @@ export class NotesComponent implements OnInit {
     { label: 'Teal',   value: '#f0fdfa', accent: '#14b8a6' },
   ];
 
-  sidebarItems = [
-    { label: 'Dashboard',             active: false, badge: null, route: '/student/dashboard' },
-    { label: 'Buy Courses',           active: false, badge: null, route: '/buy-courses' },
-    { label: 'My Courses',            active: false, badge: null, route: '/my-courses' },
-    { label: 'Performance Analytics', active: false, badge: null, route: '/student/dashboard' },
-    { label: 'Doubts & Chat',         active: false, badge: 3,    route: '/doubts' },
-    { label: 'Notes',                 active: true,  badge: null, route: '/student/notes' },
-    { label: 'Feedback',              active: false, badge: null, route: '/student/dashboard' },
-  ];
-
-  // Form model
-  form: {
-    title: string;
-    content: string;
-    category: string;
-    color: string;
-    accent: string;
-  } = { title: '', content: '', category: 'Study', color: '#eff6ff', accent: '#3b82f6' };
+  form: { title: string; content: string; category: string; color: string; accent: string; }
+    = { title: '', content: '', category: 'Study', color: '#eff6ff', accent: '#3b82f6' };
 
   notes: Note[] = [];
 
@@ -71,7 +54,6 @@ export class NotesComponent implements OnInit {
     if (this.notes.length === 0) this.seedNotes();
   }
 
-  /* ── Storage ── */
   loadNotes() {
     try {
       const raw = localStorage.getItem('egt_notes');
@@ -86,70 +68,23 @@ export class NotesComponent implements OnInit {
     } catch { this.notes = []; }
   }
 
-  saveNotes() {
-    localStorage.setItem('egt_notes', JSON.stringify(this.notes));
-  }
+  saveNotes() { localStorage.setItem('egt_notes', JSON.stringify(this.notes)); }
 
   seedNotes() {
     const seed: Omit<Note, 'id'>[] = [
-      {
-        title: 'Integration Techniques',
-        content: 'Review substitution method, integration by parts (∫u dv = uv − ∫v du), partial fractions for rational functions. Practice 10 problems from Chapter 7.',
-        category: 'Study', color: '#eff6ff', accent: '#3b82f6',
-        pinned: true,
-        createdAt: new Date(Date.now() - 86400000 * 2),
-        updatedAt: new Date(Date.now() - 86400000 * 2),
-      },
-      {
-        title: 'Doctor Appointment',
-        content: 'Friday at 10:30 AM. Bring medical records and insurance card. Ask about the allergy test results.',
-        category: 'Reminders', color: '#fff7ed', accent: '#f97316',
-        pinned: true,
-        createdAt: new Date(Date.now() - 86400000),
-        updatedAt: new Date(Date.now() - 86400000),
-      },
-      {
-        title: 'Blog Post Ideas',
-        content: 'Write about personal productivity while studying. Topics: Pomodoro technique, spaced repetition, digital note-taking tools, morning routines for students.',
-        category: 'Ideas', color: '#faf5ff', accent: '#8b5cf6',
-        pinned: false,
-        createdAt: new Date(Date.now() - 3600000 * 5),
-        updatedAt: new Date(Date.now() - 3600000 * 5),
-      },
-      {
-        title: 'Organic Chemistry — Reactions',
-        content: 'Key reactions to memorise:\n• SN1 vs SN2 mechanisms\n• Aldol condensation\n• Grignard reagent reactions\n• Oxidation of alcohols (primary → aldehyde → carboxylic acid)',
-        category: 'Study', color: '#f0fdf4', accent: '#10b981',
-        pinned: false,
-        createdAt: new Date(Date.now() - 3600000 * 10),
-        updatedAt: new Date(Date.now() - 3600000 * 10),
-      },
-      {
-        title: 'Weekend Plans',
-        content: 'Saturday: Go hiking at Nandi Hills. Meet friends for brunch at noon. Sunday: Study session 3–6 PM, then call home.',
-        category: 'Personal', color: '#fff1f2', accent: '#f43f5e',
-        pinned: false,
-        createdAt: new Date(Date.now() - 3600000 * 20),
-        updatedAt: new Date(Date.now() - 3600000 * 20),
-      },
-      {
-        title: "Newton's Laws — Quick Notes",
-        content: '1st: An object at rest stays at rest (inertia).\n2nd: F = ma\n3rd: Every action has an equal and opposite reaction.\nWorkshop tomorrow 9 AM — bring derivation notes.',
-        category: 'Study', color: '#f0fdfa', accent: '#14b8a6',
-        pinned: false,
-        createdAt: new Date(Date.now() - 3600000 * 30),
-        updatedAt: new Date(Date.now() - 3600000 * 30),
-      },
+      { title: 'Integration Techniques', content: 'Review substitution method, integration by parts (∫u dv = uv − ∫v du), partial fractions for rational functions. Practice 10 problems from Chapter 7.', category: 'Study', color: '#eff6ff', accent: '#3b82f6', pinned: true, createdAt: new Date(Date.now() - 86400000 * 2), updatedAt: new Date(Date.now() - 86400000 * 2) },
+      { title: 'Doctor Appointment', content: 'Friday at 10:30 AM. Bring medical records and insurance card. Ask about the allergy test results.', category: 'Reminders', color: '#fff7ed', accent: '#f97316', pinned: true, createdAt: new Date(Date.now() - 86400000), updatedAt: new Date(Date.now() - 86400000) },
+      { title: 'Blog Post Ideas', content: 'Write about personal productivity while studying. Topics: Pomodoro technique, spaced repetition, digital note-taking tools, morning routines for students.', category: 'Ideas', color: '#faf5ff', accent: '#8b5cf6', pinned: false, createdAt: new Date(Date.now() - 3600000 * 5), updatedAt: new Date(Date.now() - 3600000 * 5) },
+      { title: 'Organic Chemistry — Reactions', content: 'Key reactions to memorise:\n• SN1 vs SN2 mechanisms\n• Aldol condensation\n• Grignard reagent reactions\n• Oxidation of alcohols', category: 'Study', color: '#f0fdf4', accent: '#10b981', pinned: false, createdAt: new Date(Date.now() - 3600000 * 10), updatedAt: new Date(Date.now() - 3600000 * 10) },
+      { title: 'Weekend Plans', content: 'Saturday: Go hiking at Nandi Hills. Meet friends for brunch at noon. Sunday: Study session 3–6 PM, then call home.', category: 'Personal', color: '#fff1f2', accent: '#f43f5e', pinned: false, createdAt: new Date(Date.now() - 3600000 * 20), updatedAt: new Date(Date.now() - 3600000 * 20) },
+      { title: "Newton's Laws — Quick Notes", content: '1st: An object at rest stays at rest (inertia).\n2nd: F = ma\n3rd: Every action has an equal and opposite reaction.', category: 'Study', color: '#f0fdfa', accent: '#14b8a6', pinned: false, createdAt: new Date(Date.now() - 3600000 * 30), updatedAt: new Date(Date.now() - 3600000 * 30) },
     ];
     this.notes = seed.map(n => ({ ...n, id: this.genId() }));
     this.saveNotes();
   }
 
-  genId(): string {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2);
-  }
+  genId(): string { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
 
-  /* ── Filtering ── */
   get filteredNotes(): Note[] {
     const q = this.searchQuery.toLowerCase().trim();
     return this.notes
@@ -163,13 +98,11 @@ export class NotesComponent implements OnInit {
 
   get pinnedCount(): number { return this.notes.filter(n => n.pinned).length; }
 
-  /* ── Category counts ── */
   countFor(cat: string): number {
     if (cat === 'All') return this.notes.length;
     return this.notes.filter(n => n.category === cat).length;
   }
 
-  /* ── Modal ── */
   openAdd() {
     this.editingNote = null;
     this.form = { title: '', content: '', category: 'Study', color: '#eff6ff', accent: '#3b82f6' };
@@ -193,28 +126,15 @@ export class NotesComponent implements OnInit {
     if (!this.form.title.trim()) return;
     if (this.editingNote) {
       const idx = this.notes.findIndex(n => n.id === this.editingNote!.id);
-      if (idx > -1) {
-        this.notes[idx] = { ...this.notes[idx], ...this.form, updatedAt: new Date() };
-      }
+      if (idx > -1) this.notes[idx] = { ...this.notes[idx], ...this.form, updatedAt: new Date() };
     } else {
       const now = new Date();
-      this.notes.unshift({
-        id: this.genId(),
-        title: this.form.title,
-        content: this.form.content,
-        category: this.form.category,
-        color: this.form.color,
-        accent: this.form.accent,
-        pinned: false,
-        createdAt: now,
-        updatedAt: now,
-      });
+      this.notes.unshift({ id: this.genId(), ...this.form, pinned: false, createdAt: now, updatedAt: now });
     }
     this.saveNotes();
     this.closeModal();
   }
 
-  /* ── Pin ── */
   togglePin(note: Note, e: Event) {
     e.stopPropagation();
     note.pinned = !note.pinned;
@@ -222,7 +142,6 @@ export class NotesComponent implements OnInit {
     this.saveNotes();
   }
 
-  /* ── Delete ── */
   confirmDelete(id: string, e: Event) {
     e.stopPropagation();
     this.deleteTargetId = id;
@@ -240,7 +159,6 @@ export class NotesComponent implements OnInit {
 
   cancelDelete() { this.showDeleteConfirm = false; this.deleteTargetId = null; }
 
-  /* ── Time formatting ── */
   timeAgo(date: Date): string {
     const diff = Date.now() - date.getTime();
     const m = Math.floor(diff / 60000);
@@ -252,13 +170,4 @@ export class NotesComponent implements OnInit {
     if (d === 1) return 'Yesterday';
     return `${d} days ago`;
   }
-
-  /* ── Sidebar / Nav ── */
-  navigate(item: any) {
-    this.sidebarItems.forEach(s => s.active = s.label === item.label);
-    this.router.navigate([item.route]);
-  }
-
-  toggleDarkMode() { this.darkMode = !this.darkMode; }
-  logout() { this.router.navigate(['/login']); }
 }

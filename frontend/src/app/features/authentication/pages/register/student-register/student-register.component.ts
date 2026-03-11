@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { GravityCanvasService } from '../../../../../services/gravity-canvas.service';
-
+import { ChangeDetectorRef } from '@angular/core';
 
  import { AuthService } from '../../../auth.service';
 
@@ -32,7 +32,8 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
   constructor(
     private router: Router,
     private gravity: GravityCanvasService,
-    private authService :AuthService
+    private authService :AuthService,
+    private cd: ChangeDetectorRef
   ) {}
 
   ngAfterViewInit() {
@@ -47,6 +48,7 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
   get emailError() { return this.emailTouched && this.email.length > 0 && !this.emailValid; }
 
   register() {
+    this.registerError='';
     this.emailTouched = true;
     if (!this.fullName.trim())    { alert('Please enter full name');         return; }
     if (!this.email.trim())       { alert('Please enter email address');     return; }
@@ -70,10 +72,31 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
       next: (res:any) => { 
       this.emailSent = true;
       this.registerError='';
+      this.cd.detectChanges();
      },
       error: (err) => {
+        console.log("ERROR RESPONSE:",err);
         this.emailSent=false;
-        this.registerError=err.error?.message || "Account already exists with this mail";        
+        if(err.status===409 || err.status===403){
+          this.registerError="Account already exists with this mail ,Please register throgh another mail.";
+        }
+        else if(err.status===400){
+          this.registerError="Invalid details entered";
+        }
+        else if(err.status==0){
+          this.registerError="Server not reachable";
+        }
+        else
+          this.registerError="Something went wrong. Try again";
+
+        this.fullName='';
+        this.email='';
+        this.parentName='';
+        this.parentEmail='';
+        this.dob='';
+        this.grade='';
+        this.emailTouched=false;
+        this.cd.detectChanges();
       }
     });
 
