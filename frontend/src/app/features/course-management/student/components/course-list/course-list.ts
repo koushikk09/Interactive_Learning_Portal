@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CoursePackageService } from '../../services/course-package-service';
-import { CoursePackage } from '../../models/models/course-package';
+import { CourseService } from '../../services/course-service';
+import { Course } from '../../models/models/course';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-course-list',
@@ -12,38 +12,52 @@ import { CoursePackage } from '../../models/models/course-package';
 })
 export class CourseListComponent implements OnInit {
 
-  exam!: string;
-  type!: string;
-  courses: CoursePackage[] = [];
-  currentStep: number = 3;
+  // signals
+  courses = signal<Course[]>([]);
+  examId = signal<number>(0);
+  courseTypeId = signal<number>(0);
 
   constructor(
     private route: ActivatedRoute,
-    private router: Router,
-    private courseService: CoursePackageService
+    private courseService: CourseService,
+    private router: Router  // <-- add Router
   ) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
 
-    this.exam = this.route.snapshot.paramMap.get('exam')!.toLowerCase();
-    this.type = this.route.snapshot.paramMap.get('type')!;
+    const exam = Number(this.route.snapshot.paramMap.get('examId'));
+    const type = Number(this.route.snapshot.paramMap.get('typeId'));
+
+    this.examId.set(exam);
+    this.courseTypeId.set(type);
+
+    console.log("Exam ID:", this.examId());
+    console.log("Course Type ID:", this.courseTypeId());
 
     this.loadCourses();
   }
 
   loadCourses() {
     this.courseService
-      .getCoursesByExamAndType(this.exam, this.type)
-      .subscribe(data => {
-        this.courses = data;
+      .getCourses(this.examId(), this.courseTypeId())
+      .subscribe({
+        next: (data) => {
+          console.log("API Response:", data);
+          this.courses.set(data);
+        },
+        error: (err) => {
+          console.error("Error loading courses", err);
+          console.error("Error body:", err.error);
+        }
       });
   }
 
-  goBack() {
-    this.router.navigate(['/buy-courses']);
+  buyCourse(course: Course) {
+    alert(`Redirecting to payment gateway for "${course.title}"`);
+    // Here you can implement real payment redirect later
   }
 
-  buyCourse(course: CoursePackage) {
-    alert(`Redirecting to payment gateway for ${course.name}...`);
+  goBack() {
+    this.router.navigate(['/buy-courses']);  // <-- adjust route if needed
   }
 }
