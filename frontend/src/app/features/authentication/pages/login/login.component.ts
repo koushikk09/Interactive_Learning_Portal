@@ -64,14 +64,8 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
 
         console.log("BACKEND RESPONSE:", response);
-
-        //  Save JWT
-        localStorage.setItem('token', response.token);
-
-        //  Save role
-        localStorage.setItem('role', response.role);
-
-        //  Navigate based on role
+        const role=this.authService.getUserRole();
+        const userId=this.authService.getUserId();
 
         if(response.redirect){
           this.router.navigate([response.redirect]);
