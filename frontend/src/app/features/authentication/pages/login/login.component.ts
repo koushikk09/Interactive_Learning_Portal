@@ -62,34 +62,42 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     this.authService.login({ email: this.email, password: this.password }).subscribe({
       next: (response: any) => {
 
+  console.log("BACKEND RESPONSE:", response);
 
-        console.log("BACKEND RESPONSE:", response);
+  
+  localStorage.setItem('token', response.token);
 
-        //  Save JWT
-        localStorage.setItem('token', response.token);
+  
 
-        //  Save role
-        localStorage.setItem('role', response.role);
+ 
+  const role = this.authService.getUserRole();
 
-        //  Navigate based on role
+  console.log("ROLE:", role);
 
-        if(response.redirect){
-          this.router.navigate([response.redirect]);
-        }
-        else{
-          this.router.navigate(['/login']);
+ 
 
-        localStorage.setItem('token', response.token);
-        localStorage.setItem('role', response.role);
-        switch (response.role) {
-          case 'STUDENT':  this.router.navigate(['/student/dashboard']);    break;
-          case 'TEACHER':  this.router.navigate(['/instructor/dashboard']); break;
-          case 'ADMIN':    this.router.navigate(['/admin/dashboard']);      break;
-          case 'PARENT':   this.router.navigate(['/parent/dashboard']);     break;
-          default:         this.router.navigate(['/login']);
-        }
-      }
-    },
+  switch (role) {
+
+    case 'STUDENT':
+      this.router.navigate(['/student/dashboard']);
+      break;
+
+    case 'TEACHER':
+      this.router.navigate(['/instructor/dashboard']);
+      break;
+
+    case 'ADMIN':
+      this.router.navigate(['/admin/dashboard']);
+      break;
+
+    case 'PARENT':
+      this.router.navigate(['/parent/dashboard']);
+      break;
+
+    default:
+      this.router.navigate(['/login']);
+  }
+},
       error: (err) => {
         console.log("ERROR COMING",)
          this.loginError = err.error?.message || 'Incorrect password, please enter correct password';

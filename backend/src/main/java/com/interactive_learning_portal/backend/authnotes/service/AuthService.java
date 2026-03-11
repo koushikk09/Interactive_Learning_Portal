@@ -363,7 +363,7 @@ public class AuthService {
                 user.getRoles().iterator().next().getName();
 
         String token =
-                jwtUtil.generateToken(user.getEmail(), role);
+                jwtUtil.generateToken(user.getId(), role);
 
         String redirectUrl;
         switch (role) {
