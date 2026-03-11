@@ -4,11 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { GravityCanvasService } from '../../../../services/gravity-canvas.service';
 import { ChangeDetectorRef } from '@angular/core';
-// ── Fix this path to match where your auth.service.ts actually lives ──
-// Based on your folder structure it should be one of these:
-// import { AuthService } from '../../../../auth.service';
 import { AuthService } from '../../auth.service';
-// Check in VS Code where auth.service.ts is and count the folders up from login/
 
 @Component({
   selector: 'app-login',
@@ -20,23 +16,25 @@ import { AuthService } from '../../auth.service';
 export class LoginComponent implements AfterViewInit, OnDestroy {
 
   @ViewChild('gravityCanvas') canvasRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('rightPanel')    panelRef!:  ElementRef<HTMLDivElement>;
+  @ViewChild('rightPanel') panelRef!: ElementRef<HTMLDivElement>;
 
   email = '';
   password = '';
   showPassword = false;
+
   isSending = false;
   showForgotModal = false;
   forgotEmail = '';
   forgotStep = 1;
   forgotError = '';
-  loginError='';
+
+  loginError = '';
 
   constructor(
     private router: Router,
     private gravity: GravityCanvasService,
     private authService: AuthService,
-      private cd: ChangeDetectorRef
+    private cd: ChangeDetectorRef
   ) {}
 
   ngAfterViewInit() {
@@ -47,66 +45,74 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     this.gravity.destroy();
   }
 
-  togglePassword() { this.showPassword = !this.showPassword; }
-  goToHome()       { this.router.navigate(['/']); }
-  goToRegister()   { this.router.navigate(['/register']); }
+  togglePassword() {
+    this.showPassword = !this.showPassword;
+  }
 
+  goToHome() {
+    this.router.navigate(['/']);
+  }
+
+  goToRegister() {
+    this.router.navigate(['/register']);
+  }
+
+  // LOGIN 
   login() {
-    this.loginError='';
+    this.loginError = '';
+
     if (!this.email || !this.password) {
-      alert('Please enter email and password');
+      this.loginError = 'Please enter email and password';
       return;
     }
 
-
     this.authService.login({ email: this.email, password: this.password }).subscribe({
+
       next: (response: any) => {
 
-  console.log("BACKEND RESPONSE:", response);
+        console.log("BACKEND RESPONSE:", response);
 
-  
-  localStorage.setItem('token', response.token);
+        // store token
+        localStorage.setItem('token', response.token);
 
-  
+        // use role from backend directly
+        const role = response.role;
 
- 
-  const role = this.authService.getUserRole();
+        console.log("ROLE:", role);
 
-  console.log("ROLE:", role);
+        // navigate correctly
+        switch (role) {
+          case 'STUDENT':
+            this.router.navigate(['/student/dashboard']);
+            break;
 
- 
+          case 'TEACHER':
+            this.router.navigate(['/instructor/dashboard']);
+            break;
 
-  switch (role) {
+          case 'ADMIN':
+            this.router.navigate(['/admin/dashboard']);
+            break;
 
-    case 'STUDENT':
-      this.router.navigate(['/student/dashboard']);
-      break;
+          case 'PARENT':
+            this.router.navigate(['/parent/dashboard']);
+            break;
 
-    case 'TEACHER':
-      this.router.navigate(['/instructor/dashboard']);
-      break;
+          default:
+            this.router.navigate(['/login']);
+        }
+      },
 
-    case 'ADMIN':
-      this.router.navigate(['/admin/dashboard']);
-      break;
-
-    case 'PARENT':
-      this.router.navigate(['/parent/dashboard']);
-      break;
-
-    default:
-      this.router.navigate(['/login']);
-  }
-},
       error: (err) => {
-        console.log("ERROR COMING",)
-         this.loginError = err.error?.message || 'Incorrect password, please enter correct password';
-         this.cd.detectChanges();
+        console.log("LOGIN ERROR:", err);
+        this.loginError = err.error?.message || 'Invalid email or password';
+        this.cd.detectChanges();
       }
-    
-    });
 
+    });
   }
+
+  //FORGOT PASSWORD 
 
   openForgotModal() {
     this.showForgotModal = true;
@@ -121,30 +127,28 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
   sendResetLink() {
 
-  if (!this.forgotEmail || this.isSending) return;
+    if (!this.forgotEmail || this.isSending) return;
 
-  this.isSending = true;   //  LOCK BUTTON
-  this.forgotError = '';
+    this.isSending = true;
+    this.forgotError = '';
 
-  this.authService.forgotPassword(this.forgotEmail).subscribe({
+    this.authService.forgotPassword(this.forgotEmail).subscribe({
 
-    next: () => {
-
-      console.log("success");
-      this.isSending = false;
+      next: () => {
+        console.log("RESET LINK SENT");
+        this.isSending = false;
         this.forgotStep = 2;
-      console.log(this.forgotStep);
-      this.cd.detectChanges();
+        this.cd.detectChanges();
+      },
 
-    },
+      error: () => {
+        this.isSending = false;
+        this.forgotError = "This email is not registered. Please sign up.";
+        this.cd.detectChanges();
+      }
 
-    error: () => {
-      this.isSending=false;
-      this.forgotError="This email is not registered. Please sign up.";
-       this.cd.detectChanges();
-    }
+    });
 
-  });
+  }
 
-}
 }
