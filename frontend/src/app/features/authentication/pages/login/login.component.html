@@ -55,7 +55,9 @@
           <span class="eye" (click)="togglePassword()">{{ showPassword ? '🙈' : '👁' }}</span>
         </div>
       </div>
-
+      <div class="login-error" *ngIf="loginError">
+        {{ loginError }}
+      </div>
       <button class="signin-btn" (click)="login()">Sign In →</button>
 
       <div class="register-link">

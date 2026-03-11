@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { GravityCanvasService } from '../../../../../services/gravity-canvas.service';
 import { AuthService } from '../../../auth.service';
+import { ChangeDetectorRef } from '@angular/core';
 
 @Component({
   selector: 'app-instructor-register',
@@ -23,6 +24,7 @@ export class InstructorRegisterComponent implements AfterViewInit, OnDestroy {
   specialization = '';
   experience = '';
   bio = '';
+  registerError='';
 
   emailTouched = false;
   emailSent = false;
@@ -30,7 +32,8 @@ export class InstructorRegisterComponent implements AfterViewInit, OnDestroy {
   constructor(
     private router: Router,
     private gravity: GravityCanvasService,
-    private authService: AuthService
+    private authService: AuthService,
+    private cd:ChangeDetectorRef
   ) {}
 
   ngAfterViewInit() {
@@ -42,7 +45,7 @@ export class InstructorRegisterComponent implements AfterViewInit, OnDestroy {
   }
 
   get emailValid() {
-     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email);
   }
 
   get emailError() {
@@ -55,7 +58,7 @@ onRegister() {
   console.log("called");
   if (this.isSubmitting) return;   // stop double call
 
-  this.isSubmitting = true;
+  this.isSubmitting = true;        
 
   this.emailTouched = true;
 
@@ -84,7 +87,7 @@ onRegister() {
   }
 
   if (!this.emailValid) {
-    alert('Please enter a valid email address');
+    alert('Please enter valid email');
     this.isSubmitting = false;
     return;
   }
@@ -102,31 +105,46 @@ onRegister() {
 
   next: (res: any) => {
 
-    this.isSubmitting = false;
-
-    // ✅ FIXED LINE
-    alert(typeof res === 'string' ? res : res?.message);
-
-    this.emailSent = true;
-  },
+  this.isSubmitting = false;
+  this.registerError = '';
+  this.emailSent = true;
+  this.cd.detectChanges();
+},
 
   error: (err) => {
-
     this.isSubmitting = false;
+    console.log("ERROR RESPONSE:",err);
+      this.emailSent=false;
+      if(err.status===409 || err.status===403){
+          this.registerError="Account already exists with this mail ,Please register throgh another mail.";
+      }
+      else if(err.status===400){
+          this.registerError="Invalid details entered";
+      }
+      else if(err.status==0){
+          this.registerError="Server not reachable";
+      }
+      else
+          this.registerError="Something went wrong. Try again";
 
-    alert(err?.error?.message || err?.error || "Registration failed");
-  }
+      this.name='';
+      this.email='';
+      this.qualification='';
+      this.specialization='';
+      this.experience='';
+      this.bio='';
+      this.emailTouched=false;
+      this.cd.detectChanges();
+      }
 
 });
 }
 goToHome() {
   this.router.navigate(['/home']);
 }
- resend() {
-    alert('Verification email resent to ' + this.email);
-  }
-
-  changeRole() {
+changeRole() {
   this.router.navigate(['/register']);
 }
+resend() {
+   alert('Verification email resent to ' + this.email); }
 }

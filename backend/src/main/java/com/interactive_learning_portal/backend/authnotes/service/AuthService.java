@@ -9,6 +9,7 @@ import com.interactive_learning_portal.backend.config.JwtUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -267,7 +268,7 @@ public class AuthService {
                 message
         );
     }
-    // ================= VERIFY EMAIL =================
+
     // ================= VERIFY EMAIL =================
     @Transactional
     public String verifyEmail(String token){
@@ -340,12 +341,20 @@ public class AuthService {
     // ================= LOGIN =================
     public LoginResponse login(LoginRequest request){
 
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getEmail(),
-                        request.getPassword()
-                )
-        );
+        try {
+
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            request.getEmail(),
+                            request.getPassword()
+                    )
+            );
+
+        } catch (BadCredentialsException e) {
+
+            throw new RuntimeException("Incorrect password, please try again");
+
+        }
 
         User user = userRepo.findByEmail(request.getEmail())
                 .orElseThrow();

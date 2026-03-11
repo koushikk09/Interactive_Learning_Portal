@@ -16,11 +16,15 @@ export class AuthService {  // This is a VALUE (class), not just a type
   }
 
   registerStudent(data: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}/register/student`, data);
+    return this.http.post(`${this.baseUrl}/register/student`, data,{
+      responseType:'text'
+    });
   }
 
   registerInstructor(data: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}/register/teacher`, data);
+    return this.http.post(`${this.baseUrl}/register/teacher`, data,{
+      responseType:'text'
+    });
   }
 
   registerAdmin(data: any): Observable<any> {

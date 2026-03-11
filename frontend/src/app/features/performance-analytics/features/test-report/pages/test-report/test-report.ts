@@ -13,7 +13,7 @@ import { AnalyticsChartCard } from '../../../../shared/charts/analytics-chart-ca
 import { BarChart } from '../../../../shared/charts/bar-chart/bar-chart';
 import { DonutChart } from '../../../../shared/charts/donut-chart/donut-chart';
 import { AnalyticsProgressList } from '../../../../shared/components/analytics-progress-list/analytics-progress-list/analytics-progress-list';
-
+import { Router, ActivatedRoute } from '@angular/router';
 
 
 
@@ -41,12 +41,22 @@ import { AnalyticsProgressList } from '../../../../shared/components/analytics-p
 })
 export class TestReport implements OnInit {
 
-  constructor(public store: AnalyticsSignalStore) { }
-
+  constructor(
+    public store: AnalyticsSignalStore,
+    private router: Router,
+    private route: ActivatedRoute
+  ) { }
   ngOnInit() {
-    const testId = "123";
 
-    this.store.loadTestReport(testId);
+    this.store.loadTestReport('520')
+
+    this.route.queryParams.subscribe(params => {
+
+      const subject = params['subject'] || 'ALL'
+
+      this.store.syncSubject(subject)
+
+    })
 
   }
 

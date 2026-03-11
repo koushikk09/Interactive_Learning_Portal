@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common'
 import { AnalyticsSignalStore } from '../../../../../store/analytics.signal-store'
 import { AnalyticsChartCard } from '../../../../../shared/charts/analytics-chart-card/analytics-chart-card/analytics-chart-card'
 import { BarChart } from '../../../../../shared/charts/bar-chart/bar-chart'
+import { SubjectPerformance } from '../../../../../models/ui/subject-performance.model'
 import feather from 'feather-icons'
 import { AfterViewInit } from '@angular/core'
 
@@ -29,13 +30,13 @@ export class TimeAnalysis implements AfterViewInit {
   /* LABELS */
 
   labels = computed(() =>
-    this.store.subjects().map(s => s.subject)
+    this.store.subjects().map((s: SubjectPerformance) => s.subject)
   )
 
   /* DATA */
 
   values = computed(() =>
-    this.store.subjects().map(s => s.timeTaken ?? 0)
+    this.store.subjects().map((s: SubjectPerformance) => s.timeTaken ?? 0)
   )
 
   /* DATASET */

@@ -42,6 +42,16 @@ public class RoleBasedLiveClassController {
         return service.scheduleMeeting(liveClass);
     }
 
+    @PutMapping("/api/teacher/live-classes/{id}/start")
+    public LiveClass teacherStart(@PathVariable Long id) {
+        return service.startMeeting(id);
+    }
+
+    @PutMapping("/api/teacher/live-classes/{id}/end")
+    public LiveClass teacherEnd(@PathVariable Long id) {
+        return service.endMeeting(id);
+    }
+
     @PutMapping("/api/teacher/live-classes/{id}")
     public LiveClass teacherUpdate(@PathVariable Long id, @RequestBody LiveClass liveClass) {
         return service.updateMeeting(id, liveClass);
@@ -59,43 +69,33 @@ public class RoleBasedLiveClassController {
         return service.joinAsStudent(id);
     }
 
-    // Role-based read aliases
-    @GetMapping({"/api/teacher/live-classes", "/api/student/live-classes"})
+    // Generic read endpoints
+    @GetMapping("/api/live-classes")
     public List<LiveClass> getAll() {
         return service.getAll();
     }
 
-    @GetMapping({"/api/teacher/live-classes/{id}", "/api/student/live-classes/{id}"})
+    @GetMapping("/api/live-classes/{id}")
     public LiveClass getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
-    @GetMapping({"/api/teacher/live-classes/upcoming", "/api/student/live-classes/upcoming"})
-    public List<LiveClass> getUpcoming() {
+    @GetMapping("/api/live-classes/upcoming")
+    public List<LiveClass> getUpcomingGeneric() {
         return service.getUpcoming();
     }
 
-    @GetMapping({"/api/teacher/live-classes/ongoing", "/api/student/live-classes/ongoing"})
-    public List<LiveClass> getOngoing() {
+    @GetMapping("/api/live-classes/ongoing")
+    public List<LiveClass> getOngoingGeneric() {
         return service.getOngoing();
     }
 
-    @GetMapping({"/api/teacher/live-classes/completed", "/api/student/live-classes/completed"})
-    public List<LiveClass> getCompleted() {
+    @GetMapping("/api/live-classes/completed")
+    public List<LiveClass> getCompletedGeneric() {
         return service.getCompleted();
     }
 
-    @GetMapping({"/api/teacher/live-classes/{id}/counts", "/api/student/live-classes/{id}/counts"})
-    public LiveClassCountsResponse getCounts(@PathVariable Long id) {
-        return service.getCounts(id);
-    }
-
-    @GetMapping({"/api/teacher/live-classes/{id}/summary", "/api/student/live-classes/{id}/summary"})
-    public LiveClassSummaryResponse getSessionSummary(@PathVariable Long id) {
-        return service.getSessionSummary(id);
-    }
-
-    @GetMapping({"/api/teacher/live-classes/{id}/details", "/api/student/live-classes/{id}/details"})
+    @GetMapping("/api/live-classes/{id}/details")
     public LiveClassDetailsResponse getSessionDetails(@PathVariable Long id) {
         return service.getSessionDetails(id);
     }

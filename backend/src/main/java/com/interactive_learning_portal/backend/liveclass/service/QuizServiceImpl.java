@@ -8,6 +8,7 @@ import com.interactive_learning_portal.backend.liveclass.dto.response.QuizRespon
 import com.interactive_learning_portal.backend.liveclass.entity.Quiz;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizOption;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizQuestion;
+import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.QuizOptionRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.QuizQuestionRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.QuizRepository;
@@ -27,19 +28,23 @@ public class QuizServiceImpl implements QuizService {
     private final QuizRepository quizRepository;
     private final QuizQuestionRepository quizQuestionRepository;
     private final QuizOptionRepository quizOptionRepository;
+    private final LiveClassRepository liveClassRepository;
 
     public QuizServiceImpl(
             QuizRepository quizRepository,
             QuizQuestionRepository quizQuestionRepository,
-            QuizOptionRepository quizOptionRepository
+            QuizOptionRepository quizOptionRepository,
+            LiveClassRepository liveClassRepository
     ) {
         this.quizRepository = quizRepository;
         this.quizQuestionRepository = quizQuestionRepository;
         this.quizOptionRepository = quizOptionRepository;
+        this.liveClassRepository = liveClassRepository;
     }
 
     @Override
     public Quiz createQuiz(Long classId, Long teacherId, CreateQuizRequest request) {
+        requireLiveClass(classId);
         Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(classId)
                 .orElseGet(Quiz::new);
 
@@ -69,6 +74,7 @@ public class QuizServiceImpl implements QuizService {
 
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
+        requireLiveClass(quiz.getClassId());
 
         if (Boolean.TRUE.equals(quiz.getIsActive())) {
             throw new SecurityException("Cannot add questions after quiz is activated");
@@ -110,6 +116,7 @@ public class QuizServiceImpl implements QuizService {
 
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
+        requireLiveClass(quiz.getClassId());
 
         if (!Boolean.TRUE.equals(quiz.getLiveClassEnded())) {
             quiz.setLiveClassEnded(true);
@@ -130,14 +137,16 @@ public class QuizServiceImpl implements QuizService {
     public void markLiveClassEnded(Long quizId) {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
+        requireLiveClass(quiz.getClassId());
         quiz.setLiveClassEnded(true);
         quizRepository.save(quiz);
     }
 
     @Override
     public List<QuestionResponse> getQuizQuestionsForTeacher(Long quizId) {
-        quizRepository.findById(quizId)
+        Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
+        requireLiveClass(quiz.getClassId());
         return buildQuestionResponses(quizId);
     }
 
@@ -152,8 +161,9 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     public List<QuestionResponse> getQuizQuestionsForStudent(Long quizId) {
-        quizRepository.findById(quizId)
+        Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new NoSuchElementException("Quiz not found"));
+        requireLiveClass(quiz.getClassId());
         return buildQuestionResponses(quizId);
     }
 
@@ -197,5 +207,14 @@ public class QuizServiceImpl implements QuizService {
         response.setDurationMinutes(quiz.getDurationMinutes());
         response.setActive(Boolean.TRUE.equals(quiz.getIsActive()));
         return response;
+    }
+
+    private void requireLiveClass(Long classId) {
+        if (classId == null) {
+            throw new IllegalStateException("Quiz is not mapped to a live class");
+        }
+        if (!liveClassRepository.existsById(classId)) {
+            throw new IllegalStateException("Live class not found for quiz");
+        }
     }
 }

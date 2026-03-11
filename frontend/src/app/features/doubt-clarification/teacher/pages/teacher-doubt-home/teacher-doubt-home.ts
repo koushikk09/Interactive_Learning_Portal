@@ -1,40 +1,24 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router, ActivatedRoute } from '@angular/router';
-import { SubjectApi as TeacherSubjectService } from '../../../shared/services/subject-api';
-import { Subject } from '../../models/subject';
-import { Observable } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
   selector: 'app-teacher-doubt-home',
   standalone: true,
-  imports: [CommonModule],
-  templateUrl: './teacher-doubt-home.html',
-  styleUrls: ['./teacher-doubt-home.css'],
+  imports: [],
+  template: `
+    <div class="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div class="text-center">
+        <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <p class="text-gray-400 text-sm">Loading...</p>
+      </div>
+    </div>
+  `,
 })
-export class TeacherDoubtHome {
+export class TeacherDoubtHomeComponent implements OnInit {
+  constructor(private route: ActivatedRoute, private router: Router) {}
 
-  teacherId!: number;
-  teacherName = '';
-
-  subjects$!: Observable<Subject[]>;
-
-  constructor(
-    private subjectService: TeacherSubjectService,
-    private router: Router,
-    private route: ActivatedRoute
-  ) {
-    this.teacherId = Number(this.route.snapshot.paramMap.get('teacherId'));
-    this.teacherName = `Teacher ${this.teacherId}`;
-    this.subjects$ = this.subjectService.getAllSubjects();
-  }
-
-  selectSubject(subject: Subject) {
-    this.router.navigate([
-      '/doubts/teacher',
-      this.teacherId,
-      'subject',
-      subject.id
-    ]);
+  ngOnInit(): void {
+    const teacherId = this.route.snapshot.paramMap.get('teacherId') ?? '1';
+    this.router.navigate(['/teacher', teacherId, 'doubts']);
   }
 }
