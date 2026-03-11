@@ -2,8 +2,11 @@ package com.interactive_learning_portal.backend.testgeneration.controller;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,7 +17,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
@@ -41,22 +47,26 @@ public class QuestionController {
     private final MathSymbolCatalogService mathSymbolCatalogService;
     private final FileStorageService fileStorageService;
     private final CatalogService catalogService;
+    private final TeacherRepository teacherRepository;
 
     public QuestionController(QuestionService questionService,
                               PdfQuestionImportService pdfQuestionImportService,
                               MathSymbolCatalogService mathSymbolCatalogService,
                               FileStorageService fileStorageService,
-                              CatalogService catalogService) {
+                              CatalogService catalogService,
+                              TeacherRepository teacherRepository) {
         this.questionService = questionService;
         this.pdfQuestionImportService = pdfQuestionImportService;
         this.mathSymbolCatalogService = mathSymbolCatalogService;
         this.fileStorageService = fileStorageService;
         this.catalogService = catalogService;
+        this.teacherRepository = teacherRepository;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<CreateQuestionResponse> createQuestion(
             @Valid @RequestBody CreateQuestionRequest request) {
+        applyTeacherIdFromJwt(request);
 
         Question saved = questionService.saveQuestionFromRequest(request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(saved, request));
@@ -65,6 +75,18 @@ public class QuestionController {
     @PostMapping(value = "/bulk", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<Question>> createQuestions(
             @RequestBody List<@Valid Question> questions) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        if (questions != null) {
+            for (Question question : questions) {
+                if (question == null) {
+                    continue;
+                }
+                if (question.getCreatedBy() != null && !question.getCreatedBy().equals(resolvedTeacherId)) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
+                }
+                question.setCreatedBy(resolvedTeacherId);
+            }
+        }
 
         List<Question> saved = questionService.saveQuestions(questions);
         return ResponseEntity.ok(saved);
@@ -76,10 +98,15 @@ public class QuestionController {
             @RequestParam String subjectName,
             @RequestParam String topicName,
             @RequestParam String chapterName,
-            @RequestParam Long teacherId,
+            @RequestParam(required = false) Long teacherId,
             @RequestParam(defaultValue = "MEDIUM") Difficulty difficulty,
             @RequestParam(defaultValue = "1") Integer marks,
             @RequestParam(defaultValue = "false") boolean persist) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        if (teacherId != null && !teacherId.equals(resolvedTeacherId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
+        }
+        teacherId = resolvedTeacherId;
 
         String extractedText = pdfQuestionImportService.extractText(file);
 
@@ -166,20 +193,22 @@ public class QuestionController {
         response.setImageUrl("/api/files/" + filename);
         return ResponseEntity.ok(response);
     }
+
     @GetMapping("/number/{questionNumber}")
     public ResponseEntity<TeacherQuestionView> getQuestionByNumber(
-        @PathVariable Integer questionNumber) {
+            @PathVariable Integer questionNumber) {
 
-    TeacherQuestionView question =
-            questionService.getTeacherQuestionByNumber(questionNumber);
+        TeacherQuestionView question =
+                questionService.getTeacherQuestionByNumber(questionNumber);
 
-    return ResponseEntity.ok(question);
+        return ResponseEntity.ok(question);
     }
 
     @PutMapping("/{questionText}")
     public ResponseEntity<CreateQuestionResponse> updateQuestionByText(
             @PathVariable String questionText,
             @Valid @RequestBody CreateQuestionRequest request) {
+        applyTeacherIdFromJwt(request);
         Question updated = questionService.updateQuestionByText(questionText, request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
     }
@@ -194,13 +223,40 @@ public class QuestionController {
     public ResponseEntity<CreateQuestionResponse> updateQuestionByNumber(
             @PathVariable Integer questionNumber,
             @Valid @RequestBody CreateQuestionRequest request) {
+        applyTeacherIdFromJwt(request);
         Question updated = questionService.updateQuestionByNumber(questionNumber, request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
     }
 
-    @DeleteMapping("/number/{questionNumber}")
-    public ResponseEntity<Void> deleteQuestionByNumber(@PathVariable Integer questionNumber) {
-        questionService.deleteQuestionByNumber(questionNumber);
-        return ResponseEntity.noContent().build();
+    private void applyTeacherIdFromJwt(CreateQuestionRequest request) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        if (request.getTeacherId() != null && !request.getTeacherId().equals(resolvedTeacherId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
+        }
+        request.setTeacherId(resolvedTeacherId);
+    }
+
+    private Long resolveTeacherIdOrThrow() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        Long userId = null;
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof CustomUserDetails userDetails) {
+            userId = userDetails.getId();
+        }
+        String email = authentication.getName();
+        if (userId == null && (email != null && !email.isBlank())) {
+            userId = teacherRepository.findUserIdByEmail(email).orElse(null);
+        }
+        if (userId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to resolve user from JWT");
+        }
+        return teacherRepository.findUserIdByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Teacher profile not found for authenticated user"
+                ));
     }
 }
