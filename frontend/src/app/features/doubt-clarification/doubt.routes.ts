@@ -1,47 +1,40 @@
 import { Routes } from '@angular/router';
-import { StudentDoubtHome } from './student/pages/student-doubts-home/student-doubts-home';
-import { SubjectDoubts } from './student/pages/student-subject-doubts/student-subject-doubts';
 
 export const DOUBT_ROUTES: Routes = [
 
-  // ================= STUDENT =================
+  // ── Student ─────────────────────────────
   {
     path: 'student/:studentId',
-    children: [
-      {
-        path: '',
-        component: StudentDoubtHome
-      },
-      {
-        path: 'subject/:subjectId',
-        component: SubjectDoubts
-      }
-    ]
+    loadComponent: () =>
+      import('./student/pages/subject-doubts/subject-doubts')
+        .then((m) => m.SubjectDoubtsComponent),
   },
 
-  // ================= TEACHER =================
+  // ── Teacher doubts page ─────────────────
+  {
+    path: 'teacher/:teacherId/doubts',
+    loadComponent: () =>
+      import('./teacher/pages/teacher-subject-doubts/teacher-subject-doubts')
+        .then((m) => m.TeacherSubjectDoubtsComponent),
+  },
+
+  // ── Teacher home ────────────────────────
   {
     path: 'teacher/:teacherId',
-    children: [
-      {
-        path: '',
-        loadComponent: () =>
-          import('./teacher/pages/teacher-doubt-home/teacher-doubt-home')
-            .then(m => m.TeacherDoubtHome)
-      },
-      {
-        path: 'subject/:subjectId',
-        loadComponent: () =>
-          import('./teacher/pages/teacher-subject-doubts/teacher-subject-doubts')
-            .then(m => m.TeacherSubjectDoubts)
-      },
-      {
-        path: 'doubt/:doubtId',
-        loadComponent: () =>
-          import('./teacher/pages/teacher-doubt-detail/teacher-doubt-detail')
-            .then(m => m.TeacherDoubtDetail)
-      }
-    ]
-  }
+    loadComponent: () =>
+      import('./teacher/pages/teacher-doubt-home/teacher-doubt-home')
+        .then((m) => m.TeacherDoubtHomeComponent),
+  },
 
+  // ── Default inside doubts ───────────────
+  {
+    path: '',
+    redirectTo: 'student/1',
+    pathMatch: 'full',
+  },
+
+  {
+    path: '**',
+    redirectTo: 'student/1',
+  },
 ];
