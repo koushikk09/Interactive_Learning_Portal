@@ -1,49 +1,38 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
-import { CoursePackageService } from '../../services/course-package-service';
-import { CoursePackage } from '../../models/models/course-package';
+import { ActivatedRoute } from '@angular/router';
+import { CourseService } from '../../services/course-service';
+import { Course } from '../../models/models/course';
 
 @Component({
-  selector: 'app-course-list',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './course-list.html'
+ selector:'app-course-list',
+ standalone:true,
+ imports:[CommonModule],
+ templateUrl:'./course-list.html'
 })
-export class CourseListComponent implements OnInit {
+export class CourseListComponent implements OnInit{
 
-  exam!: string;
-  type!: string;
-  courses: CoursePackage[] = [];
-  currentStep: number = 3;
+ courses=signal<Course[]>([]);
+ typeId!:number;
 
-  constructor(
-    private route: ActivatedRoute,
-    private router: Router,
-    private courseService: CoursePackageService
-  ) {}
+ constructor(
+  private route:ActivatedRoute,
+  private courseService:CourseService
+ ){}
 
-  ngOnInit() {
+ ngOnInit(){
 
-    this.exam = this.route.snapshot.paramMap.get('exam')!.toLowerCase();
-    this.type = this.route.snapshot.paramMap.get('type')!;
+  this.typeId=Number(this.route.snapshot.paramMap.get('typeId'));
 
-    this.loadCourses();
-  }
+  this.courseService.getCoursesByType(this.typeId)
+  .subscribe(data=>{
+    this.courses.set(data);
+  });
 
-  loadCourses() {
-    this.courseService
-      .getCoursesByExamAndType(this.exam, this.type)
-      .subscribe(data => {
-        this.courses = data;
-      });
-  }
+ }
 
-  goBack() {
-    this.router.navigate(['/buy-courses']);
-  }
+ buy(course:Course){
+  alert("Redirecting to payment gateway for "+course.title);
+ }
 
-  buyCourse(course: CoursePackage) {
-    alert(`Redirecting to payment gateway for ${course.name}...`);
-  }
 }

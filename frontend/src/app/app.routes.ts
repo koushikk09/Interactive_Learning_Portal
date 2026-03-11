@@ -122,41 +122,36 @@ export const routes: Routes = [
       import('./features/live-classes/live-classes.routes')
         .then(m => m.LIVE_CLASSES_ROUTES)
   },
-
   {
     path: 'buy-courses',
     loadComponent: () =>
       import('./features/course-management/student/components/buy-courses/buy-courses')
-        .then(m => m.BuyCoursesComponent),
-    children: [
-      {
-        path: '',
-        loadComponent: () =>
-          import('./features/course-management/student/components/select-exam/select-exam')
-            .then(m => m.SelectExamComponent)
-      },
-      {
-        path: 'courses/:exam/:type',
-        loadComponent: () =>
-          import('./features/course-management/student/components/course-list/course-list')
-            .then(m => m.CourseListComponent)
-      }
-    ]
+        .then(m => m.BuyCoursesComponent)
   },
 
   {
-    path: 'my-courses',
+    path: 'buy-courses/courses/:typeId',
     loadComponent: () =>
-      import('./features/course-management/student/components/my-courses/my-courses')
-        .then(m => m.MyCoursesComponent)
+      import('./features/course-management/student/components/course-list/course-list')
+        .then(m => m.CourseListComponent)
   },
 
-  {
-    path: 'course/:courseId',
-    loadComponent: () =>
-      import('./features/course-management/student/components/subject/subject')
-        .then(m => m.SubjectsComponent)
-  },
+
+
+
+  // {
+  //   path: 'my-courses',
+  //   loadComponent: () =>
+  //     import('./features/course-management/student/components/my-courses/my-courses')
+  //       .then(m => m.MyCoursesComponent)
+  // },
+
+  // {
+  //   path: 'course/:courseId',
+  //   loadComponent: () =>
+  //     import('./features/course-management/student/components/subject/subject')
+  //       .then(m => m.SubjectsComponent)
+  // },
 
   {
     path: 'test-generator',
