@@ -32,7 +32,7 @@ export class SubjectBreakdownComponent {
 
       {
         label: 'Correct',
-        data: subjects.map(s => s.correct),
+        data: subjects.map((s: SubjectPerformance) => s.correct),
         backgroundColor: '#22c55e',
         borderRadius: 4,
         barPercentage: 0.6,
@@ -41,7 +41,7 @@ export class SubjectBreakdownComponent {
 
       {
         label: 'Wrong',
-        data: subjects.map(s => s.wrong),
+        data: subjects.map((s: SubjectPerformance) => s.wrong),
         backgroundColor: '#ef4444',
         borderRadius: 4,
         barPercentage: 0.6,
@@ -50,7 +50,7 @@ export class SubjectBreakdownComponent {
 
       {
         label: 'Unattempted',
-        data: subjects.map(s => s.unattempted),
+        data: subjects.map((s: SubjectPerformance) => s.unattempted),
         backgroundColor: '#94a3b8',
         borderRadius: 4,
         barPercentage: 0.6,

@@ -1,55 +1,202 @@
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { TEST_REPORT_MOCK } from '../../assets/mock-data/test-report.mock';
+import { RawTestReport } from '../../models/ui/subject-performance.model';
+import { SubjectAnalysis } from '../../models/ui/subject-analysis.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AnalyticsMock {
 
-  getTestReport(testId: string): Observable<any> {
-    return of(TEST_REPORT_MOCK);
-  }
-  getSubjectAnalysis(subject: string): Observable<any> {
+  /* ===============================
+     TEST REPORT
+  =============================== */
 
-    const response = {
-      subject: subject,
+  getTestReport(testId: string): Observable<RawTestReport> {
 
-      score: 72,
-      rank: 145,
-      accuracy: 78,
-      timeSpent: 42,
+    const response: RawTestReport = {
 
-      performance: {
-        correct: 18,
-        wrong: 6,
-        unattempted: 3
+      test: {
+        attemptId: 100845,
+        testId: 520,
+        testName: "JEE Full Syllabus Mock Test 12",
+        submittedAt: "2026-03-03T08:45:21Z"
       },
 
-      difficultyBreakdown: {
-        easy: 10,
-        medium: 9,
-        hard: 5
+      summary: {
+        score: 182,
+        total: 300,
+        rank: 37,
+        totalStudents: 1540,
+        accuracy: 0.738,
+        timeTaken: 125,
+        maxTime: 180
       },
 
-      difficultyAccuracy: {
-        easy: 92,
-        medium: 74,
-        hard: 48
-      },
-
-      strongTopics: [
-        { name: "Algebra", correct: 8, total: 9 },
-        { name: "Functions", correct: 7, total: 8 }
+      subjects: [
+        {
+          subjectId: 1,
+          subjectName: "Physics",
+          correct: 18,
+          incorrect: 4,
+          unattempted: 3,
+          accuracy: 0.818,
+          questions: 25,
+          timeTakenSeconds: 3200,
+          avgTimePerQuestionSeconds: 145.5
+        },
+        {
+          subjectId: 2,
+          subjectName: "Chemistry",
+          correct: 16,
+          incorrect: 5,
+          unattempted: 4,
+          accuracy: 0.76,
+          questions: 25,
+          timeTakenSeconds: 2900,
+          avgTimePerQuestionSeconds: 138.1
+        },
+        {
+          subjectId: 3,
+          subjectName: "Mathematics",
+          correct: 14,
+          incorrect: 8,
+          unattempted: 3,
+          accuracy: 0.636,
+          questions: 25,
+          timeTakenSeconds: 3380,
+          avgTimePerQuestionSeconds: 153.6
+        }
       ],
 
+      difficultyDistribution: {
+        easy: 24,
+        medium: 30,
+        hard: 21
+      },
       weakTopics: [
-        { name: "Calculus", correct: 3, total: 8 },
-        { name: "Probability", correct: 2, total: 7 }
+        { name: "Mathematics: Calculus", correct: 1, total: 4 },
+        { name: "Physics: Electromagnetism", correct: 2, total: 5 }
+      ],
+      strongTopics: [
+        { name: "Physics: Kinematics", correct: 5, total: 5 },
+        { name: "Chemistry: Organic Reactions", correct: 4, total: 5 }
       ]
-    }
 
-    return of(response)
+    };
 
+    return of(response);
   }
+
+
+
+  /* ===============================
+     SUBJECT ANALYSIS MOCK
+  =============================== */
+
+  getSubjectAnalysis(subject: string): Observable<SubjectAnalysis> {
+
+    const subjectData: Record<string, SubjectAnalysis> = {
+
+      Physics: {
+        subject: "Physics",
+        score: 68,
+        total: 100,
+        rank: 37,
+        totalStudents: 1540,
+        accuracy: 82,
+        timeSpent: 53,
+        maxTime: 60,
+        performance: {
+          correct: 18,
+          wrong: 4,
+          unattempted: 3
+        },
+        difficultyBreakdown: {
+          easy: 8,
+          medium: 10,
+          hard: 7
+        },
+        difficultyAccuracy: {
+          easy: 0.9,
+          medium: 0.7,
+          hard: 0.5
+        },
+        strongTopics: [
+          { name: "Kinematics", correct: 5, total: 5 }
+        ],
+        weakTopics: [
+          { name: "Electromagnetism", correct: 2, total: 5 }
+        ]
+      },
+
+      Chemistry: {
+        subject: "Chemistry",
+        score: 64,
+        total: 100,
+        rank: 37,
+        totalStudents: 1540,
+        accuracy: 76,
+        timeSpent: 48,
+        maxTime: 60,
+        performance: {
+          correct: 16,
+          wrong: 5,
+          unattempted: 4
+        },
+        difficultyBreakdown: {
+          easy: 9,
+          medium: 11,
+          hard: 5
+        },
+        difficultyAccuracy: {
+          easy: 0.89,
+          medium: 0.73,
+          hard: 0.4
+        },
+        strongTopics: [
+          { name: "Organic Reactions", correct: 4, total: 5 }
+        ],
+        weakTopics: [
+          { name: "Hydrocarbons", correct: 1, total: 4 }
+        ]
+      },
+
+      Mathematics: {
+        subject: "Mathematics",
+        score: 50,
+        total: 100,
+        rank: 37,
+        totalStudents: 1540,
+        accuracy: 63,
+        timeSpent: 56,
+        maxTime: 60,
+        performance: {
+          correct: 14,
+          wrong: 8,
+          unattempted: 3
+        },
+        difficultyBreakdown: {
+          easy: 7,
+          medium: 9,
+          hard: 9
+        },
+        difficultyAccuracy: {
+          easy: 0.85,
+          medium: 0.67,
+          hard: 0.33
+        },
+        strongTopics: [
+          { name: "Algebra", correct: 4, total: 5 }
+        ],
+        weakTopics: [
+          { name: "Calculus", correct: 1, total: 4 }
+        ]
+      }
+
+    };
+
+    return of(subjectData[subject]);
+  }
+
 }
