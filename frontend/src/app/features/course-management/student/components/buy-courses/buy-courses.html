@@ -1,4 +1,85 @@
- <div class="ml-64 mt-25 p-8 bg-gray-100 min-h-screen">
-      <router-outlet></router-outlet>
-    </div>
-  
+
+<div class="min-h-screen bg-gray-100 p-10">
+
+<!-- Header -->
+
+<h1 class="text-3xl font-bold text-gray-800 mb-2">
+Buy Courses
+</h1>
+
+<p class="text-gray-500 mb-8">
+Select your target exam
+</p>
+
+
+<!-- Search + Dropdown -->
+
+<div class="flex gap-4 mb-10">
+
+<input
+type="text"
+placeholder="Search exam..."
+class="border p-3 rounded-lg w-80"
+(input)="searchExam($event)"
+/>
+
+<select
+class="border p-3 rounded-lg"
+(change)="selectExam($event)">
+
+<option>Select Exam</option>
+
+<option
+*ngFor="let exam of filteredExams()"
+[value]="exam.id">
+
+{{exam.name}}
+
+</option>
+
+</select>
+
+</div>
+
+
+<!-- Course Types Section -->
+
+<div *ngIf="selectedExam()">
+
+<h2 class="text-2xl font-semibold text-gray-800 mb-2">
+Select Course Type for {{selectedExam()?.name}}
+</h2>
+
+<p class="text-gray-500 mb-6">
+Choose your preferred learning method
+</p>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+<div
+*ngFor="let type of courseTypes"
+class="bg-white border rounded-xl p-6 shadow-sm hover:shadow-lg transition">
+
+<h3 class="text-lg font-semibold text-blue-600 mb-2">
+{{type.name}}
+</h3>
+
+<p class="text-gray-500 text-sm mb-4">
+{{type.desc}}
+</p>
+
+<button
+(click)="explore(type.id)"
+class="text-green-600 font-medium">
+
+Explore →
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
