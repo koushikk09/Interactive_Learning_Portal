@@ -274,9 +274,6 @@ public class QuestionService {
         if (question.getCourseId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve valid courseId for question");
         }
-        if (question.getCreatedBy() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
-        }
     }
  
     private void enrichNames(Question question) {

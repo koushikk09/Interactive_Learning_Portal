@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
- 
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
@@ -105,6 +104,7 @@ public class QuestionController {
             teacherId = resolvedTeacherId;
         }
  
+
         String extractedText = pdfQuestionImportService.extractText(file);
  
         CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
@@ -231,7 +231,6 @@ public class QuestionController {
             request.setTeacherId(resolvedTeacherId);
         }
     }
- 
     private Long resolveTeacherIdIfAuthenticated() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
