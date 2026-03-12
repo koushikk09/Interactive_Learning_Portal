@@ -1,12 +1,17 @@
 export interface Course {
-    id: number;
-    title: string;
-    description: string;
-    thumbnailUrl: string;
-    publishedAt: string;
-    createdBy: number;
-    enrollmentCount: number;
-    createdAt: string;
-    updatedAt: string;
-    subjects: any[];
+
+  id:number;
+  title:string;
+
+  exam:{
+    id:number;
+    name:string;
+  };
+
+  subject:{
+    id:number;
+    name:string;
+    description:string;
+  };
+
 }

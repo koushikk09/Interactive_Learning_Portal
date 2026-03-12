@@ -1,6 +1,5 @@
 package com.interactive_learning_portal.backend.config;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -19,12 +18,15 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Configuration
-@RequiredArgsConstructor
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
     @Value("${cors.allowed-origins:http://localhost:4200,http://localhost:3000,http://localhost:5173}")
     private String allowedOrigins;
+
+    public SecurityConfig(JwtAuthenticationFilter jwtFilter) {
+        this.jwtFilter = jwtFilter;
+    }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -53,9 +55,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers(
                                 "/api/student/tests/**",
-                                "/api/student/attempts/**",
-                                "/api/teacher/questions/**",
-                                "/api/teacher/tests/**"
+                                "/api/student/attempts/**"
                         ).permitAll()
 
                         // ✅ ADDED: these were missing — causing 403
@@ -89,7 +89,7 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/student/quizzes/**").permitAll()
                         .requestMatchers("/api/doubts/**").authenticated()
-
+                        .requestMatchers("/api/feedback/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)

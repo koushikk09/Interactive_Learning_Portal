@@ -70,6 +70,33 @@ export interface LiveClassRecording {
   downloadUrl: string;
 }
 
+export interface LiveClassSummary {
+  liveClassId: number;
+  title: string;
+  courseId: number;
+  subjectId: number;
+  teacherId: number;
+  status: LiveClassStatus;
+  scheduledTime: string;
+  durationMinutes: number;
+  isLive: boolean;
+  pollCount: number;
+  quizCount: number;
+  activeQuizCount: number;
+  startedMinutesAgo?: number | null;
+}
+
+export interface LiveClassDetailsResponse {
+  summary: LiveClassSummary;
+  totalAttendance: number;
+  presentCount: number;
+  leftCount: number;
+  absentCount: number;
+  recordingCount: number;
+  totalAttended?: number | null;
+  attendancePercentage?: number | null;
+}
+
 export interface LiveKitTokenRequest {
   classId: number;
   roomId: string;
@@ -110,7 +137,7 @@ export class LiveSessionService {
     if (filters?.teacherIds?.length) params['teacherIds'] = filters.teacherIds.map(String);
     if (filters?.courseIds?.length) params['courseIds'] = filters.courseIds.map(String);
     if (filters?.subjectIds?.length) params['subjectIds'] = filters.subjectIds.map(String);
-    return this.http.get<LiveClassLookups>(`${this.baseUrl}/live-classes/lookups`, { params });
+    return this.http.get<LiveClassLookups>(`${this.baseUrl}/teacher/live-classes/lookups`, { params });
   }
 
   getUpcomingClasses(): Observable<LiveClass[]> {
@@ -129,24 +156,28 @@ export class LiveSessionService {
     return this.http.get<LiveClass>(`${this.baseUrl}/live-classes/${id}`);
   }
 
+  getLiveClassDetails(id: number): Observable<LiveClassDetailsResponse> {
+    return this.http.get<LiveClassDetailsResponse>(`${this.baseUrl}/live-classes/${id}/details`);
+  }
+
   createInstantClass(payload: Partial<LiveClass>): Observable<LiveClass> {
-    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/teacher/instant`, payload);
+    return this.http.post<LiveClass>(`${this.baseUrl}/teacher/live-classes/instant`, payload);
   }
 
   scheduleClass(payload: Partial<LiveClass>): Observable<LiveClass> {
-    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/teacher/schedule`, payload);
+    return this.http.post<LiveClass>(`${this.baseUrl}/teacher/live-classes/schedule`, payload);
   }
 
   joinClassAsStudent(id: number): Observable<LiveClass> {
-    return this.http.post<LiveClass>(`${this.baseUrl}/live-classes/student/${id}/join`, {});
+    return this.http.post<LiveClass>(`${this.baseUrl}/student/live-classes/${id}/join`, {});
   }
 
   startClass(id: number): Observable<LiveClass> {
-    return this.http.put<LiveClass>(`${this.baseUrl}/live-classes/${id}/start`, {});
+    return this.http.put<LiveClass>(`${this.baseUrl}/teacher/live-classes/${id}/start`, {});
   }
 
   endClass(id: number): Observable<LiveClass> {
-    return this.http.put<LiveClass>(`${this.baseUrl}/live-classes/${id}/end`, {});
+    return this.http.put<LiveClass>(`${this.baseUrl}/teacher/live-classes/${id}/end`, {});
   }
 
   markAttendance(payload: AttendanceRequest) {
@@ -166,18 +197,18 @@ export class LiveSessionService {
   }
 
   getPollsByClass(liveClassId: number): Observable<Poll[]> {
-    return this.http.get<Poll[]>(`${this.baseUrl}/polls/live-class/${liveClassId}`);
+    return this.http.get<Poll[]>(`${this.baseUrl}/polls/teacher/live-class/${liveClassId}`);
   }
 
   uploadRecording(liveClassId: number, file: Blob, durationSeconds?: number): Observable<LiveClassRecording> {
     const form = new FormData();
     form.append('file', file, `live-class-${liveClassId}-${Date.now()}.webm`);
     const query = durationSeconds && durationSeconds > 0 ? `?durationSeconds=${durationSeconds}` : '';
-    return this.http.post<LiveClassRecording>(`${this.baseUrl}/live-classes/${liveClassId}/recordings${query}`, form);
+    return this.http.post<LiveClassRecording>(`${this.baseUrl}/teacher/live-classes/${liveClassId}/recordings${query}`, form);
   }
 
   listRecordings(liveClassId: number): Observable<LiveClassRecording[]> {
-    return this.http.get<LiveClassRecording[]>(`${this.baseUrl}/live-classes/${liveClassId}/recordings`);
+    return this.http.get<LiveClassRecording[]>(`${this.baseUrl}/student/live-classes/${liveClassId}/recordings`);
   }
 
   getLiveKitToken(payload: LiveKitTokenRequest): Observable<LiveKitTokenResponse> {
