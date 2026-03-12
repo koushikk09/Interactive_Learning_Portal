@@ -29,6 +29,7 @@ export const routes: Routes = [
     .then(m => m.StudentLayoutComponent),
   children: [
     { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
+    { path: 'notes', loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
   ]
 },
@@ -50,10 +51,23 @@ export const routes: Routes = [
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
   ]
 },
+
+
+
 {
   path: 'admin',
-  loadComponent: () => import('./features/dashboards/dashboard-admin/admin-dashboard.component')
-    .then(m => m.AdminDashboardComponent)
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-admin/admin-layout.component')
+      .then(m => m.AdminLayoutComponent),
+  children: [
+    {
+      path: 'dashboard',
+      loadComponent: () =>
+        import('./features/dashboards/dashboard-admin/admin-dashboard.component')
+          .then(m => m.AdminDashboardComponent)
+    },
+    { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
+  ]
 },
 
 
