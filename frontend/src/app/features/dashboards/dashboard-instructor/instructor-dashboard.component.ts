@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ThemeService } from '../dashboard-student/theme.service';
 
 @Component({
   selector: 'app-dashboard-instructor',
@@ -11,33 +11,10 @@ import { Router } from '@angular/router';
 })
 export class DashboardInstructorComponent {
 
-  constructor(private router: Router) {}
+  constructor(public themeService: ThemeService) {}
 
-  darkMode = false;
+  get darkMode() { return this.themeService.darkMode; }
 
-  sidebarItems = [
-    { label: 'Dashboard',      active: true,  badge: null },
-    { label: 'My Courses',     active: false, badge: null },
-    { label: 'Live Sessions',  active: false, badge: null },
-    { label: 'Test Dashboard', active: false, badge: null },
-    { label: 'Question Bank',  active: false, badge: null },
-    { label: 'Doubts',         active: false, badge: 5   },
-  ];
-
-  bottomItems = [
-    { label: 'Help & Support' },
-    { label: 'Settings'       },
-    { label: 'Logout'         },
-  ];
-
-  stats = [
-    { label: 'Total Students',   value: '579', sub: '+45 this month', color: '#3b82f6' },
-    { label: 'Active Courses',   value: '3',   sub: '1 draft',        color: '#10b981' },
-    { label: 'Pending Doubts',   value: '12',  sub: '5 urgent',       color: '#f97316' },
-    { label: 'Upcoming Classes', value: '3',   sub: '1 today',        color: '#8b5cf6' },
-  ];
-
-  // Student Enrollment Trend — last 6 months
   enrollmentData = [
     { month: 'Sep', value: 130 },
     { month: 'Oct', value: 175 },
@@ -54,24 +31,16 @@ export class DashboardInstructorComponent {
   ];
 
   courses = [
-    { title: 'Advanced Mathematics',    color: '#3b82f6', students: 234, rating: 4.8, lessons: 42 },
-    { title: 'Calculus II: Integration',color: '#8b5cf6', students: 156, rating: 4.7, lessons: 38 },
-    { title: 'Linear Algebra',          color: '#10b981', students: 189, rating: 4.9, lessons: 30 },
+    { title: 'Advanced Mathematics',     color: '#3b82f6', students: 234, rating: 4.8, lessons: 42 },
+    { title: 'Calculus II: Integration', color: '#8b5cf6', students: 156, rating: 4.7, lessons: 38 },
+    { title: 'Linear Algebra',           color: '#10b981', students: 189, rating: 4.9, lessons: 30 },
   ];
 
   doubts = [
-    { initials: 'P', name: 'Priya S.', time: '10m ago', question: 'How to solve partial derivatives?',  course: 'Advanced Mathematics', color: '#3b82f6' },
-    { initials: 'R', name: 'Raj M.',   time: '25m ago', question: 'Explain eigenvalues concept',        course: 'Linear Algebra',       color: '#10b981' },
-    { initials: 'A', name: 'Anita G.', time: '1h ago',  question: 'Integration by parts steps',         course: 'Calculus II',          color: '#f97316' },
+    { initials: 'P', name: 'Priya S.', time: '10m ago', question: 'How to solve partial derivatives?', course: 'Advanced Mathematics', color: '#3b82f6' },
+    { initials: 'R', name: 'Raj M.',   time: '25m ago', question: 'Explain eigenvalues concept',       course: 'Linear Algebra',       color: '#10b981' },
+    { initials: 'A', name: 'Anita G.', time: '1h ago',  question: 'Integration by parts steps',        course: 'Calculus II',          color: '#f97316' },
   ];
-
-  toggleDarkMode() { this.darkMode = !this.darkMode; }
-
-  setActive(index: number) {
-    this.sidebarItems.forEach((item, i) => item.active = i === index);
-  }
-
-  logout() { this.router.navigate(['/login']); }
 
   // ── SVG Line Chart (500 × 200) ──
   private readonly W   = 500;
