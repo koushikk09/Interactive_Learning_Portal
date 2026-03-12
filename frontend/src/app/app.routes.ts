@@ -22,33 +22,39 @@ export const routes: Routes = [
 
   // DASHBOARDS
 
-  {
-    path: 'dashboard/student',
-    canActivate: [authGuard, roleGuard],
-    data: { role: 'STUDENT' },
-    loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent)
-  },
-
-  {
-    path: 'dashboard/parent',
-    canActivate: [authGuard, roleGuard],
-    data: { role: 'PARENT' },
-    loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent)
-  },
-
-  {
-    path: 'dashboard/teacher',
-    canActivate: [authGuard, roleGuard],
-    data: { role: 'TEACHER' },
-    loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent)
-  },
-
-  {
-    path: 'dashboard/admin',
-    canActivate: [authGuard, roleGuard],
-    data: { role: 'ADMIN' },
-    loadComponent: () => import('./features/dashboards/dashboard-admin/admin-dashboard.component').then(m => m.AdminDashboardComponent)
-  },
+// ── TEMP TEST ROUTES (no guards) ──
+{
+  path: 'student',
+  loadComponent: () => import('./features/dashboards/dashboard-student/student-layout.component')
+    .then(m => m.StudentLayoutComponent),
+  children: [
+    { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
+    { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
+  ]
+},
+{
+  path: 'parent',
+  loadComponent: () => import('./features/dashboards/dashboard-parent/parent-layout.component')
+    .then(m => m.ParentLayoutComponent),
+  children: [
+    { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
+    { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
+  ]
+},
+{
+  path: 'instructor',
+  loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-layout.component')
+    .then(m => m.InstructorLayoutComponent),
+  children: [
+    { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
+    { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
+  ]
+},
+{
+  path: 'admin',
+  loadComponent: () => import('./features/dashboards/dashboard-admin/admin-dashboard.component')
+    .then(m => m.AdminDashboardComponent)
+},
 
 
   // LANDING

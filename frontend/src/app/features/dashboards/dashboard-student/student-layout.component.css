@@ -37,7 +37,7 @@
 
 /* ── SIDEBAR ── */
 .sidebar {
-  width: 220px; min-width: 210px;
+  width: 300px; min-width: 210px;
   background: var(--sidebar-bg);
   border-right: 1px solid var(--border);
   display: flex; flex-direction: column;
