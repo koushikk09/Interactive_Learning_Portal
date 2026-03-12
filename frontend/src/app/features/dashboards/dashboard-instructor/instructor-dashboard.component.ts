@@ -76,7 +76,5 @@ export class DashboardInstructorComponent {
 
   getX(i: number): number { return (i / (this.enrollmentData.length - 1)) * this.W; }
   getY(v: number): number { return this.H - (v / this.MAX) * this.H * 0.88; }
-  gotoTestDashboard() {
-    this.router.navigate(['/test-generator/question-management/create-question']);
-  }
+  
 }

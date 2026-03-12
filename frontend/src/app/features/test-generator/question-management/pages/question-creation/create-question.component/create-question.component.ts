@@ -274,17 +274,11 @@ export class CreateQuestionComponent implements OnInit {
   if (this.form.invalid) return;
 
   const token = localStorage.getItem("token");
-  console.log("Token retrieved from localStorage:", token);
 
   if (!token) {
     alert("User not logged in");
     return;
   }
-
-  const decoded: any = JSON.parse(atob(token.split('.')[1]));
-  console.log("Decoded token:", decoded);
-  const teacherId = decoded.teacherId;
-  console.log("Decoded teacherId from token:", teacherId);
 
   const type = this.form.value.questionType;
 
@@ -309,7 +303,7 @@ export class CreateQuestionComponent implements OnInit {
 
   let payload: any = {
 
-    teacherId: teacherId,
+ 
 
     courseName: course?.name,
     subjectName: subject?.name,

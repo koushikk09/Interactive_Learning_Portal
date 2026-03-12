@@ -49,4 +49,7 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
 
   ngOnInit()   {}
   ngOnDestroy(){}
+  gotoTestDashboard(){
+    this.router.navigate(['/test-generator/question-management']);
+  }
 }

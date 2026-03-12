@@ -15,27 +15,21 @@ export class QuestionService {
   private apiUrl = 'http://localhost:8080/api/teacher/questions';
 
   createQuestion(data: any) {
-    const token = localStorage.getItem("token");
 
-     console.log("Token retrieved from localStorage:", token);
-    const headers = {
-      Authorization: `Bearer ${token}`
-    };
+  const token = localStorage.getItem("token");
+  console.log("Token retrieved from localStorage:", token);
 
-    this.http.post(
-      "http://localhost:8080/api/questions",
-      data,
-      { headers }
-    ).subscribe(res => {
-      console.log(res);
-    });
-
-    return this.http.post(this.apiUrl, data, {
+  return this.http.post(
+    "http://localhost:8080/api/teacher/questions",
+    data,
+    {
       headers: {
         Authorization: `Bearer ${token}`
       }
-    });
-  }
+    }
+  );
+
+}
 
 
   getAllQuestions(): Observable<QuestionResponse[]> {
