@@ -59,6 +59,14 @@ export interface PollVoteRequest {
   option: string;
 }
 
+export interface QuizSummary {
+  quizId: number;
+  title: string;
+  totalMarks?: number;
+  durationMinutes?: number;
+  active?: boolean;
+}
+
 export interface LiveClassRecording {
   id: number;
   classId: number;
@@ -88,6 +96,12 @@ export interface LiveClassSummary {
 
 export interface LiveClassDetailsResponse {
   summary: LiveClassSummary;
+  title?: string | null;
+  subjectId?: number | null;
+  subjectName?: string | null;
+  scheduledTime?: string | any;
+  durationMinutes?: number | null;
+  recordingDurationMinutes?: number | null;
   totalAttendance: number;
   presentCount: number;
   leftCount: number;
@@ -168,6 +182,14 @@ export class LiveSessionService {
     return this.http.post<LiveClass>(`${this.baseUrl}/teacher/live-classes/schedule`, payload);
   }
 
+  updateClass(id: number, payload: Partial<LiveClass>): Observable<LiveClass> {
+    return this.http.put<LiveClass>(`${this.baseUrl}/teacher/live-classes/${id}`, payload);
+  }
+
+  deleteClass(id: number): Observable<string> {
+    return this.http.delete(`${this.baseUrl}/teacher/live-classes/${id}`, { responseType: 'text' }) as Observable<string>;
+  }
+
   joinClassAsStudent(id: number): Observable<LiveClass> {
     return this.http.post<LiveClass>(`${this.baseUrl}/student/live-classes/${id}/join`, {});
   }
@@ -198,6 +220,12 @@ export class LiveSessionService {
 
   getPollsByClass(liveClassId: number): Observable<Poll[]> {
     return this.http.get<Poll[]>(`${this.baseUrl}/polls/teacher/live-class/${liveClassId}`);
+  }
+
+  getQuizzesByClass(liveClassId: number): Observable<QuizSummary[]> {
+    return this.http.get<QuizSummary[]>(`${this.baseUrl}/student/quizzes/active`, {
+      params: { classId: String(liveClassId) },
+    });
   }
 
   uploadRecording(liveClassId: number, file: Blob, durationSeconds?: number): Observable<LiveClassRecording> {

@@ -17,6 +17,7 @@ export class TeacherSessionDetailsComponent implements OnInit {
   error = '';
   details?: LiveClassDetailsResponse;
   subjectName = '';
+  sessionDate: Date | null = null;
 
   constructor(
     private readonly api: LiveSessionService,
@@ -47,7 +48,9 @@ export class TeacherSessionDetailsComponent implements OnInit {
   }
 
   sessionTitle(): string {
-    return this.details?.summary?.title || `Session ${this.classId}`;
+    return this.details?.summary?.title
+      || this.details?.title
+      || '--';
   }
 
   pollCount(): number {
@@ -64,8 +67,8 @@ export class TeacherSessionDetailsComponent implements OnInit {
 
   subjectLabel(): string {
     if (this.subjectName) return this.subjectName;
-    const subjectId = this.details?.summary?.subjectId;
-    return subjectId ? `Subject ${subjectId}` : '—';
+    const subjectId = this.details?.subjectId ?? this.details?.summary?.subjectId;
+    return subjectId ? `Subject ${subjectId}` : '--';
   }
 
   studentsAttended(): number {
@@ -84,8 +87,13 @@ export class TeacherSessionDetailsComponent implements OnInit {
   }
 
   durationLabel(): string {
-    const total = Number(this.details?.summary?.durationMinutes ?? 0);
-    if (!Number.isFinite(total) || total <= 0) return '—';
+    const total = Number(
+      this.details?.recordingDurationMinutes
+        ?? this.details?.durationMinutes
+        ?? this.details?.summary?.durationMinutes
+        ?? 0,
+    );
+    if (!Number.isFinite(total) || total <= 0) return '--';
     const hours = Math.floor(total / 60);
     const minutes = total % 60;
     if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
@@ -99,11 +107,11 @@ export class TeacherSessionDetailsComponent implements OnInit {
     this.api.getLiveClassDetails(this.classId).subscribe({
       next: (details: LiveClassDetailsResponse) => {
         this.details = details;
+        if (details?.subjectName) this.subjectName = details.subjectName;
+        this.sessionDate = this.toDate(details?.scheduledTime ?? details?.summary?.scheduledTime);
         this.loading = false;
-        const subjectId = details?.summary?.subjectId;
-        if (subjectId) {
-          this.loadSubjectName(subjectId);
-        }
+        const subjectId = details?.subjectId ?? details?.summary?.subjectId;
+        if (subjectId && !this.subjectName) this.loadSubjectName(subjectId);
       },
       error: () => {
         this.error = 'Unable to load session details.';
@@ -116,8 +124,36 @@ export class TeacherSessionDetailsComponent implements OnInit {
     this.api.getLiveClassLookups({ subjectIds: [subjectId] }).subscribe({
       next: (lookups) => {
         const subject = (lookups.subjects ?? []).find((item) => item.id === subjectId);
-        this.subjectName = subject?.name ?? '';
+        this.subjectName = subject?.name ?? `Subject ${subjectId}`;
+      },
+      error: () => {
+        this.subjectName = `Subject ${subjectId}`;
       },
     });
+  }
+
+  private toDate(value: any): Date | null {
+    if (!value) return null;
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+    if (typeof value === 'number' || typeof value === 'string') {
+      const parsed = new Date(value);
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+    if (Array.isArray(value)) {
+      const [y, m, d, h = 0, min = 0, s = 0] = value;
+      if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null;
+      return new Date(y, m - 1, d, h ?? 0, min ?? 0, s ?? 0);
+    }
+    if (typeof value === 'object') {
+      const y = value.year ?? value.yearValue;
+      const m = value.monthValue ?? value.month;
+      const d = value.dayOfMonth ?? value.day;
+      const h = value.hour ?? 0;
+      const min = value.minute ?? value.minutes ?? 0;
+      const s = value.second ?? 0;
+      if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null;
+      return new Date(y, m - 1, d, h ?? 0, min ?? 0, s ?? 0);
+    }
+    return null;
   }
 }

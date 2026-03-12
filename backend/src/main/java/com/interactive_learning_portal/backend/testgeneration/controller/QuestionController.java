@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
@@ -75,16 +74,15 @@ public class QuestionController {
     @PostMapping(value = "/bulk", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<Question>> createQuestions(
             @RequestBody List<@Valid Question> questions) {
-        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        Long resolvedTeacherId = resolveTeacherIdIfAuthenticated();
         if (questions != null) {
             for (Question question : questions) {
                 if (question == null) {
                     continue;
                 }
-                if (question.getCreatedBy() != null && !question.getCreatedBy().equals(resolvedTeacherId)) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
+                if (resolvedTeacherId != null && question.getCreatedBy() == null) {
+                    question.setCreatedBy(resolvedTeacherId);
                 }
-                question.setCreatedBy(resolvedTeacherId);
             }
         }
 
@@ -102,11 +100,10 @@ public class QuestionController {
             @RequestParam(defaultValue = "MEDIUM") Difficulty difficulty,
             @RequestParam(defaultValue = "1") Integer marks,
             @RequestParam(defaultValue = "false") boolean persist) {
-        Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        if (teacherId != null && !teacherId.equals(resolvedTeacherId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
+        Long resolvedTeacherId = resolveTeacherIdIfAuthenticated();
+        if (teacherId == null && resolvedTeacherId != null) {
+            teacherId = resolvedTeacherId;
         }
-        teacherId = resolvedTeacherId;
 
         String extractedText = pdfQuestionImportService.extractText(file);
 
@@ -229,17 +226,16 @@ public class QuestionController {
     }
 
     private void applyTeacherIdFromJwt(CreateQuestionRequest request) {
-        Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        if (request.getTeacherId() != null && !request.getTeacherId().equals(resolvedTeacherId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
+        Long resolvedTeacherId = resolveTeacherIdIfAuthenticated();
+        if (request.getTeacherId() == null && resolvedTeacherId != null) {
+            request.setTeacherId(resolvedTeacherId);
         }
-        request.setTeacherId(resolvedTeacherId);
     }
 
-    private Long resolveTeacherIdOrThrow() {
+    private Long resolveTeacherIdIfAuthenticated() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+            return null;
         }
         Long userId = null;
         Object principal = authentication.getPrincipal();
@@ -251,12 +247,8 @@ public class QuestionController {
             userId = teacherRepository.findUserIdByEmail(email).orElse(null);
         }
         if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to resolve user from JWT");
+            return null;
         }
-        return teacherRepository.findUserIdByUserId(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN,
-                        "Teacher profile not found for authenticated user"
-                ));
+        return teacherRepository.findUserIdByUserId(userId).orElse(null);
     }
 }

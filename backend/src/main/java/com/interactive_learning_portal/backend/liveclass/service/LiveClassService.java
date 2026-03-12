@@ -21,6 +21,9 @@ import com.interactive_learning_portal.backend.liveclass.util.RoomIdGenerator;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -262,16 +265,38 @@ public class LiveClassService {
         return liveRepo.findAll();
     }
 
+    public List<LiveClass> getAll(Pageable pageable) {
+        return liveRepo.findAll(pageable).getContent();
+    }
+
     public List<LiveClass> getUpcoming() {
         return liveRepo.findByStatus(LiveClassStatus.UPCOMING);
+    }
+
+    public List<LiveClass> getUpcoming(Pageable pageable) {
+        return liveRepo.findByStatus(LiveClassStatus.UPCOMING, pageable).getContent();
     }
 
     public List<LiveClass> getOngoing() {
         return liveRepo.findByStatus(LiveClassStatus.ONGOING);
     }
 
+    public List<LiveClass> getOngoing(Pageable pageable) {
+        return liveRepo.findByStatus(LiveClassStatus.ONGOING, pageable).getContent();
+    }
+
     public List<LiveClass> getCompleted() {
         return liveRepo.findByStatus(LiveClassStatus.COMPLETED);
+    }
+
+    public List<LiveClass> getCompleted(Pageable pageable) {
+        return liveRepo.findByStatus(LiveClassStatus.COMPLETED, pageable).getContent();
+    }
+
+    public Pageable latestPage(int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = size < 1 ? 5 : Math.min(size, 100);
+        return PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "scheduledTime"));
     }
 
     public LiveClassCountsResponse getCounts(Long liveClassId) {
@@ -292,6 +317,11 @@ public class LiveClassService {
 
         LiveClassDetailsResponse response = new LiveClassDetailsResponse();
         response.setSummary(toSummary(liveClass));
+        response.setTitle(liveClass.getTitle());
+        response.setSubjectId(liveClass.getSubjectId());
+        response.setScheduledTime(liveClass.getScheduledTime());
+        response.setDurationMinutes(liveClass.getDurationMinutes());
+        response.setRecordingDurationMinutes(liveClass.getRecordingDurationMinutes());
 
         response.setTotalAttendance(attendanceRepo.countByLiveClass_Id(liveClassId));
         response.setPresentCount(attendanceRepo.countByLiveClass_IdAndStatus(liveClassId, AttendanceStatus.PRESENT));
@@ -300,6 +330,12 @@ public class LiveClassService {
         response.setRecordingCount(recordingRepo.countByLiveClass_Id(liveClassId));
         response.setTotalAttended(liveClass.getTotalAttended());
         response.setAttendancePercentage(liveClass.getAttendancePercentage());
+        Long subjectId = liveClass.getSubjectId();
+        if (subjectId != null) {
+            subjectRepository.findById(subjectId)
+                    .map(subject -> subject.getName())
+                    .ifPresent(response::setSubjectName);
+        }
 
         return response;
     }
