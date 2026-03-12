@@ -1,19 +1,21 @@
-import { CommonModule, formatDate } from '@angular/common';
+﻿import { CommonModule, formatDate } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin, of, catchError } from 'rxjs';
+import { LucideAngularModule, Radio } from 'lucide-angular';
 import { LiveSessionService, LiveClass, LiveClassDetailsResponse, LiveClassStatus, LookupItem } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-teacher-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './teacher-dashboard.component.html',
   styleUrls: ['./teacher-dashboard.component.css'],
 })
 export class TeacherDashboardComponent implements OnInit {
+  readonly RadioIcon = Radio;
   teacherId = 0;
   teacherName = 'Teacher';
   upcomingClasses: LiveClass[] = [];
@@ -34,6 +36,7 @@ export class TeacherDashboardComponent implements OnInit {
   instantSubjectName = '';
   instantTopic = '';
   instantError = '';
+  creatingInstant = false;
 
   // schedule class modal state
   showScheduleForm = false;
@@ -45,6 +48,7 @@ export class TeacherDashboardComponent implements OnInit {
   scheduleTime = '';
   scheduleDurationMinutes = 60;
   scheduleError = '';
+  creatingSchedule = false;
 
   // edit class modal state
   showEditForm = false;
@@ -118,7 +122,7 @@ export class TeacherDashboardComponent implements OnInit {
 
   private byTeacherSorted(classes: LiveClass[] | null | undefined): LiveClass[] {
     const teacherId = Number(this.teacherId);
-    const list = classes ?? [];
+    const list = this.uniqueByKey(classes ?? []);
     const filtered = teacherId > 0
       ? list.filter((item) => Number(item.teacherId) === teacherId)
       : list;
@@ -165,7 +169,7 @@ export class TeacherDashboardComponent implements OnInit {
   ongoingSubline(item: LiveClass): string {
     const subject = this.subjectLabel(item);
     const topic = item.meetingLink?.trim();
-    return topic ? `${subject} • ${topic}` : subject;
+    return topic ? `${subject} · ${topic}` : subject;
   }
 
   startedAgoLabel(item: LiveClass): string {
@@ -240,6 +244,26 @@ export class TeacherDashboardComponent implements OnInit {
     return item.totalAttended ?? 0;
   }
 
+
+
+  ongoingStudentsLabel(item: LiveClass): string {
+    const count = this.safeCount(item.totalAttended);
+    return `${count} ${count === 1 ? 'student' : 'students'}`;
+  }
+
+  upcomingEnrolledLabel(item: LiveClass): string {
+    const count = this.safeCount(item.totalAttended);
+    return `${count} enrolled`;
+  }
+
+  pastPollCount(item: LiveClass): number {
+    return this.safeCount(this.completedDetails[item.id]?.summary?.pollCount);
+  }
+
+  pastQuizCount(item: LiveClass): number {
+    return this.safeCount(this.completedDetails[item.id]?.summary?.quizCount);
+  }
+
   // open the instant class dialog
   openInstant(): void {
     this.instantTitle = '';
@@ -260,6 +284,7 @@ export class TeacherDashboardComponent implements OnInit {
 
   submitInstant(): void {
     this.instantError = '';
+    if (this.creatingInstant) return;
     if (!this.instantTitle.trim() || !this.instantSubjectName.trim()) {
       this.instantError = 'Title & subject required';
       return;
@@ -290,14 +315,17 @@ export class TeacherDashboardComponent implements OnInit {
       meetingLink: this.instantTopic.trim() || undefined,
     };
 
+    this.creatingInstant = true;
     this.api.createInstantClass(payload).subscribe({
       next: (created) => {
+        this.creatingInstant = false;
         this.showInstantForm = false;
         this.router.navigate(['/live', created.id, 'teacher'], {
           queryParams: { autojoin: '1' },
         });
       },
       error: (err) => {
+        this.creatingInstant = false;
         console.error('instant create error', err);
         this.instantError = err?.error?.message || 'Unable to create class';
       }
@@ -328,6 +356,7 @@ export class TeacherDashboardComponent implements OnInit {
 
   submitSchedule(): void {
     this.scheduleError = '';
+    if (this.creatingSchedule) return;
     if (!this.scheduleTitle.trim() || !this.scheduleDate || !this.scheduleTime) {
       this.scheduleError = 'Please fill title, date and time.';
       return;
@@ -348,6 +377,7 @@ export class TeacherDashboardComponent implements OnInit {
       return;
     }
 
+    this.creatingSchedule = true;
     this.api.scheduleClass({
       teacherId: resolvedTeacherId,
       courseId: resolvedCourseId,
@@ -359,11 +389,13 @@ export class TeacherDashboardComponent implements OnInit {
       meetingLink: this.scheduleTopic.trim() || undefined,
     }).subscribe({
       next: () => {
+        this.creatingSchedule = false;
         this.showScheduleForm = false;
         this.refresh();
         this.router.navigate(['/live/teacher']);
       },
       error: (err) => {
+        this.creatingSchedule = false;
         console.error('schedule error', err);
         this.scheduleError = err?.error?.message ?? 'Unable to schedule class.';
       },
@@ -463,6 +495,8 @@ export class TeacherDashboardComponent implements OnInit {
     this.router.navigate(['/live/teacher/quiz', item.id]);
   }
 
+
+
   endClass(item: LiveClass): void {
     this.api.endClass(item.id).subscribe({
       next: (updated) => {
@@ -534,6 +568,13 @@ export class TeacherDashboardComponent implements OnInit {
 
   private normalizeName(value: string): string {
     return value.trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+
+
+  private safeCount(value: any): number {
+    const num = Number(value);
+    return Number.isFinite(num) && num >= 0 ? num : 0;
   }
 
   private buildScheduledTime(dateValue: string, timeValue: string): string | null {
@@ -647,6 +688,21 @@ export class TeacherDashboardComponent implements OnInit {
     return Array.from(map.values());
   }
 
+  private uniqueByKey(items: LiveClass[]): LiveClass[] {
+    const seen = new Set<string>();
+    const result: LiveClass[] = [];
+    for (const item of items ?? []) {
+      const numericId = Number(item.id);
+      const key = Number.isFinite(numericId) && numericId > 0
+        ? `id:${numericId}`
+        : `t:${(item.title || '').trim().toLowerCase()}|s:${String(item.scheduledTime || '').trim()}|teacher:${item.teacherId}|subject:${item.subjectId}|course:${item.courseId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(item);
+    }
+    return result;
+  }
+
   private loadCompletedDetails(items: LiveClass[]): void {
     const ids = Array.from(new Set(items.map((item) => item.id).filter((id) => Number.isFinite(id))));
     if (!ids.length) return;
@@ -697,6 +753,8 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
 }
+
+
 
 
 

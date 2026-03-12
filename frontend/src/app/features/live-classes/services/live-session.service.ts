@@ -174,6 +174,12 @@ export class LiveSessionService {
     return this.http.get<LiveClassDetailsResponse>(`${this.baseUrl}/live-classes/${id}/details`);
   }
 
+  getSessionSummaries(status?: LiveClassStatus): Observable<LiveClassSummary[]> {
+    const params: Record<string, string> = {};
+    if (status) params['status'] = status;
+    return this.http.get<LiveClassSummary[]>(`${this.baseUrl}/teacher/live-classes/summaries`, { params });
+  }
+
   createInstantClass(payload: Partial<LiveClass>): Observable<LiveClass> {
     return this.http.post<LiveClass>(`${this.baseUrl}/teacher/live-classes/instant`, payload);
   }
