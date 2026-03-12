@@ -1,7 +1,7 @@
 package com.interactive_learning_portal.backend.testgeneration.controller;
  
 import java.util.List;
-
+ 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -18,11 +18,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-
+ 
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
-
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.ImageUploadResponse;
@@ -32,17 +31,13 @@ import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportRespo
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
-
- 
- 
-
 import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
 import com.interactive_learning_portal.backend.testgeneration.service.QuestionService;
-
-
-
+ 
+import jakarta.validation.Valid;
+ 
 @RestController
 @RequestMapping("/api/teacher/questions")
 public class QuestionController {
@@ -53,7 +48,7 @@ public class QuestionController {
     private final FileStorageService fileStorageService;
     private final CatalogService catalogService;
     private final TeacherRepository teacherRepository;
-
+ 
     public QuestionController(QuestionService questionService,
                               PdfQuestionImportService pdfQuestionImportService,
                               MathSymbolCatalogService mathSymbolCatalogService,
@@ -72,7 +67,7 @@ public class QuestionController {
     public ResponseEntity<CreateQuestionResponse> createQuestion(
             @Valid @RequestBody CreateQuestionRequest request) {
         applyTeacherIdFromJwt(request);
-
+ 
         Question saved = questionService.saveQuestionFromRequest(request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(saved, request));
     }
@@ -92,7 +87,7 @@ public class QuestionController {
                 question.setCreatedBy(resolvedTeacherId);
             }
         }
-
+ 
         List<Question> saved = questionService.saveQuestions(questions);
         return ResponseEntity.ok(saved);
     }
@@ -112,7 +107,7 @@ public class QuestionController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
         }
         teacherId = resolvedTeacherId;
-
+ 
         String extractedText = pdfQuestionImportService.extractText(file);
  
         CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
@@ -198,21 +193,17 @@ public class QuestionController {
         response.setImageUrl("/api/files/" + filename);
         return ResponseEntity.ok(response);
     }
-
+ 
     @GetMapping("/number/{questionNumber}")
     public ResponseEntity<TeacherQuestionView> getQuestionByNumber(
             @PathVariable Integer questionNumber) {
-
+ 
         TeacherQuestionView question =
                 questionService.getTeacherQuestionByNumber(questionNumber);
-
+ 
         return ResponseEntity.ok(question);
     }
  
-
-
-    
-
     @PutMapping("/{questionText}")
     public ResponseEntity<CreateQuestionResponse> updateQuestionByText(
             @PathVariable String questionText,
@@ -236,7 +227,7 @@ public class QuestionController {
         Question updated = questionService.updateQuestionByNumber(questionNumber, request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
     }
-
+ 
     private void applyTeacherIdFromJwt(CreateQuestionRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         if (request.getTeacherId() != null && !request.getTeacherId().equals(resolvedTeacherId)) {
@@ -244,7 +235,7 @@ public class QuestionController {
         }
         request.setTeacherId(resolvedTeacherId);
     }
-
+ 
     private Long resolveTeacherIdOrThrow() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -269,3 +260,4 @@ public class QuestionController {
                 ));
     }
 }
+ 

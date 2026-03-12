@@ -10,7 +10,7 @@ import { UpdateQuestionComponent } from './pages/update-question.component/updat
 export const QUESTION_MANAGEMENT_ROUTES: Routes = [
   {
     path: '',
-    canActivate: [questionPasswordGuard],
+    //canActivate: [questionPasswordGuard],
     component: QuestionBankDashboard
   },
 
