@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ThemeService } from '../dashboard-student/theme.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -11,69 +11,12 @@ import { Router } from '@angular/router';
 })
 export class AdminDashboardComponent {
 
-  constructor(private router: Router) {}
+  constructor(public themeService: ThemeService) {}
 
-  darkMode = false;
-
-  sidebarItems = [
-    {
-      label: 'Dashboard', active: true, badge: null,
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`
-    },
-    {
-      label: 'Users', active: false, badge: null,
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
-    },
-    {
-      label: 'Courses', active: false, badge: null,
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`
-    },
-    {
-      label: 'Feedback', active: false, badge: 3,
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
-    },
-    {
-      label: 'Revenue', active: false, badge: null,
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`
-    },
-  ];
-
-  bottomItems = [
-    {
-      label: 'Help & Support', action: null,
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
-    },
-    {
-      label: 'Settings', action: null,
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
-    },
-    {
-      label: 'Logout', action: () => this.logout(),
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`
-    },
-  ];
-
-  stats = [
-    {
-      label: 'Total Users', value: '3,212', sub: '+18%', up: true, color: '#3b82f6',
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
-    },
-    {
-      label: 'Active Courses', value: '145', sub: '+12', up: true, color: '#10b981',
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`
-    },
-    {
-      label: 'Monthly Revenue', value: '$32.4K', sub: '+22%', up: true, color: '#8b5cf6',
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`
-    },
-    {
-      label: 'Completion Rate', value: '73%', sub: '-2%', up: false, color: '#f59e0b',
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`
-    },
-  ];
+  get darkMode() { return this.themeService.darkMode; }
 
   revenueData = [
-    { month: 'Sep', value: 8000 },
+    { month: 'Sep', value: 8000  },
     { month: 'Oct', value: 22000 },
     { month: 'Nov', value: 17000 },
     { month: 'Dec', value: 21000 },
@@ -105,14 +48,6 @@ export class AdminDashboardComponent {
     { initials: 'M', name: 'Mike Kumar',         role: 'Student', time: 'Yesterday', status: 'Active',   color: '#8b5cf6' },
     { initials: 'S', name: 'Sara Khan',          role: 'Teacher', time: 'Yesterday', status: 'Active',   color: '#06b6d4' },
   ];
-
-  toggleDarkMode() { this.darkMode = !this.darkMode; }
-
-  setActive(index: number) {
-    this.sidebarItems.forEach((item, i) => item.active = i === index);
-  }
-
-  logout() { this.router.navigate(['/login']); }
 
   // ── Revenue Line Chart (SVG 500x180) ──
   private readonly W = 500;
@@ -146,13 +81,8 @@ export class AdminDashboardComponent {
     return path;
   }
 
-  getRevenueX(i: number): number {
-    return (i / (this.revenueData.length - 1)) * this.W;
-  }
-
-  getRevenueY(value: number): number {
-    return this.H - (value / this.MAX_REV) * this.H * 0.88;
-  }
+  getRevenueX(i: number): number { return (i / (this.revenueData.length - 1)) * this.W; }
+  getRevenueY(value: number): number { return this.H - (value / this.MAX_REV) * this.H * 0.88; }
 
   // ── Donut Chart Segments ──
   getDonutSegments(): { d: string; color: string; label: string; pct: number }[] {
@@ -178,8 +108,5 @@ export class AdminDashboardComponent {
 
   // ── Bar Chart Height ──
   get maxUsers(): number { return Math.max(...this.userGrowth.map(u => u.users)); }
-
-  getBarHeight(users: number): number {
-    return (users / this.maxUsers) * 140;
-  }
+  getBarHeight(users: number): number { return (users / this.maxUsers) * 140; }
 }

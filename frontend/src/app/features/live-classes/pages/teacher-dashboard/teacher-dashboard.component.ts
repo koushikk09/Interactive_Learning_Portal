@@ -1,15 +1,15 @@
-﻿import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { LiveSessionService, LiveClass, LiveClassStatus, LookupItem } from '../../services/live-session.service';
+import { forkJoin, of, catchError } from 'rxjs';
+import { LiveSessionService, LiveClass, LiveClassDetailsResponse, LiveClassStatus, LookupItem } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-teacher-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe],
+  imports: [CommonModule, FormsModule],
   templateUrl: './teacher-dashboard.component.html',
   styleUrls: ['./teacher-dashboard.component.css'],
 })
@@ -24,6 +24,8 @@ export class TeacherDashboardComponent implements OnInit {
   loading = false;
   teachers: LookupItem[] = [];
   courses: LookupItem[] = [];
+  subjectNameMap: Record<number, string> = {};
+  completedDetails: Record<number, LiveClassDetailsResponse> = {};
 
   // instant class modal state
   showInstantForm = false;
@@ -43,6 +45,16 @@ export class TeacherDashboardComponent implements OnInit {
   scheduleTime = '';
   scheduleDurationMinutes = 60;
   scheduleError = '';
+
+  // edit class modal state
+  showEditForm = false;
+  editMenuOpen = false;
+  editTitle = '';
+  editDate = '';
+  editTime = '';
+  editDurationMinutes = 60;
+  editError = '';
+  editItem?: LiveClass;
 
   constructor(
     private readonly api: LiveSessionService,
@@ -65,6 +77,7 @@ export class TeacherDashboardComponent implements OnInit {
         this.teachers = lookups.teachers ?? [];
         this.courses = lookups.courses ?? [];
         this.subjects = lookups.subjects ?? [];
+        this.cacheSubjects(this.subjects);
         const mappedId = this.resolveTeacherId();
         if (mappedId > 0) {
           this.teacherId = mappedId;
@@ -91,6 +104,12 @@ export class TeacherDashboardComponent implements OnInit {
         this.upcomingClasses = this.byTeacherSorted(upcoming);
         this.ongoingClasses = this.byTeacherSorted(ongoing);
         this.completedClasses = this.byTeacherSorted(completed);
+        this.prefetchSubjects([
+          ...this.upcomingClasses,
+          ...this.ongoingClasses,
+          ...this.completedClasses,
+        ]);
+        this.loadCompletedDetails(this.completedClasses);
         this.loading = false;
       },
       error: () => (this.loading = false),
@@ -118,6 +137,108 @@ export class TeacherDashboardComponent implements OnInit {
   upcoming(): LiveClass[] { return this.upcomingClasses.filter((it) => this.matches(it, 'UPCOMING')); }
   ongoing(): LiveClass[] { return this.ongoingClasses.filter((it) => this.matches(it, 'ONGOING')); }
   completed(): LiveClass[] { return this.completedClasses.filter((it) => this.matches(it, 'COMPLETED')); }
+
+  titleLabel(item: LiveClass): string {
+    const detailTitle = this.completedDetails[item.id]?.title;
+    const title = (detailTitle ?? item.title ?? '').trim();
+    return title ? title : 'Untitled Session';
+  }
+
+  subjectLabel(item: LiveClass): string {
+    const subjectId = Number(item.subjectId);
+    const detailsName = this.completedDetails[item.id]?.subjectName;
+    if (detailsName) return detailsName;
+    if (Number.isFinite(subjectId) && subjectId > 0) {
+      const cached = this.subjectNameMap[subjectId];
+      if (cached) return cached;
+      const match = this.subjects.find((s) => s.id === subjectId);
+      if (match?.name) {
+        this.subjectNameMap[subjectId] = match.name;
+        return match.name;
+      }
+      this.fetchSubjectName(subjectId);
+    }
+    if (Number.isFinite(subjectId) && subjectId > 0) return `Subject ${subjectId}`;
+    return 'Subject';
+  }
+
+  ongoingSubline(item: LiveClass): string {
+    const subject = this.subjectLabel(item);
+    const topic = item.meetingLink?.trim();
+    return topic ? `${subject} • ${topic}` : subject;
+  }
+
+  startedAgoLabel(item: LiveClass): string {
+    const start = this.toDate(item.scheduledTime);
+    if (!start) return 'Started recently';
+    const diffMs = Date.now() - start.getTime();
+    const mins = Math.max(0, Math.round(diffMs / 60000));
+    if (mins <= 1) return 'Started just now';
+    if (mins < 60) return `Started ${mins} mins ago`;
+    const hours = Math.floor(mins / 60);
+    const rem = mins % 60;
+    if (rem === 0) return `Started ${hours}h ago`;
+    return `Started ${hours}h ${rem}m ago`;
+  }
+
+  upcomingDateLabel(item: LiveClass): string {
+    const date = this.toDate(item.scheduledTime);
+    if (!date) return 'Date TBD';
+    const today = new Date();
+    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const startOfThatDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const diffDays = Math.round((startOfThatDay.getTime() - startOfToday.getTime()) / 86400000);
+    const timePart = this.formatTime(date);
+    if (diffDays === 0) return `Today, ${timePart}`;
+    if (diffDays === 1) return `Tomorrow, ${timePart}`;
+    return `${this.formatDate(date)}, ${timePart}`;
+  }
+
+  upcomingDurationLabel(item: LiveClass): string {
+    const total = Number(item.durationMinutes ?? 0);
+    if (!Number.isFinite(total) || total <= 0) return 'Duration TBD';
+    const hours = Math.floor(total / 60);
+    const minutes = total % 60;
+    if (hours > 0 && minutes === 0) return hours === 1 ? '1 hour' : `${hours} hours`;
+    if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
+    return `${minutes} min`;
+  }
+
+  pastDateLabel(item: LiveClass): string {
+    const details = this.completedDetails[item.id];
+    const date = this.toDate(details?.scheduledTime ?? details?.summary?.scheduledTime ?? item.scheduledTime);
+    if (!date) return 'Date TBD';
+    return this.formatDate(date);
+  }
+
+  pastDurationLabel(item: LiveClass): string {
+    const details = this.completedDetails[item.id];
+    const total = Number(
+      details?.recordingDurationMinutes
+        ?? item.recordingDurationMinutes
+        ?? details?.durationMinutes
+        ?? details?.summary?.durationMinutes
+        ?? item.durationMinutes
+        ?? 0,
+    );
+    if (!Number.isFinite(total) || total <= 0) return 'Duration: --';
+    const hours = Math.floor(total / 60);
+    const minutes = total % 60;
+    if (hours > 0 && minutes > 0) return `Duration: ${hours}h ${minutes}m`;
+    if (hours > 0) return `Duration: ${hours}h`;
+    return `Duration: ${minutes}m`;
+  }
+
+  pastAttendedCount(item: LiveClass): number {
+    const details = this.completedDetails[item.id];
+    if (details) {
+      const totalAttended = details.totalAttended;
+      if (Number.isFinite(totalAttended as number)) return totalAttended as number;
+      if (Number.isFinite(details.presentCount as number)) return details.presentCount;
+      if (Number.isFinite(details.totalAttendance as number)) return details.totalAttendance;
+    }
+    return item.totalAttended ?? 0;
+  }
 
   // open the instant class dialog
   openInstant(): void {
@@ -249,6 +370,85 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
+  openEdit(item: LiveClass): void {
+    this.editItem = item;
+    this.editTitle = item.title ?? '';
+    const split = this.splitScheduledTime(item.scheduledTime);
+    this.editDate = split.date;
+    this.editTime = split.time;
+    this.editDurationMinutes = Number(item.durationMinutes || 60);
+    this.editError = '';
+    this.editMenuOpen = false;
+    this.showEditForm = true;
+  }
+
+  closeEdit(): void {
+    this.showEditForm = false;
+    this.editMenuOpen = false;
+    this.editError = '';
+  }
+
+  toggleEditMenu(): void {
+    this.editMenuOpen = !this.editMenuOpen;
+  }
+
+  submitEdit(): void {
+    if (!this.editItem) return;
+    this.editError = '';
+    this.editMenuOpen = false;
+    if (!this.editTitle.trim() || !this.editDate || !this.editTime) {
+      this.editError = 'Please fill title, date and time.';
+      return;
+    }
+
+    const scheduledTime = this.buildScheduledTime(this.editDate, this.editTime);
+    if (!scheduledTime) {
+      this.editError = 'Invalid date/time format.';
+      return;
+    }
+
+    const payload: Partial<LiveClass> = {
+      title: this.editTitle.trim(),
+      scheduledTime,
+      durationMinutes: Number(this.editDurationMinutes),
+    };
+
+    this.api.updateClass(this.editItem.id, payload).subscribe({
+      next: () => {
+        this.showEditForm = false;
+        this.editMenuOpen = false;
+        this.refresh();
+        this.router.navigate(['/live/teacher']);
+      },
+      error: (err) => {
+        console.error('update error', err);
+        this.editError = err?.error?.message ?? 'Unable to update class.';
+      },
+    });
+  }
+
+  deleteUpcomingClass(): void {
+    if (!this.editItem) return;
+    this.editError = '';
+    this.editMenuOpen = false;
+    this.api.deleteClass(this.editItem.id).subscribe({
+      next: () => {
+        this.showEditForm = false;
+        this.editMenuOpen = false;
+        this.refresh();
+        this.router.navigate(['/live/teacher']);
+      },
+      error: (err) => {
+        console.error('delete error', err);
+        this.editError = err?.error?.message ?? 'Unable to delete class.';
+      },
+    });
+  }
+
+  openPastDetails(item: LiveClass): void {
+    this.router.navigate(['/live/teacher/session', item.id]);
+  }
+
   startClass(item: LiveClass): void {
     this.api.startClass(item.id).subscribe((updated) => {
       this.router.navigate(['/live', updated.id, 'teacher']);
@@ -264,7 +464,20 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   endClass(item: LiveClass): void {
-    this.api.endClass(item.id).subscribe(() => this.refresh());
+    this.api.endClass(item.id).subscribe({
+      next: (updated) => {
+        const ended = updated ?? { ...item, status: 'COMPLETED', isLive: false };
+        this.ongoingClasses = this.ongoingClasses.filter((cls) => cls.id !== item.id);
+        this.completedClasses = this.byTeacherSorted([
+          ended,
+          ...this.completedClasses.filter((cls) => cls.id !== item.id),
+        ]);
+        this.loadCompletedDetails(this.completedClasses);
+      },
+      error: () => {
+        this.refresh();
+      },
+    });
   }
 
   logout(): void {
@@ -351,6 +564,139 @@ export class TeacherDashboardComponent implements OnInit {
     return null;
   }
 
+  private toDate(value?: any): Date | null {
+    if (!value) return null;
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+    if (typeof value === 'number' || typeof value === 'string') {
+      const parsed = new Date(value);
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+    if (Array.isArray(value)) {
+      const [y, m, d, h = 0, min = 0, s = 0] = value;
+      if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null;
+      return new Date(y, m - 1, d, h ?? 0, min ?? 0, s ?? 0);
+    }
+    if (typeof value === 'object') {
+      const y = value.year ?? value.yearValue;
+      const m = value.monthValue ?? value.month;
+      const d = value.dayOfMonth ?? value.day;
+      const h = value.hour ?? 0;
+      const min = value.minute ?? value.minutes ?? 0;
+      const s = value.second ?? 0;
+      if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null;
+      return new Date(y, m - 1, d, h ?? 0, min ?? 0, s ?? 0);
+    }
+    return null;
+  }
+
+  private formatDate(value: Date): string {
+    return formatDate(value, 'MMM d, y', 'en-IN');
+  }
+
+  private formatTime(value: Date): string {
+    return formatDate(value, 'h:mm a', 'en-IN');
+  }
+
+  private cacheSubjects(list: LookupItem[]): void {
+    for (const item of list ?? []) {
+      if (item?.id != null && item?.name) {
+        this.subjectNameMap[item.id] = item.name;
+      }
+    }
+  }
+
+  private prefetchSubjects(items: LiveClass[]): void {
+    const ids = Array.from(new Set(
+      items
+        .map((item) => Number(item.subjectId))
+        .filter((id) => Number.isFinite(id) && id > 0 && !this.subjectNameMap[id]),
+    ));
+    if (!ids.length) return;
+    this.api.getLiveClassLookups({ subjectIds: ids }).subscribe({
+      next: (lookups) => {
+        const subjects = lookups.subjects ?? [];
+        if (subjects.length) {
+          this.cacheSubjects(subjects);
+          this.subjects = this.mergeLookups(this.subjects, subjects);
+        }
+      },
+    });
+  }
+
+  private fetchSubjectName(subjectId: number): void {
+    if (this.subjectNameMap[subjectId]) return;
+    this.api.getLiveClassLookups({ subjectIds: [subjectId] }).subscribe({
+      next: (lookups) => {
+        const subject = (lookups.subjects ?? []).find((item) => item.id === subjectId);
+        if (subject?.name) {
+          this.subjectNameMap[subjectId] = subject.name;
+          this.subjects = this.mergeLookups(this.subjects, [subject]);
+        }
+      },
+    });
+  }
+
+  private mergeLookups(existing: LookupItem[], incoming: LookupItem[]): LookupItem[] {
+    const map = new Map<number, LookupItem>();
+    for (const item of existing ?? []) {
+      map.set(item.id, item);
+    }
+    for (const item of incoming ?? []) {
+      map.set(item.id, item);
+    }
+    return Array.from(map.values());
+  }
+
+  private loadCompletedDetails(items: LiveClass[]): void {
+    const ids = Array.from(new Set(items.map((item) => item.id).filter((id) => Number.isFinite(id))));
+    if (!ids.length) return;
+    const requests = ids.map((id) =>
+      this.api.getLiveClassDetails(id).pipe(catchError(() => of(null))),
+    );
+    forkJoin(requests).subscribe({
+      next: (results) => {
+        const updates: Record<number, LiveClassDetailsResponse> = {};
+        const subjectIds: number[] = [];
+        results.forEach((details, idx) => {
+          if (!details) return;
+          const id = ids[idx];
+          updates[id] = details;
+          const subjectId = Number(details.summary?.subjectId);
+          if (Number.isFinite(subjectId) && subjectId > 0 && !this.subjectNameMap[subjectId]) {
+            subjectIds.push(subjectId);
+          }
+        });
+        if (Object.keys(updates).length) {
+          this.completedDetails = { ...this.completedDetails, ...updates };
+        }
+        if (subjectIds.length) {
+          this.api.getLiveClassLookups({ subjectIds: Array.from(new Set(subjectIds)) }).subscribe({
+            next: (lookups) => {
+              const subjects = lookups.subjects ?? [];
+              this.cacheSubjects(subjects);
+              this.subjects = this.mergeLookups(this.subjects, subjects);
+            },
+          });
+        }
+      },
+    });
+  }
+
+  private splitScheduledTime(value?: string | null): { date: string; time: string } {
+    if (!value) return { date: '', time: '' };
+    const match = value.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+    if (match) {
+      return { date: match[1], time: match[2] };
+    }
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return { date: '', time: '' };
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const date = `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
+    const time = `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
+    return { date, time };
+  }
+
 }
+
 
 

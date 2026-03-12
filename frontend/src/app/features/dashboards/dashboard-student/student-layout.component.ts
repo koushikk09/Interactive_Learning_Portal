@@ -1,13 +1,13 @@
 import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
+import { Router, RouterOutlet, RouterModule, NavigationEnd } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { ThemeService } from './theme.service';
 
 @Component({
   selector: 'app-student-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet],
+  imports: [CommonModule, RouterOutlet, RouterModule],
   templateUrl: './student-layout.component.html',
   styleUrls: ['./student-layout.component.css']
 })
@@ -23,16 +23,15 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
     { label: 'Performance Analytics', route: '/analytics',         badge: null },
     { label: 'Doubts & Chat',         route: '/doubts',            badge: 3    },
     { label: 'Notes',                 route: '/student/notes',     badge: null },
-    { label: 'Feedback',              route: '/student/dashboard', badge: null },
+    { label: 'Feedback',              route: '/feedback',          badge: null },
   ];
 
   constructor(public theme: ThemeService, private router: Router) {}
 
   ngOnInit() {
-    // Keep active state in sync with URL on navigation
     this.routerSub = this.router.events
       .pipe(filter(e => e instanceof NavigationEnd))
-      .subscribe(() => { /* active computed via isActive() */ });
+      .subscribe(() => {});
   }
 
   ngOnDestroy() { this.routerSub?.unsubscribe(); }
@@ -49,9 +48,8 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
 
   toggleDropdown()  { this.dropdownOpen = !this.dropdownOpen; }
   goToProfile()     { this.dropdownOpen = false; }
-  logout()          { this.router.navigate(['/login']); }
+  logout()          { this.dropdownOpen = false; this.router.navigate(['/login']); }
 
-  // Close dropdown when clicking outside
   @HostListener('document:click', ['$event'])
   onDocClick(e: MouseEvent) {
     const target = e.target as HTMLElement;

@@ -41,12 +41,7 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
     <textarea [(ngModel)]="description" rows="3" (keyup.ctrl.enter)="submit()"></textarea>
 
     <label>Duration (minutes)</label>
-    <select [(ngModel)]="durationMinutes">
-      <option [ngValue]="30">30</option>
-      <option [ngValue]="45">45</option>
-      <option [ngValue]="60">60</option>
-      <option [ngValue]="90">90</option>
-    </select>
+    <input [(ngModel)]="durationMinutes" type="number" min="1" />
 
     <div class="date-time">
       <div>

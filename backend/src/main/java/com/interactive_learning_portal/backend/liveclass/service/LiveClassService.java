@@ -317,6 +317,11 @@ public class LiveClassService {
 
         LiveClassDetailsResponse response = new LiveClassDetailsResponse();
         response.setSummary(toSummary(liveClass));
+        response.setTitle(liveClass.getTitle());
+        response.setSubjectId(liveClass.getSubjectId());
+        response.setScheduledTime(liveClass.getScheduledTime());
+        response.setDurationMinutes(liveClass.getDurationMinutes());
+        response.setRecordingDurationMinutes(liveClass.getRecordingDurationMinutes());
 
         response.setTotalAttendance(attendanceRepo.countByLiveClass_Id(liveClassId));
         response.setPresentCount(attendanceRepo.countByLiveClass_IdAndStatus(liveClassId, AttendanceStatus.PRESENT));
@@ -325,6 +330,12 @@ public class LiveClassService {
         response.setRecordingCount(recordingRepo.countByLiveClass_Id(liveClassId));
         response.setTotalAttended(liveClass.getTotalAttended());
         response.setAttendancePercentage(liveClass.getAttendancePercentage());
+        Long subjectId = liveClass.getSubjectId();
+        if (subjectId != null) {
+            subjectRepository.findById(subjectId)
+                    .map(subject -> subject.getName())
+                    .ifPresent(response::setSubjectName);
+        }
 
         return response;
     }

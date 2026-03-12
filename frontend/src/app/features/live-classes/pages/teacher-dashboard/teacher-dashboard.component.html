@@ -70,18 +70,14 @@
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="text-base font-bold text-gray-900">{{ item.title }}</h3>
+                  <h3 class="text-base font-bold text-gray-900">{{ titleLabel(item) }}</h3>
                   <span class="bg-red-500 text-white text-xs font-semibold px-2 py-0.5 rounded-md">Live Now</span>
                 </div>
-                <p class="text-sm text-gray-500 mt-0.5">{{ item.meetingLink }}</p>
+                <p class="text-sm text-gray-500 mt-0.5">{{ ongoingSubline(item) }}</p>
                 <div class="flex items-center gap-4 mt-1">
                   <span class="flex items-center gap-1 text-xs text-gray-400">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    Started {{ item.scheduledTime | date:'shortTime' }}
-                  </span>
-                  <span class="flex items-center gap-1 text-xs text-gray-400">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    {{ item.durationMinutes }} students
+                    {{ startedAgoLabel(item) }}
                   </span>
                 </div>
               </div>
@@ -95,8 +91,7 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Join Session
               </button>
-              <button (click)="endClass(item)" class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors shadow-sm">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+              <button (click)="endClass(item)" class="px-4 py-2 text-sm font-semibold text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors shadow-sm">
                 End Session
               </button>
             </div>
@@ -119,30 +114,29 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
               </div>
               <div class="flex-1 min-w-0">
-                <h3 class="text-sm font-bold text-gray-900 leading-tight">{{ item.title }}</h3>
-                <p class="text-xs text-gray-500 mt-0.5">Subject {{ item.subjectId }}</p>
+                <h3 class="text-sm font-bold text-gray-900 leading-tight">{{ titleLabel(item) }}</h3>
+                <p class="text-xs text-gray-500 mt-0.5">{{ subjectLabel(item) }}</p>
                 <div class="flex items-center gap-3 mt-2 flex-wrap">
                   <span class="flex items-center gap-1 text-xs text-gray-500">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    {{ item.scheduledTime | date:'MMM d, h:mm a' }}
+                    {{ upcomingDateLabel(item) }}
                   </span>
                   <span class="flex items-center gap-1 text-xs text-gray-500">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    {{ item.durationMinutes ? (item.durationMinutes / 60) + ' hour' : '1 hour' }}
+                    {{ upcomingDurationLabel(item) }}
                   </span>
                 </div>
-                <span class="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                  Enrolled students
-                </span>
+ 
               </div>
             </div>
             <div class="flex gap-2 mt-4">
-              <button class="flex-1 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+              <button type="button" (click)="openEdit(item)" class="flex-1 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
                 Edit
               </button>
               <button (click)="startClass(item)" class="flex-1 flex items-center justify-center gap-2 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
                 Start Session
               </button>
             </div>
@@ -171,18 +165,18 @@
                   </svg>
                 </div>
                 <div>
-                  <h3 class="text-sm font-semibold text-gray-900">{{ item.title }}</h3>
-                  <p class="text-xs text-gray-500 mt-0.5">Subject {{ item.subjectId }}</p>
-                  <div class="flex items-center gap-3 mt-1 text-xs text-gray-500">
-                    <span>{{ item.scheduledTime | date:'dd/MM/yyyy' }}</span>
-                    <span>Duration: {{ item.durationMinutes ? (item.durationMinutes / 60) + 'h' : '1h' }}</span>
-                    <span class="flex items-center gap-1">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                      </svg>
-                      {{ item.totalAttended ?? 0 }} attended
-                    </span>
+                    <h3 class="text-sm font-semibold text-gray-900">{{ titleLabel(item) }}</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ subjectLabel(item) }}</p>
+                    <div class="flex items-center gap-3 mt-1 text-xs text-gray-500">
+                      <span>{{ pastDateLabel(item) }}</span>
+                      <span>{{ pastDurationLabel(item) }}</span>
+                      <span class="flex items-center gap-1">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                          <circle cx="9" cy="7" r="4"/>
+                        </svg>
+                        {{ pastAttendedCount(item) }} attended
+                      </span>
                   </div>
                 </div>
               </div>
@@ -196,14 +190,15 @@
                   <div class="text-xs text-gray-500">Quizzes</div>
                 </div>
                 <div class="text-center">
-                  <div class="w-6 h-6 rounded-full border-2 border-purple-500 text-purple-600 flex items-center justify-center mx-auto">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <polyline points="20 6 9 17 4 12"/>
+                  <div class="w-7 h-7 rounded-full border-2 border-purple-500 text-purple-600 flex items-center justify-center mx-auto">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="7" width="12" height="10" rx="2" ry="2"/>
+                      <path d="M15 10.5l6-3v9l-6-3z"/>
                     </svg>
                   </div>
                   <div class="text-xs text-gray-500 mt-1">Recording</div>
                 </div>
-                <button (click)="openQuizSection(item)" class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                <button type="button" (click)="openPastDetails(item)" class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
                   View Details
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polyline points="9 18 15 12 9 6"/>
@@ -337,13 +332,8 @@
           </div>
           <div>
             <label class="text-[12px] font-semibold text-gray-600">Duration (minutes)</label>
-            <select [(ngModel)]="scheduleDurationMinutes" (change)="scheduleError=''"
-              class="mt-1 w-full px-3 py-2 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-              <option [ngValue]="30">30</option>
-              <option [ngValue]="45">45</option>
-              <option [ngValue]="60">60</option>
-              <option [ngValue]="90">90</option>
-            </select>
+            <input [(ngModel)]="scheduleDurationMinutes" type="number" min="1" (input)="scheduleError=''"
+              class="mt-1 w-full px-3 py-2 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
           </div>
         </div>
         @if (scheduleError) {
@@ -362,6 +352,88 @@
           <button type="button" (click)="submitSchedule()"
             class="flex-1 flex items-center justify-center gap-2 py-2 text-[13px] font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors shadow-sm">
             Schedule Class
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── EDIT UPCOMING CLASS MODAL ── -->
+@if (showEditForm) {
+  <div class="fixed inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+      <div class="flex items-center gap-2 px-5 pt-5 pb-3">
+        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+          </svg>
+        </div>
+        <h2 class="text-sm font-semibold text-gray-900">Edit Session</h2>
+        <div class="ml-auto relative">
+          <button type="button" (click)="toggleEditMenu()" class="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="5" r="1.6"/>
+              <circle cx="12" cy="12" r="1.6"/>
+              <circle cx="12" cy="19" r="1.6"/>
+            </svg>
+          </button>
+          @if (editMenuOpen) {
+            <div class="absolute right-0 mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg p-1 z-10">
+              <button type="button" (click)="deleteUpcomingClass()" class="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md">
+                Delete Class
+              </button>
+            </div>
+          }
+        </div>
+        <button type="button" (click)="closeEdit()" class="ml-1 w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="px-5 pb-5">
+        <div class="space-y-3">
+          <div>
+            <label class="text-[12px] font-semibold text-gray-600">Session Title</label>
+            <input [(ngModel)]="editTitle" (input)="editError=''" placeholder="e.g., Physics Revision"
+              class="mt-1 w-full px-3 py-2 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-[12px] font-semibold text-gray-600">Date</label>
+              <input [(ngModel)]="editDate" type="date" (input)="editError=''"
+                class="mt-1 w-full px-3 py-2 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+            </div>
+            <div>
+              <label class="text-[12px] font-semibold text-gray-600">Time</label>
+              <input [(ngModel)]="editTime" type="time" (input)="editError=''"
+                class="mt-1 w-full px-3 py-2 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+            </div>
+          </div>
+          <div>
+            <label class="text-[12px] font-semibold text-gray-600">Duration (minutes)</label>
+            <input [(ngModel)]="editDurationMinutes" type="number" min="1" (input)="editError=''"
+              class="mt-1 w-full px-3 py-2 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+          </div>
+        </div>
+        @if (editError) {
+          <div class="mt-3 flex items-center gap-2 px-3 py-2 bg-red-50 border border-red-200 rounded-md text-[12px] text-red-600">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            {{ editError }}
+          </div>
+        }
+        <div class="mt-4 flex items-center gap-3">
+          <button type="button" (click)="closeEdit()"
+            class="flex-1 py-2 text-[13px] font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+            Cancel
+          </button>
+          <button type="button" (click)="submitEdit()"
+            class="flex-1 flex items-center justify-center gap-2 py-2 text-[13px] font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors shadow-sm">
+            Save Changes
           </button>
         </div>
       </div>
