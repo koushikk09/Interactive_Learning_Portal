@@ -1,0 +1,75 @@
+<!-- Dropdown Content -->
+<div class="absolute right-[-14px] top-[calc(100%+8px)] w-[360px] z-[100] animate-in fade-in zoom-in-95 duration-200">
+
+  <!-- Arrow Pointer -->
+  <div class="absolute -top-2 right-10 w-3.5 h-3.5 bg-white border-l border-t border-gray-200 rotate-45 z-10"></div>
+
+  <!-- Dropdown Card -->
+  <div
+    class="relative w-full bg-white border border-gray-100 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.2)] rounded-xl overflow-hidden z-20">
+
+    <!-- Header -->
+    <div class="px-5 py-3 border-b border-gray-100 bg-white">
+
+      <div class="flex items-center justify-between">
+
+        <!-- Title + Subtitle -->
+        <div class="flex flex-col">
+          <h3 class="text-base font-semibold text-slate-900">
+            Notifications
+          </h3>
+
+          <p class="text-xs text-slate-500 mt-0.5">
+            Stay updated on your learning journey
+          </p>
+        </div>
+
+        <!-- Mark All As Read -->
+        <button (click)="markAllAsRead()"
+          class="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 border border-gray-200 rounded-md hover:bg-gray-50 transition whitespace-nowrap">
+
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+
+            <polyline points="20 6 9 17 4 12"></polyline>
+
+          </svg>
+
+          Mark all as read
+
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- Notifications List -->
+    <div class="max-h-[360px] overflow-y-auto custom-scrollbar bg-white">
+
+      <app-notification-list [notifications]="topFiveNotifications()" [loading]="loading()" (read)="markAsRead($event)"
+        (deleteNotification)="deleteNotification($event)">
+      </app-notification-list>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="py-3 flex justify-center bg-white border-t border-gray-100">
+
+      <button (click)="goToDashboard()"
+        class="px-6 py-2 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-full text-xs font-semibold transition flex items-center gap-2 border border-gray-200">
+
+        View All Notifications
+
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" width="12" height="12">
+
+          <path d="M5 12h14M12 5l7 7-7 7" />
+
+        </svg>
+
+      </button>
+
+    </div>
+
+  </div>
+</div>

@@ -11,12 +11,10 @@ import { Router } from '@angular/router';
 import { UserRole } from '../../models/notification.model';
 import { NotificationService } from '../../services/notification.service';
 import { NotificationType } from '../../models/notification.model';
-//import { NotificationBadge } from '../../components/notification-badge/notification-badge';
-import { TempHeader } from '../../shared/tempheader/tempheader';
 @Component({
   selector: 'app-notifications-dashboard',
   standalone: true,
-  imports: [CommonModule, TempHeader],
+  imports: [CommonModule],
   templateUrl: './notifications-dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -28,9 +26,9 @@ export class NotificationsDashboard {
   private authService = inject(MockAuthService);
 
   //to switch role and see different notifications
-    switchRole(role: any) {
-  this.authService.setRole(role);
-}
+  switchRole(role: any) {
+    this.authService.setRole(role);
+  }
 
   activeTab = signal<'all' | 'unread'>('all');
 

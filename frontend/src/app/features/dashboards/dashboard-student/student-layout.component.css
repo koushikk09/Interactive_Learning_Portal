@@ -2,6 +2,13 @@
 :host { display: block; }
 
 /* ── VARIABLES ── */
+/* Prevent whole page scrolling */
+:host ::ng-deep html, :host ::ng-deep body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
 .dashboard {
   --bg:        #f8faff;
   --surface:   #ffffff;
@@ -14,11 +21,20 @@
   --input-bg:  #f1f5f9;
   --nav-hover: #f5f7ff;
   display: flex;
-  width: 100vw; height: 100vh;
+  width: 100%; height: 100vh;
   font-family: 'Segoe UI', system-ui, sans-serif;
   background: var(--bg);
   overflow: hidden;
   transition: background 0.3s ease;
+}
+
+/* SCROLLABLE AREA */
+.page-content {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 
 /* DARK */
@@ -185,3 +201,11 @@
 .dropdown-item:hover { background: var(--nav-hover); color: #3b82f6; }
 .dropdown-item.logout-drop:hover { background: #fff1f2; color: #ef4444; }
 .dropdown-divider { height: 1px; background: var(--border); margin: 2px 0; }
+/* ── UTILS ── */
+.custom-scrollbar::-webkit-scrollbar { width: 4px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }

@@ -1,112 +1,75 @@
+<div (click)="handleRedirect($event)"
+  class="group relative px-6 py-4 hover:bg-gray-50/50 transition-all duration-300 cursor-pointer flex items-center gap-4 min-h-[85px] border-b border-gray-50 last:border-0">
 
-
-<div
-  class="group relative px-4 py-3
-         border-b border-gray-100
-         hover:bg-gray-50
-         transition-all duration-200
-         cursor-pointer"
->
-
-  <!-- Unread Indicator -->
+  <!-- Unread Accent (2px Minimal Blue Bar - Shortened) -->
   <div *ngIf="!notification.read"
-       class="absolute left-0 top-3 bottom-3 w-1
-              bg-blue-500 rounded-r-full">
+       class="absolute left-0 top-7 bottom-7 w-[2px] rounded-r-full bg-blue-500">
   </div>
 
-  <div class="flex justify-between items-start gap-3">
+  <!-- Icon Section -->
+  <div class="flex-shrink-0">
+    <div [ngClass]="getIconColor(notification.type)"
+      class="w-10 h-10 rounded-xl flex items-center justify-center transition shadow-sm border border-transparent">
 
-    <!-- Text Content -->
-    <div class="flex-1 min-w-0">
-
-      <div class="text-sm font-medium text-gray-800 truncate">
-        {{ notification.title }}
-      </div>
-
-      <div class="text-xs text-gray-500 truncate mt-0.5">
-        {{ notification.message }}
-      </div>
-
-      <div class="text-[10px] text-gray-400 mt-1">
-        {{ notification.createdAt | date:'short' }}
-      </div>
-
+      <ng-container [ngSwitch]="getIcon(notification.type)">
+        <svg *ngSwitchCase="'video'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14m-6 4h6a2 2 0 002-2V8a2 2 0 00-2-2H9a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <svg *ngSwitchCase="'credit-card'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+          viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <path d="M2 10h20" />
+        </svg>
+        <svg *ngSwitchCase="'clipboard'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+          viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path d="M9 5h6M9 3h6a2 2 0 012 2v14a2 2 0 01-2 2H9a2 2 0 01-2-2V5a2 2 0 012-2z" />
+        </svg>
+        <svg *ngSwitchCase="'chat'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor" stroke-width="1.8">
+          <path
+            d="M8 10h8M8 14h5M21 12c0 4.418-4.03 8-9 8a9.77 9.77 0 01-4-.8L3 20l1.3-3.9A7.8 7.8 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+        </svg>
+        <svg *ngSwitchDefault viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </ng-container>
     </div>
-
-    <!-- Hover Actions -->
-    <div
-      class="flex items-center gap-2
-             opacity-0 group-hover:opacity-100
-             transition-opacity duration-200"
-    >
-
-      <!-- Mark as Read -->
-      <button
-        *ngIf="!notification.read"
-        (click)="markAsRead($event)"
-        class="p-1 rounded-lg
-               hover:bg-blue-100
-               text-blue-600
-               transition"
-        title="Mark as read"
-      >
-        <!-- Check Icon -->
-        <svg xmlns="http://www.w3.org/2000/svg"
-             class="w-4 h-4"
-             fill="none" viewBox="0 0 24 24"
-             stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M5 13l4 4L19 7"/>
-        </svg>
-      </button>
-
-      <!-- Redirect -->
-      <button
-        *ngIf="notification.redirectUrl"
-        (click)="handleRedirect($event)"
-        class="p-1 rounded-lg
-               hover:bg-gray-200
-               text-gray-600
-               transition"
-        title="Open"
-      >
-        <!-- Arrow Icon -->
-        <svg xmlns="http://www.w3.org/2000/svg"
-             class="w-4 h-4"
-             fill="none" viewBox="0 0 24 24"
-             stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M14 3h7m0 0v7m0-7L10 14"/>
-          <path stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M5 10v11h11"/>
-        </svg>
-      </button>
-
-      <!-- Delete -->
-      <button
-        (click)="deleteItem($event)"
-        class="p-1 rounded-lg
-               hover:bg-red-100
-               text-red-500
-               transition"
-        title="Delete"
-      >
-        <!-- Trash Icon -->
-        <svg xmlns="http://www.w3.org/2000/svg"
-             class="w-4 h-4"
-             fill="none" viewBox="0 0 24 24"
-             stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M6 7h12M9 7V4h6v3m-8 0l1 13h8l1-13"/>
-        </svg>
-      </button>
-
-    </div>
-
   </div>
 
+  <!-- Content Section -->
+  <div class="flex-1 min-w-0 pr-16 flex flex-col justify-center">
+    <h4 class="text-sm font-semibold text-gray-800 truncate">
+      {{ notification.title }}
+    </h4>
+    <p class="text-[12px] text-gray-500 mt-0.5 line-clamp-1 font-medium">
+      {{ notification.message }}
+    </p>
+    <div class="mt-1.5">
+      <span class="text-[10px] text-gray-400 font-bold uppercase tracking-tight">
+        {{ getTimeAgo(notification.createdAt) }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Action Buttons (Circular Icons - Bottom Right) -->
+  <div class="absolute bottom-2.5 right-4 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+    <button *ngIf="!notification.read" (click)="markAsRead($event)"
+      class="w-7 h-7 rounded-full flex items-center justify-center bg-blue-50/50 text-blue-600 hover:bg-blue-600 hover:text-white transition-all shadow-sm border border-blue-100/30">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+        stroke-linejoin="round" class="w-3 h-3">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </button>
+    <button (click)="deleteItem($event)"
+      class="w-7 h-7 rounded-full flex items-center justify-center bg-gray-50/50 text-gray-400 hover:bg-red-500 hover:text-white transition-all shadow-sm border border-gray-100/50">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round" class="w-3 h-3">
+        <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+      </svg>
+    </button>
+  </div>
 </div>

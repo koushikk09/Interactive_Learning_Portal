@@ -81,8 +81,8 @@ redirect(notification: Notification) {
   // }
 
   goToDashboard() {
-  this.router.navigate(['/notifications']);
-}
+    this.router.navigate(['/student/notifications']);
+  }
 
   markAsRead(id: string) {
     this.notificationService.markAsRead(id);
