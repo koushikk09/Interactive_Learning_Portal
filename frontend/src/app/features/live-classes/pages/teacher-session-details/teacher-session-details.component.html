@@ -19,9 +19,6 @@
       Back to Sessions
     </button>
 
-    @if (loading) {
-      <p class="text-sm text-gray-400 mb-4">Loading session details...</p>
-    }
     @if (error) {
       <p class="text-sm text-red-500 mb-4">{{ error }}</p>
     }
@@ -74,7 +71,7 @@
         <div>
           <p class="text-xs text-gray-500">Date</p>
           <p class="text-sm font-semibold text-gray-900">
-            {{ details?.summary?.scheduledTime ? (details?.summary?.scheduledTime | date:'dd/MM/yyyy') : '—' }}
+            {{ sessionDate ? (sessionDate | date:'dd/MM/yyyy') : '--' }}
           </p>
         </div>
         <div>

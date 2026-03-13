@@ -71,8 +71,11 @@ public class RoleBasedLiveClassController {
 
     // Generic read endpoints
     @GetMapping("/api/live-classes")
-    public List<LiveClass> getAll() {
-        return service.getAll();
+    public List<LiveClass> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return service.getAll(service.latestPage(page, size));
     }
 
     @GetMapping("/api/live-classes/{id}")
@@ -81,18 +84,27 @@ public class RoleBasedLiveClassController {
     }
 
     @GetMapping("/api/live-classes/upcoming")
-    public List<LiveClass> getUpcomingGeneric() {
-        return service.getUpcoming();
+    public List<LiveClass> getUpcomingGeneric(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return service.getUpcoming(service.latestPage(page, size));
     }
 
     @GetMapping("/api/live-classes/ongoing")
-    public List<LiveClass> getOngoingGeneric() {
-        return service.getOngoing();
+    public List<LiveClass> getOngoingGeneric(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return service.getOngoing(service.latestPage(page, size));
     }
 
     @GetMapping("/api/live-classes/completed")
-    public List<LiveClass> getCompletedGeneric() {
-        return service.getCompleted();
+    public List<LiveClass> getCompletedGeneric(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return service.getCompleted(service.latestPage(page, size));
     }
 
     @GetMapping("/api/live-classes/{id}/details")

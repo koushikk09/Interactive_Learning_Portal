@@ -21,7 +21,13 @@ public class FileStorageService {
     private String uploadDir;
 
     /**
-     * Saves file to disk and returns only the filename.
+     * Saves the file to disk and returns a URL path the frontend can use directly.
+     *
+     * BUG FIX: Previously returned only the bare filename (e.g. "abc.jpg").
+     * The frontend had no way to construct the download URL from that.
+     * Now returns "/api/files/abc.jpg" so the DTO's fileUrl is immediately usable.
+     *
+     * FileController serves GET /api/files/{fileName} — this URL matches that route.
      */
     public String storeFile(MultipartFile file) {
         try {
@@ -39,13 +45,12 @@ public class FileStorageService {
             String fileName = UUID.randomUUID().toString() + extension;
 
             Path target = dir.resolve(fileName);
-
             Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
 
             log.info("Stored file: {}", fileName);
 
-            // IMPORTANT: return only filename
-            return fileName;
+            // Return the full URL path — frontend can use this directly as <img src> or download link
+            return "/api/files/" + fileName;
 
         } catch (IOException e) {
             log.error("Failed to store file", e);
@@ -54,24 +59,24 @@ public class FileStorageService {
     }
 
     /**
-     * Returns the Path for serving a stored file.
+     * Resolves the disk Path for a given filename.
+     * Used by FileController to serve the actual bytes.
      */
     public Path loadFile(String fileName) {
         return Paths.get(uploadDir).resolve(fileName).normalize();
     }
 
     /**
-     * Delete stored file
+     * Deletes a stored file given its full URL path (e.g. "/api/files/abc.jpg").
+     * Extracts the filename by taking the segment after the last "/".
      */
     public void deleteFile(String fileUrl) {
         try {
-
+            // Works correctly whether fileUrl is "/api/files/abc.jpg" or just "abc.jpg"
             String fileName = fileUrl.substring(fileUrl.lastIndexOf("/") + 1);
-
             Path file = Paths.get(uploadDir).resolve(fileName);
-
             Files.deleteIfExists(file);
-
+            log.info("Deleted file: {}", fileName);
         } catch (IOException e) {
             log.warn("Could not delete file: {}", fileUrl);
         }

@@ -1,6 +1,6 @@
-<div class="dashboard" [class.dark]="darkMode">
+﻿<div class="dashboard" [class.dark]="darkMode">
 
-  <!-- ── SIDEBAR ── -->
+  <!-- â”€â”€ SIDEBAR â”€â”€ -->
   <aside class="sidebar">
 
     <!-- Logo -->
@@ -49,13 +49,7 @@
       <!-- Live Sessions -->
       <div class="nav-item" [class.active]="activeKey === 'live-sessions'" (click)="setActive('live-sessions')">
         <span class="nav-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
-            <path d="M2.05 12a9.95 9.95 0 0 1 9.95-9.95"/><path d="M12 2.05A9.95 9.95 0 0 1 21.95 12"/>
-            <path d="M21.95 12A9.95 9.95 0 0 1 12 21.95"/><path d="M12 21.95A9.95 9.95 0 0 1 2.05 12"/>
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M5.6 5.6l1.4 1.4"/><path d="M16.95 5.6l1.45 1.45"/>
-            <path d="M5.6 18.4l1.4-1.4"/><path d="M16.95 18.4l1.45-1.45"/>
-          </svg>
+          <lucide-icon [img]="RadioIcon" [size]="17"></lucide-icon>
         </span>
         <span class="nav-label">Live Sessions</span>
       </div>
@@ -99,7 +93,7 @@
 
   </aside>
 
-  <!-- ── MAIN ── -->
+  <!-- â”€â”€ MAIN â”€â”€ -->
   <main class="main">
 
     <!-- TOPBAR -->
@@ -169,10 +163,16 @@
       </div>
     </header>
 
-    <!-- CONTENT — child routes render here -->
+    <!-- CONTENT â€” child routes render here -->
     <div class="content-wrap">
       <router-outlet></router-outlet>
     </div>
 
   </main>
 </div>
+
+
+
+
+
+

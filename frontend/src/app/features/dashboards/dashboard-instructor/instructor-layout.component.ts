@@ -1,16 +1,18 @@
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, RouterModule } from '@angular/router';
+import { LucideAngularModule, Radio } from 'lucide-angular';
 import { ThemeService } from '../dashboard-student/theme.service';
 
 @Component({
   selector: 'app-instructor-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterModule],
+  imports: [CommonModule, RouterOutlet, RouterModule, LucideAngularModule],
   templateUrl: './instructor-layout.component.html',
   styleUrls: ['./instructor-layout.component.css']
 })
 export class InstructorLayoutComponent implements OnInit, OnDestroy {
+  readonly RadioIcon = Radio;
 
   constructor(private router: Router, public themeService: ThemeService) {}
 
@@ -50,3 +52,4 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
   ngOnInit()   {}
   ngOnDestroy(){}
 }
+
