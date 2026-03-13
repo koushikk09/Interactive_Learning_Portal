@@ -44,6 +44,7 @@ public class LiveClassService {
     private final TeacherRepository teacherRepository;
     private final CourseRepository courseRepository;
     private final SubjectRepository subjectRepository;
+    private final AttendanceService attendanceService;
 
     public LiveClassService(LiveClassRepository liveRepo,
                             AttendanceRepository attendanceRepo,
@@ -53,7 +54,8 @@ public class LiveClassService {
                             LiveClassRecordingRepository recordingRepo,
                             TeacherRepository teacherRepository,
                             CourseRepository courseRepository,
-                            SubjectRepository subjectRepository) {
+                            SubjectRepository subjectRepository,
+                            AttendanceService attendanceService) {
         this.liveRepo = liveRepo;
         this.attendanceRepo = attendanceRepo;
         this.eventPublisher = eventPublisher;
@@ -63,6 +65,7 @@ public class LiveClassService {
         this.teacherRepository = teacherRepository;
         this.courseRepository = courseRepository;
         this.subjectRepository = subjectRepository;
+        this.attendanceService = attendanceService;
     }
 
     public LiveClass createInstantMeeting(LiveClass liveClass) {
@@ -148,10 +151,13 @@ public class LiveClassService {
         return saved;
     }
 
-    public LiveClass joinAsStudent(Long id) {
+    public LiveClass joinAsStudent(Long id, Long studentId) {
         LiveClass liveClass = getById(id);
         if (liveClass.getStatus() == LiveClassStatus.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cancelled class cannot be joined");
+        }
+        if (studentId != null && studentId > 0) {
+            attendanceService.trackJoin(id, studentId);
         }
         return liveClass;
     }
