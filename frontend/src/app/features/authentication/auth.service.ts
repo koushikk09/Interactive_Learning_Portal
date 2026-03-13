@@ -19,7 +19,7 @@ export class AuthService {
 
   const decoded = this.jwtHelper.decodeToken(token);
 
-  return decoded?.sub ? Number(decoded.sub) : null;   // ✅ userId
+  return decoded?.sub ? Number(decoded.sub) : null;   
 }
 
 getUserRole(): string | null {
@@ -29,11 +29,15 @@ getUserRole(): string | null {
 
   const decoded = this.jwtHelper.decodeToken(token);
 
-  return decoded?.role || null;   // ✅ role
+  return decoded?.role || null;  
 }
 
   login(data: { email: string; password: string }): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/login`, data);
+    return this.http.post<any>(`${this.baseUrl}/login`, data,{withCredentials:true});
+  }
+
+  forceLogin(data: { email: string; password: string }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/force-login`, data,{withCredentials:true});
   }
 
   registerStudent(data: any): Observable<any> {

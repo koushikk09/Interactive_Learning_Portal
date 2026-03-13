@@ -27,7 +27,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   forgotEmail = '';
   forgotStep = 1;
   forgotError = '';
-
+  showPopup=false;
   loginError = '';
 
   constructor(
@@ -71,47 +71,60 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       next: (response: any) => {
 
         console.log("BACKEND RESPONSE:", response);
-
-        // store token
-        localStorage.setItem('token', response.token);
-
-        // use role from backend directly
-        const role = response.role;
-
-        console.log("ROLE:", role);
-
-        // navigate correctly
-        switch (role) {
-          case 'STUDENT':
-            this.router.navigate(['/student/dashboard']);
-            break;
-
-          case 'TEACHER':
-            this.router.navigate(['/instructor/dashboard']);
-            break;
-
-          case 'ADMIN':
-            this.router.navigate(['/admin/dashboard']);
-            break;
-
-          case 'PARENT':
-            this.router.navigate(['/parent/dashboard']);
-            break;
-
-          default:
-            this.router.navigate(['/login']);
-        }
+        localStorage.setItem("token",response.token);
+        localStorage.setItem("role",response.role);
+        this.redirectByRole(response.role);
       },
 
       error: (err) => {
         console.log("LOGIN ERROR:", err);
+        // if(err.status===409){
+        //   this.showPopup=true;
+        //   this.cd.detectChanges;
+        //   return;
+        // }
         this.loginError = err.error?.message || 'Invalid email or password';
         this.cd.detectChanges();
       }
 
     });
   }
+    redirectByRole(role: string) {
 
+    switch (role) {
+
+      case 'STUDENT':
+        this.router.navigate(['/student/dashboard']);
+        break;
+
+      case 'TEACHER':
+        this.router.navigate(['/instructor/dashboard']);
+        break;
+
+      case 'ADMIN':
+        this.router.navigate(['/admin/dashboard']);
+        break;
+
+      case 'PARENT':
+        this.router.navigate(['/parent/dashboard']);
+        break;
+
+      default:
+        this.router.navigate(['/login']);
+    }
+  }
+
+  //FORCE LOGIN
+  forceLogin(){
+    this.authService.forceLogin({
+      email:this.email,
+      password:this.password
+    }).subscribe((response:any)=>{
+      localStorage.setItem("token",response.token);
+      this.showPopup=false;
+      this.redirectByRole(response.role);
+    });
+  }
   //FORGOT PASSWORD 
 
   openForgotModal() {

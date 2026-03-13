@@ -1,7 +1,12 @@
 package com.interactive_learning_portal.backend.config;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 
+import com.interactive_learning_portal.backend.authnotes.entity.User;
+import com.interactive_learning_portal.backend.authnotes.repository.UserRepository;
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -20,10 +25,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final CustomUserDetailsService userDetailsService;
+    private final UserRepository userRepo;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, CustomUserDetailsService userDetailsService) {
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, CustomUserDetailsService userDetailsService, UserRepository userRepo) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
+        this.userRepo=userRepo;
     }
 
     @Override
@@ -44,17 +51,46 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-
         String authHeader = request.getHeader("Authorization");
+
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
+
             String token = authHeader.substring(7);
+
             try {
+
+                // STEP 1 — validate token (expiry + signature)
+                if (!jwtUtil.validateToken(token)) {
+                    throw new RuntimeException("Invalid token");
+                }
+
                 Long userId = jwtUtil.extractUserId(token);
+                String sessionId = jwtUtil.extractSessionId(token);
 
                 if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
                     UserDetails userDetails = userDetailsService.loadUserByUserId(userId);
 
+                    // CHECK ACTIVE SESSION (MOST IMPORTANT)
+                    CustomUserDetails customUser = (CustomUserDetails) userDetails;
+
+                    Long dbUserId=customUser.getId();
+                    User dbUser=userRepo.findById(dbUserId).orElse(null);
+
+                    if (dbUser==null ||!sessionId.equals(dbUser.getActiveSessionId())) {
+                        throw new RuntimeException("Session expired");
+                    }
+
+                    // ADD HERE (IDLE TIMEOUT CHECK)
+                    if (dbUser.getLastActivityTime()
+                            .isBefore(LocalDateTime.now().minusMinutes(30))) {
+
+                        throw new RuntimeException("Session expired");
+                    }
+
+                    //  update activity time
+                    dbUser.setLastActivityTime(LocalDateTime.now());
+                    userRepo.save(dbUser);
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails, null, userDetails.getAuthorities()
@@ -63,8 +99,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
+
             } catch (Exception ex) {
+
                 SecurityContextHolder.clearContext();
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session expired");
+                return;
             }
         }
 

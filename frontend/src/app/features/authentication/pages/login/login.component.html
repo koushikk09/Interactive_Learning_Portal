@@ -116,5 +116,19 @@
 
     </div>
   </div>
+  <div class="popup-overlay" *ngIf="showPopup">
+
+ <div class="popup-box">
+
+   <h3>Already Logged In</h3>
+
+   <p>Your account is active on another device.</p>
+
+   <button (click)="forceLogin()">Continue</button>
+   <button (click)="showPopup=false">Cancel</button>
+
+ </div>
+
+</div>
 
 </div>
