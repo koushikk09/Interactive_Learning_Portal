@@ -4,18 +4,18 @@
   <div class="flex items-center justify-between mb-10">
 
     <div>
-      <h1 class="text-2xl font-semibold text-gray-800 tracking-tight">
+      <h1 class="text-2xl font-semibold text-[var(--text)] tracking-tight">
         Notifications
       </h1>
-      <p class="text-sm text-gray-500 mt-1">
+      <p class="text-sm text-[var(--text2)] mt-1">
         Stay updated on your learning journey
       </p>
     </div>
 
     <button *ngIf="unreadCount() > 0" (click)="markAllAsRead()" class="group relative inline-flex items-center gap-2
              px-5 py-2.5 rounded-2xl
-             bg-white border border-gray-200
-             text-sm font-medium text-gray-600
+             bg-[var(--surface)] border border-[var(--border)]
+             text-sm font-medium text-[var(--text2)]
              hover:border-blue-500 hover:text-blue-600
              hover:shadow-md
              transition-all duration-300">
@@ -30,7 +30,7 @@
   </div>
 
   <!-- Tabs -->
-  <div class="flex space-x-10 border-b border-gray-200 mb-8">
+  <div class="flex space-x-10 border-b border-[var(--border)] mb-8">
 
     <button (click)="setTab('all')" class="relative pb-3 text-sm font-medium transition"
       [class.text-blue-600]="activeTab() === 'all'" [class.text-gray-500]="activeTab() !== 'all'">
@@ -105,15 +105,15 @@
 
             <!-- Text -->
             <div>
-              <h3 class="text-sm font-semibold text-gray-800 truncate max-w-xs">
+              <h3 class="text-sm font-semibold text-[var(--text)] truncate max-w-xs">
                 {{ notification.title }}
               </h3>
 
-              <p class="text-xs text-gray-500 truncate max-w-xs">
+              <p class="text-xs text-[var(--text2)] truncate max-w-xs">
                 {{ notification.message }}
               </p>
 
-              <span class="text-[11px] text-gray-400">
+              <span class="text-[11px] text-[var(--text3)]">
                 {{ getTimeAgo(notification.createdAt) }}
               </span>
             </div>
@@ -148,8 +148,9 @@
     </ng-container>
 
     <ng-template #emptyState>
-      <div class="text-center py-20 border border-dashed border-gray-300 rounded-3xl bg-gray-50">
-        <p class="text-sm text-gray-500">
+      <div
+        class="text-center py-20 border border-dashed border-[var(--border)] rounded-3xl bg-[var(--nav-hover)] opacity-50">
+        <p class="text-sm text-[var(--text3)]">
           No notifications available
         </p>
       </div>
