@@ -106,8 +106,8 @@ export const routes: Routes = [
     ]
   },
 
-  { path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCoursesComponent) },
-  { path: 'course/:courseId', loadComponent: () => import('./features/course-management/student/components/subject/subject').then(m => m.SubjectsComponent) },
+  //{ path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCoursesComponent) },
+  //{ path: 'course/:courseId', loadComponent: () => import('./features/course-management/student/components/subject/subject').then(m => m.SubjectsComponent) },
 
   // ── DEFAULTS ──
   { path: '', redirectTo: 'home', pathMatch: 'full' },
