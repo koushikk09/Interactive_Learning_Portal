@@ -37,7 +37,7 @@
       <div class="input-group">
         <label>Email</label>
         <div class="input-wrap">
-          <span class="icon">✉</span>
+          <span class="icon"><i class="fa-solid fa-envelope"></i></span>
           <input type="email" placeholder="you@example.com" [(ngModel)]="email" />
         </div>
       </div>
@@ -48,11 +48,11 @@
           <span class="forgot" (click)="openForgotModal()">Forgot password?</span>
         </div>
         <div class="input-wrap">
-          <span class="icon">🔒</span>
+          <span class="icon"><i class="fa-solid fa-lock"></i></span>
           <input [type]="showPassword ? 'text' : 'password'"
                  placeholder="Enter your password"
                  [(ngModel)]="password" />
-          <span class="eye" (click)="togglePassword()">{{ showPassword ? '🙈' : '👁' }}</span>
+          <i class="fa-solid" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
         </div>
       </div>
       <div class="login-error" *ngIf="loginError">

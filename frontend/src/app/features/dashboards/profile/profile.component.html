@@ -1,0 +1,324 @@
+<div class="profile-wrap">
+
+  <!-- Success toast -->
+  <div class="toast" *ngIf="saveSuccess">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><polyline points="20 6 9 17 4 12"/></svg>
+    Changes saved successfully!
+  </div>
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      <polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+    <span class="bc-sep">›</span>
+    <span class="bc-link" (click)="goBack()">{{ roleLabel }}</span>
+    <span class="bc-sep">›</span>
+    <span class="bc-cur">Profile</span>
+  </div>
+
+  <!-- Page header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">My Profile</h1>
+      <p class="page-sub">Manage your account information and preferences</p>
+    </div>
+    <button class="edit-btn" *ngIf="!editMode" (click)="startEdit()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+      </svg>
+      Edit Profile
+    </button>
+    <div class="edit-actions" *ngIf="editMode">
+      <button class="cancel-btn" (click)="cancelEdit()">Cancel</button>
+      <button class="save-btn" (click)="saveEdit()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
+        Save Changes
+      </button>
+    </div>
+  </div>
+
+  <div class="profile-body">
+
+    <!-- LEFT COLUMN — Avatar card -->
+    <div class="left-col">
+      <div class="avatar-card">
+        <div class="avatar-circle" [style.background]="roleColor">
+          {{ editMode ? (editProfile.initials || profile.initials) : profile.initials }}
+        </div>
+
+        <div *ngIf="!editMode">
+          <div class="profile-name">{{ profile.firstName }} {{ profile.lastName }}</div>
+          <div class="role-badge" [style.background]="roleColor + '22'" [style.color]="roleColor">{{ roleLabel }}</div>
+          <p class="profile-bio">{{ profile.bio }}</p>
+        </div>
+
+        <div *ngIf="editMode" class="edit-bio-wrap">
+          <textarea class="bio-input" [(ngModel)]="editProfile.bio" placeholder="Write a short bio..." rows="3"></textarea>
+        </div>
+
+        <div class="avatar-stats">
+          <div class="avatar-stat">
+            <div class="astat-val">{{ statA.value }}</div>
+            <div class="astat-label">{{ statA.label }}</div>
+          </div>
+          <div class="astat-divider"></div>
+          <div class="avatar-stat">
+            <div class="astat-val">{{ statB.value }}</div>
+            <div class="astat-label">{{ statB.label }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-col">
+
+      <!-- ── PERSONAL INFORMATION ── -->
+      <div class="info-card">
+        <div class="card-title">Personal Information</div>
+
+        <div class="fields-grid">
+
+          <div class="field-group">
+            <label class="field-label">First Name</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.firstName }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.firstName" placeholder="First Name"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Last Name</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.lastName }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.lastName" placeholder="Last Name"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              Email Address
+            </label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.email }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.email" placeholder="Email" type="email"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              Location
+            </label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.location }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.location" placeholder="Location"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Date of Birth
+            </label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.dob }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.dob" type="date"/>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── STUDENT: Academic Information ── -->
+      <div class="info-card" *ngIf="role === 'student'">
+        <div class="card-title">Academic Information</div>
+        <div class="fields-grid">
+
+          <div class="field-group">
+            <label class="field-label">Institution</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.institution }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.institution" placeholder="Institution"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Grade / Class</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.grade }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.grade" placeholder="Grade"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Student ID</label>
+            <div *ngIf="!editMode" class="field-val mono">{{ profile.studentId }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.studentId" placeholder="Student ID"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Enrollment Date</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.enrollmentDate }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.enrollmentDate" type="date"/>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── PARENT: Child Information ── -->
+      <div class="info-card" *ngIf="role === 'parent'">
+        <div class="card-title">Child Information</div>
+        <div class="fields-grid">
+
+          <div class="field-group">
+            <label class="field-label">Child's Name</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.childName }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.childName" placeholder="Child's Name"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Class</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.childClass }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.childClass" placeholder="Class"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">School</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.childSchool }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.childSchool" placeholder="School"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Roll Number</label>
+            <div *ngIf="!editMode" class="field-val mono">{{ profile.childRollNo }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.childRollNo" placeholder="Roll No"/>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── INSTRUCTOR: Professional Information ── -->
+      <div class="info-card" *ngIf="role === 'instructor'">
+        <div class="card-title">Professional Information</div>
+        <div class="fields-grid">
+
+          <div class="field-group">
+            <label class="field-label">Department</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.department }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.department" placeholder="Department"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Specialization</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.specialization }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.specialization" placeholder="Specialization"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Employee ID</label>
+            <div *ngIf="!editMode" class="field-val mono">{{ profile.employeeId }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.employeeId" placeholder="Employee ID"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Join Date</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.joinDate }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.joinDate" type="date"/>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── ADMIN: Admin Information ── -->
+      <div class="info-card" *ngIf="role === 'admin'">
+        <div class="card-title">Admin Information</div>
+        <div class="fields-grid">
+
+          <div class="field-group">
+            <label class="field-label">Department</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.adminDept }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.adminDept" placeholder="Department"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Access Level</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.accessLevel }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.accessLevel" placeholder="Access Level"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Admin ID</label>
+            <div *ngIf="!editMode" class="field-val mono">{{ profile.adminId }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.adminId" placeholder="Admin ID"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Admin Since</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.adminSince }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.adminSince" type="date"/>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── ACCOUNT SETTINGS ── -->
+      <div class="info-card">
+        <div class="card-title">Account Settings</div>
+
+        <div class="setting-row" (click)="openPasswordModal()">
+          <div class="setting-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <div class="setting-info">
+            <div class="setting-name">Password</div>
+            <div class="setting-sub">Last changed 2 months ago</div>
+          </div>
+          <button class="setting-action-btn">Change Password</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <div class="setting-info">
+            <div class="setting-name">Two-Factor Authentication</div>
+            <div class="setting-sub">{{ twoFAEnabled ? 'Enabled' : 'Not enabled' }}</div>
+          </div>
+          <button class="setting-action-btn" [class.enabled]="twoFAEnabled" (click)="toggleTwoFA()">
+            {{ twoFAEnabled ? 'Disable' : 'Enable' }}
+          </button>
+        </div>
+
+      </div>
+
+    </div><!-- end right-col -->
+  </div><!-- end profile-body -->
+
+  <!-- ── PASSWORD MODAL ── -->
+  <div class="modal-overlay" *ngIf="showPasswordModal" (click)="closePasswordModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <span class="modal-title">Change Password</span>
+        <button class="modal-close" (click)="closePasswordModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-field">
+          <label class="field-label">Current Password</label>
+          <input class="field-input" type="password" [(ngModel)]="currentPassword" placeholder="Enter current password"/>
+        </div>
+        <div class="modal-field">
+          <label class="field-label">New Password</label>
+          <input class="field-input" type="password" [(ngModel)]="newPassword" placeholder="Min. 6 characters"/>
+        </div>
+        <div class="modal-field">
+          <label class="field-label">Confirm New Password</label>
+          <input class="field-input" type="password" [(ngModel)]="confirmPassword" placeholder="Repeat new password"/>
+        </div>
+        <div class="password-error" *ngIf="passwordError">{{ passwordError }}</div>
+      </div>
+      <div class="modal-footer">
+        <button class="cancel-btn" (click)="closePasswordModal()">Cancel</button>
+        <button class="save-btn" (click)="savePassword()">Update Password</button>
+      </div>
+    </div>
+  </div>
+
+</div>

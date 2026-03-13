@@ -43,7 +43,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     if (!t.closest('.user-pill-wrap')) this.showUserDropdown = false;
   }
 
-  goProfile() { this.showUserDropdown = false; }
+ goProfile() { this.showUserDropdown = false; this.router.navigate(['/admin/profile']); }
+
   logout()    { this.showUserDropdown = false; this.router.navigate(['/login']); }
 
   ngOnInit()   {}
