@@ -28,30 +28,30 @@ export class NotificationBadge {
   // Dropdown open/close state
   //isOpen = signal(false);
   isHovering = signal(false);
-  
+
 
   private closeTimeout: any = null;
-//to not flicker dropdown when moving mouse between badge and dropdown
-openDropdown() {
-  if (this.closeTimeout) {
-    clearTimeout(this.closeTimeout);
+  //to not flicker dropdown when moving mouse between badge and dropdown
+  openDropdown() {
+    if (this.closeTimeout) {
+      clearTimeout(this.closeTimeout);
+    }
+    this.isHovering.set(true);
   }
-  this.isHovering.set(true);
-}
 
-closeDropdown() {
-  this.closeTimeout = setTimeout(() => {
-    this.isHovering.set(false);
-  }, 150); // small delay prevents flicker
-}
-//for redirection based on notification type
-redirect(notification: Notification) {
-  const config = NOTIFICATION_REDIRECT_MAP[notification.type];
-
-  if (config) {
-    this.router.navigateByUrl(config.path);
+  closeDropdown() {
+    this.closeTimeout = setTimeout(() => {
+      this.isHovering.set(false);
+    }, 150); // small delay prevents flicker
   }
-}
+  //for redirection based on notification type
+  redirect(notification: Notification) {
+    const config = NOTIFICATION_REDIRECT_MAP[notification.type];
+
+    if (config) {
+      this.router.navigateByUrl(config.path);
+    }
+  }
   // All notifications (already filtered by role in service)
   notifications = this.notificationService.notifications;
 
@@ -81,8 +81,8 @@ redirect(notification: Notification) {
   // }
 
   goToDashboard() {
-  this.router.navigate(['/notifications']);
-}
+    this.router.navigate(['/student/notifications']);
+  }
 
   markAsRead(id: string) {
     this.notificationService.markAsRead(id);

@@ -27,8 +27,11 @@
             ],
             "styles": [
                "node_modules/katex/dist/katex.min.css",
+               "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
               "src/styles.css"
             ]
+
+
           },
           "configurations": {
             "production": {

@@ -1,40 +1,45 @@
+// src/app/features/doubt-clarification/doubt.routes.ts
+
 import { Routes } from '@angular/router';
+import { authGuard } from '../../core/guards/auth.guards';
+import { roleGuard } from '../../core/guards/role.guard';
 
 export const DOUBT_ROUTES: Routes = [
 
-  // ── Student ─────────────────────────────
+  // ── Student ────────────────────────────────────────────────────────────────
+  // Route: /doubts/student
+  // No studentId in URL — identity resolved from JWT token via interceptor
   {
-    path: 'student/:studentId',
+    path: 'student',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'STUDENT' },
     loadComponent: () =>
       import('./student/pages/subject-doubts/subject-doubts')
         .then((m) => m.SubjectDoubtsComponent),
   },
 
-  // ── Teacher doubts page ─────────────────
+  // ── Teacher ────────────────────────────────────────────────────────────────
+  // Route: /doubts/teacher
+  // No teacherId in URL — identity resolved from JWT token via interceptor
   {
-    path: 'teacher/:teacherId/doubts',
+    path: 'teacher',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'TEACHER' },
     loadComponent: () =>
       import('./teacher/pages/teacher-subject-doubts/teacher-subject-doubts')
         .then((m) => m.TeacherSubjectDoubtsComponent),
   },
 
-  // ── Teacher home ────────────────────────
-  {
-    path: 'teacher/:teacherId',
-    loadComponent: () =>
-      import('./teacher/pages/teacher-doubt-home/teacher-doubt-home')
-        .then((m) => m.TeacherDoubtHomeComponent),
-  },
-
-  // ── Default inside doubts ───────────────
+  // ── Default redirects ──────────────────────────────────────────────────────
   {
     path: '',
-    redirectTo: 'student/1',
+    redirectTo: 'student',
     pathMatch: 'full',
   },
 
   {
     path: '**',
-    redirectTo: 'student/1',
+    redirectTo: 'student',
   },
+
 ];
