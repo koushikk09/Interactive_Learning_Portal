@@ -32,29 +32,37 @@
     <!-- Analytics Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
       <div class="bg-white border border-[#dbe3f0] rounded-2xl p-6 min-h-[140px] flex flex-col items-center justify-center text-center">
-        <svg class="text-blue-600 mb-2" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="4" y1="20" x2="20" y2="20"/>
-          <line x1="7" y1="20" x2="7" y2="10"/>
-          <line x1="12" y1="20" x2="12" y2="6"/>
-          <line x1="17" y1="20" x2="17" y2="13"/>
-        </svg>
+        <lucide-icon
+          [img]="PollIcon"
+          [size]="32"
+          [strokeWidth]="2"
+          [color]="'currentColor'"
+          class="text-blue-600 mb-3">
+        </lucide-icon>
         <div class="text-3xl font-bold text-gray-900">{{ pollCount() }}</div>
         <div class="text-sm text-gray-500 mt-1">Live Polls Conducted</div>
       </div>
 
       <div class="bg-white border border-[#dbe3f0] rounded-2xl p-6 min-h-[140px] flex flex-col items-center justify-center text-center">
-        <svg class="text-green-600 mb-2" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/>
-        </svg>
+        <lucide-icon
+          [img]="QuizIcon"
+          [size]="32"
+          [strokeWidth]="2"
+          [color]="'currentColor'"
+          class="text-green-600 mb-3">
+        </lucide-icon>
         <div class="text-3xl font-bold text-gray-900">{{ quizCount() }}</div>
         <div class="text-sm text-gray-500 mt-1">Quizzes Conducted</div>
       </div>
 
       <div class="bg-white border border-[#dbe3f0] rounded-2xl p-6 min-h-[140px] flex flex-col items-center justify-center text-center">
-        <svg class="text-purple-600 mb-2" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="7" width="12" height="10" rx="2" ry="2"/>
-          <path d="M15 10.5l6-3v9l-6-3z"/>
-        </svg>
+        <lucide-icon
+          [img]="RecordingIcon"
+          [size]="32"
+          [strokeWidth]="2"
+          [color]="'currentColor'"
+          class="text-purple-600 mb-3">
+        </lucide-icon>
         <div class="text-3xl font-bold text-gray-900">{{ recordingStatus() }}</div>
         <div class="text-sm text-gray-500 mt-1">Recording Status</div>
       </div>
