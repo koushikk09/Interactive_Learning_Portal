@@ -146,7 +146,7 @@ export const routes: Routes = [
     path: 'buy-courses',
     loadComponent: () => import('./features/course-management/student/components/buy-courses/buy-courses').then(m => m.BuyCoursesComponent),
     children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
+
       { path: 'notes', loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
