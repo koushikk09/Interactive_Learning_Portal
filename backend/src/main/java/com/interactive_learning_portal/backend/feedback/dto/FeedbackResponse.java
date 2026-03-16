@@ -8,7 +8,8 @@ import java.util.List;
 
 /**
  * Unified response DTO for all feedback types.
- * Null fields are simply omitted in JSON (use @JsonInclude(NON_NULL) on the controller/class if desired).
+ * Null fields are simply omitted in JSON if you add
+ * @JsonInclude(JsonInclude.Include.NON_NULL) to this class.
  */
 @Data
 public class FeedbackResponse {
@@ -17,7 +18,7 @@ public class FeedbackResponse {
     private FeedbackType feedbackType;
     private String submitterRole;
     private Long submittedByUserId;
-    private String submittedByName;    // resolved by service layer
+    private String submittedByName;   // optionally resolved by service
 
     // Common
     private String description;
@@ -30,13 +31,16 @@ public class FeedbackResponse {
     private Long testAttemptId;
     private Long testId;
 
-    // PARENT
-    private Long parentId;
-    private Long studentId;
+    // Role-mapped profile IDs (resolved from JWT, stored server-side)
+    private Long studentId;   // set for STUDENT submitters (or PARENT feedback child ref)
+    private Long parentId;    // set for PARENT submitters
+    private Long teacherId;   // set for TEACHER submitters
+
+    // PARENT feedback specific
     private ParentFeedbackCategory parentCategory;
     private String title;
 
-    // APPLICATION
+    // APPLICATION feedback specific
     private AppFeedbackCategory appCategory;
     private FeedbackSeverity severity;
 
