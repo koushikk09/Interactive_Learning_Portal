@@ -71,7 +71,8 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
   toggleDarkMode() { this.theme.toggle(); }
 
   toggleDropdown() { this.dropdownOpen = !this.dropdownOpen; }
-  goToProfile() { this.dropdownOpen = false; }
+  goProfile() { this.dropdownOpen = false; this.router.navigate(['/student/profile']); }
+
   logout() { this.dropdownOpen = false; this.router.navigate(['/login']); }
 
   @HostListener('document:click', ['$event'])

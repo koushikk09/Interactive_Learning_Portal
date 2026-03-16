@@ -67,6 +67,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Long userId = jwtUtil.extractUserId(token);
                 String sessionId = jwtUtil.extractSessionId(token);
 
+                System.out.println("TOKEN SESSION = "+sessionId);
                 if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
                     UserDetails userDetails = userDetailsService.loadUserByUserId(userId);
@@ -77,12 +78,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     Long dbUserId=customUser.getId();
                     User dbUser=userRepo.findById(dbUserId).orElse(null);
 
-                    if (dbUser==null ||!sessionId.equals(dbUser.getActiveSessionId())) {
-                        throw new RuntimeException("Session expired");
+                    System.out.println("DB SESSION = " +
+                            (dbUser != null ? dbUser.getActiveSessionId() : "NULL"));
+
+                    if (dbUser == null ||
+                            dbUser.getActiveSessionId() == null ||
+                            !sessionId.equals(dbUser.getActiveSessionId())) {
+
+                        throw new RuntimeException("Session mismatch");
                     }
 
+
                     // ADD HERE (IDLE TIMEOUT CHECK)
-                    if (dbUser.getLastActivityTime()
+                    if (dbUser.getLastActivityTime() !=null && dbUser.getLastActivityTime()
                             .isBefore(LocalDateTime.now().minusMinutes(30))) {
 
                         throw new RuntimeException("Session expired");
@@ -101,7 +109,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
             } catch (Exception ex) {
-
+                ex.printStackTrace();
                 SecurityContextHolder.clearContext();
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session expired");
                 return;
@@ -116,7 +124,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-        return path.startsWith("/api/auth")
+        return
+                 path.equals("/api/auth/login")
+                || path.equals("/api/auth/register/student")
+                || path.equals("/api/auth/register/teacher")
+                || path.equals("/api/auth/register/admin")
+                || path.equals("/api/auth/forgot-password")
+                || path.equals("/api/auth/reset-password")
+                || path.equals("/api/auth/verify-email")
                 || path.startsWith("/swagger-ui")
                 || path.startsWith("/api/bookmarks")
                 || path.startsWith("/v3/api-docs")

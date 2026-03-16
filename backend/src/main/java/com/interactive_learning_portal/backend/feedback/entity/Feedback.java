@@ -15,9 +15,15 @@ import java.util.List;
  *   COURSE       – rating + description, linked to a course
  *   TEST         – rating + description, linked to a test attempt
  *   PARENT       – title + category + description (+ attachments), linked to parent & student
- *   APPLICATION  – category + severity + description (+ attachments), submitted by student
+ *   APPLICATION  – category + severity + description (+ attachments), any role
  *
- * Type-specific columns are nullable; business rules are enforced in the service layer.
+ * Who can submit:
+ *   COURSE / TEST       → STUDENT (or TEACHER)
+ *   PARENT              → PARENT only
+ *   APPLICATION         → any authenticated user
+ *
+ * All role-specific IDs (studentId, parentId, teacherId) are resolved server-side
+ * from the JWT token — they are never accepted from the client request body.
  */
 @Entity
 @Table(name = "feedback")
@@ -30,11 +36,11 @@ public class Feedback {
 
     // ── Who submitted ──────────────────────────────────────────────────────────
 
-    /** users.id of the person who submitted (student or parent) */
+    /** users.id of the person who submitted — sourced from JWT sub claim */
     @Column(name = "submitted_by_user_id", nullable = false)
     private Long submittedByUserId;
 
-    /** 'STUDENT' or 'PARENT' */
+    /** "STUDENT" | "TEACHER" | "PARENT" | "ADMIN" — sourced from JWT role claim */
     @Column(name = "submitter_role", nullable = false, length = 20)
     private String submitterRole;
 
@@ -60,21 +66,27 @@ public class Feedback {
 
     // ── TEST feedback ──────────────────────────────────────────────────────────
 
-    /** The specific attempt that was just submitted */
     @Column(name = "test_attempt_id")
     private Long testAttemptId;
 
-    /** Denormalised for easier admin queries */
     @Column(name = "test_id")
     private Long testId;
 
-    // ── PARENT feedback ────────────────────────────────────────────────────────
+    // ── Profile IDs resolved from the JWT token ────────────────────────────────
 
+    /** students.id — set when submitter role is STUDENT (or for PARENT feedback child ref) */
+    @Column(name = "student_id")
+    private Long studentId;
+
+    /** parents.id — set when submitter role is PARENT */
     @Column(name = "parent_id")
     private Long parentId;
 
-    @Column(name = "student_id")
-    private Long studentId;
+    /** teachers.id — set when submitter role is TEACHER */
+    @Column(name = "teacher_id")
+    private Long teacherId;
+
+    // ── PARENT feedback ────────────────────────────────────────────────────────
 
     @Enumerated(EnumType.STRING)
     @Column(name = "parent_category", length = 30)
@@ -125,6 +137,7 @@ public class Feedback {
 
     // ── Attachments (PARENT + APPLICATION) ────────────────────────────────────
 
-    @OneToMany(mappedBy = "feedback", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "feedback", cascade = CascadeType.ALL,
+            orphanRemoval = true, fetch = FetchType.LAZY)
     private List<FeedbackAttachment> attachments = new ArrayList<>();
 }

@@ -535,5 +535,37 @@ public class AuthService {
 
         return "Password changed successfully";
     }
+    public ProfileResponse getMyProfile(Long userId){
+
+        User user = userRepo.findById(userId).orElseThrow();
+
+        ProfileResponse res = new ProfileResponse();
+
+        res.setId(user.getId());
+        res.setFullName(user.getFullName());
+        res.setEmail(user.getEmail());
+        res.setProfileImageUrl(user.getProfileImageUrl());
+
+        String role = user.getRoles().iterator().next().getName();
+        res.setRole(role);
+
+        if(role.equals("STUDENT")){
+            Student s = studentRepo.findByUserId(userId).orElseThrow();
+            res.setParentName(s.getParentName());
+            res.setParentEmail(s.getParentEmail());
+            res.setDateOfBirth(s.getDateOfBirth());
+            res.setGradeLevel(s.getGradeLevel());
+        }
+
+        if(role.equals("TEACHER")){
+            Teacher t = teacherRepo.findByUser(user).orElseThrow();
+            res.setQualification(t.getQualification());
+            res.setSpecialization(t.getSpecialization());
+            res.setExperienceYears(t.getExperienceYears());
+            res.setBio(t.getBio());
+        }
+
+        return res;
+    }
 
 }
