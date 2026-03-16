@@ -1,32 +1,40 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
+import { BarChart3, LucideAngularModule, MessageCircle, Video } from 'lucide-angular';
 import { AuthService } from '../../services/auth.service';
 import { LiveClass, LiveClassDetailsResponse, LiveClassSummary, LiveSessionService } from '../../services/live-session.service';
 
 @Component({
-  selector: 'app-teacher-session-details',
+  selector: 'app-teacher-view-details',
   standalone: true,
-  imports: [CommonModule, DatePipe],
-  templateUrl: './teacher-session-details.component.html',
-  styleUrls: ['./teacher-session-details.component.css'],
+  imports: [CommonModule, DatePipe, LucideAngularModule],
+  templateUrl: './teacher-view-details.component.html',
+  styleUrls: ['./teacher-view-details.component.css'],
 })
-export class TeacherSessionDetailsComponent implements OnInit {
+export class TeacherViewDetailsComponent implements OnInit {
+  readonly PollIcon = BarChart3;
+  readonly QuizIcon = MessageCircle;
+  readonly RecordingIcon = Video;
+
   classId = 0;
   loading = true;
   error = '';
   details?: LiveClassDetailsResponse;
+  rawDetails?: any;
   classInfo?: LiveClass;
   summary?: LiveClassSummary;
   subjectName = '';
   sessionDate: Date | null = null;
+  private summaryHasCounts = false;
 
   constructor(
     private readonly api: LiveSessionService,
     private readonly session: AuthService,
     private readonly router: Router,
     private readonly route: ActivatedRoute,
+    private readonly cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
@@ -51,52 +59,83 @@ export class TeacherSessionDetailsComponent implements OnInit {
   }
 
   sessionTitle(): string {
-    const title = (this.summary?.title || this.details?.title || this.classInfo?.title || '').trim();
+    const title = (
+      this.rawDetails?.title
+      || this.rawDetails?.summary?.title
+      || this.summary?.title
+      || this.details?.title
+      || this.classInfo?.title
+      || ''
+    ).trim();
     return title || '--';
   }
 
   pollCount(): number {
-    return this.summary?.pollCount ?? 0;
+    const rawCount = this.asNumber(
+      this.rawDetails?.summary?.pollCount ?? this.rawDetails?.pollCount,
+    );
+    if (rawCount !== null) return rawCount;
+    const summaryCount = this.asNumber(this.summary?.pollCount);
+    if (summaryCount !== null) return summaryCount;
+    return this.asNumber(this.readValue(this.details as any, ['pollCount', 'poll_count'])) ?? 0;
   }
 
   quizCount(): number {
-    return this.summary?.quizCount ?? 0;
+    const rawCount = this.asNumber(
+      this.rawDetails?.summary?.quizCount ?? this.rawDetails?.quizCount,
+    );
+    if (rawCount !== null) return rawCount;
+    const summaryCount = this.asNumber(this.summary?.quizCount);
+    if (summaryCount !== null) return summaryCount;
+    return this.asNumber(this.readValue(this.details as any, ['quizCount', 'quiz_count'])) ?? 0;
   }
 
   recordingStatus(): string {
-    const count = Number(this.details?.recordingCount ?? 0);
-    if (Number.isFinite(count) && count > 0) return 'Yes';
-    if ((this.details?.recordingDurationMinutes ?? 0) > 0) return 'Yes';
+    const rawCount = this.asNumber(
+      this.rawDetails?.recordingCount ?? this.rawDetails?.summary?.recordingCount,
+    );
+    if ((rawCount ?? 0) > 0) return 'Yes';
+    const rawDuration = this.asNumber(
+      this.rawDetails?.recordingDurationMinutes ?? this.rawDetails?.summary?.recordingDurationMinutes,
+    );
+    if ((rawDuration ?? 0) > 0) return 'Yes';
+    const count = this.asNumber(this.details?.recordingCount) ?? 0;
+    if (count > 0) return 'Yes';
+    const duration = this.asNumber(this.details?.recordingDurationMinutes) ?? 0;
+    if (duration > 0) return 'Yes';
     if (this.classInfo?.recordingUrl) return 'Yes';
     return 'No';
   }
 
   subjectLabel(): string {
     if (this.subjectName) return this.subjectName;
+    if (this.rawDetails?.subjectName) return this.rawDetails.subjectName;
     const subjectId = this.resolveSubjectId();
     return subjectId ? `Subject ${subjectId}` : '--';
   }
 
   studentsAttended(): number {
-    const totalAttended = this.details?.totalAttended;
-    if (Number.isFinite(totalAttended as number)) {
-      return totalAttended as number;
-    }
-    if (Number.isFinite(this.details?.presentCount as number)) {
-      return this.details?.presentCount as number;
-    }
-    if (Number.isFinite(this.details?.totalAttendance as number)) {
-      return this.details?.totalAttendance as number;
-    }
-    if (Number.isFinite(this.classInfo?.totalAttended as number)) {
-      return this.classInfo?.totalAttended as number;
-    }
+    const rawTotalAttendance = this.asNumber(
+      this.rawDetails?.totalAttendance ?? this.rawDetails?.summary?.totalAttendance,
+    );
+    if (rawTotalAttendance !== null) return rawTotalAttendance;
+    const totalAttended = this.asNumber(this.details?.totalAttended);
+    if (totalAttended !== null) return totalAttended;
+    const presentCount = this.asNumber(this.details?.presentCount);
+    if (presentCount !== null) return presentCount;
+    const totalAttendance = this.asNumber(this.details?.totalAttendance);
+    if (totalAttendance !== null) return totalAttendance;
+    const baseAttended = this.asNumber(this.classInfo?.totalAttended);
+    if (baseAttended !== null) return baseAttended;
     return 0;
   }
 
   durationLabel(): string {
     const total = Number(
-      this.details?.recordingDurationMinutes
+      this.rawDetails?.recordingDurationMinutes
+        ?? this.rawDetails?.durationMinutes
+        ?? this.rawDetails?.summary?.durationMinutes
+        ?? this.details?.recordingDurationMinutes
         ?? this.details?.durationMinutes
         ?? this.summary?.durationMinutes
         ?? this.classInfo?.durationMinutes
@@ -124,8 +163,33 @@ export class TeacherSessionDetailsComponent implements OnInit {
           return;
         }
         this.classInfo = base ?? undefined;
-        this.details = this.normalizeDetails(details, base) ?? undefined;
-        this.summary = this.details?.summary ?? this.summary;
+        const detailsSource = this.unwrapDetails(details);
+        this.rawDetails = detailsSource ?? undefined;
+        const summarySource = this.readValue(detailsSource, [
+          'summary',
+          'liveClassSummary',
+          'sessionSummary',
+          'summaryResponse',
+        ]) ?? detailsSource;
+        this.summaryHasCounts = this.hasDefined(summarySource, ['pollCount', 'quizCount']);
+        const looksLikeDetails = this.hasDefined(detailsSource, [
+          'summary',
+          'title',
+          'scheduledTime',
+          'durationMinutes',
+          'totalAttendance',
+        ]);
+        if (looksLikeDetails && detailsSource?.summary) {
+          this.details = detailsSource as LiveClassDetailsResponse;
+          this.summary = this.normalizeSummary(detailsSource.summary, base)
+            ?? (detailsSource.summary as LiveClassSummary);
+        } else {
+          this.details = this.normalizeDetails(detailsSource, base) ?? undefined;
+          this.summary = this.normalizeSummary(summarySource, base)
+            ?? this.details?.summary
+            ?? this.normalizeSummary(base as any, base)
+            ?? this.summary;
+        }
         if (this.details?.subjectName) this.subjectName = this.details.subjectName;
         this.sessionDate = this.toDate(
           this.details?.scheduledTime
@@ -136,21 +200,27 @@ export class TeacherSessionDetailsComponent implements OnInit {
         if (subjectId && !this.subjectName) this.loadSubjectName(subjectId);
         this.loadSummaryFallback();
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.error = 'Unable to load session details.';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
 
   private loadSummaryFallback(): void {
+    if (this.summaryHasCounts && this.summary) return;
     const status = this.classInfo?.status;
     this.api.getSessionSummaries(status).subscribe({
       next: (list) => {
         const match = (list ?? []).find((item) => Number(item.liveClassId) === this.classId);
         if (!match) return;
-        this.summary = this.normalizeSummary(match, this.classInfo) ?? match;
+        const normalized = this.normalizeSummary(match, this.classInfo) ?? match;
+        this.summary = this.summary
+          ? this.mergeSummary(this.summary, normalized)
+          : normalized;
         if (this.details) {
           this.details.summary = this.summary;
         }
@@ -187,57 +257,59 @@ export class TeacherSessionDetailsComponent implements OnInit {
 
   private normalizeDetails(raw: any, base: LiveClass | null): LiveClassDetailsResponse | null {
     if (!raw && !base) return null;
+    const source = this.unwrapDetails(raw);
+    if (!source && !base) return null;
     const summary = this.normalizeSummary(
-      this.readValue(raw, ['summary', 'liveClassSummary', 'sessionSummary', 'summaryResponse']),
+      this.readValue(source, ['summary', 'liveClassSummary', 'sessionSummary', 'summaryResponse']),
       base,
     );
     const totalAttendance = this.asNumber(
-      this.readValue(raw, ['totalAttendance', 'total_attendance']),
+      this.readValue(source, ['totalAttendance', 'total_attendance']),
     );
     const presentCount = this.asNumber(
-      this.readValue(raw, ['presentCount', 'present_count']),
+      this.readValue(source, ['presentCount', 'present_count']),
     );
     const leftCount = this.asNumber(
-      this.readValue(raw, ['leftCount', 'left_count']),
+      this.readValue(source, ['leftCount', 'left_count']),
     );
     const absentCount = this.asNumber(
-      this.readValue(raw, ['absentCount', 'absent_count']),
+      this.readValue(source, ['absentCount', 'absent_count']),
     );
     const recordingCount = this.asNumber(
-      this.readValue(raw, ['recordingCount', 'recording_count']),
+      this.readValue(source, ['recordingCount', 'recording_count']),
     );
 
     const fallbackSummary: LiveClassSummary = summary ?? {
-      liveClassId: this.asNumber(this.readValue(raw, ['liveClassId', 'live_class_id', 'id'])) ?? this.asNumber(base?.id) ?? this.classId,
-      title: this.readValue(raw, ['title', 'sessionTitle']) ?? base?.title ?? '',
-      courseId: this.asNumber(this.readValue(raw, ['courseId', 'course_id'])) ?? this.asNumber(base?.courseId) ?? 0,
-      subjectId: this.asNumber(this.readValue(raw, ['subjectId', 'subject_id'])) ?? this.asNumber(base?.subjectId) ?? 0,
-      teacherId: this.asNumber(this.readValue(raw, ['teacherId', 'teacher_id'])) ?? this.asNumber(base?.teacherId) ?? 0,
-      status: (this.readValue(raw, ['status']) ?? base?.status ?? 'COMPLETED') as any,
-      scheduledTime: this.readValue(raw, ['scheduledTime', 'scheduled_time']) ?? base?.scheduledTime ?? '',
-      durationMinutes: this.asNumber(this.readValue(raw, ['durationMinutes', 'duration_minutes'])) ?? this.asNumber(base?.durationMinutes) ?? 0,
-      isLive: Boolean(this.readValue(raw, ['isLive', 'is_live']) ?? base?.isLive),
+      liveClassId: this.asNumber(this.readValue(source, ['liveClassId', 'live_class_id', 'id'])) ?? this.asNumber(base?.id) ?? this.classId,
+      title: this.readValue(source, ['title', 'sessionTitle']) ?? base?.title ?? '',
+      courseId: this.asNumber(this.readValue(source, ['courseId', 'course_id'])) ?? this.asNumber(base?.courseId) ?? 0,
+      subjectId: this.asNumber(this.readValue(source, ['subjectId', 'subject_id'])) ?? this.asNumber(base?.subjectId) ?? 0,
+      teacherId: this.asNumber(this.readValue(source, ['teacherId', 'teacher_id'])) ?? this.asNumber(base?.teacherId) ?? 0,
+      status: (this.readValue(source, ['status']) ?? base?.status ?? 'COMPLETED') as any,
+      scheduledTime: this.readValue(source, ['scheduledTime', 'scheduled_time']) ?? base?.scheduledTime ?? '',
+      durationMinutes: this.asNumber(this.readValue(source, ['durationMinutes', 'duration_minutes'])) ?? this.asNumber(base?.durationMinutes) ?? 0,
+      isLive: Boolean(this.readValue(source, ['isLive', 'is_live']) ?? base?.isLive),
       pollCount: 0,
       quizCount: 0,
       activeQuizCount: 0,
-      startedMinutesAgo: this.asNumber(this.readValue(raw, ['startedMinutesAgo', 'started_minutes_ago'])),
+      startedMinutesAgo: this.asNumber(this.readValue(source, ['startedMinutesAgo', 'started_minutes_ago'])),
     };
 
     const normalized: LiveClassDetailsResponse = {
       summary: fallbackSummary,
-      title: this.readValue(raw, ['title', 'sessionTitle']) ?? base?.title ?? summary?.title ?? null,
+      title: this.readValue(source, ['title', 'sessionTitle']) ?? base?.title ?? summary?.title ?? null,
       subjectId: this.asNumber(
-        this.readValue(raw, ['subjectId', 'subject_id', 'subjectID']),
+        this.readValue(source, ['subjectId', 'subject_id', 'subjectID']),
       ) ?? summary?.subjectId ?? base?.subjectId ?? null,
-      subjectName: this.readValue(raw, ['subjectName', 'subject_name']) ?? null,
-      scheduledTime: this.readValue(raw, ['scheduledTime', 'scheduled_time'])
+      subjectName: this.readValue(source, ['subjectName', 'subject_name']) ?? null,
+      scheduledTime: this.readValue(source, ['scheduledTime', 'scheduled_time'])
         ?? summary?.scheduledTime
         ?? base?.scheduledTime,
       durationMinutes: this.asNumber(
-        this.readValue(raw, ['durationMinutes', 'duration_minutes']),
+        this.readValue(source, ['durationMinutes', 'duration_minutes']),
       ) ?? summary?.durationMinutes ?? base?.durationMinutes ?? null,
       recordingDurationMinutes: this.asNumber(
-        this.readValue(raw, ['recordingDurationMinutes', 'recording_duration_minutes']),
+        this.readValue(source, ['recordingDurationMinutes', 'recording_duration_minutes']),
       ) ?? base?.recordingDurationMinutes ?? null,
       totalAttendance: totalAttendance ?? 0,
       presentCount: presentCount ?? 0,
@@ -245,9 +317,9 @@ export class TeacherSessionDetailsComponent implements OnInit {
       absentCount: absentCount ?? 0,
       recordingCount: recordingCount ?? 0,
       totalAttended: this.asNumber(
-        this.readValue(raw, ['totalAttended', 'total_attended']),
+        this.readValue(source, ['totalAttended', 'total_attended']),
       ) ?? base?.totalAttended ?? null,
-      attendancePercentage: this.readValue(raw, ['attendancePercentage', 'attendance_percentage']) ?? null,
+      attendancePercentage: this.readValue(source, ['attendancePercentage', 'attendance_percentage']) ?? null,
     };
     return normalized;
   }
@@ -291,6 +363,47 @@ export class TeacherSessionDetailsComponent implements OnInit {
   private asNumber(value: any): number | null {
     const num = Number(value);
     return Number.isFinite(num) ? num : null;
+  }
+
+  private hasDefined(obj: any, keys: string[]): boolean {
+    if (!obj) return false;
+    return keys.some((key) => obj[key] !== undefined && obj[key] !== null);
+  }
+
+  private mergeSummary(primary: LiveClassSummary, fallback: LiveClassSummary): LiveClassSummary {
+    return {
+      ...fallback,
+      ...primary,
+      title: primary.title || fallback.title || '',
+      scheduledTime: primary.scheduledTime || fallback.scheduledTime,
+      pollCount: this.asNumber(primary.pollCount) ?? fallback.pollCount ?? 0,
+      quizCount: this.asNumber(primary.quizCount) ?? fallback.quizCount ?? 0,
+      activeQuizCount: this.asNumber(primary.activeQuizCount) ?? fallback.activeQuizCount ?? 0,
+      durationMinutes: this.asNumber(primary.durationMinutes) ?? fallback.durationMinutes ?? 0,
+    };
+  }
+
+  private unwrapDetails(raw: any): any {
+    if (!raw || typeof raw !== 'object') return raw;
+    const candidates = [raw, raw.data, raw.result, raw.payload, raw.response, raw.body];
+    for (const candidate of candidates) {
+      if (!candidate || typeof candidate !== 'object') continue;
+      const hasKey = this.readValue(candidate, [
+        'summary',
+        'liveClassSummary',
+        'sessionSummary',
+        'summaryResponse',
+        'title',
+        'sessionTitle',
+        'scheduledTime',
+        'subjectId',
+        'liveClassId',
+        'recordingCount',
+        'totalAttendance',
+      ]) !== undefined;
+      if (hasKey) return candidate;
+    }
+    return raw;
   }
 
   private toDate(value: any): Date | null {

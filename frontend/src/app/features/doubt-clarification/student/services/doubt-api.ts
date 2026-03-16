@@ -1,25 +1,37 @@
+// src/app/features/doubt-clarification/student/services/doubt-api.ts
+
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { ApiResponse } from '../../shared/models/api-response';
+import { environment } from '../../../../../environments/environment';
 import {
   Doubt,
   DoubtResponse,
   DoubtAttachment,
-  DoubtResponseAttachment,
   SubjectWithUnread,
+  SubjectDropdownEntry,
 } from '../models/doubt';
+
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+}
 
 @Injectable({ providedIn: 'root' })
 export class DoubtApiService {
   private http = inject(HttpClient);
-  private base = 'http://localhost:8080/api';
+  // Token is attached automatically by the AuthInterceptor — no IDs in URLs
+  private base = `${environment.apiUrl}/api`;
 
-  // ── Doubts ──────────────────────────────────────────────────────────────
+  // ── Student: Doubts ──────────────────────────────────────────────────────
 
-  /** POST /api/doubts */
+  /**
+   * POST /api/doubts
+   * studentId is resolved from JWT token by the backend — do NOT send it.
+   * The backend also checks if the student has purchased the subject.
+   */
   createDoubt(payload: {
-    studentId: number;
     subjectId: number;
     chapterId?: number;
     topicId?: number;
@@ -31,65 +43,92 @@ export class DoubtApiService {
       .pipe(map((r) => r.data));
   }
 
-  /** GET /api/doubts/{id} — also marks responses read server-side */
+  /**
+   * GET /api/doubts/my
+   * Returns all doubts for the logged-in student.
+   */
+  getMyDoubts(): Observable<Doubt[]> {
+    return this.http
+      .get<ApiResponse<Doubt[]>>(`${this.base}/doubts/my`)
+      .pipe(map((r) => r.data ?? []));
+  }
+
+  /**
+   * GET /api/doubts/my/subject/{subjectId}
+   * Filters by exact subject row ID.
+   */
+  getMyDoubtsBySubjectId(subjectId: number): Observable<Doubt[]> {
+    return this.http
+      .get<ApiResponse<Doubt[]>>(`${this.base}/doubts/my/subject/${subjectId}`)
+      .pipe(map((r) => r.data ?? []));
+  }
+
+  /**
+   * GET /api/doubts/my/subject-name/{name}
+   * Groups all doubts across every subjectId sharing that name
+   * (e.g. JEE Mains Chemistry + JEE Advanced Chemistry together).
+   */
+  getMyDoubtsBySubjectName(name: string): Observable<Doubt[]> {
+    return this.http
+      .get<ApiResponse<Doubt[]>>(
+        `${this.base}/doubts/my/subject-name/${encodeURIComponent(name)}`
+      )
+      .pipe(map((r) => r.data ?? []));
+  }
+
+  /**
+   * GET /api/doubts/my/accessible-subjects
+   * One entry per purchased subjectId with unread badge counts.
+   * Use for notification badges. For the dropdown use getSubjectDropdown().
+   */
+  getAccessibleSubjects(): Observable<SubjectWithUnread[]> {
+    return this.http
+      .get<ApiResponse<SubjectWithUnread[]>>(
+        `${this.base}/doubts/my/accessible-subjects`
+      )
+      .pipe(map((r) => r.data ?? []));
+  }
+
+  /**
+   * GET /api/doubts/my/subject-dropdown
+   * Deduplicated — one entry per unique subject name.
+   * Populate the dropdown with this; call getMyDoubtsBySubjectName() on selection.
+   */
+  getSubjectDropdown(): Observable<SubjectDropdownEntry[]> {
+    return this.http
+      .get<ApiResponse<SubjectDropdownEntry[]>>(
+        `${this.base}/doubts/my/subject-dropdown`
+      )
+      .pipe(map((r) => r.data ?? []));
+  }
+
+  /**
+   * GET /api/doubts/{id}
+   * Returns the full doubt thread with all responses and attachments.
+   * Also auto-marks all unread teacher responses as read (badge decrements).
+   */
   getDoubtById(doubtId: number): Observable<Doubt> {
     return this.http
       .get<ApiResponse<Doubt>>(`${this.base}/doubts/${doubtId}`)
       .pipe(map((r) => r.data));
   }
 
-  /** PUT /api/doubts/{id}/resolve */
+  /**
+   * PUT /api/doubts/{id}/resolve
+   * Marks the doubt as RESOLVED. No request body needed.
+   */
   resolveDoubt(doubtId: number): Observable<Doubt> {
     return this.http
       .put<ApiResponse<Doubt>>(`${this.base}/doubts/${doubtId}/resolve`, {})
       .pipe(map((r) => r.data));
   }
 
-  /** GET /api/doubts/student/{studentId} */
-  getStudentDoubts(studentId: number): Observable<Doubt[]> {
-    return this.http
-      .get<ApiResponse<Doubt[]>>(`${this.base}/doubts/student/${studentId}`)
-      .pipe(map((r) => r.data ?? []));
-  }
-
-  /** GET /api/doubts/student/{studentId}/subject/{subjectId} */
-  getStudentDoubtsBySubjectId(
-    studentId: number,
-    subjectId: number
-  ): Observable<Doubt[]> {
-    return this.http
-      .get<ApiResponse<Doubt[]>>(
-        `${this.base}/doubts/student/${studentId}/subject/${subjectId}`
-      )
-      .pipe(map((r) => r.data ?? []));
-  }
-
-  /** GET /api/doubts/student/{studentId}/subject-name/{name}
-   *  Groups JEE + EAMCET subjects under one name automatically */
-  getStudentDoubtsBySubjectName(
-    studentId: number,
-    name: string
-  ): Observable<Doubt[]> {
-    return this.http
-      .get<ApiResponse<Doubt[]>>(
-        `${this.base}/doubts/student/${studentId}/subject-name/${encodeURIComponent(name)}`
-      )
-      .pipe(map((r) => r.data ?? []));
-  }
-
-  /** GET /api/doubts/student/{studentId}/accessible-subjects
-   *  Returns sidebar subjects with unread badge counts */
-  getAccessibleSubjects(studentId: number): Observable<SubjectWithUnread[]> {
-    return this.http
-      .get<ApiResponse<SubjectWithUnread[]>>(
-        `${this.base}/doubts/student/${studentId}/accessible-subjects`
-      )
-      .pipe(map((r) => r.data ?? []));
-  }
-
   // ── Responses ────────────────────────────────────────────────────────────
 
-  /** GET /api/doubts/responses/doubt/{doubtId} */
+  /**
+   * GET /api/doubts/responses/doubt/{doubtId}
+   * Does NOT mark responses as read. Use getDoubtById() for the thread view.
+   */
   getResponsesByDoubt(doubtId: number): Observable<DoubtResponse[]> {
     return this.http
       .get<ApiResponse<DoubtResponse[]>>(
@@ -98,11 +137,12 @@ export class DoubtApiService {
       .pipe(map((r) => r.data ?? []));
   }
 
-  /** POST /api/doubts/responses */
+  /**
+   * POST /api/doubts/responses
+   * responderId and responderRole are resolved from the JWT — do NOT send them.
+   */
   createResponse(payload: {
     doubtId: number;
-    responderId: number;
-    responderRole: 'TEACHER' | 'STUDENT';
     responseText: string;
     relatedVideoId?: number | null;
     relatedTopicId?: number | null;
@@ -115,11 +155,10 @@ export class DoubtApiService {
       .pipe(map((r) => r.data));
   }
 
-  /** PUT /api/doubts/responses/{responseId}/helpful?isHelpful=true */
-  markHelpful(
-    responseId: number,
-    isHelpful: boolean
-  ): Observable<DoubtResponse> {
+  /**
+   * PUT /api/doubts/responses/{responseId}/helpful?isHelpful=true|false
+   */
+  markHelpful(responseId: number, isHelpful: boolean): Observable<DoubtResponse> {
     return this.http
       .put<ApiResponse<DoubtResponse>>(
         `${this.base}/doubts/responses/${responseId}/helpful?isHelpful=${isHelpful}`,
@@ -130,11 +169,12 @@ export class DoubtApiService {
 
   // ── Attachments ──────────────────────────────────────────────────────────
 
-  /** POST /api/doubts/{id}/attachments */
-  addAttachmentToDoubt(
-    doubtId: number,
-    file: File
-  ): Observable<DoubtAttachment> {
+  /**
+   * POST /api/doubts/{id}/attachments
+   * Uploads a file to the student's own doubt.
+   * Backend verifies ownership via token — 403 if not owner.
+   */
+  addAttachmentToDoubt(doubtId: number, file: File): Observable<DoubtAttachment> {
     const form = new FormData();
     form.append('file', file);
     return this.http
@@ -145,18 +185,25 @@ export class DoubtApiService {
       .pipe(map((r) => r.data));
   }
 
-  /** POST /api/doubts/responses/{responseId}/attachments */
+  /**
+   * POST /api/doubts/responses/{responseId}/attachments
+   */
   addAttachmentToResponse(
     responseId: number,
     file: File
-  ): Observable<DoubtResponseAttachment> {
+  ): Observable<DoubtAttachment> {
     const form = new FormData();
     form.append('file', file);
     return this.http
-      .post<ApiResponse<DoubtResponseAttachment>>(
+      .post<ApiResponse<DoubtAttachment>>(
         `${this.base}/doubts/responses/${responseId}/attachments`,
         form
       )
       .pipe(map((r) => r.data));
+  }
+
+  /** Builds a fully-qualified URL from a fileUrl (/api/files/<uuid>.ext) */
+  fileUrl(fileUrl: string): string {
+    return `${environment.apiUrl}${fileUrl}`;
   }
 }

@@ -1,5 +1,6 @@
 package com.interactive_learning_portal.backend.feedback.service;
 
+import com.interactive_learning_portal.backend.authnotes.entity.Admin;
 import com.interactive_learning_portal.backend.authnotes.repository.AdminRepository;
 import com.interactive_learning_portal.backend.authnotes.repository.ParentRepository;
 import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
@@ -44,13 +45,17 @@ public class FeedbackService {
 
     // ═══════════════════════════════════════════════════════════════
     // SUBMIT
+    //
+    // userId  – users.id extracted from the JWT token (sub claim)
+    // role    – "STUDENT" | "TEACHER" | "PARENT" | "ADMIN"
+    //           extracted from the JWT authorities by the controller
     // ═══════════════════════════════════════════════════════════════
 
     public FeedbackResponse submitFeedback(Long userId, String role,
                                            FeedbackRequest request,
                                            List<MultipartFile> files) {
 
-        validateRequest(request);
+        validateRequest(request, role);
         checkDuplicates(userId, request);
 
         Feedback feedback = mapToEntity(request, userId, role);
@@ -139,8 +144,10 @@ public class FeedbackService {
             feedback.setAdminNotes(request.getAdminNotes());
         }
 
+        // adminUserId comes from the JWT token — guaranteed to be the acting admin
         feedback.setReviewedByAdminId(adminUserId);
         feedback.setReviewedAt(LocalDateTime.now());
+        // flag user so they see the status update as unread
         feedback.setIsReadByUser(false);
 
         return toResponse(feedbackRepository.save(feedback));
@@ -156,13 +163,11 @@ public class FeedbackService {
         long total = feedbackRepository.count();
 
         Map<String, Long> byType = new HashMap<>();
-
         for (Object[] row : feedbackRepository.countByEachType()) {
             byType.put(row[0].toString(), (Long) row[1]);
         }
 
         Map<String, Long> byStatus = new HashMap<>();
-
         for (Object[] row : feedbackRepository.countByEachStatus()) {
             byStatus.put(row[0].toString(), (Long) row[1]);
         }
@@ -181,7 +186,7 @@ public class FeedbackService {
         f.setSubmittedByUserId(userId);
         f.setSubmitterRole(role);
 
-        // 🔴 ROLE ID MAPPING
+        // Resolve role-specific profile IDs from the users.id in the token
         mapRoleIds(f, userId, role);
 
         f.setFeedbackType(req.getFeedbackType());
@@ -190,55 +195,81 @@ public class FeedbackService {
         f.setCourseId(req.getCourseId());
         f.setTestAttemptId(req.getTestAttemptId());
         f.setTestId(req.getTestId());
-        f.setStudentId(req.getStudentId());
         f.setParentCategory(req.getParentCategory());
         f.setTitle(req.getTitle());
         f.setAppCategory(req.getAppCategory());
         f.setSeverity(req.getSeverity());
 
+        // For PARENT feedback: the request carries the *child's* studentId
+        // (the parent selects which child this feedback is about).
+        // This is the only id that legitimately comes from the request.
+        if (req.getFeedbackType() == FeedbackType.PARENT && req.getStudentId() != null) {
+            f.setStudentId(req.getStudentId());
+        }
+
         return f;
     }
 
+    /**
+     * Maps the users.id from the JWT token to the role-specific profile id
+     * (students.id / parents.id / teachers.id) and stores it on the Feedback entity.
+     *
+     * This is the single source of truth — the frontend never sends these ids.
+     *
+     * FIX 1 (TEACHER): previously found the teacher but never stored the id.
+     * FIX 2 (ADMIN):   previously called adminRepository.findById(userId) which
+     *                  looked up the Admin by its own PK, not by the linked user id.
+     *                  Changed to findByUserId so the mapping is correct.
+     */
     private void mapRoleIds(Feedback feedback, Long userId, String role) {
 
         switch (role) {
 
             case "STUDENT" -> {
-
                 Long studentId = studentRepository
                         .findByUserId(userId)
-                        .orElseThrow(() -> new IllegalStateException("Student not found"))
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Student profile not found for userId: " + userId))
                         .getId();
 
                 feedback.setStudentId(studentId);
             }
 
             case "PARENT" -> {
-
                 Long parentId = parentRepository
                         .findByUserId(userId)
-                        .orElseThrow(() -> new IllegalStateException("Parent not found"))
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Parent profile not found for userId: " + userId))
                         .getId();
 
                 feedback.setParentId(parentId);
             }
 
             case "TEACHER" -> {
-
-                teacherRepository
+                Long teacherId = teacherRepository
                         .findByUserId(userId)
-                        .orElseThrow(() -> new IllegalStateException("Teacher not found"));
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Teacher profile not found for userId: " + userId))
+                        .getId();
+
+                // Store teacherId so admin can identify who submitted the feedback
+                feedback.setTeacherId(teacherId);
             }
 
             case "ADMIN" -> {
-
+                // Verify the admin exists; store nothing extra — the userId is enough
+                // FIX: must query by userId (user FK), not by admin PK
                 adminRepository
-                        .findById(userId)
-                        .orElseThrow(() -> new IllegalStateException("Admin not found"));
+                        .findByUserId(userId)
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Admin profile not found for userId: " + userId));
             }
+
+            default -> log.warn("Unknown role '{}' for userId {}", role, userId);
         }
     }
-    private void validateRequest(FeedbackRequest req) {
+
+    private void validateRequest(FeedbackRequest req, String role) {
 
         switch (req.getFeedbackType()) {
 
@@ -262,6 +293,9 @@ public class FeedbackService {
             }
 
             case PARENT -> {
+                if (!"PARENT".equalsIgnoreCase(role))
+                    throw new IllegalStateException("Only PARENT users can submit PARENT feedback.");
+
                 if (req.getStudentId() == null)
                     throw new IllegalArgumentException("studentId is required for PARENT feedback.");
 
@@ -281,10 +315,10 @@ public class FeedbackService {
             }
         }
     }
+
     private void checkDuplicates(Long userId, FeedbackRequest req) {
 
         if (req.getFeedbackType() == FeedbackType.COURSE) {
-
             feedbackRepository
                     .findBySubmittedByUserIdAndCourseId(userId, req.getCourseId())
                     .ifPresent(f -> {
@@ -294,7 +328,6 @@ public class FeedbackService {
         }
 
         if (req.getFeedbackType() == FeedbackType.TEST) {
-
             feedbackRepository
                     .findBySubmittedByUserIdAndTestAttemptId(userId, req.getTestAttemptId())
                     .ifPresent(f -> {
@@ -312,13 +345,12 @@ public class FeedbackService {
 
             if (file == null || file.isEmpty()) continue;
 
-            String storedName = fileStorageService.storeFile(file);
+            String storedUrl = fileStorageService.storeFile(file);
 
             FeedbackAttachment attachment = new FeedbackAttachment();
-
             attachment.setFeedback(feedback);
             attachment.setFileName(file.getOriginalFilename());
-            attachment.setFileUrl(storedName);
+            attachment.setFileUrl(storedUrl);
             attachment.setFileType(file.getContentType());
             attachment.setFileSizeKb(file.getSize() / 1024);
 
@@ -348,6 +380,7 @@ public class FeedbackService {
         dto.setTestId(f.getTestId());
         dto.setParentId(f.getParentId());
         dto.setStudentId(f.getStudentId());
+        dto.setTeacherId(f.getTeacherId());
         dto.setParentCategory(f.getParentCategory());
         dto.setTitle(f.getTitle());
         dto.setAppCategory(f.getAppCategory());
@@ -361,27 +394,21 @@ public class FeedbackService {
         dto.setUpdatedAt(f.getUpdatedAt());
 
         if (f.getAttachments() != null) {
-
             dto.setAttachments(
                     f.getAttachments()
                             .stream()
                             .map(a -> {
-
                                 AttachmentDTO ad = new AttachmentDTO();
-
                                 ad.setId(a.getId());
                                 ad.setFileName(a.getFileName());
                                 ad.setFileUrl(a.getFileUrl());
                                 ad.setFileType(a.getFileType());
                                 ad.setFileSizeKb(a.getFileSizeKb());
                                 ad.setUploadedAt(a.getUploadedAt());
-
                                 return ad;
-
                             }).collect(Collectors.toList()));
         }
 
         return dto;
     }
-
 }
