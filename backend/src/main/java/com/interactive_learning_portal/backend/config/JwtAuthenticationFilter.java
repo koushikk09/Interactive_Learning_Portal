@@ -6,7 +6,6 @@ import java.time.LocalDateTime;
 import com.interactive_learning_portal.backend.authnotes.entity.User;
 import com.interactive_learning_portal.backend.authnotes.repository.UserRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
-import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -42,9 +41,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-
-        System.out.println(">>> PATH: " + path);
-        System.out.println(">>> PUBLIC: " + isPublicPath(path));
 
         if (isPublicPath(path)) {
             filterChain.doFilter(request, response);
@@ -124,6 +120,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
+<<<<<<< HEAD
         return
                  path.equals("/api/auth/login")
                 || path.equals("/api/auth/register/student")
@@ -136,15 +133,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.startsWith("/api/bookmarks")
                 || path.startsWith("/v3/api-docs")
                 || path.startsWith("/error");
+=======
+        return isPublicPath(path);
+>>>>>>> 2785324 (updated)
     }
 
     private boolean isPublicPath(String path) {
 
-        return
-                path.equals("/api/auth/register/student")
+        return path.startsWith("/api/auth")
+                        || path.startsWith("/swagger-ui")
+                        || path.startsWith("/v3/api-docs")
+                        || path.startsWith("/error")
+                        || path.equals("/api/auth/register/student")
                         || path.equals("/api/auth/register/teacher")
                         || path.equals("/api/auth/register/admin")
                         || path.startsWith("/api/auth/verify-email")
+                        || path.equals("/api/auth/login")
                         || path.equals("/api/auth/forgot-password")
                         || path.equals("/api/auth/reset-password")
                         || path.startsWith("/api/admin/teacher/action")

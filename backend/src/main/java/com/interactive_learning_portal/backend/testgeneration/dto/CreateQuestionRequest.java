@@ -9,9 +9,13 @@ import com.interactive_learning_portal.backend.testgeneration.enums.QuestionType
 public class CreateQuestionRequest {
 
     private String courseName;
+    private Long courseId;
     private String subjectName;
+    private Long subjectId;
     private String chapterName;
+    private Long chapterId;
     private String topicName;
+    private Long topicId;
 
     // optional: which teacher created this question
     private Long teacherId;
@@ -38,12 +42,28 @@ public class CreateQuestionRequest {
         this.courseName = courseName;
     }
 
+    public Long getCourseId() {
+        return courseId;
+    }
+
+    public void setCourseId(Long courseId) {
+        this.courseId = courseId;
+    }
+
     public String getSubjectName() {
         return subjectName;
     }
 
     public void setSubjectName(String subjectName) {
         this.subjectName = subjectName;
+    }
+
+    public Long getSubjectId() {
+        return subjectId;
+    }
+
+    public void setSubjectId(Long subjectId) {
+        this.subjectId = subjectId;
     }
 
     public String getChapterName() {
@@ -54,12 +74,28 @@ public class CreateQuestionRequest {
         this.chapterName = chapterName;
     }
 
+    public Long getChapterId() {
+        return chapterId;
+    }
+
+    public void setChapterId(Long chapterId) {
+        this.chapterId = chapterId;
+    }
+
     public String getTopicName() {
         return topicName;
     }
 
     public void setTopicName(String topicName) {
         this.topicName = topicName;
+    }
+
+    public Long getTopicId() {
+        return topicId;
+    }
+
+    public void setTopicId(Long topicId) {
+        this.topicId = topicId;
     }
 
     public Long getTeacherId() {
