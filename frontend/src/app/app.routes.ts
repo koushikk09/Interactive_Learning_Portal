@@ -79,6 +79,7 @@ export const routes: Routes = [
       { path: 'notes',     loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
       { path: 'profile',   loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'analytics',     loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
+      { path: 'buy-courses', loadChildren: () =>import('./features/course-management/student/buy-courses.routes').then(m => m.BUY_COURSES_ROUTES)},
       { path: '',          redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
@@ -141,16 +142,8 @@ export const routes: Routes = [
   { path: 'notifications', loadChildren: () => import('./features/notifications/notifications.routes').then(m => m.NotificationsRoutes) },
 
   // ── TEMP TEST ROUTES (no guards) ──
-  {
+  
 
-    path: 'buy-courses',
-    loadComponent: () => import('./features/course-management/student/components/buy-courses/buy-courses').then(m => m.BuyCoursesComponent),
-    children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
-      { path: 'notes', loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
-  },
   {
     path: 'parent',
     loadComponent: () => import('./features/dashboards/dashboard-parent/parent-layout.component')
