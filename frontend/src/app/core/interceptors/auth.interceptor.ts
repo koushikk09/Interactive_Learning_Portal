@@ -7,21 +7,28 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const router = inject(Router);
 
-  const clonedReq = req.clone({
-    withCredentials: true
-  });
+  const token = localStorage.getItem('token');
+
+  let clonedReq = req;
+
+  if (token) {
+    clonedReq = req.clone({
+      setHeaders: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+  }
 
   return next(clonedReq).pipe(
 
-    catchError((err)=>{
+    catchError((err) => {
 
-      if(err.status === 401){
-        router.navigate(['/login']); // auto logout
+      if (err.status === 401) {
+        router.navigate(['/login']);
       }
 
-      return throwError(()=>err);
+      return throwError(() => err);
     })
 
   );
 };
-export{};
