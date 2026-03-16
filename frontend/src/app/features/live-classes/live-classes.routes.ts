@@ -12,6 +12,11 @@ export const LIVE_CLASSES_ROUTES: Routes = [
       import('./pages/teacher-dashboard/teacher-dashboard.component').then((m) => m.TeacherDashboardComponent),
   },
   {
+    path: 'teacher/session/:id',
+    loadComponent: () =>
+      import('./pages/teacher-session-details/teacher-session-details.component').then((m) => m.TeacherSessionDetailsComponent),
+  },
+  {
     path: 'student',
     loadComponent: () =>
       import('./pages/student-dashboard/student-dashboard.component').then((m) => m.StudentDashboardComponent),

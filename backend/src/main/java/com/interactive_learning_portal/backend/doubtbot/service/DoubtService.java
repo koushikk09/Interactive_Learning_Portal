@@ -10,14 +10,15 @@ import com.interactive_learning_portal.backend.doubtbot.repository.*;
 import com.interactive_learning_portal.backend.payment.repository.StudentPurchaseRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -26,7 +27,7 @@ import java.util.stream.Collectors;
 public class DoubtService {
 
     private final DoubtRepository doubtRepository;
-    private final DoubtAttachmentRepository attachmentRepository;   // single merged repo
+    private final DoubtAttachmentRepository attachmentRepository;
     private final DoubtResponseRepository responseRepository;
     private final StudentPurchaseRepository purchaseRepository;
     private final SubjectRepository subjectRepository;
@@ -34,7 +35,7 @@ public class DoubtService {
     private final FileStorageService fileStorageService;
 
     // ═══════════════════════════════════════════════════════════
-    // PRIVATE HELPERS — purchase access (direct + bundle)
+    // PRIVATE HELPERS — purchase access
     // ═══════════════════════════════════════════════════════════
 
     private List<Long> getAccessibleSubjectIds(Long studentId) {
@@ -45,8 +46,25 @@ public class DoubtService {
     }
 
     private boolean hasAccessToSubject(Long studentId, Long subjectId) {
-        return purchaseRepository.hasDirectAccessToSubject(studentId, subjectId) >0
-                || purchaseRepository.hasBundleAccessToSubject(studentId, subjectId)>0;
+        return purchaseRepository.hasDirectAccessToSubject(studentId, subjectId) > 0
+                || purchaseRepository.hasBundleAccessToSubject(studentId, subjectId) > 0;
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // OWNERSHIP CHECK
+    // Throws 403 if the doubt does not belong to the given student.
+    // Called by the controller before allowing attachment uploads.
+    // ═══════════════════════════════════════════════════════════
+
+    public void verifyDoubtOwnership(Long doubtId, Long studentId) {
+        Doubt doubt = doubtRepository.findById(doubtId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Doubt not found: " + doubtId));
+
+        if (!doubt.getStudentId().equals(studentId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "You do not own this doubt");
+        }
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -77,7 +95,7 @@ public class DoubtService {
 
     // ═══════════════════════════════════════════════════════════
     // CREATE — DOUBT ATTACHMENT (question attachment, response=null)
-    // Stored in: doubt_attachments table, response_id IS NULL
+    // Ownership is verified in the controller BEFORE this is called.
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
@@ -86,6 +104,7 @@ public class DoubtService {
         Doubt doubt = doubtRepository.findById(doubtId)
                 .orElseThrow(() -> new RuntimeException("Doubt not found: " + doubtId));
 
+        // storeFile() now returns "/api/files/<uuid>.ext" — usable directly by frontend
         String url = fileStorageService.storeFile(file);
 
         DoubtAttachment attachment = new DoubtAttachment();
@@ -126,11 +145,7 @@ public class DoubtService {
                 .stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
     }
 
-    /**
-     * Student sidebar — purchased subjects with unread counts.
-     * Handles both direct course purchases AND bundle purchases (subject_id=NULL course).
-     * e.g. JEE Full Course expands to Physics, Chemistry, Maths.
-     */
+    // GET /api/doubts/my/accessible-subjects
     @Transactional(readOnly = true)
     public List<SubjectWithUnreadDTO> getStudentAccessibleSubjectsWithUnread(Long studentId) {
 
@@ -148,7 +163,34 @@ public class DoubtService {
                     .subjectName(subject.getName())
                     .unreadCount(unread != null ? unread : 0L)
                     .build();
-        }).filter(s -> s != null).collect(Collectors.toList());
+        }).filter(Objects::nonNull).collect(Collectors.toList());
+    }
+
+    // GET /api/doubts/my/subject-dropdown
+    @Transactional(readOnly = true)
+    public List<SubjectDropdownDTO> getStudentSubjectDropdown(Long studentId) {
+
+        List<Long> accessibleIds = getAccessibleSubjectIds(studentId);
+        if (accessibleIds.isEmpty()) return List.of();
+
+        Map<String, List<Long>> nameToIds = new LinkedHashMap<>();
+        for (Long subjectId : accessibleIds) {
+            subjectRepository.findById(subjectId).ifPresent(subject ->
+                    nameToIds.computeIfAbsent(subject.getName(), k -> new ArrayList<>()).add(subjectId)
+            );
+        }
+
+        return nameToIds.entrySet().stream().map(entry -> {
+            String name    = entry.getKey();
+            List<Long> ids = entry.getValue();
+            Long unread    = doubtRepository.countUnreadTeacherResponsesByStudentAndSubjects(studentId, ids);
+
+            return SubjectDropdownDTO.builder()
+                    .subjectName(name)
+                    .subjectIds(ids)
+                    .unreadCount(unread != null ? unread : 0L)
+                    .build();
+        }).collect(Collectors.toList());
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -194,12 +236,12 @@ public class DoubtService {
                     try { return studentService.getStudentById(id); }
                     catch (Exception e) { return null; }
                 })
-                .filter(s -> s != null)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
 
     // ═══════════════════════════════════════════════════════════
-    // READ — SINGLE DOUBT (marks teacher responses as read)
+    // READ — SINGLE DOUBT
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
@@ -230,7 +272,7 @@ public class DoubtService {
     }
 
     // ═══════════════════════════════════════════════════════════
-    // SCHEDULER — auto-delete resolved doubts after 7 days
+    // SCHEDULER
     // ═══════════════════════════════════════════════════════════
 
     @Scheduled(cron = "0 0 2 * * *")
@@ -260,12 +302,10 @@ public class DoubtService {
         String subjectName = subjectRepository.findById(d.getSubjectId())
                 .map(Subject::getName).orElse("");
 
-        // Only question attachments — response_id IS NULL
         List<AttachmentDTO> attachmentDTOs = attachmentRepository
                 .findByDoubtIdAndResponseIsNull(d.getId())
                 .stream().map(this::toAttachmentDTO).collect(Collectors.toList());
 
-        // Responses + their attachments — response_id IS NOT NULL
         List<DoubtResponseDTO> responseDTOs = null;
         if (includeResponses) {
             List<DoubtResponse> responses = responseRepository.findByDoubtIdWithAttachments(d.getId());
@@ -306,7 +346,6 @@ public class DoubtService {
             }
         } catch (Exception ignored) {}
 
-        // Response attachments — response_id = r.getId()
         List<AttachmentDTO> attachmentDTOs = attachmentRepository
                 .findByResponseId(r.getId())
                 .stream().map(this::toAttachmentDTO).collect(Collectors.toList());
@@ -329,7 +368,6 @@ public class DoubtService {
                 .build();
     }
 
-    // Single converter — works for both question and response attachments
     private AttachmentDTO toAttachmentDTO(DoubtAttachment a) {
         return AttachmentDTO.builder()
                 .id(a.getId())

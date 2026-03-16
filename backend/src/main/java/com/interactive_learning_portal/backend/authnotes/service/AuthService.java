@@ -6,6 +6,9 @@ import com.interactive_learning_portal.backend.authnotes.enums.*;
 import com.interactive_learning_portal.backend.authnotes.repository.*;
 import com.interactive_learning_portal.backend.config.JwtUtil;
 
+import jakarta.mail.Session;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -13,6 +16,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -295,7 +300,7 @@ public class AuthService {
 
         user.setEmailVerified(true);
 
-        // ================= STUDENT =================
+        // STUDENT
         if (role.equals("STUDENT")) {
 
             String rawPassword = generatePassword();
@@ -338,9 +343,8 @@ public class AuthService {
     }
 
 
-    // ================= LOGIN =================
+    //LOGIN
     public LoginResponse login(LoginRequest request){
-
         try {
 
             authenticationManager.authenticate(
@@ -355,15 +359,34 @@ public class AuthService {
             throw new RuntimeException("Incorrect password, please try again");
 
         }
-
         User user = userRepo.findByEmail(request.getEmail())
                 .orElseThrow();
+
+//        HttpServletRequest httpRequest=((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+//
+//        String sessionFromHeader = getSessionFromHeader(httpRequest);
+//
+//        //  CHECK MULTI LOGIN
+//        if(user.getActiveSessionId()!=null &&
+//                !user.getActiveSessionId().equals(sessionFromHeader)){
+//
+//            return new LoginResponse("ALREADY_LOGGED_IN",null,null);
+//        }
+//
+//        //  SAME TAB LOGIN ALLOWED
+//        String sessionId =
+//                sessionFromHeader!=null ? sessionFromHeader : UUID.randomUUID().toString();
+
+        String sessionId=UUID.randomUUID().toString();
+        user.setActiveSessionId(sessionId);
+        user.setLastActivityTime(LocalDateTime.now());
+        userRepo.save(user);
 
         String role =
                 user.getRoles().iterator().next().getName();
 
         String token =
-                jwtUtil.generateToken(user.getId(), role);
+                jwtUtil.generateToken(user.getId(), role,sessionId);
 
         String redirectUrl;
         switch (role) {
@@ -386,11 +409,35 @@ public class AuthService {
             default:
                 redirectUrl = "/dashboard";
         }
-
         return new LoginResponse(token, role, redirectUrl);
     }
+    //helper method to get session_id from cookie
+    private String getSessionFromHeader(HttpServletRequest request){
 
-    // ================= FORGOT PASSWORD =================
+        String header = request.getHeader("Authorization");
+
+        if(header!=null && header.startsWith("Bearer ")){
+            try{
+                String token = header.substring(7);
+                return jwtUtil.extractSessionId(token);
+            }catch(Exception e){
+                return null;
+            }
+        }
+        return null;
+    }
+    //Force login
+    public LoginResponse forceLogin(LoginRequest request){
+        User user=userRepo.findByEmail(request.getEmail()).orElseThrow();
+        String sessionId=UUID.randomUUID().toString();
+        user.setActiveSessionId(sessionId);
+        user.setLastActivityTime(LocalDateTime.now());
+        userRepo.save(user);
+        String role=user.getRoles().iterator().next().getName();
+        String token=jwtUtil.generateToken(user.getId(),role,sessionId);
+        return new LoginResponse("SUCCESS",token,"/dashboard");
+    }
+    //FORGOT PASSWORD
     @Transactional
     public String forgotPassword(String email){
 
@@ -420,7 +467,7 @@ public class AuthService {
         return "Reset link sent";
     }
 
-    // ================= RESET PASSWORD =================
+    // RESET PASSWORD
     @Transactional
     public String resetPassword(ResetPasswordRequest req){
 

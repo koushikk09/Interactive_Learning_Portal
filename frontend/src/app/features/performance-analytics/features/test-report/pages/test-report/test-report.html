@@ -65,25 +65,66 @@
       @if (store.isSubjectView()) {
 
       <!-- SUBJECT PERFORMANCE -->
-      <app-analytics-chart-card title="Subject Performance">
+      <app-analytics-chart-card [title]="store.isSubjectView() ? 'Subject Performance' : 'Subject-wise Performance'">
 
-        <app-bar-chart [labels]="['Correct','Wrong','Unattempted']" [datasets]="[
+        <app-bar-chart [labels]="store.isSubjectView() ? ['Correct','Wrong','Unattempted'] : store.subjectList().slice(1)" 
+            [datasets]="store.isSubjectView() ? [
               {
                 label:'Questions',
                 data: store.subjectPerformance(),
                 backgroundColor:['#22c55e','#ef4444','#94a3b8']
               }
-            ]">
+            ] : store.subjectPerformanceValues()">
         </app-bar-chart>
+
+        <!-- Summary Pills -->
+        <div class="mt-6 flex flex-wrap gap-3">
+          @for (s of store.subjects(); track s.subject) {
+            @if (!store.isSubjectView() || s.subject === store.selectedSubject()) {
+              <div class="px-3 py-1.5 rounded-lg flex items-center gap-2 text-[10px] sm:text-[11px] font-bold border"
+                   [ngClass]="{
+                     'bg-blue-50/50 border-blue-100 text-blue-700': s.subject === 'Physics',
+                     'bg-emerald-50/50 border-emerald-100 text-emerald-700': s.subject === 'Chemistry',
+                     'bg-orange-50/50 border-orange-100 text-orange-700': s.subject === 'Mathematics'
+                   }">
+                <span class="mr-1 text-gray-900 uppercase tracking-tight">{{ s.subject }}</span>
+                <span class="font-bold text-green-600">{{ s.correct }}</span>
+                <span class="text-gray-400">/</span>
+                <span class="font-bold text-red-500">{{ s.wrong }}X</span>
+                <span class="ml-1 text-gray-400 font-medium">{{ s.unattempted }} skipped</span>
+              </div>
+            }
+          }
+        </div>
 
       </app-analytics-chart-card>
 
 
-      <!-- DIFFICULTY BREAKDOWN -->
-      <app-analytics-chart-card title="Difficulty Breakdown">
+      <!-- DIFFICULTY DISTRIBUTION -->
+      <app-analytics-chart-card title="Difficulty Distribution">
+        @if (store.isSubjectView()) {
+          <div class="mb-4">
+            <span class="text-xs font-semibold px-2 py-1 rounded-full bg-purple-50 text-purple-600 mb-2 inline-block">
+               Distribution Analysis
+            </span>
+            <p class="text-xs text-gray-500">Distribution of questions across difficulty levels.</p>
+          </div>
+        }
 
-        <app-donut-chart [labels]="['Easy','Medium','Hard']" [values]="store.difficultyBreakdown()">
+        <app-donut-chart [labels]="['Easy','Medium','Hard']" 
+                         [values]="store.isSubjectView() ? store.difficultyBreakdown() : store.difficultyDistributionValues()">
         </app-donut-chart>
+
+        @if (!store.isSubjectView()) {
+           <div class="mt-6 flex flex-wrap gap-4 justify-center">
+             @for (d of store.difficultyValues(); track d.label) {
+               <div class="flex items-center gap-2">
+                 <span class="text-[10px] font-bold text-gray-500 uppercase">{{ d.label }}</span>
+                 <span class="text-xs font-bold text-blue-600">{{ d.value }} Qs</span>
+               </div>
+             }
+           </div>
+        }
 
       </app-analytics-chart-card>
 
@@ -99,7 +140,33 @@
       @if (!store.isSubjectView()) {
 
       <app-accuracy-analysis></app-accuracy-analysis>
-      <app-time-analysis></app-time-analysis>
+      
+      <!-- SUBJECT TIME ANALYSIS (ALL) -->
+      <app-analytics-chart-card title="Subject Time Analysis">
+         <app-bar-chart [labels]="store.subjectList().slice(1)" [datasets]="[
+            {
+              label: 'Time (minutes)',
+              data: store.timeValues().map(v => v.time),
+              backgroundColor: ['#6366f1', '#10b981', '#f59e0b']
+            }
+         ]"></app-bar-chart>
+
+         <div class="mt-6 flex flex-wrap gap-3">
+          @for (s of store.subjects(); track s.subject) {
+            <div class="px-3 py-1.5 rounded-lg flex items-center gap-2 text-[10px] sm:text-[11px] font-bold border"
+                 [ngClass]="{
+                   'bg-blue-50/50 border-blue-100 text-blue-700': s.subject === 'Physics',
+                   'bg-emerald-50/50 border-emerald-100 text-emerald-700': s.subject === 'Chemistry',
+                   'bg-orange-50/50 border-orange-100 text-orange-700': s.subject === 'Mathematics'
+                 }">
+              <span class="mr-1 text-gray-900 uppercase tracking-tight">{{ s.subject }}</span>
+              <span class="font-bold">{{ s.timeTaken }} min</span>
+              <span class="text-gray-400">•</span>
+              <span class="text-gray-500 font-medium">{{ (s.timeTaken / s.questions).toFixed(2) }} min/Q</span>
+            </div>
+          }
+         </div>
+      </app-analytics-chart-card>
 
       }
 
@@ -107,6 +174,13 @@
 
       <!-- ACCURACY -->
       <app-analytics-chart-card title="Accuracy by Difficulty">
+
+        <div class="mb-4">
+          <span class="text-xs font-semibold px-2 py-1 rounded-full"
+                [ngClass]="store.subjectAnalysis()?.accuracy ?? 0 > 70 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'">
+            {{ store.subjectAnalysis()?.accuracy ?? 0 > 70 ? 'Strong Accuracy' : 'Focus Required' }}
+          </span>
+        </div>
 
         <app-bar-chart [labels]="['Easy','Medium','Hard']" [datasets]="[
           {
@@ -132,6 +206,20 @@
         ]">
         </app-bar-chart>
 
+        <div class="mt-6 flex">
+          <div class="px-3 py-1.5 rounded-lg flex items-center gap-2 text-[11px] font-bold border"
+               [ngClass]="{
+                 'bg-blue-50/50 border-blue-100 text-blue-700': store.selectedSubject() === 'Physics',
+                 'bg-emerald-50/50 border-emerald-100 text-emerald-700': store.selectedSubject() === 'Chemistry',
+                 'bg-orange-50/50 border-orange-100 text-orange-700': store.selectedSubject() === 'Mathematics'
+               }">
+            <span class="mr-1 text-gray-900 uppercase tracking-tight">{{ store.selectedSubject() }}</span>
+            <span class="font-bold">{{ store.subjectAnalysis()?.timeSpent }} min</span>
+            <span class="text-gray-400">•</span>
+            <span class="text-gray-500 font-medium">{{ store.subjectAvgTime() }} min/Q</span>
+          </div>
+        </div>
+
       </app-analytics-chart-card>
 
       }
@@ -151,11 +239,11 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
       <app-analytics-progress-list title="Weak Topics" badgeText="Focus Here" badgeColor="bg-red-50 text-red-600"
-        [items]="store.weakTopics()">
+        [items]="store.weakTopicsReport()">
       </app-analytics-progress-list>
 
       <app-analytics-progress-list title="Strong Topics" badgeText="Well Done!"
-        badgeColor="bg-emerald-50 text-emerald-600" [items]="store.strongTopics()">
+        badgeColor="bg-emerald-50 text-emerald-600" [items]="store.strongTopicsReport()">
       </app-analytics-progress-list>
 
     </div>

@@ -175,18 +175,18 @@ export class AnalyticsSignalStore {
 
 
   difficultyValues = computed(() => {
-
     const d = this.difficulty()
-
     if (!d) return []
-
     return [
       { label: 'Easy', value: d.easy },
       { label: 'Medium', value: d.medium },
       { label: 'Hard', value: d.hard }
     ]
-
   })
+
+  difficultyDistributionValues = computed(() =>
+    this.difficultyValues().map(v => v.value)
+  )
 
 
 

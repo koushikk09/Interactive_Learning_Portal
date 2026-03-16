@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -25,6 +26,10 @@ public class User {
     private Boolean emailVerified;
     private String fullName;
     private String profileImageUrl;
+    @Column(name = "active_session_id")
+    private String activeSessionId;
+    @Column(name = "last_activity_time")
+    private LocalDateTime lastActivityTime;
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name="USER_ROLES",

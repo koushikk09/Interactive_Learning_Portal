@@ -5,6 +5,7 @@ import com.interactive_learning_portal.backend.authnotes.service.AuthService;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -74,9 +75,25 @@ public class AuthController {
     public ResponseEntity<LoginResponse> login(
             @RequestBody LoginRequest request){
 
-        return ResponseEntity.ok(authService.login(request));
+        LoginResponse res=authService.login(request);
+
+        if("ALREADY_LOGGED_IN".equals(res.getToken())){
+            return ResponseEntity.status(409).body(res);
+        }
+
+        return ResponseEntity.ok(res);
     }
 
+//    //Force-Login
+//    @PostMapping("/force-login")
+//    public ResponseEntity<?> forceLogin(@RequestBody LoginRequest request,
+//                                        HttpServletResponse response) {
+//
+//        LoginResponse res = authService.forceLogin(request);
+//        addTokenCookie(response, res.getToken());
+//
+//        return ResponseEntity.ok(res);
+//    }
     // ================= FORGOT PASSWORD =================
     @PostMapping("/forgot-password")
     public ResponseEntity<String> forgotPassword(
@@ -110,4 +127,15 @@ public class AuthController {
                 authService.changePassword(userId, request)
         );
     }
+//    private void addTokenCookie(HttpServletResponse response, String token){
+//
+//        ResponseCookie cookie = ResponseCookie.from("token", token)
+//                .httpOnly(true)
+//                .secure(false) // change true in production
+//                .path("/")
+//                .sameSite("Lax")
+//                .build();
+//
+//        response.addHeader("Set-Cookie", cookie.toString());
+//    }
 }

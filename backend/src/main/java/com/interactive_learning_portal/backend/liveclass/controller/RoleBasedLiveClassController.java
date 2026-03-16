@@ -7,6 +7,7 @@ import com.interactive_learning_portal.backend.liveclass.dto.LiveClassRecordingR
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassSummaryResponse;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
+import com.interactive_learning_portal.backend.liveclass.service.AttendanceService;
 import com.interactive_learning_portal.backend.liveclass.service.LiveClassRecordingService;
 import com.interactive_learning_portal.backend.liveclass.service.LiveClassService;
 import org.springframework.http.ContentDisposition;
@@ -24,11 +25,14 @@ public class RoleBasedLiveClassController {
 
     private final LiveClassService service;
     private final LiveClassRecordingService recordingService;
+    private final AttendanceService attendanceService;
 
     public RoleBasedLiveClassController(LiveClassService service,
-                                        LiveClassRecordingService recordingService) {
+                                        LiveClassRecordingService recordingService,
+                                        AttendanceService attendanceService) {
         this.service = service;
         this.recordingService = recordingService;
+        this.attendanceService = attendanceService;
     }
 
     // Teacher create/update/delete aliases
@@ -65,14 +69,25 @@ public class RoleBasedLiveClassController {
 
     // Student join alias
     @PostMapping("/api/student/live-classes/{id}/join")
-    public LiveClass studentJoin(@PathVariable Long id) {
-        return service.joinAsStudent(id);
+    public LiveClass studentJoin(@PathVariable Long id,
+                                 @RequestParam Long studentId) {
+        return service.joinAsStudent(id, studentId);
+    }
+
+    @PostMapping("/api/student/live-classes/{id}/leave")
+    public LiveClass studentLeave(@PathVariable Long id,
+                                  @RequestParam Long studentId) {
+        attendanceService.trackLeave(id, studentId);
+        return service.getById(id);
     }
 
     // Generic read endpoints
     @GetMapping("/api/live-classes")
-    public List<LiveClass> getAll() {
-        return service.getAll();
+    public List<LiveClass> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return service.getAll(service.latestPage(page, size));
     }
 
     @GetMapping("/api/live-classes/{id}")
@@ -81,18 +96,27 @@ public class RoleBasedLiveClassController {
     }
 
     @GetMapping("/api/live-classes/upcoming")
-    public List<LiveClass> getUpcomingGeneric() {
-        return service.getUpcoming();
+    public List<LiveClass> getUpcomingGeneric(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return service.getUpcoming(service.latestPage(page, size));
     }
 
     @GetMapping("/api/live-classes/ongoing")
-    public List<LiveClass> getOngoingGeneric() {
-        return service.getOngoing();
+    public List<LiveClass> getOngoingGeneric(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return service.getOngoing(service.latestPage(page, size));
     }
 
     @GetMapping("/api/live-classes/completed")
-    public List<LiveClass> getCompletedGeneric() {
-        return service.getCompleted();
+    public List<LiveClass> getCompletedGeneric(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return service.getCompleted(service.latestPage(page, size));
     }
 
     @GetMapping("/api/live-classes/{id}/details")

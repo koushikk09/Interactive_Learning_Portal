@@ -16,7 +16,7 @@ public class StudentService {
 
     private final StudentRepository studentRepository;
 
-    //  Get Student using Student ID
+    // Get student by student ID
     public StudentDTO getStudentById(Long id) {
 
         log.debug("Fetching student by id: {}", id);
@@ -28,7 +28,7 @@ public class StudentService {
         return convertToDTO(student);
     }
 
-    //  Get Student using User ID
+    // Get student by user ID  ← ADD THIS (same pattern as TeacherService / ParentService)
     public StudentDTO getStudentByUserId(Long userId) {
 
         log.debug("Fetching student by user id: {}", userId);
@@ -40,7 +40,7 @@ public class StudentService {
         return convertToDTO(student);
     }
 
-    //  ENTITY → DTO CONVERSION
+    // ENTITY → DTO
     private StudentDTO convertToDTO(Student student) {
 
         return StudentDTO.builder()
@@ -48,7 +48,6 @@ public class StudentService {
                 .userId(student.getUser().getId())
                 .fullName(student.getUser().getFullName())
                 .email(student.getUser().getEmail())
-                .gradeLevel(student.getGradeLevel())
                 .profileImageUrl(student.getUser().getProfileImageUrl())
                 .build();
     }
