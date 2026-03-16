@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
+
     @Value("${cors.allowed-origins:http://localhost:4200,http://localhost:3000,http://localhost:5173}")
     private String allowedOrigins;
 
@@ -36,32 +37,40 @@ public class SecurityConfig {
 
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
-
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
+
                 .authorizeHttpRequests(auth -> auth
 
-                        .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
-
+                        // allow preflight
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
+                        // auth APIs
                         .requestMatchers("/api/auth/**").permitAll()
+
                         .requestMatchers("/api/admin/teacher/action").permitAll()
+
                         .requestMatchers(
                                 "/api/student/subjects",
                                 "/api/student/topics",
                                 "/api/student/chapters"
                         ).permitAll()
+
                         .requestMatchers(
                                 "/api/student/tests/**",
                                 "/api/student/attempts/**"
                         ).permitAll()
-                        .requestMatchers("/swagger-ui/**","v3/api-docs/**","/swagger-ui.html").permitAll()
+
+                        // swagger
+                        .requestMatchers("/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html").permitAll()
+
+                        // public APIs
                         .requestMatchers("/api/subjects/**").permitAll()
                         .requestMatchers("/api/exams/**").permitAll()
                         .requestMatchers("/api/courses/**").permitAll()
-
                         .requestMatchers("/api/course-types/**").permitAll()
                         .requestMatchers("/api/topics/**").permitAll()
                         .requestMatchers("/api/chapters/**").permitAll()
@@ -69,35 +78,43 @@ public class SecurityConfig {
                         .requestMatchers("/api/hierarchy/**").permitAll()
                         .requestMatchers("/api/videos/**").permitAll()
                         .requestMatchers("/api/bookmarks/**").permitAll()
-
                         .requestMatchers("/api/worksheets/**").permitAll()
                         .requestMatchers("/api/files/**").permitAll()
+
+                        // live classes
                         .requestMatchers("/api/live-classes/**").permitAll()
                         .requestMatchers("/api/teacher/live-classes/**").permitAll()
                         .requestMatchers("/api/student/live-classes/**").permitAll()
+
+                        // livekit
                         .requestMatchers("/api/livekit/**").permitAll()
                         .requestMatchers("/api/teacher/livekit/**").permitAll()
                         .requestMatchers("/api/student/livekit/**").permitAll()
+
+                        // polls & attendance
                         .requestMatchers("/api/polls/**").permitAll()
                         .requestMatchers("/api/v1/attendance/**").permitAll()
                         .requestMatchers("/api/student/attendance/**").permitAll()
                         .requestMatchers("/api/teacher/attendance/**").permitAll()
-                        .requestMatchers("/api/teacher/quizzes/**").permitAll()
 
+                        // quizzes
+                        .requestMatchers("/api/teacher/quizzes/**").permitAll()
                         .requestMatchers("/api/student/quizzes/**").permitAll()
+
+                        // authenticated APIs
                         .requestMatchers("/api/doubts/**").authenticated()
                         .requestMatchers("/api/feedback/**").authenticated()
-<<<<<<< HEAD
                         .requestMatchers("/api/notes/**").authenticated()
-                        // Test generation APIs: make public for now
+
+                        // teacher test APIs
                         .requestMatchers("/api/teacher/questions/**").permitAll()
                         .requestMatchers("/api/teacher/tests/**").permitAll()
-=======
->>>>>>> 2785324 (updated)
 
                         .anyRequest().authenticated()
                 )
+
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable());
 
@@ -114,8 +131,10 @@ public class SecurityConfig {
             AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
+
     @Bean
     public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
+
         org.springframework.web.cors.CorsConfiguration configuration =
                 new org.springframework.web.cors.CorsConfiguration();
 
@@ -123,15 +142,16 @@ public class SecurityConfig {
                 .map(String::trim)
                 .filter(s -> !s.isBlank())
                 .collect(Collectors.toList());
+
         configuration.setAllowedOrigins(origins);
-        configuration.setAllowedOriginPatterns(java.util.List.of("*"));
+        configuration.setAllowedOriginPatterns(List.of("*"));
 
         configuration.setAllowedMethods(
-                java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
         );
 
         configuration.setAllowedHeaders(
-                java.util.List.of("*")
+                List.of("*")
         );
 
         configuration.setAllowCredentials(true);
