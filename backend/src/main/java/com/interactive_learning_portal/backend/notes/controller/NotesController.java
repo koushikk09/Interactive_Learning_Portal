@@ -4,6 +4,8 @@ import com.interactive_learning_portal.backend.notes.dto.NoteRequest;
 import com.interactive_learning_portal.backend.notes.dto.NoteResponse;
 import com.interactive_learning_portal.backend.notes.service.NotesService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.neo4j.Neo4jProperties;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,50 +14,60 @@ import java.util.List;
 @RequestMapping("/api/notes")
 @RequiredArgsConstructor
 public class NotesController {
-    private final NotesService noteService;
 
-    // CREATE NOTE
-    @PostMapping("/{studentId}")
-    public NoteResponse createNote(
-            @PathVariable Long studentId,
-            @RequestBody NoteRequest req) {
 
-        return noteService.createNote(studentId, req);
+    private final NotesService notesService;
+
+    private String getEmail(Authentication auth) {
+        return auth.getName(); // JWT username (email)
     }
 
-    // AUTO SAVE
-    @PutMapping("/autosave/{noteId}")
-    public NoteResponse autoSave(
-            @PathVariable Long noteId,
-            @RequestBody String content) {
+    // CREATE NOTE
+    @PostMapping
+    public NoteResponse createNote(@RequestBody NoteRequest req,
+                                   Authentication auth) {
 
-        return noteService.autoSave(noteId, content);
+        return notesService.createNote(req, getEmail(auth));
+    }
+
+    // AUTOSAVE
+    @PutMapping("/{noteId}/autosave")
+    public NoteResponse autoSave(@PathVariable Long noteId,
+                                 @RequestBody String content,
+                                 Authentication auth) {
+
+        return notesService.autoSave(noteId, content, getEmail(auth));
     }
 
     // GET NOTES
-    @GetMapping("/{studentId}")
-    public List<NoteResponse> getNotes(@PathVariable Long studentId) {
-        return noteService.getStudentNotes(studentId);
+    @GetMapping
+    public List<NoteResponse> getNotes(Authentication auth) {
+
+        return notesService.getNotes(getEmail(auth));
     }
 
     // UPDATE NOTE
     @PutMapping("/{noteId}")
-    public NoteResponse update(
-            @PathVariable Long noteId,
-            @RequestBody NoteRequest req) {
+    public NoteResponse update(@PathVariable Long noteId,
+                               @RequestBody NoteRequest req,
+                               Authentication auth) {
 
-        return noteService.updateNote(noteId, req);
+        return notesService.updateNote(noteId, req, getEmail(auth));
     }
 
     // DELETE NOTE
     @DeleteMapping("/{noteId}")
-    public void delete(@PathVariable Long noteId) {
-        noteService.deleteNote(noteId);
+    public void delete(@PathVariable Long noteId,
+                       Authentication auth) {
+
+        notesService.deleteNote(noteId, getEmail(auth));
     }
 
-    // FAVORITE NOTE
-    @PatchMapping("/favorite/{noteId}")
-    public NoteResponse favorite(@PathVariable Long noteId) {
-        return noteService.toggleFavorite(noteId);
+    // FAVORITE
+    @PatchMapping("/{noteId}/favorite")
+    public NoteResponse favorite(@PathVariable Long noteId,
+                                 Authentication auth) {
+
+        return notesService.toggleFavorite(noteId, getEmail(auth));
     }
 }
