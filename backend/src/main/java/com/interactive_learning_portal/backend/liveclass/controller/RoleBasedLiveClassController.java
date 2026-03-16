@@ -7,9 +7,12 @@ import com.interactive_learning_portal.backend.liveclass.dto.LiveClassRecordingR
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassSummaryResponse;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
+import com.interactive_learning_portal.backend.liveclass.security.StudentAuthGuard;
+import com.interactive_learning_portal.backend.liveclass.security.TeacherAuthGuard;
 import com.interactive_learning_portal.backend.liveclass.service.AttendanceService;
 import com.interactive_learning_portal.backend.liveclass.service.LiveClassRecordingService;
 import com.interactive_learning_portal.backend.liveclass.service.LiveClassService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -26,43 +29,62 @@ public class RoleBasedLiveClassController {
     private final LiveClassService service;
     private final LiveClassRecordingService recordingService;
     private final AttendanceService attendanceService;
+    private final TeacherAuthGuard teacherAuthGuard;
+    private final StudentAuthGuard studentAuthGuard;
 
     public RoleBasedLiveClassController(LiveClassService service,
                                         LiveClassRecordingService recordingService,
-                                        AttendanceService attendanceService) {
+                                        AttendanceService attendanceService,
+                                        TeacherAuthGuard teacherAuthGuard,
+                                        StudentAuthGuard studentAuthGuard) {
         this.service = service;
         this.recordingService = recordingService;
         this.attendanceService = attendanceService;
+        this.teacherAuthGuard = teacherAuthGuard;
+        this.studentAuthGuard = studentAuthGuard;
     }
 
     // Teacher create/update/delete aliases
     @PostMapping("/api/teacher/live-classes/instant")
-    public LiveClass teacherCreateInstant(@RequestBody LiveClass liveClass) {
+    public LiveClass teacherCreateInstant(@RequestBody LiveClass liveClass,
+                                          HttpServletRequest request) {
+        teacherAuthGuard.requireTeacher(request);
         return service.createInstantMeeting(liveClass);
     }
 
     @PostMapping("/api/teacher/live-classes/schedule")
-    public LiveClass teacherSchedule(@RequestBody LiveClass liveClass) {
+    public LiveClass teacherSchedule(@RequestBody LiveClass liveClass,
+                                     HttpServletRequest request) {
+        teacherAuthGuard.requireTeacher(request);
         return service.scheduleMeeting(liveClass);
     }
 
     @PutMapping("/api/teacher/live-classes/{id}/start")
-    public LiveClass teacherStart(@PathVariable Long id) {
+    public LiveClass teacherStart(@PathVariable Long id,
+                                  HttpServletRequest request) {
+        teacherAuthGuard.requireTeacher(request);
         return service.startMeeting(id);
     }
 
     @PutMapping("/api/teacher/live-classes/{id}/end")
-    public LiveClass teacherEnd(@PathVariable Long id) {
+    public LiveClass teacherEnd(@PathVariable Long id,
+                                HttpServletRequest request) {
+        teacherAuthGuard.requireTeacher(request);
         return service.endMeeting(id);
     }
 
     @PutMapping("/api/teacher/live-classes/{id}")
-    public LiveClass teacherUpdate(@PathVariable Long id, @RequestBody LiveClass liveClass) {
+    public LiveClass teacherUpdate(@PathVariable Long id,
+                                   @RequestBody LiveClass liveClass,
+                                   HttpServletRequest request) {
+        teacherAuthGuard.requireTeacher(request);
         return service.updateMeeting(id, liveClass);
     }
 
     @DeleteMapping("/api/teacher/live-classes/{id}")
-    public String teacherDelete(@PathVariable Long id) {
+    public String teacherDelete(@PathVariable Long id,
+                                HttpServletRequest request) {
+        teacherAuthGuard.requireTeacher(request);
         service.deleteScheduledLiveClass(id);
         return "Live class deleted successfully";
     }
@@ -70,13 +92,17 @@ public class RoleBasedLiveClassController {
     // Student join alias
     @PostMapping("/api/student/live-classes/{id}/join")
     public LiveClass studentJoin(@PathVariable Long id,
-                                 @RequestParam Long studentId) {
+                                 @RequestParam Long studentId,
+                                 HttpServletRequest request) {
+        studentAuthGuard.requireStudent(request);
         return service.joinAsStudent(id, studentId);
     }
 
     @PostMapping("/api/student/live-classes/{id}/leave")
     public LiveClass studentLeave(@PathVariable Long id,
-                                  @RequestParam Long studentId) {
+                                  @RequestParam Long studentId,
+                                  HttpServletRequest request) {
+        studentAuthGuard.requireStudent(request);
         attendanceService.trackLeave(id, studentId);
         return service.getById(id);
     }
@@ -126,8 +152,15 @@ public class RoleBasedLiveClassController {
 
     @GetMapping({"/api/teacher/live-classes/summaries", "/api/student/live-classes/summaries"})
     public List<LiveClassSummaryResponse> getSessionSummaries(
-            @RequestParam(required = false) LiveClassStatus status
+            @RequestParam(required = false) LiveClassStatus status,
+            HttpServletRequest request
     ) {
+        String path = request.getServletPath();
+        if (path.startsWith("/api/teacher/")) {
+            teacherAuthGuard.requireTeacher(request);
+        } else if (path.startsWith("/api/student/")) {
+            studentAuthGuard.requireStudent(request);
+        }
         return service.getSessionSummaries(status);
     }
 
@@ -135,8 +168,15 @@ public class RoleBasedLiveClassController {
     public LiveClassLookupResponse getLookups(
             @RequestParam(required = false) List<Long> teacherIds,
             @RequestParam(required = false) List<Long> courseIds,
-            @RequestParam(required = false) List<Long> subjectIds
+            @RequestParam(required = false) List<Long> subjectIds,
+            HttpServletRequest request
     ) {
+        String path = request.getServletPath();
+        if (path.startsWith("/api/teacher/")) {
+            teacherAuthGuard.requireTeacher(request);
+        } else if (path.startsWith("/api/student/")) {
+            studentAuthGuard.requireStudent(request);
+        }
         return service.getLookupData(teacherIds, courseIds, subjectIds);
     }
 
@@ -144,17 +184,23 @@ public class RoleBasedLiveClassController {
     @PostMapping(value = "/api/teacher/live-classes/{id}/recordings", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public LiveClassRecordingResponse teacherUploadRecording(@PathVariable Long id,
                                                              @RequestPart("file") MultipartFile file,
-                                                             @RequestParam(value = "durationSeconds", required = false) Integer durationSeconds) {
+                                                             @RequestParam(value = "durationSeconds", required = false) Integer durationSeconds,
+                                                             HttpServletRequest request) {
+        teacherAuthGuard.requireTeacher(request);
         return recordingService.upload(id, file, durationSeconds);
     }
 
     @GetMapping("/api/student/live-classes/{id}/recordings")
-    public List<LiveClassRecordingResponse> studentListRecordings(@PathVariable Long id) {
+    public List<LiveClassRecordingResponse> studentListRecordings(@PathVariable Long id,
+                                                                  HttpServletRequest request) {
+        studentAuthGuard.requireStudent(request);
         return recordingService.listByClass(id);
     }
 
     @GetMapping("/api/student/live-classes/recordings/{recordingId}/stream")
-    public ResponseEntity<byte[]> studentStreamRecording(@PathVariable Long recordingId) {
+    public ResponseEntity<byte[]> studentStreamRecording(@PathVariable Long recordingId,
+                                                         HttpServletRequest request) {
+        studentAuthGuard.requireStudent(request);
         var recording = recordingService.getRecordingEntity(recordingId);
         String contentType = recording.getContentType() != null ? recording.getContentType() : MediaType.APPLICATION_OCTET_STREAM_VALUE;
 
