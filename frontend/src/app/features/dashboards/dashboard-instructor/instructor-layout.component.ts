@@ -46,7 +46,10 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
     if (!t.closest('.user-pill-wrap')) this.showUserDropdown = false;
   }
 
-  goProfile() { this.showUserDropdown = false; }
+  goProfile() {
+  this.showUserDropdown = false;
+  this.router.navigate(['/instructor/profile']);
+}
   logout()    { this.showUserDropdown = false; this.router.navigate(['/login']); }
 
   ngOnInit()   {}
