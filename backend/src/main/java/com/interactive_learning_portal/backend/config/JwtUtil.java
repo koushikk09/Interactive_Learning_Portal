@@ -17,17 +17,29 @@ public class JwtUtil {
 
     private final Key key = Keys.hmacShaKeyFor(SECRET.getBytes());
 
-    public String generateToken(Long userId, String role) {
+    public String generateToken(Long userId, String role,String sessionId) {
 
         return Jwts.builder()
                 .setSubject(String.valueOf(userId))
                 .claim("role", role)
+                .claim("sessionId",sessionId)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + 86400000))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
     }
 
+    public boolean validateToken(String token){
+        try{
+            Jwts.parserBuilder()
+                    .setSigningKey(key)
+                    .build()
+                    .parseClaimsJws(token);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
     public Long extractUserId(String token) {
 
         Claims claims = Jwts.parserBuilder()
@@ -37,5 +49,17 @@ public class JwtUtil {
                 .getBody();
 
         return Long.parseLong(claims.getSubject());
+    }
+
+    public String extractSessionId(String token){
+
+        return extractAllClaims(token).get("sessionId",String.class);
+    }
+    private Claims extractAllClaims(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
     }
 }

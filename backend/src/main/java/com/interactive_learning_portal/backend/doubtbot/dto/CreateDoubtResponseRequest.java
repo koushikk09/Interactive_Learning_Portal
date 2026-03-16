@@ -7,8 +7,13 @@ import lombok.Data;
 public class CreateDoubtResponseRequest {
 
     private Long doubtId;
-    private Long responderId;      // teacher.id or student.id
+
+    // NOTE: responderId and responderRole are NO LONGER sent by the frontend.
+    // They are resolved by the controller from the JWT token (userId → studentId / teacherId)
+    // and injected here before being passed to the service.
+    private Long responderId;
     private DoubtResponse.ResponderRole responderRole;
+
     private String responseText;
     private Long relatedVideoId;   // optional
     private Long relatedTopicId;   // optional

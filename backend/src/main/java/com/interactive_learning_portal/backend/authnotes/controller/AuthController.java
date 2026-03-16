@@ -5,6 +5,7 @@ import com.interactive_learning_portal.backend.authnotes.service.AuthService;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -19,7 +20,7 @@ public class AuthController {
 
     private final AuthService authService;
 
-    // ================= STUDENT REGISTER =================
+    // STUDENT REGISTER
     @PostMapping("/register/student")
     public ResponseEntity<String> registerStudent(
             @RequestBody StudentRegisterRequest request) {
@@ -30,7 +31,7 @@ public class AuthController {
         );
     }
 
-    // ================= TEACHER REGISTER =================
+    // TEACHER REGISTER
     @PostMapping("/register/teacher")
     public ResponseEntity<TeacherRegisterResponse> registerTeacher(
             @RequestBody TeacherRegisterRequest request) {
@@ -39,7 +40,7 @@ public class AuthController {
         return ResponseEntity.ok(new TeacherRegisterResponse("VERIFICATION_SENT","Verification email sent. Please check your email."));
     }
 
-    // ================= ADMIN REGISTER =================
+    // ADMIN REGISTER
     @PostMapping("/register/admin")
     public ResponseEntity<String> registerAdmin(
             @RequestBody AdminRegisterRequest request) {
@@ -48,7 +49,7 @@ public class AuthController {
         return ResponseEntity.ok("Admin Registered Successfully");
     }
 
-    // ================= EMAIL VERIFICATION =================
+    // EMAIL VERIFICATION
     @GetMapping("/verify-email")
     public void verifyEmail(
             @RequestParam String token,
@@ -69,15 +70,31 @@ public class AuthController {
 
         response.sendRedirect("http://localhost:4200/verify-success?status=ERROR");
     }
-    // ================= LOGIN =================
+    // LOGIN
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
             @RequestBody LoginRequest request){
 
-        return ResponseEntity.ok(authService.login(request));
+        LoginResponse res=authService.login(request);
+
+        if("ALREADY_LOGGED_IN".equals(res.getToken())){
+            return ResponseEntity.status(409).body(res);
+        }
+
+        return ResponseEntity.ok(res);
     }
 
-    // ================= FORGOT PASSWORD =================
+//    //Force-Login
+//    @PostMapping("/force-login")
+//    public ResponseEntity<?> forceLogin(@RequestBody LoginRequest request,
+//                                        HttpServletResponse response) {
+//
+//        LoginResponse res = authService.forceLogin(request);
+//        addTokenCookie(response, res.getToken());
+//
+//        return ResponseEntity.ok(res);
+//    }
+    // FORGOT PASSWORD
     @PostMapping("/forgot-password")
     public ResponseEntity<String> forgotPassword(
             @RequestBody ForgotPasswordRequest request){
@@ -87,7 +104,7 @@ public class AuthController {
         );
     }
 
-    // ================= RESET PASSWORD =================
+    // RESET PASSWORD
     @PostMapping("/reset-password")
     public ResponseEntity<String> resetPassword(
             @RequestBody ResetPasswordRequest request){
@@ -108,6 +125,20 @@ public class AuthController {
 
         return ResponseEntity.ok(
                 authService.changePassword(userId, request)
+        );
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<ProfileResponse> getMyProfile(Authentication auth){
+
+//        if(auth == null){
+//            System.out.println("unauthoized");
+//        }
+        CustomUserDetails user =
+                (CustomUserDetails) auth.getPrincipal();
+
+        return ResponseEntity.ok(
+                authService.getMyProfile(user.getId())
         );
     }
 }

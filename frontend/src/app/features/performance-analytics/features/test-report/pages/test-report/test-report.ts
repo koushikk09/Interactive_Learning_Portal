@@ -30,7 +30,6 @@ import { Router, ActivatedRoute } from '@angular/router';
     DifficultyBreakdown,
     WeakStrongAnalysisComponent,
     SubjectFilter,
-    TimeAnalysis,
     AnalyticsChartCard,
     BarChart,
     DonutChart,

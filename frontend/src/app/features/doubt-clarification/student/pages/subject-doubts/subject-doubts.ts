@@ -1,3 +1,5 @@
+// src/app/features/doubt-clarification/student/pages/subject-doubts/subject-doubts.ts
+
 import {
   Component,
   OnInit,
@@ -7,7 +9,7 @@ import {
   ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   FormBuilder,
   FormGroup,
@@ -19,9 +21,10 @@ import {
   Doubt,
   DoubtStatus,
   DoubtResponse,
-  SubjectWithUnread,
+  SubjectDropdownEntry,
 } from '../../models/doubt';
 import { DoubtApiService } from '../../services/doubt-api';
+import { AuthService } from '../../../../authentication/auth.service';
 
 @Component({
   selector: 'app-subject-doubts',
@@ -31,35 +34,40 @@ import { DoubtApiService } from '../../services/doubt-api';
   changeDetection: ChangeDetectionStrategy.Default,
 })
 export class SubjectDoubtsComponent implements OnInit {
-  studentId!: number;
 
-  // Sidebar subjects
-  accessibleSubjects: SubjectWithUnread[] = [];
+  // ── Auth state ─────────────────────────────────────────────────────────────
+  isLoggedIn = false;
+  userRole: string | null = null;
+
+  // ── Subject dropdown (deduplicated by name) ────────────────────────────────
+  subjectDropdown: SubjectDropdownEntry[] = [];
   selectedSubjectName: string | null = null;
   isSubjectDropdownOpen = false;
   isSubjectsLoading = true;
+  hasNoPurchases = false;
 
-  // Doubts list
+  // ── Doubts list ────────────────────────────────────────────────────────────
   allDoubts: Doubt[] = [];
   filteredDoubts: Doubt[] = [];
   isLoading = false;
 
-  // Selected doubt + thread
+  // ── Selected doubt + thread ────────────────────────────────────────────────
   selectedDoubt: Doubt | null = null;
   responses: DoubtResponse[] = [];
   isLoadingResponses = false;
 
-  // Filters
+  // ── Filters ────────────────────────────────────────────────────────────────
   filters: (DoubtStatus | 'ALL')[] = ['ALL', 'OPEN', 'RESPONDED', 'RESOLVED'];
   selectedFilter: DoubtStatus | 'ALL' = 'ALL';
 
-  // Ask doubt form
+  // ── Ask doubt form ─────────────────────────────────────────────────────────
   showAskModal = false;
   doubtForm!: FormGroup;
   selectedFile: File | null = null;
   isSubmittingDoubt = false;
+  submitError = '';
 
-  // Reply
+  // ── Reply ──────────────────────────────────────────────────────────────────
   replyText = '';
   replyFile: File | null = null;
   isSubmittingReply = false;
@@ -86,22 +94,48 @@ export class SubjectDoubtsComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private route: ActivatedRoute,
+    private router: Router,
     private doubtApi: DoubtApiService,
+    private authService: AuthService,
     private cdr: ChangeDetectorRef,
     private elRef: ElementRef
   ) {}
 
   ngOnInit(): void {
     this.setGreeting();
-    this.studentId = Number(this.route.snapshot.paramMap.get('studentId'));
+    this.checkAuthAndLoad();
 
     this.doubtForm = this.fb.group({
       title: ['', [Validators.required, Validators.minLength(5)]],
       questionText: ['', [Validators.required, Validators.minLength(10)]],
     });
+  }
 
-    this.loadAccessibleSubjects();
+  // ── Auth check ─────────────────────────────────────────────────────────────
+
+  checkAuthAndLoad() {
+    const token = localStorage.getItem('token');
+    this.isLoggedIn = !!token;
+    this.userRole = this.authService.getUserRole();
+
+    if (!this.isLoggedIn) {
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    if (this.userRole !== 'STUDENT') {
+      // Redirect non-students away
+      this.router.navigate(['/home']);
+      return;
+    }
+
+    // Resolve student display name from token
+    const userId = this.authService.getUserId();
+    // studentName will be filled if backend returns it in doubt responses;
+    // for the header greeting we use a sensible default
+    this.studentName = 'Student';
+
+    this.loadSubjectDropdown();
   }
 
   setGreeting() {
@@ -110,17 +144,20 @@ export class SubjectDoubtsComponent implements OnInit {
       h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : 'Good Evening';
   }
 
-  // ── Subjects ──────────────────────────────────────────────────────────────
+  // ── Subjects ───────────────────────────────────────────────────────────────
 
-  loadAccessibleSubjects() {
+  loadSubjectDropdown() {
     this.isSubjectsLoading = true;
-    this.doubtApi.getAccessibleSubjects(this.studentId).subscribe({
-      next: (subjects) => {
-        this.accessibleSubjects = subjects;
+    this.doubtApi.getSubjectDropdown().subscribe({
+      next: (entries) => {
+        this.subjectDropdown = entries;
         this.isSubjectsLoading = false;
-        if (subjects.length > 0) {
-          this.selectSubjectName(subjects[0].subjectName);
+        this.hasNoPurchases = entries.length === 0;
+
+        if (entries.length > 0) {
+          this.selectSubjectName(entries[0].subjectName);
         } else {
+          // No purchased courses — load all doubts (will be empty) so UI shows empty state
           this.loadAllDoubts();
         }
         this.cdr.detectChanges();
@@ -142,25 +179,7 @@ export class SubjectDoubtsComponent implements OnInit {
     this.isLoading = true;
     this.cdr.detectChanges();
 
-    this.doubtApi
-      .getStudentDoubtsBySubjectName(this.studentId, name)
-      .subscribe({
-        next: (doubts) => {
-          this.allDoubts = doubts;
-          this.applyFilter();
-          this.isLoading = false;
-          this.cdr.detectChanges();
-        },
-        error: () => {
-          this.isLoading = false;
-          this.cdr.detectChanges();
-        },
-      });
-  }
-
-  loadAllDoubts() {
-    this.isLoading = true;
-    this.doubtApi.getStudentDoubts(this.studentId).subscribe({
+    this.doubtApi.getMyDoubtsBySubjectName(name).subscribe({
       next: (doubts) => {
         this.allDoubts = doubts;
         this.applyFilter();
@@ -174,7 +193,23 @@ export class SubjectDoubtsComponent implements OnInit {
     });
   }
 
-  // ── Filters ───────────────────────────────────────────────────────────────
+  loadAllDoubts() {
+    this.isLoading = true;
+    this.doubtApi.getMyDoubts().subscribe({
+      next: (doubts) => {
+        this.allDoubts = doubts;
+        this.applyFilter();
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  // ── Filters ────────────────────────────────────────────────────────────────
 
   applyFilter() {
     const list =
@@ -197,7 +232,7 @@ export class SubjectDoubtsComponent implements OnInit {
     return this.allDoubts.filter((d) => d.status === f).length;
   }
 
-  // ── Select Doubt ──────────────────────────────────────────────────────────
+  // ── Select Doubt ───────────────────────────────────────────────────────────
 
   selectDoubt(doubt: Doubt) {
     this.showAskModal = false;
@@ -206,12 +241,16 @@ export class SubjectDoubtsComponent implements OnInit {
     this.isLoadingResponses = true;
     this.cdr.detectChanges();
 
-    // Fetch responses separately (avoids calling /api/doubts/{id} which may require auth)
-    this.doubtApi.getResponsesByDoubt(doubt.id).subscribe({
-      next: (responses) => {
-        this.responses = responses;
+    // Use GET /api/doubts/{id} which:
+    //  - returns full thread with all responses + attachments
+    //  - auto-marks unread teacher responses as read (badge decrements)
+    this.doubtApi.getDoubtById(doubt.id).subscribe({
+      next: (fullDoubt) => {
+        this.selectedDoubt = fullDoubt;
+        this.responses = fullDoubt.responses ?? [];
         this.isLoadingResponses = false;
-        this.updateUnreadBadge(doubt.subjectName);
+        // Refresh dropdown to reflect updated unread counts
+        this.refreshUnreadCounts();
         this.cdr.detectChanges();
       },
       error: () => {
@@ -221,11 +260,14 @@ export class SubjectDoubtsComponent implements OnInit {
     });
   }
 
-  updateUnreadBadge(subjectName: string) {
-    const s = this.accessibleSubjects.find(
-      (x) => x.subjectName === subjectName
-    );
-    if (s && s.unreadCount > 0) s.unreadCount = Math.max(0, s.unreadCount - 1);
+  /** Re-fetches subject dropdown to get fresh unread counts after opening a doubt */
+  refreshUnreadCounts() {
+    this.doubtApi.getSubjectDropdown().subscribe({
+      next: (entries) => {
+        this.subjectDropdown = entries;
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   closeDoubt() {
@@ -234,17 +276,20 @@ export class SubjectDoubtsComponent implements OnInit {
     this.replyText = '';
   }
 
-  // ── Ask Doubt ─────────────────────────────────────────────────────────────
+  // ── Ask Doubt ──────────────────────────────────────────────────────────────
 
   openAskModal() {
+    if (this.hasNoPurchases) return; // Guard: no purchased courses
     this.showAskModal = true;
     this.selectedDoubt = null;
     this.doubtForm.reset();
     this.selectedFile = null;
+    this.submitError = '';
   }
 
   closeAskModal() {
     this.showAskModal = false;
+    this.submitError = '';
   }
 
   onFileSelected(event: Event) {
@@ -264,51 +309,65 @@ export class SubjectDoubtsComponent implements OnInit {
   submitDoubt() {
     if (this.doubtForm.invalid || !this.selectedSubjectName) return;
     this.isSubmittingDoubt = true;
+    this.submitError = '';
 
-    const subjectEntry = this.accessibleSubjects.find(
+    // Resolve subjectId from the dropdown — take the first subjectId for the selected name.
+    // The backend checks purchase access on this subjectId.
+    const entry = this.subjectDropdown.find(
       (s) => s.subjectName === this.selectedSubjectName
     );
-    const subjectId = subjectEntry?.subjectId ?? 0;
+    const subjectId = entry?.subjectIds?.[0] ?? 0;
 
+    // Do NOT send studentId — backend resolves it from the JWT token
     const payload = {
-      studentId: this.studentId,
       subjectId,
-      title: this.doubtForm.value.title,
-      questionText: this.doubtForm.value.questionText,
+      title: this.doubtForm.value.title as string,
+      questionText: this.doubtForm.value.questionText as string,
     };
 
     this.doubtApi.createDoubt(payload).subscribe({
       next: (newDoubt) => {
         this.isSubmittingDoubt = false;
+
         if (this.selectedFile) {
+          // Upload attachment after doubt is created
           this.doubtApi
             .addAttachmentToDoubt(newDoubt.id, this.selectedFile)
-            .subscribe();
+            .subscribe({
+              next: (att) => {
+                newDoubt.attachments = [att];
+                this.cdr.detectChanges();
+              },
+            });
         }
+
         this.allDoubts = [newDoubt, ...this.allDoubts];
         this.applyFilter();
         this.closeAskModal();
         this.cdr.detectChanges();
       },
       error: (err) => {
-        console.error('Failed to create doubt', err);
         this.isSubmittingDoubt = false;
+        // 400 = no active subscription for this subject
+        this.submitError =
+          err.status === 400
+            ? 'You do not have an active subscription for this subject.'
+            : 'Failed to submit doubt. Please try again.';
         this.cdr.detectChanges();
       },
     });
   }
 
-  // ── Reply (student follow-up) ─────────────────────────────────────────────
+  // ── Reply (student follow-up) ──────────────────────────────────────────────
 
   submitReply() {
     if (!this.replyText.trim() || !this.selectedDoubt) return;
     this.isSubmittingReply = true;
 
+    // Do NOT send responderId or responderRole — backend resolves from JWT
     this.doubtApi
       .createResponse({
         doubtId: this.selectedDoubt.id,
-        responderId: this.studentId,
-        responderRole: 'STUDENT',
         responseText: this.replyText.trim(),
       })
       .subscribe({
@@ -318,9 +377,6 @@ export class SubjectDoubtsComponent implements OnInit {
             ? this.doubtApi.addAttachmentToResponse(res.id, this.replyFile)
             : null;
           const done = (r: DoubtResponse) => {
-            // Fill in name/role if backend returns empty (happens before auth is wired up)
-            if (!r.responderName) r.responderName = this.studentName;
-            if (!r.responderRole) r.responderRole = 'STUDENT';
             this.responses = [...this.responses, r];
             this.replyFile = null;
             this.isSubmittingReply = false;
@@ -330,8 +386,7 @@ export class SubjectDoubtsComponent implements OnInit {
             attach$.subscribe({ next: (att) => { res.attachments = [att]; done(res); }, error: () => done(res) });
           } else { done(res); }
         },
-        error: (err) => {
-          console.error('Failed to submit reply', err);
+        error: () => {
           this.isSubmittingReply = false;
           this.cdr.detectChanges();
         },
@@ -353,9 +408,9 @@ export class SubjectDoubtsComponent implements OnInit {
     if (!this.selectedDoubt) return;
     this.doubtApi.resolveDoubt(this.selectedDoubt.id).subscribe({
       next: (updated) => {
-        this.selectedDoubt = updated;
+        this.selectedDoubt = { ...this.selectedDoubt!, ...updated };
         this.allDoubts = this.allDoubts.map((d) =>
-          d.id === updated.id ? updated : d
+          d.id === updated.id ? { ...d, ...updated } : d
         );
         this.applyFilter();
         this.cdr.detectChanges();
@@ -363,7 +418,7 @@ export class SubjectDoubtsComponent implements OnInit {
     });
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
+  // ── Helpers ────────────────────────────────────────────────────────────────
 
   timeAgo(dateStr: string): string {
     if (!dateStr) return '';
@@ -393,8 +448,12 @@ export class SubjectDoubtsComponent implements OnInit {
     );
   }
 
+  fileUrl(url: string): string {
+    return this.doubtApi.fileUrl(url);
+  }
+
   get totalUnread(): number {
-    return this.accessibleSubjects.reduce(
+    return this.subjectDropdown.reduce(
       (sum, s) => sum + (s.unreadCount ?? 0),
       0
     );

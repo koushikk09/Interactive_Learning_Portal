@@ -58,6 +58,6 @@ export class CourseListComponent implements OnInit {
   }
 
   goBack() {
-    this.router.navigate(['/buy-courses']);  // <-- adjust route if needed
+    this.router.navigate(['/student/buy-courses']);  // <-- adjust route if needed
   }
 }

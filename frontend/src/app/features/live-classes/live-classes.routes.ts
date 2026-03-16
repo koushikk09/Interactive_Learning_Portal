@@ -7,6 +7,11 @@ export const LIVE_CLASSES_ROUTES: Routes = [
       import('./components/role-select/role-select.component').then((m) => m.RoleSelectComponent),
   },
   {
+    path: 'teacher/view-details/:id',
+    loadComponent: () =>
+      import('./pages/teacher-view-details/teacher-view-details.component').then((m) => m.TeacherViewDetailsComponent),
+  },
+  {
     path: 'teacher',
     loadComponent: () =>
       import('./pages/teacher-dashboard/teacher-dashboard.component').then((m) => m.TeacherDashboardComponent),

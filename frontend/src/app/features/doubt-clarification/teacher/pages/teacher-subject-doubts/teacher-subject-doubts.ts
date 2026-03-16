@@ -1,3 +1,5 @@
+// src/app/features/doubt-clarification/teacher/pages/teacher-subject-doubts/teacher-subject-doubts.ts
+
 import {
   Component,
   OnInit,
@@ -5,7 +7,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   Doubt,
@@ -13,6 +15,7 @@ import {
   DoubtResponse,
 } from '../../models/teacher-doubt';
 import { TeacherDoubtApiService } from '../../services/teacher-doubt-api';
+import { AuthService } from '../../../../authentication/auth.service';
 
 @Component({
   selector: 'app-teacher-subject-doubts',
@@ -22,13 +25,15 @@ import { TeacherDoubtApiService } from '../../services/teacher-doubt-api';
   changeDetection: ChangeDetectionStrategy.Default,
 })
 export class TeacherSubjectDoubtsComponent implements OnInit {
-  teacherId!: number;
+
+  // ── Auth state ─────────────────────────────────────────────────────────────
+  isLoggedIn = false;
+  userRole: string | null = null;
 
   subjectNames: string[] = [];
   selectedSubjectName: string | null = null;
   isSubjectsLoading = true;
 
-  // allDoubts = full unfiltered list; filteredDoubts = what the list shows
   allDoubts: Doubt[] = [];
   filteredDoubts: Doubt[] = [];
   isDoubtsLoading = false;
@@ -44,15 +49,37 @@ export class TeacherSubjectDoubtsComponent implements OnInit {
   selectedFile: File | null = null;
 
   constructor(
-    private route: ActivatedRoute,
+    private router: Router,
     private api: TeacherDoubtApiService,
+    private authService: AuthService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    this.teacherId = Number(this.route.snapshot.paramMap.get('teacherId'));
+    this.checkAuthAndLoad();
+  }
+
+  // ── Auth check ─────────────────────────────────────────────────────────────
+
+  checkAuthAndLoad() {
+    const token = localStorage.getItem('token');
+    this.isLoggedIn = !!token;
+    this.userRole = this.authService.getUserRole();
+
+    if (!this.isLoggedIn) {
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    if (this.userRole !== 'TEACHER') {
+      this.router.navigate(['/home']);
+      return;
+    }
+
     this.loadSubjects();
   }
+
+  // ── Subjects ───────────────────────────────────────────────────────────────
 
   loadSubjects() {
     this.isSubjectsLoading = true;
@@ -75,11 +102,13 @@ export class TeacherSubjectDoubtsComponent implements OnInit {
     this.loadAllDoubts();
   }
 
-  // Always fetch ALL doubts for the subject — filter client-side so counts stay correct
+  // ── Doubts ─────────────────────────────────────────────────────────────────
+
   loadAllDoubts() {
     if (!this.selectedSubjectName) return;
     this.isDoubtsLoading = true;
     this.selectedDoubt = null;
+    // Fetch all — filter client-side so counts stay correct
     this.api.getDoubtsBySubjectName(this.selectedSubjectName, 'ALL').subscribe({
       next: (doubts) => {
         this.allDoubts = doubts;
@@ -108,11 +137,12 @@ export class TeacherSubjectDoubtsComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
-  // Counts always from allDoubts — never affected by active filter
   countFor(status: DoubtStatus | 'ALL'): number {
     if (status === 'ALL') return this.allDoubts.length;
     return this.allDoubts.filter((d) => d.status === status).length;
   }
+
+  // ── Doubt Detail ───────────────────────────────────────────────────────────
 
   selectDoubt(doubt: Doubt) {
     this.selectedDoubt = doubt;
@@ -121,19 +151,28 @@ export class TeacherSubjectDoubtsComponent implements OnInit {
     this.responses = [];
     this.isLoadingResponses = true;
     this.cdr.detectChanges();
-    this.api.getResponsesByDoubt(doubt.id).subscribe({
-      next: (r) => { this.responses = r; this.isLoadingResponses = false; this.cdr.detectChanges(); },
+
+    // Use GET /api/doubts/{id} for full thread with responses + attachments
+    this.api.getDoubtById(doubt.id).subscribe({
+      next: (fullDoubt) => {
+        this.selectedDoubt = fullDoubt;
+        this.responses = fullDoubt.responses ?? [];
+        this.isLoadingResponses = false;
+        this.cdr.detectChanges();
+      },
       error: () => { this.isLoadingResponses = false; this.cdr.detectChanges(); },
     });
   }
 
+  // ── Submit Response ────────────────────────────────────────────────────────
+
   submitResponse() {
     if (!this.responseText.trim() || !this.selectedDoubt) return;
     this.isSubmitting = true;
+
+    // Do NOT send responderId or responderRole — backend resolves from JWT
     this.api.createResponse({
       doubtId: this.selectedDoubt.id,
-      responderId: this.teacherId,
-      responderRole: 'TEACHER',
       responseText: this.responseText.trim(),
     }).subscribe({
       next: (res) => {
@@ -144,7 +183,12 @@ export class TeacherSubjectDoubtsComponent implements OnInit {
           this.responses = [...this.responses, r];
           this.selectedFile = null;
           this.isSubmitting = false;
+          // Refresh doubt list to show status change (OPEN → RESPONDED)
           this.loadAllDoubts();
+          // Update selectedDoubt status optimistically
+          if (this.selectedDoubt) {
+            this.selectedDoubt = { ...this.selectedDoubt, status: 'RESPONDED' };
+          }
           this.cdr.detectChanges();
         };
         if (attach$) {
@@ -161,6 +205,8 @@ export class TeacherSubjectDoubtsComponent implements OnInit {
   }
 
   removeFile() { this.selectedFile = null; }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
 
   timeAgo(dateStr: string): string {
     if (!dateStr) return '';
@@ -180,5 +226,9 @@ export class TeacherSubjectDoubtsComponent implements OnInit {
 
   statusLabel(s: DoubtStatus | 'ALL'): string {
     return ({ ALL: 'All', OPEN: 'Open', RESPONDED: 'Responded', RESOLVED: 'Resolved' }[s] ?? s);
+  }
+
+  fileUrl(url: string): string {
+    return this.api.fileUrl(url);
   }
 }

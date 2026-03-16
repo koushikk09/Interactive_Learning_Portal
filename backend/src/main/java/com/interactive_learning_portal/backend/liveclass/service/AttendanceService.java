@@ -27,10 +27,7 @@ public class AttendanceService {
         this.runtimeTracker = runtimeTracker;
     }
 
-    public Attendance markAttendance(Long liveClassId,
-                                     Long studentId,
-                                     AttendanceStatus status) {
-
+    public Attendance trackJoin(Long liveClassId, Long studentId) {
         LiveClass liveClass = liveClassRepo.findById(liveClassId)
                 .orElseThrow(() -> new RuntimeException("Live class not found"));
 
@@ -40,31 +37,23 @@ public class AttendanceService {
 
         attendance.setLiveClass(liveClass);
         attendance.setStudentId(studentId);
-        if (status == AttendanceStatus.PRESENT) {
-            runtimeTracker.join(liveClassId, studentId, LocalDateTime.now());
-        } else if (status == AttendanceStatus.LEFT || status == AttendanceStatus.ABSENT) {
-            runtimeTracker.leave(liveClassId, studentId, LocalDateTime.now());
-        }
+        runtimeTracker.join(liveClassId, studentId, LocalDateTime.now());
         attendance.setStatus(resolveStatus(liveClass, studentId));
-
         return attendanceRepo.save(attendance);
     }
 
-    public Attendance updateAttendance(Long liveClassId,
-                                       Long studentId,
-                                       AttendanceStatus status) {
+    public Attendance trackLeave(Long liveClassId, Long studentId) {
+        LiveClass liveClass = liveClassRepo.findById(liveClassId)
+                .orElseThrow(() -> new RuntimeException("Live class not found"));
 
         Attendance attendance = attendanceRepo
                 .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
-                .orElseThrow(() -> new RuntimeException("Attendance not found"));
+                .orElse(new Attendance());
 
-        if (status == AttendanceStatus.PRESENT) {
-            runtimeTracker.join(liveClassId, studentId, LocalDateTime.now());
-        } else if (status == AttendanceStatus.LEFT || status == AttendanceStatus.ABSENT) {
-            runtimeTracker.leave(liveClassId, studentId, LocalDateTime.now());
-        }
-        attendance.setStatus(resolveStatus(attendance.getLiveClass(), studentId));
-
+        attendance.setLiveClass(liveClass);
+        attendance.setStudentId(studentId);
+        runtimeTracker.leave(liveClassId, studentId, LocalDateTime.now());
+        attendance.setStatus(resolveStatus(liveClass, studentId));
         return attendanceRepo.save(attendance);
     }
 

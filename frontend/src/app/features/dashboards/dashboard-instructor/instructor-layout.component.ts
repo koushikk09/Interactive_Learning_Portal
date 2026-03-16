@@ -1,17 +1,21 @@
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, RouterModule, ActivatedRoute } from '@angular/router';
+
+import { LucideAngularModule, Radio } from 'lucide-angular';
 import { ThemeService } from '../dashboard-student/theme.service';
 import { BreadcrumbComponent } from '../../../layouts/components/breadcrumb.component/breadcrumb.component';
 
 @Component({
   selector: 'app-instructor-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterModule, BreadcrumbComponent],
+  imports: [CommonModule, RouterOutlet, RouterModule, BreadcrumbComponent,LucideAngularModule],
+
   templateUrl: './instructor-layout.component.html',
   styleUrls: ['./instructor-layout.component.css']
 })
 export class InstructorLayoutComponent implements OnInit, OnDestroy {
+  readonly RadioIcon = Radio;
 
   constructor(private router: Router, public themeService: ThemeService, private activatedRoute: ActivatedRoute) {}
 
@@ -45,7 +49,10 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
     if (!t.closest('.user-pill-wrap')) this.showUserDropdown = false;
   }
 
-  goProfile() { this.showUserDropdown = false; }
+  goProfile() {
+  this.showUserDropdown = false;
+  this.router.navigate(['/instructor/profile']);
+}
   logout()    { this.showUserDropdown = false; this.router.navigate(['/login']); }
 
   ngOnInit()   {}
@@ -54,3 +61,4 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
     this.router.navigate(['/test-generator/question-management']);
   }
 }
+
