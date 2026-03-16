@@ -11,7 +11,8 @@ export const QUESTION_MANAGEMENT_ROUTES: Routes = [
   {
     path: '',
     //canActivate: [questionPasswordGuard],
-    component: QuestionBankDashboard
+    component: QuestionBankDashboard,
+     data: { breadcrumb: 'Question Bank' }
   },
 
   {

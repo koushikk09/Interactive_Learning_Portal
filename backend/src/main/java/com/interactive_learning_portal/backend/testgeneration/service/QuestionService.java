@@ -88,9 +88,16 @@ public class QuestionService {
 
     public Question saveQuestionFromRequest(CreateQuestionRequest request) {
         validateCreateQuestionRequest(request);
+        if (request.getTeacherId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Teacher authentication required to create a question"
+            );
+        }
         CatalogIds catalogIds = resolveCatalogIds(request);
  
         Question question = new Question();
+        question.setCreatedBy(request.getTeacherId());
         question.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
         question.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
         question.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
@@ -420,6 +427,7 @@ public class QuestionService {
                 .map(option -> {
                     QuestionOption entity = new QuestionOption();
                     entity.setOptionText(option.getOptionText());
+                    entity.setOptionImageUrl(option.getOptionImageUrl());
                     entity.setCorrect(option.isCorrect());
                     return entity;
                 })

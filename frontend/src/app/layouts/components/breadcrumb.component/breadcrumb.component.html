@@ -1,0 +1,15 @@
+<div class="flex items-center gap-2 text-sm text-slate-400 mb-6">
+
+  <span class="text-slate-500">Home</span>
+
+  @for (crumb of breadcrumbs; track crumb) {
+
+    <span>›</span>
+
+    <a [routerLink]="crumb.url" class="hover:text-blue-600">
+      {{ crumb.label }}
+    </a>
+
+  }
+
+</div>

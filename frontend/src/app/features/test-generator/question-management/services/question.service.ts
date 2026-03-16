@@ -1,6 +1,6 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap ,of} from 'rxjs';
 import { Question } from '../models/question.model';
 import { QuestionResponse } from '../models/question-response.model';
 
@@ -9,6 +9,8 @@ import { QuestionResponse } from '../models/question-response.model';
   providedIn: 'root',
 })
 export class QuestionService {
+    private questionsCache: QuestionResponse[] | null = null;
+
 
   constructor(private http: HttpClient) { }
 
@@ -33,11 +35,18 @@ export class QuestionService {
 
 
   getAllQuestions(): Observable<QuestionResponse[]> {
-    return this.http.get<QuestionResponse[]>(this.apiUrl);
+
+    if (this.questionsCache) {
+      return of(this.questionsCache); // return cached data
+    }
+
+    return this.http.get<QuestionResponse[]>(this.apiUrl).pipe(
+      tap(data => this.questionsCache = data)
+    );
   }
-  deleteQuestion(questionNumber: number) {
+  deleteQuestion(questionText: string): Observable<any> {
     return this.http.delete(
-      `${this.apiUrl}/number/${questionNumber}`
+      `${this.apiUrl}/${questionText}`
     );
   }
   bulkUpload(formData: FormData): Observable<any> {
@@ -45,7 +54,16 @@ export class QuestionService {
     for (let pair of formData.entries()) {
   console.log(pair[0], pair[1]);
 }
-    return this.http.post(`${this.apiUrl}/upload-pdf`, formData);
+    const token = localStorage.getItem("token");
+    return this.http.post(
+      `${this.apiUrl}/upload-pdf`,
+      formData,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
   }
 
   getQuestionById(questionNumber: number): Observable<QuestionResponse> {
@@ -54,5 +72,19 @@ export class QuestionService {
 
   updateQuestion(questionNumber: number, payload: any) {
     return this.http.put(`${this.apiUrl}/number/${questionNumber}`, payload);
+  }
+  uploadImage(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const token = localStorage.getItem("token");
+    return this.http.post<{ fileName: string; imageUrl: string }>(
+      `${this.apiUrl}/upload-image`,
+      formData,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
   }
 }

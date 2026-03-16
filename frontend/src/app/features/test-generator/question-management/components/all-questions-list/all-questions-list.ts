@@ -1,8 +1,8 @@
-import { Component, OnInit, ChangeDetectorRef, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { QuestionService } from '../../services/question.service';
 import { QuestionResponse } from '../../models/question-response.model';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-all-questions-list',
@@ -13,43 +13,83 @@ import { Router } from '@angular/router';
 })
 export class AllQuestionsList implements OnInit {
 
+  // Signals
   questions = signal<QuestionResponse[]>([]);
+  allQuestions = signal<QuestionResponse[]>([]);
+
+  // Filters from query params
+  subject?: string;
+  topic?: string;
+  chapter?: string;
 
   constructor(
     private questionService: QuestionService,
-    private cdr: ChangeDetectorRef,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
-    this.loadQuestions();
+
+    // Read query parameters
+    this.route.queryParams.subscribe(params => {
+      this.subject = params['subject'];
+      this.topic = params['topic'];
+      this.chapter = params['chapter'];
+
+      this.loadQuestions();
+    });
+
   }
 
   loadQuestions(): void {
+
     this.questionService.getAllQuestions().subscribe({
       next: (data: QuestionResponse[]) => {
-        this.questions.set(data);
-        console.log('API Response:', data);
+
+        this.allQuestions.set(data);
+
+        let filtered = data;
+
+        // Apply filters if coming from Question Bank
+        if (this.subject && this.topic && this.chapter) {
+          filtered = data.filter(q =>
+            q.subjectName === this.subject &&
+            q.topicName === this.topic &&
+            q.chapterName === this.chapter
+          );
+        }
+
+        this.questions.set(filtered);
+
+        console.log('Filtered Questions:', filtered);
       },
       error: (err) => {
         console.error('Error fetching questions:', err);
       }
     });
+
   }
 
   editQuestion(questionNumber: number): void {
-    this.router.navigate(['/test-generator/question-management/update-question', questionNumber]);
+    this.router.navigate([
+      'instructor/test-generator/question-management/update-question',
+      questionNumber
+    ]);
   }
 
-  deleteQuestion(questionNumber: number): void {
+  deleteQuestion(questionText: string): void {
 
     const confirmDelete = confirm('Are you sure you want to delete this question?');
     if (!confirmDelete) return;
 
-    this.questionService.deleteQuestion(questionNumber).subscribe({
+    this.questionService.deleteQuestion(questionText).subscribe({
       next: () => {
         this.questions.update(qs =>
-          qs.filter(q => q.questionNumber !== questionNumber)
+          qs.filter(q => q.questionText !== questionText)
+        );
+
+        this.allQuestions.update(qs =>
+          qs.filter(q => q.questionText !== questionText)
         );
       },
       error: (err) => {
@@ -57,6 +97,11 @@ export class AllQuestionsList implements OnInit {
       }
     });
 
+  }
+
+  // Optional: Show all questions again
+  clearFilter(): void {
+    this.questions.set(this.allQuestions());
   }
 
 }

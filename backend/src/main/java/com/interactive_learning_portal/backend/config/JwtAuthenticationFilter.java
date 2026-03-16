@@ -130,7 +130,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         || path.equals("/api/worksheets")
                         || path.startsWith("/api/worksheets/chapter/")
                         || path.startsWith("/api/teacher/question/symbols/")
-                        ||path.startsWith("/api/teacher/question/number/");
+                        ||path.startsWith("/api/teacher/question/number/")
+                        ||path.startsWith("/api/doubts/files/download/");
 
     }
 }

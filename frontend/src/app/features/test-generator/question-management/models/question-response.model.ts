@@ -13,5 +13,6 @@ export interface QuestionResponse {
   marks: number;
   hint: string | null;
   status: string | null;
+   imageUrl?: string;
   options: OptionResponse[];
 }

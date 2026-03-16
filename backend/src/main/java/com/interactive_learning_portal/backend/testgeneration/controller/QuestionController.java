@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
@@ -100,8 +101,19 @@ public class QuestionController {
             @RequestParam(defaultValue = "1") Integer marks,
             @RequestParam(defaultValue = "false") boolean persist) {
         Long resolvedTeacherId = resolveTeacherIdIfAuthenticated();
-        if (teacherId == null && resolvedTeacherId != null) {
+        if (resolvedTeacherId != null) {
+            if (teacherId != null && !teacherId.equals(resolvedTeacherId)) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "teacherId must match the authenticated teacher"
+                );
+            }
             teacherId = resolvedTeacherId;
+        } else if (persist) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Teacher authentication required to persist questions"
+            );
         }
  
 

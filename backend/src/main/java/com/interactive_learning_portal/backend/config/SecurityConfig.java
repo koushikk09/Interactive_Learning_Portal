@@ -42,9 +42,6 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-<<<<<<< HEAD
-                        .anyRequest().permitAll()
-=======
 
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/admin/teacher/action").permitAll()
@@ -93,7 +90,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/teacher/tests/**").permitAll()
 
                         .anyRequest().authenticated()
->>>>>>> ac6b025888814458b40d262213211c3f353803cb
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .formLogin(form -> form.disable())

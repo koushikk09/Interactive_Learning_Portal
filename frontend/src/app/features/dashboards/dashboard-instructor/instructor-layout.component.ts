@@ -1,18 +1,19 @@
 import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterOutlet, RouterModule } from '@angular/router';
+import { Router, RouterOutlet, RouterModule, ActivatedRoute } from '@angular/router';
 import { ThemeService } from '../dashboard-student/theme.service';
+import { BreadcrumbComponent } from '../../../layouts/components/breadcrumb.component/breadcrumb.component';
 
 @Component({
   selector: 'app-instructor-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterModule],
+  imports: [CommonModule, RouterOutlet, RouterModule, BreadcrumbComponent],
   templateUrl: './instructor-layout.component.html',
   styleUrls: ['./instructor-layout.component.css']
 })
 export class InstructorLayoutComponent implements OnInit, OnDestroy {
 
-  constructor(private router: Router, public themeService: ThemeService) {}
+  constructor(private router: Router, public themeService: ThemeService, private activatedRoute: ActivatedRoute) {}
 
   get darkMode() { return this.themeService.darkMode; }
 

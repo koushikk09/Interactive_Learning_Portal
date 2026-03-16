@@ -1,128 +1,180 @@
-<div class="p-6 space-y-6">
+<div class="min-h-screen bg-gray-50 py-8 px-6">
 
-  <h2 class="text-2xl font-bold text-gray-800">
-    All Questions
-  </h2>
+  <!-- Header -->
+  <div class="max-w-6xl mx-auto mb-8">
+    <h1 class="text-3xl font-bold text-gray-800">
+      All Questions
+    </h1>
+    <p class="text-gray-500 mt-1">
+      Manage all uploaded questions
+    </p>
+  </div>
 
-  <!-- No Questions State -->
-  @if (questions().length === 0) {
-    <div class="text-center text-gray-500 bg-gray-100 p-6 rounded-lg">
-      No questions available.
-    </div>
-  }
+  <div class="max-w-6xl mx-auto space-y-6">
 
-  <!-- Questions List -->
-  @for (q of questions(); track q.questionNumber; let i = $index) {
+    <!-- Empty State -->
+    @if (questions().length === 0) {
 
-    <div class="bg-white shadow-md rounded-xl p-6 space-y-4 border">
-
-      <!-- Header Section -->
-      <div class="flex justify-between items-start">
-
-        <div class="flex-1">
-
-          <!-- Dynamic UI Numbering -->
-          <h3 class="text-lg font-semibold text-gray-800">
-            Q{{ i + 1 }}. {{ q.questionText }}
-          </h3>
-
-          <p class="text-sm text-gray-500 mt-1">
-            {{ q.courseName }} • {{ q.subjectName }}
-          </p>
-
-          <p class="text-sm text-gray-400">
-            {{ q.chapterName }} → {{ q.topicName }}
-          </p>
-
-        </div>
-
-        <!-- Difficulty Badge -->
-        <div class="ml-4">
-
-          @if (q.difficulty === 'EASY') {
-            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">
-              EASY
-            </span>
-          }
-
-          @if (q.difficulty === 'MEDIUM') {
-            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-700">
-              MEDIUM
-            </span>
-          }
-
-          @if (q.difficulty === 'HARD') {
-            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700">
-              HARD
-            </span>
-          }
-
-        </div>
-
+      <div class="bg-white rounded-xl shadow border p-10 text-center text-gray-500">
+        No questions available.
       </div>
 
-      <!-- Marks + Buttons -->
-      <div class="flex justify-between items-center text-sm text-gray-600">
+    }
 
-        <div>
-          Marks:
-          <span class="font-semibold">{{ q.marks }}</span>
-        </div>
+    <!-- Question Cards -->
+    @for (q of questions(); track q.questionNumber; let i = $index) {
 
-        <div class="flex gap-2">
+      <div class="bg-white border rounded-xl shadow-sm hover:shadow-lg transition p-6 space-y-5">
 
-          <button
-            (click)="editQuestion(q.questionNumber)"
-            class="bg-blue-500 hover:bg-blue-600 text-white text-xs px-3 py-1 rounded-lg transition">
-            Edit
-          </button>
+        <!-- Question Header -->
+        <div class="flex justify-between gap-6">
 
-          <button
-            (click)="deleteQuestion(q.questionNumber)"
-            class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1 rounded-lg transition">
-            Delete
-          </button>
+          <div class="flex-1">
 
-        </div>
+            <!-- Question Text (without markdown image) -->
+            <h2 class="text-lg font-semibold text-gray-800 leading-relaxed">
 
-      </div>
+              Q{{ i + 1 }}.
+              {{ q.questionText.split('![')[0] }}
 
-      <!-- MCQ Options -->
-      @if (q.questionType === 'MCQ') {
+            </h2>
 
-        <div class="grid gap-2 mt-2">
+            <!-- Extracted Markdown Image -->
+            @if (q.questionText.includes('![')) {
 
-          @for (opt of q.options; track $index) {
+              <div class="mt-4">
 
-            <div class="flex items-center justify-between border rounded-lg px-4 py-2 hover:bg-gray-50">
+                <img
+                  [src]="q.questionText.match(/\((.*?)\)/)?.[1]"
+                  alt="Question Image"
+                  class="max-h-72 rounded-lg border object-contain shadow-sm"
+                />
 
-              <span class="text-gray-700">
-                {{ opt.optionText }}
-              </span>
+              </div>
 
-              @if (opt.correct) {
-                <span class="text-green-600 text-xs font-semibold">
-                  Correct
-                </span>
-              }
+            }
 
+            <!-- Course Info -->
+            <div class="mt-3 text-sm text-gray-500">
+              {{ q.courseName }} • {{ q.subjectName }}
             </div>
 
-          }
+            <div class="text-sm text-gray-400">
+              {{ q.chapterName }} → {{ q.topicName }}
+            </div>
+
+          </div>
+
+          <!-- Difficulty Badge -->
+          <div>
+
+            @if (q.difficulty === 'EASY') {
+              <span class="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">
+                EASY
+              </span>
+            }
+
+            @if (q.difficulty === 'MEDIUM') {
+              <span class="px-3 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-700">
+                MEDIUM
+              </span>
+            }
+
+            @if (q.difficulty === 'HARD') {
+              <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700">
+                HARD
+              </span>
+            }
+
+          </div>
 
         </div>
 
-      }
+        <!-- Marks + Buttons -->
+        <div class="flex justify-between items-center border-t pt-3">
 
-      <!-- Hint Section -->
-      @if (q.hint) {
-        <div class="bg-blue-50 border border-blue-200 p-3 rounded-lg text-sm text-blue-700">
-          Hint: {{ q.hint }}
+          <div class="text-sm text-gray-600">
+            Marks :
+            <span class="font-semibold text-gray-800">
+              {{ q.marks }}
+            </span>
+          </div>
+
+          <div class="flex gap-3">
+
+            <button
+              (click)="editQuestion(q.questionNumber)"
+              class="px-4 py-1.5 text-sm bg-blue-500 hover:bg-blue-600 text-white rounded-lg shadow-sm transition">
+              Edit
+            </button>
+
+            <button
+              (click)="deleteQuestion(q.questionText)"
+              class="px-4 py-1.5 text-sm bg-red-500 hover:bg-red-600 text-white rounded-lg shadow-sm transition">
+              Delete
+            </button>
+
+          </div>
+
         </div>
-      }
 
-    </div>
+        <!-- MCQ Options -->
+        @if (q.questionType === 'MCQ') {
 
-  }
+          <div class="grid gap-3">
+
+            @for (opt of q.options; track $index; let j = $index) {
+
+              <div
+                class="flex items-center justify-between border rounded-lg px-4 py-3 hover:bg-gray-50 transition">
+
+                <div class="flex items-center gap-3">
+
+                  <span class="font-semibold text-gray-700">
+                    {{ ['A','B','C','D'][j] }}.
+                  </span>
+
+                  <span class="text-gray-700">
+                    {{ opt.optionText }}
+                  </span>
+
+                </div>
+
+                @if (opt.correct) {
+
+                  <span class="text-green-700 text-xs font-semibold bg-green-100 px-2 py-1 rounded">
+                    Correct
+                  </span>
+
+                }
+
+              </div>
+
+            }
+
+          </div>
+
+        }
+
+        <!-- Hint -->
+        @if (q.hint) {
+
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-700">
+
+            <span class="font-semibold">
+              Hint:
+            </span>
+
+            {{ q.hint }}
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+  </div>
 
 </div>

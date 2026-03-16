@@ -28,6 +28,10 @@ export const routes: Routes = [
   loadComponent: () => import('./features/dashboards/dashboard-student/student-layout.component')
     .then(m => m.StudentLayoutComponent),
   children: [
+     { path: 'test-generator',
+      loadChildren: () =>
+        import('./features/test-generator/test-generator.routes')
+          .then(m => m.STUDENT_TEST_GENERATOR_ROUTES)},
     { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
   ]
@@ -45,8 +49,16 @@ export const routes: Routes = [
   path: 'instructor',
   loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-layout.component')
     .then(m => m.InstructorLayoutComponent),
+      data: { breadcrumb: 'Teacher' },
   children: [
     { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
+     {
+      path: 'test-generator',
+      loadChildren: () =>
+        import('./features/test-generator/test-generator.routes')
+          .then(m => m.INSTRUCTOR_TEST_GENERATOR_ROUTES),
+            data: { breadcrumb: 'Test-generator' },
+    },
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
   ]
 },
@@ -66,7 +78,7 @@ export const routes: Routes = [
 
   { path: 'live', loadChildren: () => import('./features/live-classes/live-classes.routes').then(m => m.LIVE_CLASSES_ROUTES) },
 
-  { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.TEST_GENERATOR_ROUTES) },
+ // { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.TEST_GENERATOR_ROUTES) },
 
   { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
 

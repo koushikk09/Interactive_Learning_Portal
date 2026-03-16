@@ -21,8 +21,6 @@ export class BulkUploadComponent implements OnInit {
   topics = signal<any[]>([]);
   chapters = signal<any[]>([]);
 
-  teacherId = 123;
-
   form = this.fb.group({
     courseName: ['', Validators.required],
     subjectName: ['', Validators.required],
@@ -160,7 +158,6 @@ const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
     formData.append('topicName', topic?.name || '');
     formData.append('chapterName', chapter?.name || '');
 
-    formData.append('teacherId', String(this.teacherId));
     formData.append('difficulty', this.form.value.difficulty!);
     formData.append('marks', String(this.form.value.marks));
     formData.append('persist', String(this.form.value.persist));
@@ -172,7 +169,7 @@ const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
     }
 
     this.questionService.bulkUpload(formData).subscribe({
-      next: res => console.log("Upload success", res),
+      next: res => alert(res.message || "Upload successful"),
       error: err => console.error("Upload error", err)
     });
 

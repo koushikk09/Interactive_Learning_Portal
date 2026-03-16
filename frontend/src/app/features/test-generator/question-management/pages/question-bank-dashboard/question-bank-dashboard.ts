@@ -1,25 +1,28 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { QuestionService } from '../../services/question.service';
 
 interface QuestionBank {
+  
   subject: string;
-  title: string;
+  topic: string;
+  chapter: string;
   questions: number;
   difficulty: 'Easy' | 'Medium' | 'Hard';
-  lastUpdated: string;
+
 }
 
 @Component({
    selector: 'app-question-bank-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule,],
 
   templateUrl: './question-bank-dashboard.html'
 })
 export class QuestionBankDashboard {
 
-  constructor(private router:Router) {}
+  constructor(private router:Router, private questionService: QuestionService) {}
 
   // 🔹 Top Stats (Static)
   totalQuestions = 193;
@@ -27,43 +30,44 @@ export class QuestionBankDashboard {
   totalSubjects = 4;
 
   // 🔹 Static Question Bank Data
-  questionBanks: QuestionBank[] = [
-    {
-      subject: 'Mathematics',
-      title: 'Calculus - Derivatives',
-      questions: 45,
-      difficulty: 'Medium',
-      lastUpdated: 'Feb 25, 2026'
-    },
-    {
-      subject: 'Physics',
-      title: 'Mechanics - Laws of Motion',
-      questions: 38,
-      difficulty: 'Hard',
-      lastUpdated: 'Feb 24, 2026'
-    },
-    {
-      subject: 'Chemistry',
-      title: 'Organic - Reaction Mechanisms',
-      questions: 52,
-      difficulty: 'Medium',
-      lastUpdated: 'Feb 23, 2026'
-    },
-    {
-      subject: 'Mathematics',
-      title: 'Algebra - Quadratic Equations',
-      questions: 30,
-      difficulty: 'Easy',
-      lastUpdated: 'Feb 22, 2026'
-    },
-    {
-      subject: 'Biology',
-      title: 'Cell Biology - Mitosis',
-      questions: 28,
-      difficulty: 'Medium',
-      lastUpdated: 'Feb 21, 2026'
+ questionBanks: QuestionBank[] = [];
+
+ ngOnInit() {
+  this.questionService.getAllQuestions().subscribe(res => {
+    this.generateQuestionBanks(res);
+  });
+}
+
+
+ generateQuestionBanks(questions: any[]) {
+
+  const map = new Map<string, QuestionBank>();
+
+  questions.forEach(q => {
+
+    const key = `${q.subjectName}-${q.topicName}-${q.chapterName}`;
+
+    if (!map.has(key)) {
+      map.set(key, {
+        subject: q.subjectName,
+        topic: q.topicName,
+        chapter: q.chapterName,
+        questions: 0,
+        difficulty: q.difficulty
+      });
     }
-  ];
+
+    map.get(key)!.questions++;
+
+  });
+
+  this.questionBanks = Array.from(map.values());
+
+  // Stats
+  this.totalQuestions = questions.length;
+  this.totalBanks = this.questionBanks.length;
+  this.totalSubjects = new Set(questions.map(q => q.subjectName)).size;
+}
 
   // 🔹 Difficulty Badge Color
   getDifficultyClass(level: string): string {
@@ -78,7 +82,24 @@ export class QuestionBankDashboard {
         return '';
     }
   }
+  viewQuestions(bank: any) {
+
+  this.router.navigate(
+    ['/instructor/test-generator/question-management/all-questions'],
+    {
+      queryParams: {
+        subject: bank.subject,
+        topic: bank.topic,
+        chapter: bank.chapter
+      }
+    }
+  );
+
+}
   goToCreateQuestion() {
-  this.router.navigate(['/test-generator/question-management/create-question']);
+  this.router.navigate(['/instructor/test-generator/question-management/create-question']);
+}
+gotoUploadBulk() {
+  this.router.navigate(['/instructor/test-generator/question-management/upload-bulk']);  
 }
 }
