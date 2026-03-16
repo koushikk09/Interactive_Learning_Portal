@@ -88,6 +88,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/doubts/**").authenticated()
                         .requestMatchers("/api/feedback/**").authenticated()
 
+                        .requestMatchers("/api/analytics/**").permitAll()   // Analytics test_report_1
+
                         // Test generation APIs: make public for now
                         .requestMatchers("/api/teacher/questions/**").permitAll()
                         .requestMatchers("/api/teacher/tests/**").permitAll()
