@@ -20,7 +20,7 @@ public class AuthController {
 
     private final AuthService authService;
 
-    // ================= STUDENT REGISTER =================
+    // STUDENT REGISTER
     @PostMapping("/register/student")
     public ResponseEntity<String> registerStudent(
             @RequestBody StudentRegisterRequest request) {
@@ -31,7 +31,7 @@ public class AuthController {
         );
     }
 
-    // ================= TEACHER REGISTER =================
+    // TEACHER REGISTER
     @PostMapping("/register/teacher")
     public ResponseEntity<TeacherRegisterResponse> registerTeacher(
             @RequestBody TeacherRegisterRequest request) {
@@ -40,7 +40,7 @@ public class AuthController {
         return ResponseEntity.ok(new TeacherRegisterResponse("VERIFICATION_SENT","Verification email sent. Please check your email."));
     }
 
-    // ================= ADMIN REGISTER =================
+    // ADMIN REGISTER
     @PostMapping("/register/admin")
     public ResponseEntity<String> registerAdmin(
             @RequestBody AdminRegisterRequest request) {
@@ -49,7 +49,7 @@ public class AuthController {
         return ResponseEntity.ok("Admin Registered Successfully");
     }
 
-    // ================= EMAIL VERIFICATION =================
+    // EMAIL VERIFICATION
     @GetMapping("/verify-email")
     public void verifyEmail(
             @RequestParam String token,
@@ -70,7 +70,7 @@ public class AuthController {
 
         response.sendRedirect("http://localhost:4200/verify-success?status=ERROR");
     }
-    // ================= LOGIN =================
+    // LOGIN
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
             @RequestBody LoginRequest request){
@@ -94,7 +94,7 @@ public class AuthController {
 //
 //        return ResponseEntity.ok(res);
 //    }
-    // ================= FORGOT PASSWORD =================
+    // FORGOT PASSWORD
     @PostMapping("/forgot-password")
     public ResponseEntity<String> forgotPassword(
             @RequestBody ForgotPasswordRequest request){
@@ -104,7 +104,7 @@ public class AuthController {
         );
     }
 
-    // ================= RESET PASSWORD =================
+    // RESET PASSWORD
     @PostMapping("/reset-password")
     public ResponseEntity<String> resetPassword(
             @RequestBody ResetPasswordRequest request){
@@ -127,15 +127,18 @@ public class AuthController {
                 authService.changePassword(userId, request)
         );
     }
-//    private void addTokenCookie(HttpServletResponse response, String token){
-//
-//        ResponseCookie cookie = ResponseCookie.from("token", token)
-//                .httpOnly(true)
-//                .secure(false) // change true in production
-//                .path("/")
-//                .sameSite("Lax")
-//                .build();
-//
-//        response.addHeader("Set-Cookie", cookie.toString());
-//    }
+
+    @GetMapping("/me")
+    public ResponseEntity<ProfileResponse> getMyProfile(Authentication auth){
+
+//        if(auth == null){
+//            System.out.println("unauthoized");
+//        }
+        CustomUserDetails user =
+                (CustomUserDetails) auth.getPrincipal();
+
+        return ResponseEntity.ok(
+                authService.getMyProfile(user.getId())
+        );
+    }
 }
