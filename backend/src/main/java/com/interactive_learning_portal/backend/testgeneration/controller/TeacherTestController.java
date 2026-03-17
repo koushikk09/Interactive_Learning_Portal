@@ -70,9 +70,6 @@ public class TeacherTestController {
                 request.getChapterName(),
                 request.getDifficulty(),
                 request.getDifficulties(),
-                request.getQuestionTypes(),
-                request.getQuestionCount(),
-                request.getDurationMinutes(),
                 "TEACHER"
         );
         return ResponseEntity.ok(testGenerationService.toTestResponse(test, false));

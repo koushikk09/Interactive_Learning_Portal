@@ -6,7 +6,6 @@ import java.time.LocalDateTime;
 import com.interactive_learning_portal.backend.authnotes.entity.User;
 import com.interactive_learning_portal.backend.authnotes.repository.UserRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
-import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -20,6 +19,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -27,10 +27,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final CustomUserDetailsService userDetailsService;
     private final UserRepository userRepo;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, CustomUserDetailsService userDetailsService, UserRepository userRepo) {
+    public JwtAuthenticationFilter(
+            JwtUtil jwtUtil,
+            CustomUserDetailsService userDetailsService,
+            UserRepository userRepo
+    ) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
-        this.userRepo=userRepo;
+        this.userRepo = userRepo;
     }
 
     @Override
@@ -40,80 +44,104 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain)
             throws ServletException, IOException {
 
-        String path = request.getServletPath();
+        String authHeader = request.getHeader("Authorization");
 
-
-        System.out.println(">>> PATH: " + path);
-        System.out.println(">>> PUBLIC: " + isPublicPath(path));
-
-        if (isPublicPath(path)) {
+        // If token not present, continue (Spring Security will handle protected routes)
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String authHeader = request.getHeader("Authorization");
+        String token = authHeader.substring(7);
 
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+        try {
 
-            String token = authHeader.substring(7);
-
-            try {
-
-                // STEP 1 — validate token (expiry + signature)
-                if (!jwtUtil.validateToken(token)) {
-                    throw new RuntimeException("Invalid token");
-                }
-
-                Long userId = jwtUtil.extractUserId(token);
-                String sessionId = jwtUtil.extractSessionId(token);
-
-                System.out.println("TOKEN SESSION = "+sessionId);
-                if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-
-                    UserDetails userDetails = userDetailsService.loadUserByUserId(userId);
-
-                    // CHECK ACTIVE SESSION (MOST IMPORTANT)
-                    CustomUserDetails customUser = (CustomUserDetails) userDetails;
-
-                    Long dbUserId=customUser.getId();
-                    User dbUser=userRepo.findById(dbUserId).orElse(null);
-
-                    System.out.println("DB SESSION = " +
-                            (dbUser != null ? dbUser.getActiveSessionId() : "NULL"));
-
-                    if (dbUser == null ||
-                            dbUser.getActiveSessionId() == null ||
-                            !sessionId.equals(dbUser.getActiveSessionId())) {
-
-                        throw new RuntimeException("Session mismatch");
-                    }
-
-
-                    // ADD HERE (IDLE TIMEOUT CHECK)
-                    if (dbUser.getLastActivityTime() !=null && dbUser.getLastActivityTime()
-                            .isBefore(LocalDateTime.now().minusMinutes(30))) {
-
-                        throw new RuntimeException("Session expired");
-                    }
-
-                    //  update activity time
-                    dbUser.setLastActivityTime(LocalDateTime.now());
-                    userRepo.save(dbUser);
-                    UsernamePasswordAuthenticationToken authToken =
-                            new UsernamePasswordAuthenticationToken(
-                                    userDetails, null, userDetails.getAuthorities()
-                            );
-
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                }
-
-            } catch (Exception ex) {
-                ex.printStackTrace();
-                SecurityContextHolder.clearContext();
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session expired");
+            // Validate JWT
+            if (!jwtUtil.validateToken(token)) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid token");
                 return;
             }
+
+            Long userId = jwtUtil.extractUserId(token);
+            String sessionId = jwtUtil.extractSessionId(token);
+
+            System.out.println("TOKEN SESSION = " + sessionId);
+
+            if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+
+                UserDetails userDetails = userDetailsService.loadUserByUserId(userId);
+                CustomUserDetails customUser = (CustomUserDetails) userDetails;
+
+                User dbUser = userRepo.findById(customUser.getId()).orElse(null);
+
+                if (dbUser == null) {
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "User not found");
+                    return;
+                }
+
+//                System.out.println("DB SESSION = " + dbUser.getActiveSessionId());
+
+                /*
+                 ======================================================
+                 SINGLE SESSION RESTRICTION (DISABLED FOR MULTI LOGIN)
+                 ======================================================
+
+                 This block prevents multiple logins for the same user.
+                 Commented so multiple sessions from different devices
+                 or browsers are allowed.
+
+                if (dbUser.getActiveSessionId() == null ||
+                        !sessionId.equals(dbUser.getActiveSessionId())) {
+
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session mismatch");
+                    return;
+                }
+                */
+
+                /*
+                 =========================
+                 IDLE SESSION TIMEOUT CHECK
+                 =========================
+                */
+//                if (dbUser.getLastActivityTime() != null &&
+//                        dbUser.getLastActivityTime()
+//                                .isBefore(LocalDateTime.now().minusMinutes(30))) {
+//
+//                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session expired");
+//                    return;
+//                }
+
+                /*
+                 OPTIONAL: update activity time
+                 Commented to avoid DB write on every request
+                */
+
+                /*
+                dbUser.setLastActivityTime(LocalDateTime.now());
+                userRepo.save(dbUser);
+                */
+
+                UsernamePasswordAuthenticationToken authToken =
+                        new UsernamePasswordAuthenticationToken(
+                                userDetails,
+                                null,
+                                userDetails.getAuthorities()
+                        );
+
+                authToken.setDetails(
+                        new WebAuthenticationDetailsSource().buildDetails(request)
+                );
+
+                SecurityContextHolder.getContext().setAuthentication(authToken);
+            }
+
+        } catch (Exception ex) {
+
+            ex.printStackTrace();
+
+            SecurityContextHolder.clearContext();
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication failed");
+            return;
         }
 
         filterChain.doFilter(request, response);
@@ -125,79 +153,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
 
         return
-                 path.equals("/api/auth/login")
-                || path.equals("/api/auth/register/student")
-                || path.equals("/api/auth/register/teacher")
-                || path.equals("/api/auth/register/admin")
-                || path.equals("/api/auth/forgot-password")
-                || path.equals("/api/auth/reset-password")
-                || path.equals("/api/auth/verify-email")
-                || path.startsWith("/swagger-ui")
-                || path.startsWith("/api/bookmarks")
-                || path.startsWith("/v3/api-docs")
-                || path.startsWith("/error");
-    }
-
-    private boolean isPublicPath(String path) {
-
-        return
-                path.equals("/api/auth/register/student")
+                path.equals("/api/auth/login")
+                        || path.equals("/api/auth/register/student")
                         || path.equals("/api/auth/register/teacher")
                         || path.equals("/api/auth/register/admin")
-                        || path.startsWith("/api/auth/verify-email")
                         || path.equals("/api/auth/forgot-password")
                         || path.equals("/api/auth/reset-password")
-                        || path.startsWith("/api/admin/teacher/action")
-                        || path.equals("/api/student/subjects")
-                        || path.equals("/api/student/topics")
-                        || path.equals("/api/student/chapters")
-                        || path.startsWith("/api/student/chapters/")
-                        || path.startsWith("/api/student/tests")
-                        || path.startsWith("/api/student/attempts")
-                        || path.startsWith("/api/questions")
-                        || path.equals("/api/subjects")
-                        || path.startsWith("/api/subjects/")
-                        || path.equals("/api/courses")
-                        || path.startsWith("/api/courses/")
-                        ||path.startsWith("/api/courses/subjects/")
-                        ||path.startsWith("/api/courses/course-types/")
-                        || path.equals("/api/files")
-                        || path.startsWith("/api/files/")
-                        || path.equals("/api/exams")
-                        || path.startsWith("/api/exams/")
-                        || path.equals("/api/coursetypes")
-                        || path.equals("/api/exams")
-                        || path.equals("/api/topics")
-                        || path.startsWith("/api/topics/")
-                        || path.startsWith("/api/topics/subject/")
-                        || path.equals("/api/chapters")
-                        ||path.equals("/api/hierarchy")
-                        ||path.startsWith("/api/hierarchy/")
-                        ||path.startsWith("/api/hierarchy/exam")
-                        ||path.equals("/api/combos")
-                        || path.startsWith("/api/combos/")
-                        ||path.equals("/api/worksheets")
-                        ||path.startsWith("/api/worksheets/")
-                        || path.startsWith("/api/chapters/")
-                        ||path.equals("/api/videos")
-                        ||path.startsWith("/api/videos/")
-                        ||path.startsWith("/api/videos/chapter/")
-                        || path.equals("/api/worksheets")
-                        || path.startsWith("/api/worksheets/chapter/")
-                        || path.startsWith("/api/teacher/question/symbols/")
-                        || path.startsWith("/api/live-classes/")
-                        || path.startsWith("/api/teacher/live-classes/")
-                        || path.startsWith("/api/student/live-classes/")
-                        || path.startsWith("/api/livekit/")
-                        || path.startsWith("/api/teacher/livekit/")
-                        || path.startsWith("/api/student/livekit/")
-                        || path.startsWith("/api/polls/")
-                        || path.startsWith("/api/student/attendance/")
-                        || path.startsWith("/api/teacher/attendance/")
-                        || path.startsWith("/api/teacher/quizzes/")
-                        || path.startsWith("/api/student/quizzes/")
-                        || path.startsWith("/api/analytics/")
-                        || path.equals("/api/analytics/");
-
+                        || path.equals("/api/auth/verify-email")
+                        || path.startsWith("/swagger-ui")
+                        || path.startsWith("/v3/api-docs")
+                        || path.startsWith("/error");
     }
 }
