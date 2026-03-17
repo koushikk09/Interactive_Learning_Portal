@@ -9,7 +9,7 @@ import { BreadcrumbComponent } from '../../../layouts/components/breadcrumb.comp
 @Component({
   selector: 'app-instructor-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterModule, BreadcrumbComponent],
+  imports: [CommonModule, RouterOutlet, RouterModule, BreadcrumbComponent, LucideAngularModule],
 
   templateUrl: './instructor-layout.component.html',
   styleUrls: ['./instructor-layout.component.css']

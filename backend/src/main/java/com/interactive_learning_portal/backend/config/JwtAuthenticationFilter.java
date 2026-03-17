@@ -147,56 +147,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private boolean isPublicPath(String path) {
 
-<<<<<<< HEAD
-        return
-                path.equals("/api/auth/register/student")
-                        || path.equals("/api/auth/register/teacher")
-                        || path.equals("/api/auth/register/admin")
-                        || path.startsWith("/api/auth/verify-email")
-                        || path.equals("/api/auth/forgot-password")
-                        || path.equals("/api/auth/reset-password")
-                        || path.startsWith("/api/admin/teacher/action")
-                        || path.equals("/api/student/subjects")
-                        || path.equals("/api/student/topics")
-                        || path.equals("/api/student/chapters")
-                        || path.startsWith("/api/student/chapters/")
-                        || path.startsWith("/api/student/tests")
-                        || path.startsWith("/api/student/attempts")
-                        || path.startsWith("/api/questions")
-                        || path.equals("/api/subjects")
-                        || path.startsWith("/api/subjects/")
-                        || path.equals("/api/courses")
-                        || path.startsWith("/api/courses/")
-                        ||path.startsWith("/api/courses/subjects/")
-                        ||path.startsWith("/api/courses/course-types/")
-                        || path.equals("/api/files")
-                        || path.startsWith("/api/files/")
-                        || path.equals("/api/exams")
-                        || path.startsWith("/api/exams/")
-                        || path.equals("/api/coursetypes")
-                        || path.equals("/api/exams")
-                        || path.equals("/api/topics")
-                        || path.startsWith("/api/topics/")
-                        || path.startsWith("/api/topics/subject/")
-                        || path.equals("/api/chapters")
-                        ||path.equals("/api/hierarchy")
-                        ||path.startsWith("/api/hierarchy/")
-                        ||path.startsWith("/api/hierarchy/exam")
-                        ||path.equals("/api/combos")
-                        || path.startsWith("/api/combos/")
-                        ||path.equals("/api/worksheets")
-                        ||path.startsWith("/api/worksheets/")
-                        || path.startsWith("/api/chapters/")
-                        ||path.equals("/api/videos")
-                        ||path.startsWith("/api/videos/")
-                        ||path.startsWith("/api/videos/chapter/")
-                        || path.equals("/api/worksheets")
-                        || path.startsWith("/api/worksheets/chapter/")
-                        || path.startsWith("/api/teacher/question/symbols/")
-                        ||path.startsWith("/api/teacher/question/number/")
-                        ||path.startsWith("/api/doubts/files/download/");
-
-=======
         return path.startsWith("/api/auth")
                 || path.startsWith("/swagger-ui")
                 || path.startsWith("/v3/api-docs")
@@ -254,7 +204,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.startsWith("/api/student/attendance/")
                 || path.startsWith("/api/teacher/attendance/")
                 || path.startsWith("/api/teacher/quizzes/")
-                || path.startsWith("/api/student/quizzes/");
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
+                || path.startsWith("/api/student/quizzes/")
+                ||path.startsWith("/api/teacher/questions/")
+                || path.startsWith("/api/student/questions/summary");
     }
 }

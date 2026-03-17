@@ -18,10 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-<<<<<<< HEAD
-=======
-
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
@@ -93,13 +89,8 @@ public class QuestionController {
                 question.setTeacherId(resolvedTeacherId);
             }
         }
-<<<<<<< HEAD
- 
-        List<Question> saved = questionService.saveQuestions(questions);
-=======
 
         List<Question> saved = questionService.saveQuestionsFromRequests(questions);
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
         return ResponseEntity.ok(saved);
     }
  
@@ -113,30 +104,11 @@ public class QuestionController {
             @RequestParam(defaultValue = "MEDIUM") Difficulty difficulty,
             @RequestParam(defaultValue = "1") Integer marks,
             @RequestParam(defaultValue = "false") boolean persist) {
-<<<<<<< HEAD
-        Long resolvedTeacherId = resolveTeacherIdIfAuthenticated();
-        if (resolvedTeacherId != null) {
-            if (teacherId != null && !teacherId.equals(resolvedTeacherId)) {
-                throw new ResponseStatusException(
-                        HttpStatus.FORBIDDEN,
-                        "teacherId must match the authenticated teacher"
-                );
-            }
-            teacherId = resolvedTeacherId;
-        } else if (persist) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Teacher authentication required to persist questions"
-            );
-        }
- 
-=======
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         if (teacherId != null && !teacherId.equals(resolvedTeacherId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
         }
         teacherId = resolvedTeacherId;
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
 
         String extractedText = pdfQuestionImportService.extractText(file);
  
@@ -181,12 +153,8 @@ public class QuestionController {
             @RequestParam(required = false) Long subjectId,
             @RequestParam(required = false) Long topicId,
             @RequestParam(required = false) Long chapterId) {
-<<<<<<< HEAD
- 
-=======
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
 
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
         if (subjectId != null && topicId != null && chapterId != null) {
             return ResponseEntity.ok(
                     questionService.getTeacherQuestionsBySubjectTopicAndChapter(
@@ -202,13 +170,8 @@ public class QuestionController {
                     questionService.getTeacherQuestionsBySubjectAndTopic(resolvedTeacherId, subjectId, topicId)
             );
         }
-<<<<<<< HEAD
- 
-        return ResponseEntity.ok(questionService.getAllTeacherQuestions());
-=======
 
         return ResponseEntity.ok(questionService.getAllTeacherQuestions(resolvedTeacherId));
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
     }
  
     @GetMapping({"/symbols", "/math-symbols"})
@@ -241,15 +204,6 @@ public class QuestionController {
     @GetMapping("/number/{questionNumber}")
     public ResponseEntity<TeacherQuestionView> getQuestionByNumber(
             @PathVariable Integer questionNumber) {
-<<<<<<< HEAD
- 
-        TeacherQuestionView question =
-                questionService.getTeacherQuestionByNumber(questionNumber);
- 
-        return ResponseEntity.ok(question);
-    }
- 
-=======
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
 
         TeacherQuestionView question =
@@ -276,7 +230,6 @@ public class QuestionController {
         return ResponseEntity.ok(questionService.getTeacherQuestionsGroupedBySubject(resolvedTeacherId));
     }
 
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
     @PutMapping("/{questionText}")
     public ResponseEntity<CreateQuestionResponse> updateQuestionByText(
             @PathVariable String questionText,
@@ -308,12 +261,8 @@ public class QuestionController {
         }
         request.setTeacherId(resolvedTeacherId);
     }
-<<<<<<< HEAD
-    private Long resolveTeacherIdIfAuthenticated() {
-=======
 
     private Long resolveTeacherIdOrThrow() {
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");

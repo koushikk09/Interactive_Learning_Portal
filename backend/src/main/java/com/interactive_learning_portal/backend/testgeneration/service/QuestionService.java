@@ -1,12 +1,8 @@
 package com.interactive_learning_portal.backend.testgeneration.service;
-<<<<<<< HEAD
- 
-=======
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -195,42 +191,6 @@ public class QuestionService {
         return toTeacherView(question, questionNumber);
     }
 
-<<<<<<< HEAD
-
-   // public TeacherQuestionView getTeacherQuestionByNumber(Integer questionNumber) {
-   //     Question question = resolveQuestionByNumber(questionNumber);
-   ///     return toTeacherView(question, questionNumber);
-  //  }
-
-    public Question saveQuestionFromRequest(CreateQuestionRequest request) {
-        validateCreateQuestionRequest(request);
-        if (request.getTeacherId() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Teacher authentication required to create a question"
-            );
-        }
-        CatalogIds catalogIds = resolveCatalogIds(request);
- 
-        Question question = new Question();
-        question.setCreatedBy(request.getTeacherId());
-        question.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
-        question.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
-        question.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
-        question.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
-        question.setQuestionText(request.getQuestionText());
-        question.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
-        question.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
-        question.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
-        question.setMarks(request.getMarks());
-        question.setHint(request.getHint());
-        question.setStatus(request.getStatus());
-        question.setOptions(toOptionEntities(request.getOptions()));
- 
-        return saveQuestion(question);
-    }
- 
-=======
     public TeacherQuestionView getTeacherQuestionByNumber(Long teacherId, Integer questionNumber) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -254,7 +214,6 @@ public class QuestionService {
         return saveQuestions(questions);
     }
 
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
     public CreateQuestionResponse toCreateQuestionResponse(Question question, CreateQuestionRequest request) {
         CreateQuestionResponse response = new CreateQuestionResponse();
         response.setQuestionNumber(resolveQuestionNumber(question));
@@ -315,9 +274,6 @@ public class QuestionService {
                                                                                  Long chapterId) {
         return toTeacherViews(getQuestionsBySubjectTopicAndChapter(subjectId, topicId, chapterId));
     }
-<<<<<<< HEAD
- 
-=======
 
     public List<TeacherQuestionView> getTeacherQuestionsBySubjectAndTopic(Long teacherId,
                                                                           Long subjectId,
@@ -350,7 +306,6 @@ public class QuestionService {
         return toTeacherViews(questions);
     }
 
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
     public Question updateQuestionByText(String questionText, CreateQuestionRequest request) {
         if (isBlank(questionText)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionText path value is required");
@@ -540,20 +495,11 @@ public class QuestionService {
                 request.getTopicName(),
                 request.getChapterName()
         );
-<<<<<<< HEAD
- 
-        Long resolvedCourseId = resolveCourseId(
-                request.getCourseName(),
-                catalog.subjectId()
-        );
- 
-=======
 
         Long resolvedCourseId = request.getCourseId() != null
                 ? request.getCourseId()
                 : resolveCourseId(request.getCourseName(), catalog.subjectId());
 
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
         return new CatalogIds(
                 resolvedCourseId,
                 catalog.subjectId(),
@@ -561,9 +507,6 @@ public class QuestionService {
                 catalog.chapterId()
         );
     }
-<<<<<<< HEAD
- 
-=======
 
     private Question buildQuestionFromRequest(CreateQuestionRequest request) {
         validateCreateQuestionRequest(request);
@@ -589,7 +532,6 @@ public class QuestionService {
         return question;
     }
 
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
     private Long resolveCourseId(String courseName, Long subjectId) {
         if (!isBlank(courseName)) {
             List<Long> courseIds = jdbcTemplate.query(
@@ -733,9 +675,6 @@ public class QuestionService {
         }
         return ordered.get(questionNumber - 1);
     }
-<<<<<<< HEAD
- 
-=======
 
     private Question resolveTeacherQuestionByNumber(Long teacherId, Integer questionNumber) {
         List<Question> ordered = questionRepository.findByCreatedBy(teacherId).stream()
@@ -763,7 +702,6 @@ public class QuestionService {
         return ordered.get(questionNumber - 1);
     }
 
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
     private boolean isBlank(String value) {
         return Optional.ofNullable(value).map(String::trim).orElse("").isEmpty();
     }

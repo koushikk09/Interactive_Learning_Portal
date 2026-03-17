@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap ,of} from 'rxjs';
 import { Question } from '../models/question.model';
 import { QuestionResponse } from '../models/question-response.model';
@@ -33,6 +33,21 @@ export class QuestionService {
 
 }
 
+ questions = signal<QuestionResponse[]>([]);
+  loaded = false;
+
+
+loadQuestions() {
+
+    if (this.loaded) return;
+
+    this.http.get<QuestionResponse[]>(this.apiUrl)
+      .subscribe(data => {
+        this.questions.set(data);
+        this.loaded = true;
+      });
+
+  }
 
   getAllQuestions(): Observable<QuestionResponse[]> {
 
@@ -86,5 +101,18 @@ export class QuestionService {
         }
       }
     );
+  }
+
+
+
+
+    getQuestionSummary() {
+    const token = localStorage.getItem('token'); 
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    return this.http.get(this.apiUrl + '/summary', { headers });
   }
 }

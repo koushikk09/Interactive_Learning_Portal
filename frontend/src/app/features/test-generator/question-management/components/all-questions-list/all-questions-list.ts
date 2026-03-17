@@ -17,7 +17,7 @@ export class AllQuestionsList implements OnInit {
   questions = signal<QuestionResponse[]>([]);
   allQuestions = signal<QuestionResponse[]>([]);
 
-  // Filters from query params
+  // Filters
   subject?: string;
   topic?: string;
   chapter?: string;
@@ -30,44 +30,40 @@ export class AllQuestionsList implements OnInit {
 
   ngOnInit(): void {
 
-    // Read query parameters
+    // ✅ Load once (from service cache)
+    this.questionService.loadQuestions();
+
+    // ✅ Read params
     this.route.queryParams.subscribe(params => {
       this.subject = params['subject'];
       this.topic = params['topic'];
       this.chapter = params['chapter'];
 
-      this.loadQuestions();
+      this.loadQuestions(); // same function, but now uses signal
     });
 
   }
 
+  // ✅ UPDATED: No API call here
   loadQuestions(): void {
 
-    this.questionService.getAllQuestions().subscribe({
-      next: (data: QuestionResponse[]) => {
+    const data = this.questionService.questions(); // 🔥 from signal (no API)
 
-        this.allQuestions.set(data);
+    this.allQuestions.set(data);
 
-        let filtered = data;
+    let filtered = data;
 
-        // Apply filters if coming from Question Bank
-        if (this.subject && this.topic && this.chapter) {
-          filtered = data.filter(q =>
-            q.subjectName === this.subject &&
-            q.topicName === this.topic &&
-            q.chapterName === this.chapter
-          );
-        }
+    if (this.subject && this.topic && this.chapter) {
+      filtered = data.filter(q =>
+        q.subjectName === this.subject &&
+        q.topicName === this.topic &&
+        q.chapterName === this.chapter
+      );
+    }
 
-        this.questions.set(filtered);
+    this.questions.set(filtered);
 
-        console.log('Filtered Questions:', filtered);
-      },
-      error: (err) => {
-        console.error('Error fetching questions:', err);
-      }
-    });
-
+    console.log('Filtered Questions:', filtered);
   }
 
   editQuestion(questionNumber: number): void {
@@ -93,13 +89,13 @@ export class AllQuestionsList implements OnInit {
         );
       },
       error: (err) => {
+        alert('Failed to delete question. Please try again.');
         console.error('Delete failed:', err);
       }
     });
 
   }
 
-  // Optional: Show all questions again
   clearFilter(): void {
     this.questions.set(this.allQuestions());
   }

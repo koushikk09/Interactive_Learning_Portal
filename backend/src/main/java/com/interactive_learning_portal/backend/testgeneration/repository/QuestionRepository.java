@@ -16,9 +16,6 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findBySubjectIdAndTopicId(Long subjectId, Long topicId);
  
     List<Question> findBySubjectIdAndTopicIdAndChapterId(Long subjectId, Long topicId, Integer chapterId);
-<<<<<<< HEAD
- 
-=======
 
     List<Question> findByCreatedBy(Long createdBy);
 
@@ -30,7 +27,6 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
             Long topicId,
             Integer chapterId);
 
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
     List<Question> findBySubjectIdAndTopicIdAndDifficulty(Long subjectId, Long topicId, String difficulty);
  
     List<Question> findBySubjectIdAndTopicIdAndChapterIdAndDifficulty(

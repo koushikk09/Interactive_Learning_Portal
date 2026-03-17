@@ -36,22 +36,13 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
  
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-<<<<<<< HEAD
- 
- 
-=======
-
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
                 .authorizeHttpRequests(auth -> auth
-<<<<<<< HEAD
-=======
 
                         // allow preflight
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // auth APIs
@@ -152,13 +143,8 @@ public class SecurityConfig {
                 .collect(Collectors.toList());
 
         configuration.setAllowedOrigins(origins);
-<<<<<<< HEAD
-        configuration.setAllowedOriginPatterns(java.util.List.of("*"));
- 
-=======
         configuration.setAllowedOriginPatterns(List.of("*"));
 
->>>>>>> ccf9f57502c6dbea175afaae167565ac125ecf9a
         configuration.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
         );

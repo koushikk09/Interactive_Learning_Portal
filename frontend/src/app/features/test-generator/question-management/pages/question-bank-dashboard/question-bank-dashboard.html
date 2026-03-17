@@ -27,7 +27,7 @@
     <div class="bg-white border border-slate-200 rounded-xl p-6 flex justify-between items-center">
       <div>
         <p class="text-sm text-slate-400">Total Questions</p>
-        <h2 class="text-4xl font-bold text-slate-900 mt-1">193</h2>
+        <h2 class="text-4xl font-bold text-slate-900 mt-1"> {{ totalQuestions() }} </h2>
       </div>
       <div class="w-11 h-11 rounded-full bg-indigo-50 flex items-center justify-center flex-shrink-0">
         <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -41,7 +41,7 @@
     <div class="bg-white border border-slate-200 rounded-xl p-6 flex justify-between items-center">
       <div>
         <p class="text-sm text-slate-400">Question Banks</p>
-        <h2 class="text-4xl font-bold text-slate-900 mt-1">5</h2>
+        <h2 class="text-4xl font-bold text-slate-900 mt-1"> {{ totalBanks() }} </h2>
       </div>
       <div class="w-11 h-11 rounded-full bg-indigo-50 flex items-center justify-center flex-shrink-0">
         <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -54,7 +54,7 @@
     <div class="bg-white border border-slate-200 rounded-xl p-6 flex justify-between items-center">
       <div>
         <p class="text-sm text-slate-400">Subjects</p>
-        <h2 class="text-4xl font-bold text-slate-900 mt-1">4</h2>
+        <h2 class="text-4xl font-bold text-slate-900 mt-1"> {{ totalSubjects() }} </h2>
       </div>
       <div class="w-11 h-11 rounded-full bg-indigo-50 flex items-center justify-center flex-shrink-0">
         <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -85,7 +85,7 @@
 
   <!-- Cards Grid -->
   <div class="grid grid-cols-4 gap-5">
-  <div *ngFor="let bank of questionBanks"
+  <div *ngFor="let bank of questionBanks()"
       class="bg-white border border-slate-200 rounded-xl p-5 hover:shadow-md transition-shadow">
 
       <div class="flex justify-between items-start">
