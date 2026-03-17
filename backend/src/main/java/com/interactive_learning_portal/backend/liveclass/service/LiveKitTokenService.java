@@ -117,7 +117,7 @@ public class LiveKitTokenService {
         boolean canPublish = "teacher".equals(sanitizedRole);
 
         long now = Instant.now().getEpochSecond();
-        long exp = now + (60 * 60); // 1 hour
+        long exp = now + (60 * 60 * 24); // 24 hours
 
         String header = "{\"alg\":\"HS256\",\"typ\":\"JWT\"}";
         String payload = "{"
