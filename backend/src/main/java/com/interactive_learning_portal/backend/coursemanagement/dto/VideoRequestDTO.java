@@ -7,7 +7,7 @@ public class VideoRequestDTO {
 
     private String title;
     private String videoUrl;
-    private String studymaterial;
+    private String studymaterialUrl;
     private Integer durationSeconds;
     private Integer displayOrder;
     private Long chapterId;

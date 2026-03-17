@@ -29,6 +29,7 @@ public class VideoService {
         video.setVideoUrl(dto.getVideoUrl());
         video.setDurationSeconds(dto.getDurationSeconds());
         video.setDisplayOrder(dto.getDisplayOrder());
+        video.setStudyMaterialUrl(dto.getStudymaterialUrl());
         video.setChapter(chapter);
 
         Video saved = videoRepository.save(video);
@@ -40,6 +41,7 @@ public class VideoService {
         response.setDurationSeconds(saved.getDurationSeconds());
         response.setDisplayOrder(saved.getDisplayOrder());
         response.setChapterId(chapter.getId());
+        response.setStudymaterialUrl(saved.getStudyMaterialUrl());
 
         return response;
     }

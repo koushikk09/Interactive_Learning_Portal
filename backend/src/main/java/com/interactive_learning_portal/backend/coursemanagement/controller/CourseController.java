@@ -46,4 +46,9 @@ public class CourseController {
 
         return courseService.getCoursesByExamAndCourseType(examId, courseTypeId);
     }
+    @DeleteMapping("/{id}")
+    public String deleteCourse(@PathVariable Long id) {
+        courseService.deleteCourse(id);
+        return "Course deleted successfully";
+    }
 }
