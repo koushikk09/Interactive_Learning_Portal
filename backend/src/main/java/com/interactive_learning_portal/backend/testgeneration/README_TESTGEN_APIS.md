@@ -242,20 +242,21 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ### 22) List Questions
 - Method: `GET`
 - URL: `/api/teacher/questions`
-- Optional params: `subjectId`, `topicId`, `chapterId`
+- Required params: `subjectId`, `topicId`, `chapterId`
 - Response type: `List<TeacherQuestionView>`
-- Notes: results are filtered to the authenticated teacher (`created_by`).
+- Notes: results are filtered to the authenticated teacher (`created_by`) and limited to subjects the teacher specializes in.
 
 ### 23) Teacher Question Bank Summary
 - Method: `GET`
 - URL: `/api/teacher/questions/summary`
 - Response type: `QuestionBankSummaryResponse`
+- Notes: summary is limited to subjects the teacher specializes in.
 
 ### 24) Teacher Question Banks (Grouped by Subject/Topic/Chapter)
 - Method: `GET`
 - URL: `/api/teacher/questions/banks`
 - Response type: `List<QuestionBankCardView>`
-- Notes: uses the authenticated teacher from the JWT; no query filters.
+- Notes: uses the authenticated teacher from the JWT and is limited to subjects the teacher specializes in.
 
 ### 25) Teacher Questions Grouped by Subject (Full Questions)
 - Method: `GET`
