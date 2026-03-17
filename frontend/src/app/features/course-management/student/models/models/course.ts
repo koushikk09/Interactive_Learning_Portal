@@ -1,17 +1,22 @@
+import { Exam } from "./exam";
+import { Subject } from "./subject";
+import { CourseType } from "./course-type";
+
 export interface Course {
 
-  id:number;
-  title:string;
+  id: number;
+  title: string;
 
-  exam:{
-    id:number;
-    name:string;
-  };
+  exam: Exam;
 
-  subject:{
-    id:number;
-    name:string;
-    description:string;
-  };
+  subject: Subject;
+
+  courseType: CourseType;
+
+  enrollmentCount: number;
+
+  createdAt: string;
+
+  updatedAt: string;
 
 }

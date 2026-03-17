@@ -1,12 +1,21 @@
 package com.interactive_learning_portal.backend.testgeneration.service;
 
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +25,9 @@ import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestion
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateQuestionResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOptionRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOptionResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankCardView;
+import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankSummaryResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionGroupView;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
@@ -71,33 +83,131 @@ public class QuestionService {
         return toTeacherViews(questions);
     }
 
+    public List<TeacherQuestionView> getAllTeacherQuestions(Long teacherId) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        List<Question> questions = questionRepository.findByCreatedBy(teacherId);
+        questions.forEach(this::enrichNames);
+        return toTeacherViews(questions);
+    }
+
+    public List<TeacherQuestionGroupView> getTeacherQuestionsGroupedBySubject(Long teacherId) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        List<Question> questions = questionRepository.findByCreatedBy(teacherId);
+        questions.forEach(this::enrichNames);
+
+        Map<Long, List<Question>> grouped = questions.stream()
+                .filter(q -> q.getSubjectId() != null)
+                .collect(Collectors.groupingBy(
+                        q -> q.getSubjectId().longValue(),
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
+
+        List<TeacherQuestionGroupView> result = new ArrayList<>();
+        for (Map.Entry<Long, List<Question>> entry : grouped.entrySet()) {
+            List<Question> subjectQuestions = entry.getValue().stream()
+                    .sorted((q1, q2) -> {
+                        Long id1 = q1.getId();
+                        Long id2 = q2.getId();
+                        if (id1 == null && id2 == null) {
+                            return 0;
+                        }
+                        if (id1 == null) {
+                            return 1;
+                        }
+                        if (id2 == null) {
+                            return -1;
+                        }
+                        return id1.compareTo(id2);
+                    })
+                    .collect(Collectors.toList());
+
+            List<TeacherQuestionView> views = IntStream.range(0, subjectQuestions.size())
+                    .mapToObj(i -> toTeacherView(subjectQuestions.get(i), i + 1))
+                    .collect(Collectors.toList());
+
+            TeacherQuestionGroupView group = new TeacherQuestionGroupView();
+            group.setSubjectId(entry.getKey());
+            String subjectName = subjectQuestions.isEmpty() ? null : subjectQuestions.get(0).getSubjectName();
+            group.setSubjectName(subjectName);
+            group.setQuestions(views);
+            result.add(group);
+        }
+
+        return result;
+    }
+
+    public QuestionBankSummaryResponse getQuestionBankSummary(Long teacherId) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+
+        Long totalQuestions = jdbcTemplate.query(
+                "SELECT COUNT(*) AS cnt FROM questions WHERE created_by = ?",
+                rs -> rs.next() ? rs.getLong("cnt") : 0L,
+                teacherId
+        );
+
+        Long questionBanks = jdbcTemplate.query(
+                "SELECT COUNT(DISTINCT subject_id, topic_id, chapter_id) AS cnt " +
+                        "FROM questions WHERE created_by = ?",
+                rs -> rs.next() ? rs.getLong("cnt") : 0L,
+                teacherId
+        );
+
+        Long subjects = jdbcTemplate.query(
+                "SELECT COUNT(DISTINCT subject_id) AS cnt FROM questions WHERE created_by = ?",
+                rs -> rs.next() ? rs.getLong("cnt") : 0L,
+                teacherId
+        );
+
+        List<QuestionBankCardView> banks = fetchQuestionBankCards(teacherId);
+
+        QuestionBankSummaryResponse response = new QuestionBankSummaryResponse();
+        response.setTotalQuestions(totalQuestions);
+        response.setQuestionBanks(questionBanks);
+        response.setSubjects(subjects);
+        response.setBanks(banks);
+        return response;
+    }
+
+    public List<QuestionBankCardView> getTeacherQuestionBanks(Long teacherId) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        return fetchQuestionBankCards(teacherId);
+    }
+
     public TeacherQuestionView getTeacherQuestionByNumber(Integer questionNumber) {
         Question question = resolveQuestionByNumber(questionNumber);
         return toTeacherView(question, questionNumber);
     }
 
-    public Question saveQuestionFromRequest(CreateQuestionRequest request) {
-        validateCreateQuestionRequest(request);
-        CatalogIds catalogIds = resolveCatalogIds(request);
-
-        Question question = new Question();
-        if (request.getTeacherId() != null) {
-            question.setCreatedBy(request.getTeacherId());
+    public TeacherQuestionView getTeacherQuestionByNumber(Long teacherId, Integer questionNumber) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        question.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
-        question.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
-        question.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
-        question.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
-        question.setQuestionText(request.getQuestionText());
-        question.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
-        question.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
-        question.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
-        question.setMarks(request.getMarks());
-        question.setHint(request.getHint());
-        question.setStatus(request.getStatus());
-        question.setOptions(toOptionEntities(request.getOptions()));
-
+        Question question = resolveTeacherQuestionByNumber(teacherId, questionNumber);
+        return toTeacherView(question, questionNumber);
+    }
+    public Question saveQuestionFromRequest(CreateQuestionRequest request) {
+        Question question = buildQuestionFromRequest(request);
         return saveQuestion(question);
+    }
+
+    @Transactional
+    public List<Question> saveQuestionsFromRequests(List<CreateQuestionRequest> requests) {
+        if (requests == null || requests.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questions list cannot be empty");
+        }
+        List<Question> questions = requests.stream()
+                .map(this::buildQuestionFromRequest)
+                .collect(Collectors.toList());
+        return saveQuestions(questions);
     }
 
     public CreateQuestionResponse toCreateQuestionResponse(Question question, CreateQuestionRequest request) {
@@ -159,6 +269,37 @@ public class QuestionService {
                                                                                  Long topicId,
                                                                                  Long chapterId) {
         return toTeacherViews(getQuestionsBySubjectTopicAndChapter(subjectId, topicId, chapterId));
+    }
+
+    public List<TeacherQuestionView> getTeacherQuestionsBySubjectAndTopic(Long teacherId,
+                                                                          Long subjectId,
+                                                                          Long topicId) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        catalogService.validateSubjectAndTopic(subjectId, topicId);
+        List<Question> questions = questionRepository.findByCreatedByAndSubjectIdAndTopicId(
+                teacherId, subjectId, topicId);
+        questions.forEach(this::enrichNames);
+        return toTeacherViews(questions);
+    }
+
+    public List<TeacherQuestionView> getTeacherQuestionsBySubjectTopicAndChapter(Long teacherId,
+                                                                                 Long subjectId,
+                                                                                 Long topicId,
+                                                                                 Long chapterId) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
+        List<Question> questions = questionRepository.findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
+                teacherId,
+                subjectId,
+                topicId,
+                Math.toIntExact(chapterId)
+        );
+        questions.forEach(this::enrichNames);
+        return toTeacherViews(questions);
     }
 
     public Question updateQuestionByText(String questionText, CreateQuestionRequest request) {
@@ -266,6 +407,9 @@ public class QuestionService {
         if (question.getCourseId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve valid courseId for question");
         }
+        if (question.getCreatedBy() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
     }
 
     private void enrichNames(Question question) {
@@ -323,31 +467,33 @@ public class QuestionService {
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "request body is required");
         }
-        if (isBlank(request.getCourseName())
-                || isBlank(request.getSubjectName())
-                || isBlank(request.getTopicName())
-                || isBlank(request.getChapterName())) {
+        boolean hasIds = request.getSubjectId() != null
+                && request.getTopicId() != null
+                && request.getChapterId() != null;
+        boolean hasNames = !isBlank(request.getSubjectName())
+                && !isBlank(request.getTopicName())
+                && !isBlank(request.getChapterName());
+        if (!hasIds && !hasNames) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "courseName, subjectName, topicName and chapterName are required"
+                    "Provide subjectId/topicId/chapterId or subjectName/topicName/chapterName"
             );
         }
     }
 
     private CatalogIds resolveCatalogIds(CreateQuestionRequest request) {
         CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
-                null,
-                null,
-                null,
+                request.getSubjectId(),
+                request.getTopicId(),
+                request.getChapterId(),
                 request.getSubjectName(),
                 request.getTopicName(),
                 request.getChapterName()
         );
 
-        Long resolvedCourseId = resolveCourseId(
-                request.getCourseName(),
-                catalog.subjectId()
-        );
+        Long resolvedCourseId = request.getCourseId() != null
+                ? request.getCourseId()
+                : resolveCourseId(request.getCourseName(), catalog.subjectId());
 
         return new CatalogIds(
                 resolvedCourseId,
@@ -355,6 +501,30 @@ public class QuestionService {
                 catalog.topicId(),
                 catalog.chapterId()
         );
+    }
+
+    private Question buildQuestionFromRequest(CreateQuestionRequest request) {
+        validateCreateQuestionRequest(request);
+        CatalogIds catalogIds = resolveCatalogIds(request);
+
+        Question question = new Question();
+        if (request.getTeacherId() != null) {
+            question.setCreatedBy(request.getTeacherId());
+        }
+        question.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        question.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
+        question.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
+        question.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
+        question.setQuestionText(request.getQuestionText());
+        question.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
+        question.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
+        question.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
+        question.setMarks(request.getMarks());
+        question.setHint(request.getHint());
+        question.setStatus(request.getStatus());
+        question.setOptions(toOptionEntities(request.getOptions()));
+
+        return question;
     }
 
     private Long resolveCourseId(String courseName, Long subjectId) {
@@ -412,6 +582,7 @@ public class QuestionService {
                 .map(option -> {
                     QuestionOption entity = new QuestionOption();
                     entity.setOptionText(option.getOptionText());
+                    entity.setOptionImageUrl(option.getOptionImageUrl());
                     entity.setCorrect(option.isCorrect());
                     return entity;
                 })
@@ -421,6 +592,7 @@ public class QuestionService {
     private QuestionOptionResponse toOptionResponse(QuestionOption option) {
         QuestionOptionResponse response = new QuestionOptionResponse();
         response.setOptionText(option.getOptionText());
+        response.setOptionImageUrl(option.getOptionImageUrl());
         response.setCorrect(option.isCorrect());
         return response;
     }
@@ -475,6 +647,32 @@ public class QuestionService {
 
     private Question resolveQuestionByNumber(Integer questionNumber) {
         List<Question> ordered = getAllQuestions().stream()
+                .sorted((q1, q2) -> {
+                    Long id1 = q1.getId();
+                    Long id2 = q2.getId();
+                    if (id1 == null && id2 == null) {
+                        return 0;
+                    }
+                    if (id1 == null) {
+                        return 1;
+                    }
+                    if (id2 == null) {
+                        return -1;
+                    }
+                    return id1.compareTo(id2);
+                })
+                .collect(Collectors.toList());
+        if (questionNumber > ordered.size()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "questionNumber " + questionNumber + " is out of range. Total questions: " + ordered.size()
+            );
+        }
+        return ordered.get(questionNumber - 1);
+    }
+
+    private Question resolveTeacherQuestionByNumber(Long teacherId, Integer questionNumber) {
+        List<Question> ordered = questionRepository.findByCreatedBy(teacherId).stream()
                 .sorted((q1, q2) -> {
                     Long id1 = q1.getId();
                     Long id2 = q2.getId();
@@ -557,6 +755,144 @@ public class QuestionService {
 
         public Long getChapterId() {
             return chapterId;
+        }
+    }
+
+    private List<QuestionBankCardView> fetchQuestionBankCards(Long teacherId) {
+        Map<GroupKey, Map<String, Long>> difficultyCounts = fetchDifficultyCounts(teacherId);
+
+        String sqlWithDates = "SELECT q.subject_id, s.name AS subject_name, " +
+                "q.topic_id, t.name AS topic_name, " +
+                "q.chapter_id, c.name AS chapter_name, " +
+                "COUNT(*) AS question_count, " +
+                "MAX(COALESCE(q.updated_at, q.created_at)) AS last_updated " +
+                "FROM questions q " +
+                "JOIN subjects s ON s.id = q.subject_id " +
+                "JOIN topics t ON t.id = q.topic_id " +
+                "JOIN chapters c ON c.id = q.chapter_id " +
+                "WHERE q.created_by = ? " +
+                "GROUP BY q.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
+                "ORDER BY last_updated DESC, q.chapter_id";
+
+        String sqlWithoutDates = "SELECT q.subject_id, s.name AS subject_name, " +
+                "q.topic_id, t.name AS topic_name, " +
+                "q.chapter_id, c.name AS chapter_name, " +
+                "COUNT(*) AS question_count " +
+                "FROM questions q " +
+                "JOIN subjects s ON s.id = q.subject_id " +
+                "JOIN topics t ON t.id = q.topic_id " +
+                "JOIN chapters c ON c.id = q.chapter_id " +
+                "WHERE q.created_by = ? " +
+                "GROUP BY q.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
+                "ORDER BY question_count DESC, q.chapter_id";
+
+        try {
+            return jdbcTemplate.query(sqlWithDates, (rs, rowNum) -> {
+                QuestionBankCardView view = new QuestionBankCardView();
+                view.setSubjectId(rs.getLong("subject_id"));
+                view.setSubjectName(rs.getString("subject_name"));
+                view.setTopicId(rs.getLong("topic_id"));
+                view.setTopicName(rs.getString("topic_name"));
+                view.setChapterId(rs.getLong("chapter_id"));
+                view.setChapterName(rs.getString("chapter_name"));
+                view.setQuestionCount(rs.getLong("question_count"));
+                view.setLastUpdated(formatLastUpdated(rs.getObject("last_updated")));
+                view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view));
+                return view;
+            }, teacherId);
+        } catch (BadSqlGrammarException ex) {
+            return jdbcTemplate.query(sqlWithoutDates, (rs, rowNum) -> {
+                QuestionBankCardView view = new QuestionBankCardView();
+                view.setSubjectId(rs.getLong("subject_id"));
+                view.setSubjectName(rs.getString("subject_name"));
+                view.setTopicId(rs.getLong("topic_id"));
+                view.setTopicName(rs.getString("topic_name"));
+                view.setChapterId(rs.getLong("chapter_id"));
+                view.setChapterName(rs.getString("chapter_name"));
+                view.setQuestionCount(rs.getLong("question_count"));
+                view.setLastUpdated(null);
+                view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view));
+                return view;
+            }, teacherId);
+        }
+    }
+
+    private Map<GroupKey, Map<String, Long>> fetchDifficultyCounts(Long teacherId) {
+        String sql = "SELECT subject_id, topic_id, chapter_id, difficulty, COUNT(*) AS cnt " +
+                "FROM questions WHERE created_by = ? " +
+                "GROUP BY subject_id, topic_id, chapter_id, difficulty";
+
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, teacherId);
+        Map<GroupKey, Map<String, Long>> result = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            Long subjectId = ((Number) row.get("subject_id")).longValue();
+            Long topicId = ((Number) row.get("topic_id")).longValue();
+            Long chapterId = ((Number) row.get("chapter_id")).longValue();
+            String difficulty = row.get("difficulty") == null ? null : row.get("difficulty").toString();
+            Long count = ((Number) row.get("cnt")).longValue();
+
+            GroupKey key = new GroupKey(subjectId, topicId, chapterId);
+            result.computeIfAbsent(key, k -> new HashMap<>());
+            if (difficulty != null) {
+                result.get(key).put(difficulty, count);
+            }
+        }
+        return result;
+    }
+
+    private String resolveDominantDifficulty(Map<GroupKey, Map<String, Long>> counts,
+                                             QuestionBankCardView view) {
+        GroupKey key = new GroupKey(view.getSubjectId(), view.getTopicId(), view.getChapterId());
+        Map<String, Long> difficultyCounts = counts.get(key);
+        if (difficultyCounts == null || difficultyCounts.isEmpty()) {
+            return null;
+        }
+        return difficultyCounts.entrySet().stream()
+                .max(Comparator.<Map.Entry<String, Long>>comparingLong(Map.Entry::getValue)
+                        .thenComparing(Map.Entry::getKey))
+                .map(Map.Entry::getKey)
+                .orElse(null);
+    }
+
+    private String formatLastUpdated(Object value) {
+        if (value instanceof Timestamp ts) {
+            LocalDate date = ts.toLocalDateTime().toLocalDate();
+            return date.format(DateTimeFormatter.ISO_LOCAL_DATE);
+        }
+        return null;
+    }
+
+    private static class GroupKey {
+        private final Long subjectId;
+        private final Long topicId;
+        private final Long chapterId;
+
+        private GroupKey(Long subjectId, Long topicId, Long chapterId) {
+            this.subjectId = subjectId;
+            this.topicId = topicId;
+            this.chapterId = chapterId;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (this == obj) {
+                return true;
+            }
+            if (obj == null || getClass() != obj.getClass()) {
+                return false;
+            }
+            GroupKey other = (GroupKey) obj;
+            return subjectId.equals(other.subjectId)
+                    && topicId.equals(other.topicId)
+                    && chapterId.equals(other.chapterId);
+        }
+
+        @Override
+        public int hashCode() {
+            int result = subjectId.hashCode();
+            result = 31 * result + topicId.hashCode();
+            result = 31 * result + chapterId.hashCode();
+            return result;
         }
     }
 }

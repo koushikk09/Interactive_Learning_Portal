@@ -19,3 +19,17 @@
   fill: currentColor;
   stroke: none;
 }
+
+.schedule-input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.schedule-input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+
+.schedule-input::-webkit-inner-spin-button,
+.schedule-input::-webkit-clear-button {
+  display: none;
+}

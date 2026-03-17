@@ -1,5 +1,6 @@
 package com.interactive_learning_portal.backend.feedback.controller;
 
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.feedback.dto.*;
 import com.interactive_learning_portal.backend.feedback.enums.*;
 import com.interactive_learning_portal.backend.feedback.service.FeedbackService;
@@ -12,7 +13,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -21,15 +21,23 @@ import java.util.List;
 /**
  * REST Controller for the Feedback Module.
  *
- * POST  /api/feedback                        → submit any feedback type (multipart)
- * GET   /api/feedback/my                     → my feedback history
- * PATCH /api/feedback/{id}/read              → mark as read
- * GET   /api/feedback/my/unread-count        → unread count
- * GET   /api/feedback/{id}                   → single feedback (admin)
- * GET   /api/feedback/admin/all              → all feedback paged (admin)
- * GET   /api/feedback/admin/filter           → filtered feedback (admin)
- * PATCH /api/feedback/admin/{id}/status      → update status (admin)
- * GET   /api/feedback/admin/analytics        → counts & breakdown (admin)
+ * Authentication: every endpoint reads the caller's identity from the JWT token
+ * via Spring Security's SecurityContext (@AuthenticationPrincipal).
+ * The frontend interceptor sends  Authorization: Bearer <token>  on every request.
+ * The backend JwtAuthenticationFilter validates the token and populates the
+ * SecurityContext before this controller is reached — so there is never a 403
+ * caused by a missing/wrong userId in the request body.
+ *
+ * POST   /api/feedback                       → submit feedback (JSON)
+ * POST   /api/feedback                       → submit feedback (multipart, with files)
+ * GET    /api/feedback/my                    → caller's feedback history
+ * PATCH  /api/feedback/{id}/read             → mark as read
+ * GET    /api/feedback/my/unread-count       → unread count for caller
+ * GET    /api/feedback/{id}                  → single feedback detail (ADMIN only)
+ * GET    /api/feedback/admin/all             → all feedback paged (ADMIN only)
+ * GET    /api/feedback/admin/filter          → filtered feedback (ADMIN only)
+ * PATCH  /api/feedback/admin/{id}/status     → update status (ADMIN only)
+ * GET    /api/feedback/admin/analytics       → counts & breakdown (ADMIN only)
  */
 @RestController
 @RequestMapping("/api/feedback")
@@ -39,55 +47,63 @@ public class FeedbackController {
     private final FeedbackService feedbackService;
 
     // ═══════════════════════════════════════════════════════════════════════════
-    //  SUBMIT – ALL TYPES (single endpoint)
+    //  SUBMIT – plain JSON (COURSE / TEST feedback — no file uploads)
     //  POST /api/feedback
-    //
-    //  multipart/form-data:
-    //    "data"  → JSON FeedbackRequest  (set feedbackType to COURSE/TEST/PARENT/APPLICATION)
-    //    "files" → (optional) attachments — used only for PARENT and APPLICATION
+    //  Content-Type: application/json
     // ═══════════════════════════════════════════════════════════════════════════
 
-    // Replace the single @PostMapping with these two:
-
-    // For COURSE and TEST (no files, plain JSON)
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<FeedbackResponse>> submitFeedbackJson(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @AuthenticationPrincipal CustomUserDetails principal,
             @Valid @RequestBody FeedbackRequest request) {
 
-        Long userId = extractUserId(userDetails);
-        String role = extractRole(userDetails);
-        FeedbackResponse response = feedbackService.submitFeedback(userId, role, request, null);
-        return ResponseEntity.ok(ApiResponse.success("Feedback submitted successfully.", response));
-    }
-
-    // For PARENT and APPLICATION (with optional files, multipart)
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ApiResponse<FeedbackResponse>> submitFeedbackMultipart(
-            @AuthenticationPrincipal UserDetails userDetails,
-            @RequestPart("data") @Valid FeedbackRequest request,
-            @RequestPart(value = "files", required = false) List<MultipartFile> files) {
-
-        Long userId = extractUserId(userDetails);
-        String role = extractRole(userDetails);
-        FeedbackResponse response = feedbackService.submitFeedback(userId, role, request, files);
+        // userId and role come entirely from the validated JWT — never from the request body
+        FeedbackResponse response = feedbackService.submitFeedback(
+                principal.getId(),
+                extractRole(principal),
+                request,
+                null
+        );
         return ResponseEntity.ok(ApiResponse.success("Feedback submitted successfully.", response));
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    //  MY FEEDBACK HISTORY
+    //  SUBMIT – multipart (PARENT / APPLICATION feedback — optional file uploads)
+    //  POST /api/feedback
+    //  Content-Type: multipart/form-data
+    //    "data"  → FeedbackRequest JSON part
+    //    "files" → (optional) List<MultipartFile>
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<FeedbackResponse>> submitFeedbackMultipart(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @RequestPart("data") @Valid FeedbackRequest request,
+            @RequestPart(value = "files", required = false) List<MultipartFile> files) {
+
+        FeedbackResponse response = feedbackService.submitFeedback(
+                principal.getId(),
+                extractRole(principal),
+                request,
+                files
+        );
+        return ResponseEntity.ok(ApiResponse.success("Feedback submitted successfully.", response));
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    //  MY FEEDBACK HISTORY — returns only the caller's own feedback
     //  GET /api/feedback/my
     // ═══════════════════════════════════════════════════════════════════════════
 
     @GetMapping("/my")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<List<FeedbackResponse>>> getMyFeedback(
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal CustomUserDetails principal) {
 
         return ResponseEntity.ok(ApiResponse.success("Feedback retrieved.",
-                feedbackService.getMyFeedback(extractUserId(userDetails))));
+                feedbackService.getMyFeedback(principal.getId())));
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -99,10 +115,11 @@ public class FeedbackController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<FeedbackResponse>> markAsRead(
             @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal CustomUserDetails principal) {
 
+        // Service checks ownership: only the submitter can mark their own feedback as read
         return ResponseEntity.ok(ApiResponse.success("Marked as read.",
-                feedbackService.markAsRead(id, extractUserId(userDetails))));
+                feedbackService.markAsRead(id, principal.getId())));
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -113,26 +130,28 @@ public class FeedbackController {
     @GetMapping("/my/unread-count")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<Long>> getUnreadCount(
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal CustomUserDetails principal) {
 
         return ResponseEntity.ok(ApiResponse.success("Unread count.",
-                feedbackService.countUnread(extractUserId(userDetails))));
+                feedbackService.countUnread(principal.getId())));
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    //  ADMIN – SINGLE FEEDBACK DETAIL
+    //  ADMIN — SINGLE FEEDBACK DETAIL
     //  GET /api/feedback/{id}
     // ═══════════════════════════════════════════════════════════════════════════
 
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<FeedbackResponse>> getFeedbackById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<FeedbackResponse>> getFeedbackById(
+            @PathVariable Long id) {
+
         return ResponseEntity.ok(ApiResponse.success("Feedback found.",
                 feedbackService.getFeedbackById(id)));
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    //  ADMIN – ALL FEEDBACK (paged)
+    //  ADMIN — ALL FEEDBACK (paged)
     //  GET /api/feedback/admin/all?page=0&size=20&sort=createdAt,desc
     // ═══════════════════════════════════════════════════════════════════════════
 
@@ -146,7 +165,7 @@ public class FeedbackController {
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    //  ADMIN – FILTER
+    //  ADMIN — FILTER
     //  GET /api/feedback/admin/filter?type=APPLICATION&status=UNDER_REVIEW&severity=HIGH&userId=5
     // ═══════════════════════════════════════════════════════════════════════════
 
@@ -164,7 +183,7 @@ public class FeedbackController {
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    //  ADMIN – UPDATE STATUS
+    //  ADMIN — UPDATE STATUS
     //  PATCH /api/feedback/admin/{id}/status
     // ═══════════════════════════════════════════════════════════════════════════
 
@@ -172,15 +191,16 @@ public class FeedbackController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<FeedbackResponse>> updateStatus(
             @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails,
+            @AuthenticationPrincipal CustomUserDetails principal,
             @Valid @RequestBody AdminStatusUpdateRequest request) {
 
+        // adminUserId is taken from the token — not from a path variable or request body
         return ResponseEntity.ok(ApiResponse.success("Status updated.",
-                feedbackService.updateFeedbackStatus(id, extractUserId(userDetails), request)));
+                feedbackService.updateFeedbackStatus(id, principal.getId(), request)));
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    //  ADMIN – ANALYTICS
+    //  ADMIN — ANALYTICS
     //  GET /api/feedback/admin/analytics
     // ═══════════════════════════════════════════════════════════════════════════
 
@@ -192,15 +212,16 @@ public class FeedbackController {
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    //  HELPERS
+    //  PRIVATE HELPERS
     // ═══════════════════════════════════════════════════════════════════════════
 
-    private Long extractUserId(UserDetails userDetails) {
-        return ((com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails) userDetails).getId();
-    }
-
-    private String extractRole(UserDetails userDetails) {
-        return userDetails.getAuthorities().stream()
+    /**
+     * Extracts the role string (e.g. "STUDENT", "TEACHER", "PARENT", "ADMIN")
+     * from the granted authorities stored in the CustomUserDetails.
+     * The JwtAuthenticationFilter loaded these from the DB when it validated the token.
+     */
+    private String extractRole(CustomUserDetails principal) {
+        return principal.getAuthorities().stream()
                 .findFirst()
                 .map(a -> a.getAuthority().replace("ROLE_", ""))
                 .orElse("STUDENT");

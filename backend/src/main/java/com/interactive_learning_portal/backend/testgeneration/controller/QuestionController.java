@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
@@ -27,6 +28,9 @@ import com.interactive_learning_portal.backend.testgeneration.dto.ImageUploadRes
 import com.interactive_learning_portal.backend.testgeneration.dto.LatexSnippetCategoryDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolCategoryDto;
 import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankCardView;
+import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankSummaryResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionGroupView;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
@@ -73,20 +77,21 @@ public class QuestionController {
 
     @PostMapping(value = "/bulk", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<Question>> createQuestions(
-            @RequestBody List<@Valid Question> questions) {
-        Long resolvedTeacherId = resolveTeacherIdIfAuthenticated();
+            @RequestBody List<@Valid CreateQuestionRequest> questions) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
         if (questions != null) {
-            for (Question question : questions) {
+            for (CreateQuestionRequest question : questions) {
                 if (question == null) {
                     continue;
                 }
-                if (resolvedTeacherId != null && question.getCreatedBy() == null) {
-                    question.setCreatedBy(resolvedTeacherId);
+                if (question.getTeacherId() != null && !question.getTeacherId().equals(resolvedTeacherId)) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
                 }
+                question.setTeacherId(resolvedTeacherId);
             }
         }
 
-        List<Question> saved = questionService.saveQuestions(questions);
+        List<Question> saved = questionService.saveQuestionsFromRequests(questions);
         return ResponseEntity.ok(saved);
     }
 
@@ -100,10 +105,11 @@ public class QuestionController {
             @RequestParam(defaultValue = "MEDIUM") Difficulty difficulty,
             @RequestParam(defaultValue = "1") Integer marks,
             @RequestParam(defaultValue = "false") boolean persist) {
-        Long resolvedTeacherId = resolveTeacherIdIfAuthenticated();
-        if (teacherId == null && resolvedTeacherId != null) {
-            teacherId = resolvedTeacherId;
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        if (teacherId != null && !teacherId.equals(resolvedTeacherId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
         }
+        teacherId = resolvedTeacherId;
 
         String extractedText = pdfQuestionImportService.extractText(file);
 
@@ -148,20 +154,25 @@ public class QuestionController {
             @RequestParam(required = false) Long subjectId,
             @RequestParam(required = false) Long topicId,
             @RequestParam(required = false) Long chapterId) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
 
         if (subjectId != null && topicId != null && chapterId != null) {
             return ResponseEntity.ok(
-                    questionService.getTeacherQuestionsBySubjectTopicAndChapter(subjectId, topicId, chapterId)
+                    questionService.getTeacherQuestionsBySubjectTopicAndChapter(
+                            resolvedTeacherId,
+                            subjectId,
+                            topicId,
+                            chapterId)
             );
         }
 
         if (subjectId != null && topicId != null) {
             return ResponseEntity.ok(
-                    questionService.getTeacherQuestionsBySubjectAndTopic(subjectId, topicId)
+                    questionService.getTeacherQuestionsBySubjectAndTopic(resolvedTeacherId, subjectId, topicId)
             );
         }
 
-        return ResponseEntity.ok(questionService.getAllTeacherQuestions());
+        return ResponseEntity.ok(questionService.getAllTeacherQuestions(resolvedTeacherId));
     }
 
     @GetMapping({"/symbols", "/math-symbols"})
@@ -194,11 +205,30 @@ public class QuestionController {
     @GetMapping("/number/{questionNumber}")
     public ResponseEntity<TeacherQuestionView> getQuestionByNumber(
             @PathVariable Integer questionNumber) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
 
         TeacherQuestionView question =
-                questionService.getTeacherQuestionByNumber(questionNumber);
+                questionService.getTeacherQuestionByNumber(resolvedTeacherId, questionNumber);
 
         return ResponseEntity.ok(question);
+    }
+
+    @GetMapping("/summary")
+    public ResponseEntity<QuestionBankSummaryResponse> getQuestionBankSummary() {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        return ResponseEntity.ok(questionService.getQuestionBankSummary(resolvedTeacherId));
+    }
+
+    @GetMapping("/banks")
+    public ResponseEntity<List<QuestionBankCardView>> getQuestionBanks() {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        return ResponseEntity.ok(questionService.getTeacherQuestionBanks(resolvedTeacherId));
+    }
+
+    @GetMapping("/grouped-by-subject")
+    public ResponseEntity<List<TeacherQuestionGroupView>> getQuestionsGroupedBySubject() {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        return ResponseEntity.ok(questionService.getTeacherQuestionsGroupedBySubject(resolvedTeacherId));
     }
 
     @PutMapping("/{questionText}")
@@ -226,16 +256,17 @@ public class QuestionController {
     }
 
     private void applyTeacherIdFromJwt(CreateQuestionRequest request) {
-        Long resolvedTeacherId = resolveTeacherIdIfAuthenticated();
-        if (request.getTeacherId() == null && resolvedTeacherId != null) {
-            request.setTeacherId(resolvedTeacherId);
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        if (request.getTeacherId() != null && !request.getTeacherId().equals(resolvedTeacherId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
         }
+        request.setTeacherId(resolvedTeacherId);
     }
 
-    private Long resolveTeacherIdIfAuthenticated() {
+    private Long resolveTeacherIdOrThrow() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
-            return null;
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
         }
         Long userId = null;
         Object principal = authentication.getPrincipal();
@@ -247,8 +278,12 @@ public class QuestionController {
             userId = teacherRepository.findUserIdByEmail(email).orElse(null);
         }
         if (userId == null) {
-            return null;
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to resolve user from JWT");
         }
-        return teacherRepository.findUserIdByUserId(userId).orElse(null);
+        return teacherRepository.findUserIdByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Teacher profile not found for authenticated user"
+                ));
     }
 }

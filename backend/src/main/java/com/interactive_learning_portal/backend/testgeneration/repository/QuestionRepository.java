@@ -17,6 +17,16 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     List<Question> findBySubjectIdAndTopicIdAndChapterId(Long subjectId, Long topicId, Integer chapterId);
 
+    List<Question> findByCreatedBy(Long createdBy);
+
+    List<Question> findByCreatedByAndSubjectIdAndTopicId(Long createdBy, Long subjectId, Long topicId);
+
+    List<Question> findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
+            Long createdBy,
+            Long subjectId,
+            Long topicId,
+            Integer chapterId);
+
     List<Question> findBySubjectIdAndTopicIdAndDifficulty(Long subjectId, Long topicId, String difficulty);
 
     List<Question> findBySubjectIdAndTopicIdAndChapterIdAndDifficulty(

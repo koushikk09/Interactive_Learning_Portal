@@ -3,7 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin, of, catchError } from 'rxjs';
-import { LucideAngularModule, Radio } from 'lucide-angular';
+import { Calendar, CheckCircle, Clock, LucideAngularModule, Radio, RefreshCw, Video } from 'lucide-angular';
 import { LiveSessionService, LiveClass, LiveClassDetailsResponse, LiveClassStatus, LookupItem } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
 
@@ -16,6 +16,16 @@ import { AuthService } from '../../services/auth.service';
 })
 export class TeacherDashboardComponent implements OnInit {
   readonly RadioIcon = Radio;
+  readonly RecordingIcon = CheckCircle;
+  readonly RefreshIcon = RefreshCw;
+  readonly VideoIcon = Video;
+  readonly CalendarIcon = Calendar;
+  readonly ClockIcon = Clock;
+  private lastInstantSignature = '';
+  private lastInstantAt = 0;
+  private lastScheduleSignature = '';
+  private lastScheduleAt = 0;
+  endingClassIds = new Set<number>();
   teacherId = 0;
   teacherName = 'Teacher';
   upcomingClasses: LiveClass[] = [];
@@ -264,6 +274,18 @@ export class TeacherDashboardComponent implements OnInit {
     return this.safeCount(this.completedDetails[item.id]?.summary?.quizCount);
   }
 
+  pastRecordingAvailable(item: LiveClass): boolean {
+    const details = this.completedDetails[item.id];
+    const recordingCount = Number(details?.recordingCount ?? 0);
+    if (Number.isFinite(recordingCount) && recordingCount > 0) return true;
+    const duration = Number(
+      details?.recordingDurationMinutes ?? item.recordingDurationMinutes ?? 0,
+    );
+    if (Number.isFinite(duration) && duration > 0) return true;
+    if (item.recordingUrl) return true;
+    return false;
+  }
+
   // open the instant class dialog
   openInstant(): void {
     this.instantTitle = '';
@@ -315,7 +337,18 @@ export class TeacherDashboardComponent implements OnInit {
       meetingLink: this.instantTopic.trim() || undefined,
     };
 
+    const signature = this.buildInstantSignature(payload);
+    if (this.isRecentDuplicate(signature, 'instant')) {
+      this.instantError = 'This session is already being created.';
+      return;
+    }
+    if (this.hasDuplicateInstant(payload)) {
+      this.instantError = 'A similar live class already exists.';
+      return;
+    }
+
     this.creatingInstant = true;
+    this.markDuplicate(signature, 'instant');
     this.api.createInstantClass(payload).subscribe({
       next: (created) => {
         this.creatingInstant = false;
@@ -377,7 +410,25 @@ export class TeacherDashboardComponent implements OnInit {
       return;
     }
 
+    const signature = this.buildScheduleSignature({
+      title: this.scheduleTitle.trim(),
+      courseId: resolvedCourseId,
+      subjectId: resolvedSubjectId,
+      teacherId: resolvedTeacherId,
+      durationMinutes: Number(this.scheduleDurationMinutes),
+      scheduledTime,
+    });
+    if (this.isRecentDuplicate(signature, 'schedule')) {
+      this.scheduleError = 'This session is already being created.';
+      return;
+    }
+    if (this.hasDuplicateSchedule(this.scheduleTitle.trim(), resolvedSubjectId, resolvedCourseId, scheduledTime)) {
+      this.scheduleError = 'A session with the same title and time already exists.';
+      return;
+    }
+
     this.creatingSchedule = true;
+    this.markDuplicate(signature, 'schedule');
     this.api.scheduleClass({
       teacherId: resolvedTeacherId,
       courseId: resolvedCourseId,
@@ -478,7 +529,7 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   openPastDetails(item: LiveClass): void {
-    this.router.navigate(['/live/teacher/session', item.id]);
+    this.router.navigate(['/live/teacher/view-details', item.id]);
   }
 
   startClass(item: LiveClass): void {
@@ -498,6 +549,8 @@ export class TeacherDashboardComponent implements OnInit {
 
 
   endClass(item: LiveClass): void {
+    if (this.endingClassIds.has(item.id)) return;
+    this.endingClassIds.add(item.id);
     this.api.endClass(item.id).subscribe({
       next: (updated) => {
         const ended = updated ?? { ...item, status: 'COMPLETED', isLive: false };
@@ -507,9 +560,11 @@ export class TeacherDashboardComponent implements OnInit {
           ...this.completedClasses.filter((cls) => cls.id !== item.id),
         ]);
         this.loadCompletedDetails(this.completedClasses);
+        this.endingClassIds.delete(item.id);
       },
       error: () => {
         this.refresh();
+        this.endingClassIds.delete(item.id);
       },
     });
   }
@@ -701,6 +756,83 @@ export class TeacherDashboardComponent implements OnInit {
       result.push(item);
     }
     return result;
+  }
+
+  isEnding(item: LiveClass): boolean {
+    return this.endingClassIds.has(item.id);
+  }
+
+  private isRecentDuplicate(signature: string, type: 'instant' | 'schedule', windowMs = 5000): boolean {
+    const now = Date.now();
+    if (type === 'instant') {
+      return this.lastInstantSignature === signature && (now - this.lastInstantAt) < windowMs;
+    }
+    return this.lastScheduleSignature === signature && (now - this.lastScheduleAt) < windowMs;
+  }
+
+  private markDuplicate(signature: string, type: 'instant' | 'schedule'): void {
+    if (type === 'instant') {
+      this.lastInstantSignature = signature;
+      this.lastInstantAt = Date.now();
+      return;
+    }
+    this.lastScheduleSignature = signature;
+    this.lastScheduleAt = Date.now();
+  }
+
+  private buildInstantSignature(payload: Partial<LiveClass>): string {
+    return [
+      (payload.title || '').trim().toLowerCase(),
+      payload.subjectId ?? '',
+      payload.courseId ?? '',
+      payload.teacherId ?? '',
+    ].join('|');
+  }
+
+  private buildScheduleSignature(payload: Partial<LiveClass> & { scheduledTime: string }): string {
+    return [
+      (payload.title || '').trim().toLowerCase(),
+      payload.subjectId ?? '',
+      payload.courseId ?? '',
+      payload.teacherId ?? '',
+      payload.scheduledTime ?? '',
+      payload.durationMinutes ?? '',
+    ].join('|');
+  }
+
+  private hasDuplicateInstant(payload: Partial<LiveClass>): boolean {
+    const title = (payload.title || '').trim().toLowerCase();
+    const subjectId = Number(payload.subjectId);
+    const courseId = Number(payload.courseId);
+    const teacherId = Number(payload.teacherId);
+    const lists = [...this.upcomingClasses, ...this.ongoingClasses];
+    return lists.some((item) => {
+      return (item.title || '').trim().toLowerCase() === title
+        && Number(item.subjectId) === subjectId
+        && Number(item.courseId) === courseId
+        && Number(item.teacherId) === teacherId;
+    });
+  }
+
+  private hasDuplicateSchedule(title: string, subjectId: number, courseId: number, scheduledTime: string): boolean {
+    const normalizedTitle = title.trim().toLowerCase();
+    const lists = [...this.upcomingClasses, ...this.ongoingClasses, ...this.completedClasses];
+    return lists.some((item) => {
+      return (item.title || '').trim().toLowerCase() === normalizedTitle
+        && Number(item.subjectId) === Number(subjectId)
+        && Number(item.courseId) === Number(courseId)
+        && this.isSameScheduleTime(item.scheduledTime, scheduledTime);
+    });
+  }
+
+  private isSameScheduleTime(a?: string, b?: string): boolean {
+    if (!a || !b) return false;
+    const da = new Date(a);
+    const db = new Date(b);
+    if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) {
+      return a.trim() === b.trim();
+    }
+    return Math.abs(da.getTime() - db.getTime()) < 60000;
   }
 
   private loadCompletedDetails(items: LiveClass[]): void {
