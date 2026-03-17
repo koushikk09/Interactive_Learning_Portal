@@ -1,14 +1,39 @@
 package com.interactive_learning_portal.backend.coursemanagement.dto;
 
+import java.math.BigDecimal;
+
 public class CourseRequestDTO {
 
     private String title;
+    private String description;
+    private String thumbnailUrl;
+    private BigDecimal price;
+    private Integer validityDays;
+
     private Long examId;
     private Long subjectId;
     private Long courseTypeId;
 
+    // Getters
+
     public String getTitle() {
         return title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getThumbnailUrl() {
+        return thumbnailUrl;
+    }
+
+    public BigDecimal getPrice() {
+        return price;
+    }
+
+    public Integer getValidityDays() {
+        return validityDays;
     }
 
     public Long getExamId() {
