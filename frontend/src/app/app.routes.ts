@@ -13,37 +13,43 @@ export const routes: Routes = [
         .then(m => m.VerifySuccessComponent)
   },
 
-  { path: 'login',
+  {
+    path: 'login',
     loadComponent: () =>
       import('./features/authentication/pages/login/login.component')
         .then(m => m.LoginComponent)
   },
 
-  { path: 'register',
+  {
+    path: 'register',
     loadComponent: () =>
       import('./features/authentication/pages/register/role-selection.component')
         .then(m => m.RoleSelectionComponent)
   },
 
-  { path: 'register/student',
+  {
+    path: 'register/student',
     loadComponent: () =>
       import('./features/authentication/pages/register/student-register/student-register.component')
         .then(m => m.StudentRegisterComponent)
   },
 
-  { path: 'register/instructor',
+  {
+    path: 'register/instructor',
     loadComponent: () =>
       import('./features/authentication/pages/register/instructor-register/instructor-register.component')
         .then(m => m.InstructorRegisterComponent)
   },
 
-  { path: 'register/admin',
+  {
+    path: 'register/admin',
     loadComponent: () =>
       import('./features/authentication/pages/register/admin-register/admin-register.component')
         .then(m => m.AdminRegisterComponent)
   },
 
-  { path: 'reset-password',
+  {
+    path: 'reset-password',
     loadComponent: () =>
       import('./features/authentication/pages/reset-password/reset-password.component')
         .then(m => m.ResetPasswordComponent)
@@ -78,6 +84,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/dashboards/profile/profile.component')
             .then(m => m.ProfileComponent)
+      },
+
+      {
+        path: 'doubts',
+        loadChildren: () =>
+          import('./features/doubt-clarification/doubt.routes')
+            .then(m => m.DOUBT_ROUTES)
       },
 
       {
@@ -194,6 +207,13 @@ export const routes: Routes = [
             .then(m => m.ProfileComponent)
       },
 
+      {
+        path: 'doubts',
+        loadChildren: () =>
+          import('./features/doubt-clarification/doubt.routes')
+            .then(m => m.DOUBT_ROUTES)
+      },
+
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
@@ -260,7 +280,6 @@ export const routes: Routes = [
   // ───────── DEFAULTS ─────────
 
   { path: '', redirectTo: 'home', pathMatch: 'full' },
-
   { path: '**', redirectTo: 'home' }
 
 ];
