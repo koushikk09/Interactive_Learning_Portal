@@ -1,8 +1,7 @@
-import { Component, computed } from '@angular/core';
+import { Component, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { QuestionService } from '../../services/question.service';
-import { QuestionResponse } from '../../models/question-response.model';
 
 interface QuestionBank {
   subject: string;
@@ -22,56 +21,45 @@ export class QuestionBankDashboard {
 
   constructor(
     private router: Router,
-    public questionService: QuestionService
+    private questionService: QuestionService
   ) {}
 
+  // ✅ Store full summary response
+  summary = signal<any>(null);
+
   ngOnInit() {
-    this.questionService.loadQuestions(); // ✅ load once
-  }
-
-  // ✅ Getter for cleaner usage
-  get questions() {
-    return this.questionService.questions;
-  }
-
-  // ✅ Computed Question Banks
-  questionBanks = computed<QuestionBank[]>(() => {
-
-    const questions = this.questions();
-    const map = new Map<string, QuestionBank>();
-
-    questions.forEach((q: QuestionResponse) => {
-
-      const key = `${q.subjectName}-${q.topicName}-${q.chapterName}`;
-
-      if (!map.has(key)) {
-        map.set(key, {
-          subject: q.subjectName,
-          topic: q.topicName,
-          chapter: q.chapterName,
-          questions: 0,
-          difficulty: this.mapDifficulty(q.difficulty)
-        });
+    this.questionService.getQuestionSummary().subscribe({
+      next: (res) => {
+        this.summary.set(res);
+      },
+      error: (err) => {
+        console.error('Failed to load question summary:', err);
       }
-
-      map.get(key)!.questions++;
-
     });
+  }
 
-    return Array.from(map.values());
+  // ✅ Convert backend banks → UI model
+  questionBanks = computed<QuestionBank[]>(() => {
+    const data = this.summary();
+    if (!data) return [];
 
+    return data.banks.map((b: any) => ({
+      subject: b.subjectName,
+      topic: b.topicName,
+      chapter: b.chapterName,
+      questions: b.questionCount,
+      difficulty: this.mapDifficulty(b.difficulty)
+    }));
   });
 
-  // ✅ Stats
-  totalQuestions = computed(() => this.questions().length);
+  // ✅ Stats (direct from backend)
+  totalQuestions = computed(() => this.summary()?.totalQuestions ?? 0);
 
-  totalBanks = computed(() => this.questionBanks().length);
+  totalBanks = computed(() => this.summary()?.questionBanks ?? 0);
 
-  totalSubjects = computed(() =>
-    new Set(this.questions().map((q: QuestionResponse) => q.subjectName)).size
-  );
+  totalSubjects = computed(() => this.summary()?.subjects ?? 0);
 
-  // ✅ Difficulty Mapping (Backend → UI)
+  // ✅ Difficulty Mapping
   mapDifficulty(level: string): 'Easy' | 'Medium' | 'Hard' {
     switch (level) {
       case 'EASY': return 'Easy';
@@ -81,7 +69,7 @@ export class QuestionBankDashboard {
     }
   }
 
-  // ✅ Difficulty Badge Class
+  // ✅ Difficulty Badge
   getDifficultyClass(level: string): string {
     switch (level) {
       case 'Easy': return 'bg-green-100 text-green-600';

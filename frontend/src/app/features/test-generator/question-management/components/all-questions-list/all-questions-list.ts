@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, effect } from '@angular/core';
 import { QuestionService } from '../../services/question.service';
 import { QuestionResponse } from '../../models/question-response.model';
 import { CommonModule } from '@angular/common';
@@ -13,11 +13,11 @@ import { Router, ActivatedRoute } from '@angular/router';
 })
 export class AllQuestionsList implements OnInit {
 
-  // Signals
+  // ✅ Signals
   questions = signal<QuestionResponse[]>([]);
   allQuestions = signal<QuestionResponse[]>([]);
 
-  // Filters
+  // ✅ Filters
   subject?: string;
   topic?: string;
   chapter?: string;
@@ -28,26 +28,11 @@ export class AllQuestionsList implements OnInit {
     private route: ActivatedRoute
   ) {}
 
-  ngOnInit(): void {
+  filterEffect = effect(() => {
 
-    // ✅ Load once (from service cache)
-    this.questionService.loadQuestions();
+    const data = this.questionService.questions();
 
-    // ✅ Read params
-    this.route.queryParams.subscribe(params => {
-      this.subject = params['subject'];
-      this.topic = params['topic'];
-      this.chapter = params['chapter'];
-
-      this.loadQuestions(); // same function, but now uses signal
-    });
-
-  }
-
-  // ✅ UPDATED: No API call here
-  loadQuestions(): void {
-
-    const data = this.questionService.questions(); // 🔥 from signal (no API)
+    if (!data || data.length === 0) return;
 
     this.allQuestions.set(data);
 
@@ -63,7 +48,22 @@ export class AllQuestionsList implements OnInit {
 
     this.questions.set(filtered);
 
-    console.log('Filtered Questions:', filtered);
+  });
+
+  ngOnInit(): void {
+
+    // ✅ Call API ONLY ONCE (cached in service)
+    this.questionService.loadQuestions();
+
+    // ✅ Listen to query params
+    this.route.queryParams.subscribe(params => {
+      this.subject = params['subject'];
+      this.topic = params['topic'];
+      this.chapter = params['chapter'];
+    });
+
+   
+
   }
 
   editQuestion(questionNumber: number): void {

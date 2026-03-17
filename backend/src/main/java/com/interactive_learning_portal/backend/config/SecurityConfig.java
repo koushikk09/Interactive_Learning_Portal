@@ -90,9 +90,9 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/analytics/**").permitAll()   // Analytics test_report_1
 
-                        // Test generation APIs: make public for now
-                        .requestMatchers("/api/teacher/questions/**").permitAll()
-                        .requestMatchers("/api/teacher/tests/**").permitAll()
+                        // Test generation APIs: require authentication
+                        .requestMatchers("/api/teacher/questions/**").authenticated()
+                        .requestMatchers("/api/teacher/tests/**").authenticated()
 
                         .anyRequest().authenticated()
                 )
