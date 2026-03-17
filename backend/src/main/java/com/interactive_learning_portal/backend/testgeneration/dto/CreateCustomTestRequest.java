@@ -3,7 +3,6 @@ package com.interactive_learning_portal.backend.testgeneration.dto;
 import java.util.List;
 
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
-import com.interactive_learning_portal.backend.testgeneration.enums.QuestionType;
 
 import jakarta.validation.constraints.NotBlank;
 
@@ -31,11 +30,6 @@ public class CreateCustomTestRequest {
 
     private Difficulty difficulty;
     private List<Difficulty> difficulties;
-    private List<QuestionType> questionTypes;
-
-    private Integer questionCount;
-
-    private Integer durationMinutes;
 
     public String getTestName() {
         return testName;
@@ -141,27 +135,4 @@ public class CreateCustomTestRequest {
         this.difficulties = difficulties;
     }
 
-    public Integer getQuestionCount() {
-        return questionCount;
-    }
-
-    public void setQuestionCount(Integer questionCount) {
-        this.questionCount = questionCount;
-    }
-
-    public Integer getDurationMinutes() {
-        return durationMinutes;
-    }
-
-    public void setDurationMinutes(Integer durationMinutes) {
-        this.durationMinutes = durationMinutes;
-    }
-
-    public List<QuestionType> getQuestionTypes() {
-        return questionTypes;
-    }
-
-    public void setQuestionTypes(List<QuestionType> questionTypes) {
-        this.questionTypes = questionTypes;
-    }
 }

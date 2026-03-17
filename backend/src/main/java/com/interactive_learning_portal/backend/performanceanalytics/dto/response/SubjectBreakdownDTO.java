@@ -27,4 +27,6 @@ public class SubjectBreakdownDTO {
     private BigDecimal accuracy;
 
     private Integer timeTakenSeconds;
+
+    private BigDecimal avgTimePerQuestionSeconds;
 }

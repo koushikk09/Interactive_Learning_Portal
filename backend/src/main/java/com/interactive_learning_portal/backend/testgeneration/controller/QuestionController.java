@@ -279,10 +279,6 @@ public class QuestionController {
         if (userId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to resolve user from JWT");
         }
-        return teacherRepository.findUserIdByUserId(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN,
-                        "Teacher profile not found for authenticated user"
-                ));
+        return teacherRepository.findUserIdByUserId(userId).orElse(userId);
     }
 }

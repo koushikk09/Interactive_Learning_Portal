@@ -23,7 +23,7 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
     { label: 'Buy Courses', route: '/student/buy-courses', badge: null },
     { label: 'My Courses', route: '/my-courses', badge: null },
     { label: 'Performance Analytics', route: '/student/analytics', badge: null },
-    { label: 'Doubts & Chat', route: '/doubts', badge: 3 },
+    { label: 'Doubts & Chat', route: 'student/doubts/student', badge: 3 },
     { label: 'Notes', route: '/student/notes', badge: null },
     { label: 'Feedback', route: '/feedback', badge: null },
   ];

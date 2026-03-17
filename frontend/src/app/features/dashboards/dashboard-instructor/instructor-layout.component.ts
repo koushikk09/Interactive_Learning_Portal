@@ -29,7 +29,7 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
     { key: 'live-sessions', label: 'Live Sessions',   badge: null },
     { key: 'test',          label: 'Test Dashboard',  badge: null },
     { key: 'question-bank', label: 'Question Bank',   badge: null },
-    { key: 'doubts',        label: 'Doubts',          badge: 5   },
+    { key: 'doubts',        label: 'Doubts',      route: 'teacher/doubts/teacher', badge: 5  },
   ];
 
   activeKey = 'dashboard';
