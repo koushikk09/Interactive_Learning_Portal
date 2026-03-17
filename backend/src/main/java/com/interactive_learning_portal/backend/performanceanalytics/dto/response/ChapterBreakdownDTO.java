@@ -12,16 +12,20 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ChapterBreakdownDTO {
+
+    // "Physics: Kinematics" — combined name for frontend
+    private String name;
+
     private Long chapterId;
     private String chapterName;
     private String subjectName;
 
     private BigDecimal accuracy;
     private Integer correct;
-    private Integer totalQuestions;
 
-    // Used internally for weakness/strength score calculation
-    // @JsonIgnore = not sent to frontend
+    // renamed from totalQuestions → total
+    private Integer total;
+
     @JsonIgnore
     private Integer attempted;
 

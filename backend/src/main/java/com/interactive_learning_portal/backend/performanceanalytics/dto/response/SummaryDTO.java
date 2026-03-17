@@ -13,15 +13,24 @@ import java.math.BigDecimal;
 public class SummaryDTO {
 
     private BigDecimal score;
-    private BigDecimal maxScore;
+
+    // renamed from maxScore
+    private BigDecimal total;
+
     private BigDecimal percentage;
 
-    // Null until rank job runs after test window closes
     private Integer rank;
     private BigDecimal percentile;
-    private Integer totalStudentsAppeared;
 
-    private Integer timeTakenSeconds;
+    // renamed from totalStudentsAppeared
+    private Integer totalStudents;
+
+    // in minutes
+    private Integer timeTaken;
+
+    // test duration in minutes
+    private Integer maxTime;
+
     private BigDecimal avgTimePerQuestionSeconds;
 
     private Integer totalQuestions;
@@ -29,6 +38,5 @@ public class SummaryDTO {
     private Integer correct;
     private Integer incorrect;
     private Integer unattempted;
-
     private BigDecimal accuracy;
 }
