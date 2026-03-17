@@ -50,7 +50,7 @@
         </div>
 
         <div *ngIf="!editMode">
-          <div class="profile-name">{{ profile.firstName }} {{ profile.lastName }}</div>
+          <div class="profile-name">{{ profile.fullName }}</div>
           <div class="role-badge" [style.background]="roleColor + '22'" [style.color]="roleColor">{{ roleLabel }}</div>
           <p class="profile-bio">{{ profile.bio }}</p>
         </div>
@@ -83,16 +83,12 @@
         <div class="fields-grid">
 
           <div class="field-group">
-            <label class="field-label">First Name</label>
-            <div *ngIf="!editMode" class="field-val">{{ profile.firstName }}</div>
-            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.firstName" placeholder="First Name"/>
+            <label class="field-label">Full Name</label>
+            <div *ngIf="!editMode" class="field-val">{{ profile.fullName }}</div>
+            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.fullName" placeholder="Full Name"/>
           </div>
 
-          <div class="field-group">
-            <label class="field-label">Last Name</label>
-            <div *ngIf="!editMode" class="field-val">{{ profile.lastName }}</div>
-            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.lastName" placeholder="Last Name"/>
-          </div>
+
 
           <div class="field-group">
             <label class="field-label">
@@ -205,11 +201,7 @@
             <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.specialization" placeholder="Specialization"/>
           </div>
 
-          <div class="field-group">
-            <label class="field-label">Employee ID</label>
-            <div *ngIf="!editMode" class="field-val mono">{{ profile.employeeId }}</div>
-            <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.employeeId" placeholder="Employee ID"/>
-          </div>
+
 
           <div class="field-group">
             <label class="field-label">Join Date</label>
