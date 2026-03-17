@@ -79,7 +79,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     return;
                 }
 
-                System.out.println("DB SESSION = " + dbUser.getActiveSessionId());
+//                System.out.println("DB SESSION = " + dbUser.getActiveSessionId());
 
                 /*
                  ======================================================
@@ -103,13 +103,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                  IDLE SESSION TIMEOUT CHECK
                  =========================
                 */
-                if (dbUser.getLastActivityTime() != null &&
-                        dbUser.getLastActivityTime()
-                                .isBefore(LocalDateTime.now().minusMinutes(30))) {
-
-                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session expired");
-                    return;
-                }
+//                if (dbUser.getLastActivityTime() != null &&
+//                        dbUser.getLastActivityTime()
+//                                .isBefore(LocalDateTime.now().minusMinutes(30))) {
+//
+//                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session expired");
+//                    return;
+//                }
 
                 /*
                  OPTIONAL: update activity time
