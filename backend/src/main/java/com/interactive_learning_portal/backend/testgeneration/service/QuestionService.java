@@ -8,9 +8,11 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Collectors;
 
@@ -88,6 +90,13 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
         List<Question> questions = questionRepository.findByCreatedBy(teacherId);
+        Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
+        if (!allowedSubjectIds.isEmpty()) {
+            questions = questions.stream()
+                    .filter(q -> q.getSubjectId() != null
+                            && allowedSubjectIds.contains(q.getSubjectId().longValue()))
+                    .collect(Collectors.toList());
+        }
         questions.forEach(this::enrichNames);
         return toTeacherViews(questions);
     }
@@ -97,6 +106,13 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
         List<Question> questions = questionRepository.findByCreatedBy(teacherId);
+        Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
+        if (!allowedSubjectIds.isEmpty()) {
+            questions = questions.stream()
+                    .filter(q -> q.getSubjectId() != null
+                            && allowedSubjectIds.contains(q.getSubjectId().longValue()))
+                    .collect(Collectors.toList());
+        }
         questions.forEach(this::enrichNames);
 
         Map<Long, List<Question>> grouped = questions.stream()
@@ -145,27 +161,31 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
+        SubjectFilter subjectFilter = buildSubjectFilter("q", teacherId);
 
         Long totalQuestions = jdbcTemplate.query(
-                "SELECT COUNT(*) AS cnt FROM questions WHERE created_by = ?",
+                "SELECT COUNT(*) AS cnt FROM questions q WHERE q.created_by = ?"
+                        + subjectFilter.whereClause(),
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                teacherId
+                subjectFilter.params()
         );
 
         Long questionBanks = jdbcTemplate.query(
                 "SELECT COUNT(DISTINCT subject_id, topic_id, chapter_id) AS cnt " +
-                        "FROM questions WHERE created_by = ?",
+                        "FROM questions q WHERE q.created_by = ?"
+                        + subjectFilter.whereClause(),
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                teacherId
+                subjectFilter.params()
         );
 
         Long subjects = jdbcTemplate.query(
-                "SELECT COUNT(DISTINCT subject_id) AS cnt FROM questions WHERE created_by = ?",
+                "SELECT COUNT(DISTINCT subject_id) AS cnt FROM questions q WHERE q.created_by = ?"
+                        + subjectFilter.whereClause(),
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                teacherId
+                subjectFilter.params()
         );
 
-        List<QuestionBankCardView> banks = fetchQuestionBankCards(teacherId);
+        List<QuestionBankCardView> banks = fetchQuestionBankCards(teacherId, subjectFilter.allowedSubjectIds());
 
         QuestionBankSummaryResponse response = new QuestionBankSummaryResponse();
         response.setTotalQuestions(totalQuestions);
@@ -179,7 +199,8 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        return fetchQuestionBankCards(teacherId);
+        Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
+        return fetchQuestionBankCards(teacherId, allowedSubjectIds);
     }
 
     public TeacherQuestionView getTeacherQuestionByNumber(Integer questionNumber) {
@@ -277,6 +298,7 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
+        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectAndTopic(subjectId, topicId);
         List<Question> questions = questionRepository.findByCreatedByAndSubjectIdAndTopicId(
                 teacherId, subjectId, topicId);
@@ -291,6 +313,7 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
+        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
         List<Question> questions = questionRepository.findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
                 teacherId,
@@ -758,8 +781,8 @@ public class QuestionService {
         }
     }
 
-    private List<QuestionBankCardView> fetchQuestionBankCards(Long teacherId) {
-        Map<GroupKey, Map<String, Long>> difficultyCounts = fetchDifficultyCounts(teacherId);
+    private List<QuestionBankCardView> fetchQuestionBankCards(Long teacherId, Set<Long> allowedSubjectIds) {
+        Map<GroupKey, Map<String, Long>> difficultyCounts = fetchDifficultyCounts(teacherId, allowedSubjectIds);
 
         String sqlWithDates = "SELECT q.subject_id, s.name AS subject_name, " +
                 "q.topic_id, t.name AS topic_name, " +
@@ -771,6 +794,7 @@ public class QuestionService {
                 "JOIN topics t ON t.id = q.topic_id " +
                 "JOIN chapters c ON c.id = q.chapter_id " +
                 "WHERE q.created_by = ? " +
+                buildInClause("q.subject_id", allowedSubjectIds) +
                 "GROUP BY q.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
                 "ORDER BY last_updated DESC, q.chapter_id";
 
@@ -783,6 +807,7 @@ public class QuestionService {
                 "JOIN topics t ON t.id = q.topic_id " +
                 "JOIN chapters c ON c.id = q.chapter_id " +
                 "WHERE q.created_by = ? " +
+                buildInClause("q.subject_id", allowedSubjectIds) +
                 "GROUP BY q.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
                 "ORDER BY question_count DESC, q.chapter_id";
 
@@ -799,7 +824,7 @@ public class QuestionService {
                 view.setLastUpdated(formatLastUpdated(rs.getObject("last_updated")));
                 view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view));
                 return view;
-            }, teacherId);
+            }, buildParams(teacherId, allowedSubjectIds));
         } catch (BadSqlGrammarException ex) {
             return jdbcTemplate.query(sqlWithoutDates, (rs, rowNum) -> {
                 QuestionBankCardView view = new QuestionBankCardView();
@@ -813,16 +838,17 @@ public class QuestionService {
                 view.setLastUpdated(null);
                 view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view));
                 return view;
-            }, teacherId);
+            }, buildParams(teacherId, allowedSubjectIds));
         }
     }
 
-    private Map<GroupKey, Map<String, Long>> fetchDifficultyCounts(Long teacherId) {
+    private Map<GroupKey, Map<String, Long>> fetchDifficultyCounts(Long teacherId, Set<Long> allowedSubjectIds) {
         String sql = "SELECT subject_id, topic_id, chapter_id, difficulty, COUNT(*) AS cnt " +
                 "FROM questions WHERE created_by = ? " +
+                buildInClause("subject_id", allowedSubjectIds) +
                 "GROUP BY subject_id, topic_id, chapter_id, difficulty";
 
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, teacherId);
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, buildParams(teacherId, allowedSubjectIds));
         Map<GroupKey, Map<String, Long>> result = new HashMap<>();
         for (Map<String, Object> row : rows) {
             Long subjectId = ((Number) row.get("subject_id")).longValue();
@@ -894,5 +920,78 @@ public class QuestionService {
             result = 31 * result + chapterId.hashCode();
             return result;
         }
+    }
+
+    private void validateSubjectAllowed(Long teacherId, Long subjectId) {
+        if (subjectId == null) {
+            return;
+        }
+        Set<Long> allowed = resolveAllowedSubjectIds(teacherId);
+        if (!allowed.isEmpty() && !allowed.contains(subjectId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Subject not allowed for this teacher");
+        }
+    }
+
+    private Set<Long> resolveAllowedSubjectIds(Long teacherId) {
+        if (teacherId == null) {
+            return Set.of();
+        }
+        String specialization = jdbcTemplate.query(
+                "SELECT specialization FROM teachers WHERE user_id = ?",
+                rs -> rs.next() ? rs.getString("specialization") : null,
+                teacherId
+        );
+        if (specialization == null || specialization.isBlank()) {
+            return Set.of();
+        }
+        String normalized = specialization.toLowerCase();
+        List<SubjectRow> subjects = jdbcTemplate.query(
+                "SELECT id, name FROM subjects",
+                (rs, rowNum) -> new SubjectRow(rs.getLong("id"), rs.getString("name"))
+        );
+        Set<Long> allowed = new LinkedHashSet<>();
+        for (SubjectRow row : subjects) {
+            if (row.name() == null || row.name().isBlank()) {
+                continue;
+            }
+            String subjectName = row.name().toLowerCase();
+            if (normalized.contains(subjectName)) {
+                allowed.add(row.id());
+            }
+        }
+        return allowed;
+    }
+
+    private SubjectFilter buildSubjectFilter(String alias, Long teacherId) {
+        Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
+        if (allowedSubjectIds.isEmpty()) {
+            return new SubjectFilter("", new Object[]{teacherId}, allowedSubjectIds);
+        }
+        String inClause = buildInClause(alias + ".subject_id", allowedSubjectIds);
+        Object[] params = buildParams(teacherId, allowedSubjectIds);
+        return new SubjectFilter(inClause, params, allowedSubjectIds);
+    }
+
+    private String buildInClause(String column, Set<Long> values) {
+        if (values == null || values.isEmpty()) {
+            return "";
+        }
+        String placeholders = values.stream().map(v -> "?").collect(Collectors.joining(","));
+        return " AND " + column + " IN (" + placeholders + ") ";
+    }
+
+    private Object[] buildParams(Long teacherId, Set<Long> values) {
+        List<Object> params = new ArrayList<>();
+        params.add(teacherId);
+        if (values != null && !values.isEmpty()) {
+            params.addAll(values);
+        }
+        return params.toArray();
+    }
+
+    private record SubjectRow(Long id, String name) {
+    }
+
+    private record SubjectFilter(String whereClause, Object[] params, Set<Long> allowedSubjectIds) {
     }
 }

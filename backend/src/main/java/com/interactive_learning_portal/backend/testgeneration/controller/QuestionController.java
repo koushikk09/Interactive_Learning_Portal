@@ -156,23 +156,20 @@ public class QuestionController {
             @RequestParam(required = false) Long chapterId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
 
-        if (subjectId != null && topicId != null && chapterId != null) {
-            return ResponseEntity.ok(
-                    questionService.getTeacherQuestionsBySubjectTopicAndChapter(
-                            resolvedTeacherId,
-                            subjectId,
-                            topicId,
-                            chapterId)
+        if (subjectId == null || topicId == null || chapterId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "subjectId, topicId, and chapterId are required to view questions"
             );
         }
 
-        if (subjectId != null && topicId != null) {
-            return ResponseEntity.ok(
-                    questionService.getTeacherQuestionsBySubjectAndTopic(resolvedTeacherId, subjectId, topicId)
-            );
-        }
-
-        return ResponseEntity.ok(questionService.getAllTeacherQuestions(resolvedTeacherId));
+        return ResponseEntity.ok(
+                questionService.getTeacherQuestionsBySubjectTopicAndChapter(
+                        resolvedTeacherId,
+                        subjectId,
+                        topicId,
+                        chapterId)
+        );
     }
 
     @GetMapping({"/symbols", "/math-symbols"})
