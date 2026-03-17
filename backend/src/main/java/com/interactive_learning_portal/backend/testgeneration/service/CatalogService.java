@@ -224,6 +224,13 @@ public class CatalogService {
         return value == null || value.trim().isEmpty();
     }
 
+    public Subject resolveSubjectByName(String subjectName) {
+        if (isBlank(subjectName)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectName is required");
+        }
+        return findSubjectByName(subjectName.trim());
+    }
+
     private Subject findSubjectByName(String subjectName) {
         List<Subject> subjects = getAllSubjects();
         Subject best = null;

@@ -63,7 +63,7 @@ export class BuyCoursesComponent implements OnInit {
     if(!exam) return;
 
     this.router.navigate([
-      '/buy-courses/courses',
+      'student/buy-courses/course-list',
       exam.id,
       typeId
     ]);

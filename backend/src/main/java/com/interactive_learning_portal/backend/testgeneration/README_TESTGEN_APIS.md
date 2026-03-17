@@ -1,40 +1,22 @@
-﻿# Test Generation APIs (Working Reference)
+# Test Generation APIs
 
 Base URL (local): `http://localhost:8080`
 
-This document lists the currently working endpoints from the codebase under:
-- `testgeneration/controller`
+This document reflects the endpoints defined under `testgeneration/controller`.
 
-## Notes
-- Student catalog APIs use **names** in query params:
-  - `subjectName`, `topicName`
-- Selection rules:
-  - Practice tests still support `Subject -> Topic -> Chapter`.
-  - Custom tests support **one of**:
-    - `Subject` only
-    - `Subject -> Topic`
-    - `Subject -> Topic -> Chapter`
-- Subject, topic, and chapter lists should come from the course generation / course management catalog APIs.
-- Catalog responses include `id` + label fields:
-  - use `id` for API payloads
-  - show only `name/title` in frontend UI
-- Student test APIs are under:
-  - `/api/student/tests`
-  - `/api/student/attempts`
-- Teacher question APIs are under:
-  - `/api/teacher/questions`
-- Teacher test APIs are under:
-  - `/api/teacher/tests`
-- Auth summary (from `SecurityConfig`):
-  - All APIs are **public** (no bearer token required).
-- `courseName` in teacher question create/update must match an existing value from `courses.title`.
-  If no course exists for selected subject, create one first in `courses`.
-- Teacher actions that create/update questions use the authenticated teacher from JWT.
-  - `teacherId` in the request is optional and must match the JWT user id if provided.
-  - If no JWT and no `teacherId`, questions will be saved with `created_by = null`.
-- Use `/api/teacher/questions/upload-image` to upload question/option images and store the returned `imageUrl`
-  in `questionText` (for question) or `optionImageUrl` (for options).
-- `contentFormat` accepts: `PLAIN`, `HTML`, `LATEX`, `MIXED`.
+## Auth Summary
+- Student catalog/tests/attempts: public (no bearer token required).
+- Teacher question/test APIs: require `Authorization: Bearer <JWT>`.
+
+## Selection Rules
+- Catalog lookups use names in query params: `subjectName`, `topicName`.
+- Test creation accepts IDs or names.
+- If only subject is provided, the service expands to include all related topics/chapters.
+- Custom tests require `examCode` and `difficulty`.
+- Practice tests require `questionCount`.
+- Custom tests use the exam pattern for total questions and duration when available.
+- If exam pattern data is missing for the `examCode`, custom tests use all available questions for the selected subject/topic/chapter and leave duration empty.
+- Question option payloads can include `optionText`, `optionImageUrl`, and `correct` (responses echo `optionImageUrl`).
 
 ---
 
@@ -48,16 +30,14 @@ This document lists the currently working endpoints from the codebase under:
 ```json
 [
   { "id": 1, "name": "Physics" },
-  { "id": 2, "name": "Chemistry" },
-  { "id": 3, "name": "Mathematics" }
+  { "id": 2, "name": "Chemistry" }
 ]
 ```
 
 ### 2) Get Topics by Subject Name
 - Method: `GET`
 - URL: `/api/student/topics?subjectName=Physics`
-- Request params:
-  - `subjectName` (required)
+- Request params: `subjectName` (required)
 - Response (example):
 ```json
 [
@@ -69,9 +49,7 @@ This document lists the currently working endpoints from the codebase under:
 ### 3) Get Chapters by Subject + Topic Name
 - Method: `GET`
 - URL: `/api/student/chapters?subjectName=Physics&topicName=Mechanics`
-- Request params:
-  - `subjectName` (required)
-  - `topicName` (required)
+- Request params: `subjectName` (required), `topicName` (required)
 - Response (example):
 ```json
 [
@@ -80,12 +58,6 @@ This document lists the currently working endpoints from the codebase under:
 ]
 ```
 
-Frontend flow example:
-1. Call `/api/student/subjects` and user selects subject by name.
-2. Call `/api/student/topics?subjectName={selectedSubjectName}`.
-3. Call `/api/student/chapters?subjectName={selectedSubjectName}&topicName={selectedTopicTitle}`.
-4. Send selected `subjectId`, `topicId`, `chapterId` to create test APIs.
-
 ---
 
 ## Student Test APIs (No Bearer Token)
@@ -93,7 +65,8 @@ Frontend flow example:
 ### 4) Create Practice Test
 - Method: `POST`
 - URL: `/api/student/tests/practice`
-- Request body (example, full shape from `CreatePracticeTestRequest`):
+- Required fields: `testName`, `questionCount`
+- Request body (example, shape from `CreatePracticeTestRequest`):
 ```json
 {
   "testName": "Practice 1",
@@ -118,7 +91,8 @@ Frontend flow example:
 ### 5) Create Custom Test
 - Method: `POST`
 - URL: `/api/student/tests/custom`
-- Request body (example, full shape from `CreateCustomTestRequest`):
+- Required fields: `testName`, `examCode`, `difficulty`
+- Request body (example, shape from `CreateCustomTestRequest`):
 ```json
 {
   "testName": "Custom 1",
@@ -133,12 +107,12 @@ Frontend flow example:
   "topicName": "Kinematics",
   "chapterName": "Projectile Motion",
   "difficulty": "MEDIUM",
-  "difficulties": ["EASY", "MEDIUM", "HARD"],
-  "questionTypes": ["MCQ"]
+  "difficulties": ["EASY", "MEDIUM", "HARD"]
 }
 ```
 - Response type: `TestViewResponse`
-  - `questionCount` and `durationMinutes` are derived from the final exam pattern for `examCode`.
+- Notes: `questionCount` and `durationMinutes` are derived from the exam pattern and are not taken from the request.
+- Notes: if exam pattern data is missing for the `examCode`, the service uses all available questions and leaves duration empty.
 
 ### 6) Get All Student Tests
 - Method: `GET`
@@ -177,14 +151,12 @@ Frontend flow example:
 ### 12) Start Attempt by Test ID
 - Method: `POST`
 - URL: `/api/student/attempts/start/{testId}`
-- Request: none
 - Response type: `TestAttempt`
 
 ### 13) Start Attempt by Test Number
 - Method: `POST`
 - URL: `/api/student/attempts/start?testNumber={number}`
-- Request params:
-  - `testNumber` (required)
+- Request params: `testNumber` (required)
 - Response type: `TestAttempt`
 
 ### 14) Get Attempt Questions
@@ -194,16 +166,12 @@ Frontend flow example:
 
 ### 15) Get Hint (Attempt Question ID only)
 - Method: `GET`
-- URLs:
-  - `/api/student/attempts/question/{attemptQuestionId}/hint`
-  - `/api/student/attempts/questions/{attemptQuestionId}/hint`
+- URLs: `/api/student/attempts/question/{attemptQuestionId}/hint` or `/api/student/attempts/questions/{attemptQuestionId}/hint`
 - Response type: `String`
 
 ### 16) Get Hint (Attempt ID + Attempt Question ID)
 - Method: `GET`
-- URLs:
-  - `/api/student/attempts/{attemptId}/question/{attemptQuestionId}/hint`
-  - `/api/student/attempts/{attemptId}/questions/{attemptQuestionId}/hint`
+- URLs: `/api/student/attempts/{attemptId}/question/{attemptQuestionId}/hint` or `/api/student/attempts/{attemptId}/questions/{attemptQuestionId}/hint`
 - Response type: `String`
 
 ### 17) Submit Answer
@@ -221,24 +189,22 @@ Frontend flow example:
 ### 18) Submit Test
 - Method: `POST`
 - URL: `/api/student/attempts/{attemptId}/submit`
-- Request: none
 - Response type: `TestAttempt`
 
 ---
 
-## Teacher Question APIs (Public)
+## Teacher Question APIs (Bearer Token Required)
 
 ### 19) Create Question
 - Method: `POST`
 - URL: `/api/teacher/questions`
-- Request body (example, from `CreateQuestionRequest` – `teacherId` is optional; JWT is authoritative):
+- Request body (example, from `CreateQuestionRequest`):
 ```json
 {
   "courseName": "Physics for JEE Main",
   "subjectName": "Physics",
   "topicName": "Mechanics",
   "chapterName": "Units and Dimensions",
-  "teacherId": 42,
   "questionText": "SI unit of force is:",
   "contentFormat": "PLAIN",
   "questionType": "MCQ",
@@ -256,79 +222,83 @@ Frontend flow example:
 }
 ```
 - Response type: `CreateQuestionResponse`
+- Notes: `teacherId` is set from JWT; if provided, it must match the JWT user id.
+  Options in the response include `optionText`, `optionImageUrl`, and `correct`.
 
 ### 20) Bulk Create Questions
 - Method: `POST`
 - URL: `/api/teacher/questions/bulk`
-- Request body: `List<Question>`
-- Each question may include `createdBy` (user id); if provided it must match the JWT user id.
+- Request body: `List<CreateQuestionRequest>`
+- Notes: `teacherId` (if provided) must match the JWT user id.
 - Response type: `List<Question>`
 
 ### 21) Upload PDF and Extract Questions
 - Method: `POST`
 - URL: `/api/teacher/questions/upload-pdf`
 - Content-Type: `multipart/form-data`
-- Form fields:
-  - `file` (required, PDF)
-  - `subjectName` (required)
-  - `topicName` (required)
-  - `chapterName` (required)
-  - `teacherId` (optional; must match JWT user id if provided; stored in `questions.created_by` (user id))
-  - `difficulty` (optional, default `MEDIUM`)
-  - `marks` (optional, default `1`)
-  - `persist` (optional, default `false`)
+- Form fields: `file` (required, PDF), `subjectName` (required), `topicName` (required), `chapterName` (required), `teacherId` (optional), `difficulty` (optional, default `MEDIUM`), `marks` (optional, default `1`), `persist` (optional, default `false`).
 - Response type: `PdfImportResponse`
 
 ### 22) List Questions
 - Method: `GET`
 - URL: `/api/teacher/questions`
-- Optional params:
-  - `subjectId`
-  - `topicId`
-  - `chapterId`
+- Required params: `subjectId`, `topicId`, `chapterId`
 - Response type: `List<TeacherQuestionView>`
-  - Each question includes `examName` in the response.
+- Notes: results are filtered to the authenticated teacher (`created_by`) and limited to subjects the teacher specializes in.
 
-### 23) Get Question by Number
+### 23) Teacher Question Bank Summary
+- Method: `GET`
+- URL: `/api/teacher/questions/summary`
+- Response type: `QuestionBankSummaryResponse`
+- Notes: summary is limited to subjects the teacher specializes in.
+
+### 24) Teacher Question Banks (Grouped by Subject/Topic/Chapter)
+- Method: `GET`
+- URL: `/api/teacher/questions/banks`
+- Response type: `List<QuestionBankCardView>`
+- Notes: uses the authenticated teacher from the JWT and is limited to subjects the teacher specializes in.
+
+### 25) Teacher Questions Grouped by Subject (Full Questions)
+- Method: `GET`
+- URL: `/api/teacher/questions/grouped-by-subject`
+- Response type: `List<TeacherQuestionGroupView>`
+- Notes: each group contains `subjectId`, `subjectName`, and a list of full `TeacherQuestionView`
+  items (topicName, chapterName, options with correct answers, difficulty, etc.).
+
+### 26) Get Question by Number
 - Method: `GET`
 - URL: `/api/teacher/questions/number/{questionNumber}`
 - Response type: `TeacherQuestionView`
 
-### 24) Math Symbols
+### 27) Math Symbols
 - Method: `GET`
-- URLs:
-  - `/api/teacher/questions/symbols`
-  - `/api/teacher/questions/math-symbols`
+- URLs: `/api/teacher/questions/symbols` or `/api/teacher/questions/math-symbols`
 - Response type: `List<MathSymbolCategoryDto>`
 
-### 25) LaTeX Snippets
+### 28) LaTeX Snippets
 - Method: `GET`
-- URLs:
-  - `/api/teacher/questions/latex-snippets`
-  - `/api/teacher/questions/latexSnippets`
-  - `/api/teacher/questions/snippets/latex`
+- URLs: `/api/teacher/questions/latex-snippets` or `/api/teacher/questions/latexSnippets` or `/api/teacher/questions/snippets/latex`
 - Response type: `List<LatexSnippetCategoryDto>`
 
-### 26) Upload Question Image
+### 29) Upload Question Image
 - Method: `POST`
 - URL: `/api/teacher/questions/upload-image`
 - Content-Type: `multipart/form-data`
-- Form field:
-  - `file` (required, image/*)
+- Form field: `file` (required, image/*)
 - Response type: `ImageUploadResponse`
 
-### 27) Update Question by Text
+### 30) Update Question by Text
 - Method: `PUT`
 - URL: `/api/teacher/questions/{questionText}`
 - Request body: `CreateQuestionRequest`
 - Response type: `CreateQuestionResponse`
 
-### 28) Delete Question by Text
+### 31) Delete Question by Text
 - Method: `DELETE`
 - URL: `/api/teacher/questions/{questionText}`
 - Response: `204 No Content`
 
-### 29) Update Question by Number
+### 32) Update Question by Number
 - Method: `PUT`
 - URL: `/api/teacher/questions/number/{questionNumber}`
 - Request body: `CreateQuestionRequest`
@@ -336,31 +306,31 @@ Frontend flow example:
 
 ---
 
-## Teacher Test APIs (Public)
+## Teacher Test APIs (Bearer Token Required)
 
-### 30) Create Teacher Practice Test
+### 33) Create Teacher Practice Test
 - Method: `POST`
 - URL: `/api/teacher/tests/practice`
 - Request body: same shape as student practice request
 - Response type: `TestViewResponse`
 
-### 31) Create Teacher Custom Test
+### 34) Create Teacher Custom Test
 - Method: `POST`
 - URL: `/api/teacher/tests/custom`
 - Request body: same shape as student custom request
 - Response type: `TestViewResponse`
 
-### 32) Get All Teacher Tests
+### 35) Get All Teacher Tests
 - Method: `GET`
 - URL: `/api/teacher/tests`
 - Response type: `List<TestViewResponse>`
 
-### 33) Get Teacher Test by Number
+### 36) Get Teacher Test by Number
 - Method: `GET`
 - URL: `/api/teacher/tests/number/{testNumber}`
 - Response type: `TestViewResponse`
 
-### 34) Update Teacher Test by Number
+### 37) Update Teacher Test by Number
 - Method: `PUT`
 - URL: `/api/teacher/tests/number/{testNumber}`
 - Request body (example):
@@ -373,12 +343,12 @@ Frontend flow example:
 ```
 - Response type: `TestViewResponse`
 
-### 35) Delete Teacher Test by Number
+### 38) Delete Teacher Test by Number
 - Method: `DELETE`
 - URL: `/api/teacher/tests/number/{testNumber}`
 - Response: `204 No Content`
 
-### 36) Add Questions to Existing Teacher Test
+### 39) Add Questions to Existing Teacher Test
 - Method: `POST`
 - URL: `/api/teacher/tests/number/{testNumber}/questions`
 - Request body:

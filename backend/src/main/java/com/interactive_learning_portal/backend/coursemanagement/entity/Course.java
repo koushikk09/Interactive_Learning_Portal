@@ -1,18 +1,12 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
+import com.interactive_learning_portal.backend.authnotes.entity.User;
 
+import jakarta.persistence.*;
+import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
-import lombok.Data;
 
 @Entity
 @Data
@@ -24,6 +18,34 @@ public class Course {
     private Long id;
 
     private String title;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "thumbnail_url")
+    private String thumbnailUrl;
+
+    private BigDecimal price;
+
+    @Column(name = "validity_days")
+    private Integer validityDays;
+
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
+
+    @Column(name = "is_active")
+    private Boolean isActive = true;
+
+    @Column(name = "enrollment_count")
+    private Integer enrollmentCount = 0;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    // ================= RELATIONSHIPS =================
 
     // Many courses belong to one exam
     @ManyToOne
@@ -40,51 +62,12 @@ public class Course {
     @JoinColumn(name = "course_type_id")
     private CourseType courseType;
 
-    private Integer enrollmentCount = 0;
+    // Course created by user
+    @ManyToOne
+    @JoinColumn(name = "created_by")
+    private User createdBy;
 
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
-
+    // Optional: used for API response
     @Transient
     private List<Subject> subjects;
-
-    public Course() {}
-
-    // ===== Getters and Setters =====
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public Exam getExam() {
-        return exam;
-    }
-
-    public void setExam(Exam exam) {
-        this.exam = exam;
-    }
-
-    public Subject getSubject() {
-        return subject;
-    }
-
-    public void setSubject(Subject subject) {
-        this.subject = subject;
-    }
-
-    public CourseType getCourseType() {
-        return courseType;
-    }
-
-    public void setCourseType(CourseType courseType) {
-        this.courseType = courseType;
-    }
 }

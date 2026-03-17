@@ -1,5 +1,7 @@
 package com.interactive_learning_portal.backend.notes.service;
 
+import com.interactive_learning_portal.backend.authnotes.entity.User;
+import com.interactive_learning_portal.backend.authnotes.repository.UserRepository;
 import com.interactive_learning_portal.backend.notes.dto.NoteRequest;
 import com.interactive_learning_portal.backend.notes.dto.NoteResponse;
 import com.interactive_learning_portal.backend.notes.entity.Notes;
@@ -12,89 +14,103 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class NotesService {
-    private final NotesRepository noteRepository;
+
+    private final NotesRepository notesRepo;
+    private final UserRepository usersRepo;
 
     // CREATE NOTE
-    public NoteResponse createNote(Long studentId, NoteRequest req) {
+    public NoteResponse createNote(NoteRequest req, String email) {
+
+        User user = usersRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
         Notes note = Notes.builder()
-                .studentId(studentId)
+                .title(req.getTitle())
+                .content(req.getContent())
+                .type(req.getType())
                 .videoId(req.getVideoId())
                 .topicId(req.getTopicId())
                 .videoTimestamp(req.getVideoTimestamp())
-                .title(req.getTitle())
-                .content(req.getContent())
+                .sessionId(req.getSessionId())
+                .user(user)
+                .isFavorite(false)
                 .build();
 
-        noteRepository.save(note);
-
-        return map(note);
+        return map(notesRepo.save(note));
     }
 
-    // AUTO SAVE (LIVE + VIDEO)
-    public NoteResponse autoSave(Long noteId, String content) {
+    // AUTOSAVE (SAFE)
+    public NoteResponse autoSave(Long noteId, String content, String email) {
 
-        Notes note = noteRepository.findById(noteId)
-                .orElseThrow(() -> new RuntimeException("Note not found"));
+        Notes note = getUserNote(noteId, email);
 
         note.setContent(content);
 
-        noteRepository.save(note);
-
-        return map(note);
+        return map(notesRepo.save(note));
     }
 
-    // GET STUDENT NOTES
-    public List<NoteResponse> getStudentNotes(Long studentId) {
+    // GET NOTES
+    public List<NoteResponse> getNotes(String email) {
 
-        return noteRepository.findByStudentId(studentId)
+        return notesRepo.findByUserEmail(email)
                 .stream()
                 .map(this::map)
                 .toList();
     }
 
     // UPDATE NOTE
-    public NoteResponse updateNote(Long noteId, NoteRequest req) {
+    public NoteResponse updateNote(Long noteId, NoteRequest req, String email) {
 
-        Notes note = noteRepository.findById(noteId)
-                .orElseThrow(() -> new RuntimeException("Note not found"));
+        Notes note = getUserNote(noteId, email);
 
         note.setTitle(req.getTitle());
         note.setContent(req.getContent());
+        note.setType(req.getType());
+        note.setVideoId(req.getVideoId());
+        note.setTopicId(req.getTopicId());
         note.setVideoTimestamp(req.getVideoTimestamp());
+        note.setSessionId(req.getSessionId());
 
-        noteRepository.save(note);
-
-        return map(note);
+        return map(notesRepo.save(note));
     }
 
     // DELETE NOTE
-    public void deleteNote(Long noteId) {
-        noteRepository.deleteById(noteId);
+    public void deleteNote(Long noteId, String email) {
+
+        Notes note = getUserNote(noteId, email);
+
+        notesRepo.delete(note);
     }
 
-    // FAVORITE
-    public NoteResponse toggleFavorite(Long noteId) {
+    // FAVORITE TOGGLE
+    public NoteResponse toggleFavorite(Long noteId, String email) {
 
-        Notes note = noteRepository.findById(noteId)
+        Notes note = getUserNote(noteId, email);
+
+        note.setIsFavorite(!Boolean.TRUE.equals(note.getIsFavorite()));
+
+        return map(notesRepo.save(note));
+    }
+
+    // COMMON SAFE METHOD (BEST PRACTICE)
+    private Notes getUserNote(Long noteId, String email) {
+        return notesRepo.findByIdAndUserEmail(noteId, email)
                 .orElseThrow(() -> new RuntimeException("Note not found"));
-
-        note.setIsFavorite(!note.getIsFavorite());
-
-        noteRepository.save(note);
-
-        return map(note);
     }
 
+    // MAPPER
     private NoteResponse map(Notes n) {
         return NoteResponse.builder()
                 .id(n.getId())
                 .title(n.getTitle())
                 .content(n.getContent())
+                .type(n.getType())
                 .videoId(n.getVideoId())
                 .topicId(n.getTopicId())
                 .videoTimestamp(n.getVideoTimestamp())
+                .sessionId(n.getSessionId())
                 .isFavorite(n.getIsFavorite())
+                .createdAt(n.getCreatedAt())
                 .updatedAt(n.getUpdatedAt())
                 .build();
     }

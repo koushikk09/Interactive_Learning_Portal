@@ -29,6 +29,9 @@ public class Video {
     @Column(name = "display_order")
     private Integer displayOrder;
 
+    @Column(name = "study_material_url")
+    private String studyMaterialUrl;
+
     @ManyToOne
     @JoinColumn(name = "chapter_id")
     private Chapter chapter;

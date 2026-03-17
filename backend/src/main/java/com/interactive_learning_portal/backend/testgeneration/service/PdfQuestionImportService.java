@@ -25,7 +25,7 @@ public class PdfQuestionImportService {
             "^(?:Q(?:uestion)?\\s*\\d+[\\).:-]?|\\d+[\\).:-])\\s*(.+)$",
             Pattern.CASE_INSENSITIVE
     );
-    private static final Pattern OPTION_PATTERN = Pattern.compile("^([A-D])[\\).:-]\\s*(.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OPTION_TOKEN_PATTERN = Pattern.compile("([A-D])[\\).:-]\\s*", Pattern.CASE_INSENSITIVE);
     private static final Pattern ANSWER_PATTERN = Pattern.compile("^Answer\\s*[:\\-]\\s*([A-D1-4])$", Pattern.CASE_INSENSITIVE);
     private static final Pattern HINT_PATTERN = Pattern.compile("^Hint\\s*[:\\-]\\s*(.+)$", Pattern.CASE_INSENSITIVE);
 
@@ -85,9 +85,9 @@ public class PdfQuestionImportService {
                 continue;
             }
 
-            Matcher optionMatcher = OPTION_PATTERN.matcher(line);
-            if (optionMatcher.find()) {
-                builder.options.add(optionMatcher.group(2).trim());
+            List<String> extractedOptions = extractOptionsFromLine(line);
+            if (!extractedOptions.isEmpty()) {
+                builder.options.addAll(extractedOptions);
                 continue;
             }
 
@@ -204,5 +204,29 @@ public class PdfQuestionImportService {
             }
             return -1;
         }
+    }
+
+    private List<String> extractOptionsFromLine(String line) {
+        if (line == null || line.isBlank()) {
+            return List.of();
+        }
+        Matcher matcher = OPTION_TOKEN_PATTERN.matcher(line);
+        List<int[]> tokens = new ArrayList<>();
+        while (matcher.find()) {
+            tokens.add(new int[]{matcher.start(), matcher.end()});
+        }
+        if (tokens.isEmpty() || tokens.get(0)[0] != 0) {
+            return List.of();
+        }
+        List<String> options = new ArrayList<>();
+        for (int i = 0; i < tokens.size(); i++) {
+            int textStart = tokens.get(i)[1];
+            int textEnd = (i + 1 < tokens.size()) ? tokens.get(i + 1)[0] : line.length();
+            String text = line.substring(textStart, textEnd).trim();
+            if (!text.isBlank()) {
+                options.add(text);
+            }
+        }
+        return options;
     }
 }

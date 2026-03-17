@@ -6,24 +6,50 @@ import { liveClassesSessionGuard } from './features/live-classes/live-classes.gu
 export const routes: Routes = [
 
   // AUTH
-  { path: 'verify-success', loadComponent: () => import('./features/authentication/pages/verify-success/verify-success.component').then(m => m.VerifySuccessComponent) },
+  {
+    path: 'verify-success',
+    loadComponent: () =>
+      import('./features/authentication/pages/verify-success/verify-success.component')
+        .then(m => m.VerifySuccessComponent)
+  },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/authentication/pages/login/login.component')
+        .then(m => m.LoginComponent)
+  },
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/authentication/pages/register/role-selection.component')
+        .then(m => m.RoleSelectionComponent)
+  },
+  {
+    path: 'register/student',
+    loadComponent: () =>
+      import('./features/authentication/pages/register/student-register/student-register.component')
+        .then(m => m.StudentRegisterComponent)
+  },
+  {
+    path: 'register/instructor',
+    loadComponent: () =>
+      import('./features/authentication/pages/register/instructor-register/instructor-register.component')
+        .then(m => m.InstructorRegisterComponent)
+  },
+  {
+    path: 'register/admin',
+    loadComponent: () =>
+      import('./features/authentication/pages/register/admin-register/admin-register.component')
+        .then(m => m.AdminRegisterComponent)
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () =>
+      import('./features/authentication/pages/reset-password/reset-password.component')
+        .then(m => m.ResetPasswordComponent)
+  },
 
-  // ── AUTH ──
-  { path: 'login', loadComponent: () => import('./features/authentication/pages/login/login.component').then(m => m.LoginComponent) },
-  { path: 'register', loadComponent: () => import('./features/authentication/pages/register/role-selection.component').then(m => m.RoleSelectionComponent) },
-  { path: 'register/student', loadComponent: () => import('./features/authentication/pages/register/student-register/student-register.component').then(m => m.StudentRegisterComponent) },
-  { path: 'register/instructor', loadComponent: () => import('./features/authentication/pages/register/instructor-register/instructor-register.component').then(m => m.InstructorRegisterComponent) },
-  { path: 'register/admin', loadComponent: () => import('./features/authentication/pages/register/admin-register/admin-register.component').then(m => m.AdminRegisterComponent) },
-  { path: 'reset-password', loadComponent: () => import('./features/authentication/pages/reset-password/reset-password.component').then(m => m.ResetPasswordComponent) },
-
-  { path: 'register', loadComponent: () => import('./features/authentication/pages/register/role-selection.component').then(m => m.RoleSelectionComponent) },
-
-  { path: 'register/student', loadComponent: () => import('./features/authentication/pages/register/student-register/student-register.component').then(m => m.StudentRegisterComponent) },
-
-  { path: 'register/instructor', loadComponent: () => import('./features/authentication/pages/register/instructor-register/instructor-register.component').then(m => m.InstructorRegisterComponent) },
-
-  { path: 'register/admin', loadComponent: () => import('./features/authentication/pages/register/admin-register/admin-register.component').then(m => m.AdminRegisterComponent) },
-  // ── STUDENT LAYOUT (sidebar + topbar static, content changes) ──
+  // STUDENT LAYOUT
   {
     path: 'student',
     loadComponent: () =>
@@ -56,77 +82,110 @@ export const routes: Routes = [
           import('./features/live-classes/pages/student-dashboard/student-dashboard.component')
             .then(m => m.StudentDashboardComponent)
       },
-
-
-
-      //analytics
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/dashboards/profile/profile.component')
+            .then(m => m.ProfileComponent)
+      },
+      {
+        path: 'doubts',
+        loadChildren: () =>
+          import('./features/doubt-clarification/doubt.routes')
+            .then(m => m.DOUBT_ROUTES)
+      },
       {
         path: 'analytics',
         loadChildren: () =>
           import('./features/performance-analytics/performance-analytics.routes')
             .then(m => m.PERFORMANCE_ANALYTICS_ROUTES)
       },
-
-      //notifications
       {
         path: 'notifications',
         loadChildren: () =>
           import('./features/notifications/notifications.routes')
             .then(m => m.NotificationsRoutes)
       },
+      {
+        path: 'buy-courses',
+        loadChildren: () =>
+          import('./features/course-management/student/buy-courses.routes')
+            .then(m => m.BUY_COURSES_ROUTES)
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
 
-  // ── OTHER DASHBOARDS (untouched) ──
-  { path: 'dashboard/student', canActivate: [authGuard, roleGuard], data: { role: 'STUDENT' }, loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
-  { path: 'dashboard/parent', canActivate: [authGuard, roleGuard], data: { role: 'PARENT' }, loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
-  { path: 'dashboard/teacher', canActivate: [authGuard, roleGuard], data: { role: 'TEACHER' }, loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
-  { path: 'dashboard/admin', canActivate: [authGuard, roleGuard], data: { role: 'ADMIN' }, loadComponent: () => import('./features/dashboards/dashboard-admin/admin-dashboard.component').then(m => m.AdminDashboardComponent) },
-
-  // ── STUDENT ──
+  // ROLE BASED DASHBOARDS
   {
-    path: 'student',
-    loadComponent: () => import('./features/dashboards/dashboard-student/student-layout.component')
-      .then(m => m.StudentLayoutComponent),
-    children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
-      { path: 'notes',     loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
-      { path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCourses) },
-      {
-        path: 'live-sessions',
-        canActivate: [liveClassesSessionGuard],
-        data: { expectedRole: 'student' },
-        loadComponent: () =>
-          import('./features/live-classes/pages/student-dashboard/student-dashboard.component')
-            .then(m => m.StudentDashboardComponent)
-      },
-      { path: 'profile',   loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
-      { path: 'analytics',     loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
-      { path: '',          redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
+    path: 'dashboard/student',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'STUDENT' },
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-student/student-dashboard.component')
+        .then(m => m.StudentDashboardComponent)
+  },
+  {
+    path: 'dashboard/parent',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'PARENT' },
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-parent/parent-dashboard.component')
+        .then(m => m.ParentDashboardComponent)
+  },
+  {
+    path: 'dashboard/teacher',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'TEACHER' },
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-instructor/instructor-dashboard.component')
+        .then(m => m.DashboardInstructorComponent)
+  },
+  {
+    path: 'dashboard/admin',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'ADMIN' },
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-admin/admin-dashboard.component')
+        .then(m => m.AdminDashboardComponent)
   },
 
-  // ── PARENT ──
+  // PARENT
   {
     path: 'parent',
-    loadComponent: () => import('./features/dashboards/dashboard-parent/parent-layout.component')
-      .then(m => m.ParentLayoutComponent),
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-parent/parent-layout.component')
+        .then(m => m.ParentLayoutComponent),
     children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
-      { path: 'profile',   loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
-      { path: '',          redirectTo: 'dashboard', pathMatch: 'full' }
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboards/dashboard-parent/parent-dashboard.component')
+            .then(m => m.ParentDashboardComponent)
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/dashboards/profile/profile.component')
+            .then(m => m.ProfileComponent)
+      },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
 
-
-  // ── INSTRUCTOR ──
+  // INSTRUCTOR
   {
     path: 'instructor',
-    loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-layout.component')
-      .then(m => m.InstructorLayoutComponent),
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-instructor/instructor-layout.component')
+        .then(m => m.InstructorLayoutComponent),
     children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboards/dashboard-instructor/instructor-dashboard.component')
+            .then(m => m.DashboardInstructorComponent)
+      },
       {
         path: 'live-sessions',
         canActivate: [liveClassesSessionGuard],
@@ -135,55 +194,81 @@ export const routes: Routes = [
           import('./features/live-classes/pages/teacher-dashboard/teacher-dashboard.component')
             .then(m => m.TeacherDashboardComponent)
       },
-      { path: 'profile',   loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
-      { path: '',          redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
-  },
-  {
-    path: 'instructor',
-    loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-layout.component')
-      .then(m => m.InstructorLayoutComponent),
-    children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/dashboards/profile/profile.component')
+            .then(m => m.ProfileComponent)
+      },
+      {
+        path: 'doubts',
+        loadChildren: () =>
+          import('./features/doubt-clarification/doubt.routes')
+            .then(m => m.DOUBT_ROUTES)
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
 
-
-  // ── FEATURES ──
-  { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
-  { path: 'live', loadChildren: () => import('./features/live-classes/live-classes.routes').then(m => m.LIVE_CLASSES_ROUTES) },
-  { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.TEST_GENERATOR_ROUTES) },
-  //{ path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
-
-  // ── ADMIN ──
+  // ADMIN
   {
     path: 'admin',
-    loadComponent: () => import('./features/dashboards/dashboard-admin/admin-layout.component')
-      .then(m => m.AdminLayoutComponent),
+    loadComponent: () =>
+      import('./features/dashboards/dashboard-admin/admin-layout.component')
+        .then(m => m.AdminLayoutComponent),
     children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-admin/admin-dashboard.component').then(m => m.AdminDashboardComponent) },
-      { path: 'profile',   loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
-      { path: '',          redirectTo: 'dashboard', pathMatch: 'full' }
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboards/dashboard-admin/admin-dashboard.component')
+            .then(m => m.AdminDashboardComponent)
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/dashboards/profile/profile.component')
+            .then(m => m.ProfileComponent)
+      },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
 
-
   // LANDING
-  { path: 'home', loadComponent: () => import('./features/authentication/pages/landing/landing.component').then(m => m.LandingComponent) },
-
+  {
+    path: 'home',
+    loadComponent: () =>
+      import('./features/authentication/pages/landing/landing.component')
+        .then(m => m.LandingComponent)
+  },
 
   // FEATURES
-  { path: 'doubts',        loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
-  { path: 'live',          loadChildren: () => import('./features/live-classes/live-classes.routes').then(m => m.LIVE_CLASSES_ROUTES) },
-  { path: 'test-generator',loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.TEST_GENERATOR_ROUTES) },
-  //{ path: 'analytics',     loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
-
-  { path: 'notifications', loadChildren: () => import('./features/notifications/notifications.routes').then(m => m.NotificationsRoutes) },
-
-  // ── TEMP TEST ROUTES (no guards) ──
   {
+    path: 'doubts',
+    loadChildren: () =>
+      import('./features/doubt-clarification/doubt.routes')
+        .then(m => m.DOUBT_ROUTES)
+  },
+  {
+    path: 'live',
+    loadChildren: () =>
+      import('./features/live-classes/live-classes.routes')
+        .then(m => m.LIVE_CLASSES_ROUTES)
+  },
+  {
+    path: 'test-generator',
+    loadChildren: () =>
+      import('./features/test-generator/test-generator.routes')
+        .then(m => m.TEST_GENERATOR_ROUTES)
+  },
+  {
+    path: 'notifications',
+    loadChildren: () =>
+      import('./features/notifications/notifications.routes')
+        .then(m => m.NotificationsRoutes)
+  },
 
+  // TEMP TEST ROUTES (no guards)
+  {
     path: 'buy-courses',
     loadComponent: () => import('./features/course-management/student/components/buy-courses/buy-courses').then(m => m.BuyCoursesComponent),
     children: [
@@ -192,25 +277,11 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
-  {
-    path: 'parent',
-    loadComponent: () => import('./features/dashboards/dashboard-parent/parent-layout.component')
-      .then(m => m.ParentLayoutComponent),
-    children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
-  },
   //{ path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCoursesComponent) },
   //{ path: 'course/:courseId', loadComponent: () => import('./features/course-management/student/components/subject/subject').then(m => m.SubjectsComponent) },
 
-
-  // ── DEFAULTS ──
+  // DEFAULTS
   { path: '', redirectTo: 'home', pathMatch: 'full' },
-
-  // DEFAULT ROUTES
-  { path: '',   redirectTo: 'home', pathMatch: 'full' },
-
   { path: '**', redirectTo: 'home' }
 
-]
+];

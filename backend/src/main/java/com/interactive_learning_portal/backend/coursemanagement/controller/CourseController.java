@@ -22,6 +22,13 @@ public class CourseController {
     public CourseResponseDTO createCourse(@RequestBody CourseRequestDTO request) {
         return courseService.createCourse(request);
     }
+    @PutMapping("/{id}")
+    public CourseResponseDTO updateCourse(
+            @PathVariable Long id,
+            @RequestBody CourseRequestDTO request) {
+
+        return courseService.updateCourse(id, request);
+    }
 
     @GetMapping("/subjects/{subjectId}")
     public List<CourseResponseDTO> getCoursesBySubject(@PathVariable Long subjectId) {
@@ -38,5 +45,10 @@ public class CourseController {
             @PathVariable Long courseTypeId) {
 
         return courseService.getCoursesByExamAndCourseType(examId, courseTypeId);
+    }
+    @DeleteMapping("/{id}")
+    public String deleteCourse(@PathVariable Long id) {
+        courseService.deleteCourse(id);
+        return "Course deleted successfully";
     }
 }

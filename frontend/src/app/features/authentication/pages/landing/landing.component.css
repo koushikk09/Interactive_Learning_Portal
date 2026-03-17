@@ -1,4 +1,4 @@
-  /* ══════════════════════════════════════
+/* ══════════════════════════════════════
     GOOGLE FONTS — import in styles.css or angular.json
     @import url('https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&display=swap');
   ══════════════════════════════════════ */
@@ -406,7 +406,7 @@
     width: 26px; height: 26px; border-radius: 50%;
     background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3);
     display: flex; align-items: center; justify-content: center;
-    font-size: 0.8rem; position: relative;
+    position: relative;
   }
   .ds-ai-orb::after {
     content:''; position:absolute; inset:-3px; border-radius:50%;
@@ -448,7 +448,7 @@
   .chip-3 { right: -20px; top: 40px; animation: chipFloat2 7s 2s ease-in-out infinite; }
   @keyframes chipFloat1 { 0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-12px) rotate(-2deg);} }
   @keyframes chipFloat2 { 0%,100%{transform:translateY(0) rotate(1.5deg);}50%{transform:translateY(-10px) rotate(1.5deg);} }
-  .chip-icon { font-size: 1.1rem; }
+  .chip-icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; }
   .chip-val { font-size: 0.8rem; font-weight: 700; color: white; }
   .chip-lbl { font-size: 0.68rem; color: rgba(255,255,255,0.70); }
   .chip-badge { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
@@ -540,12 +540,17 @@
   .bento-card:hover::before { opacity: 1; }
   .bento-card > * { position: relative; z-index: 1; }
 
-  .bc-icon { width: 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; margin-bottom: 18px; }
-  .bci-b { background: rgba(37,99,235,0.10); }
-  .bci-v { background: rgba(99,102,241,0.10); }
-  .bci-t { background: rgba(20,184,166,0.10); }
-  .bci-a { background: rgba(245,158,11,0.10); }
-  .bci-r { background: rgba(239,68,68,0.10); }
+  .bc-icon { width: 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center; margin-bottom: 18px; }
+  .bci-b { background: rgba(37,99,235,0.10); color: #2563eb; }
+  .bci-b svg { stroke: #2563eb; }
+  .bci-v { background: rgba(99,102,241,0.10); color: #6366f1; }
+  .bci-v svg { stroke: #6366f1; }
+  .bci-t { background: rgba(20,184,166,0.10); color: #14b8a6; }
+  .bci-t svg { stroke: #14b8a6; }
+  .bci-a { background: rgba(245,158,11,0.10); color: #f59e0b; }
+  .bci-a svg { stroke: #f59e0b; }
+  .bci-r { background: rgba(239,68,68,0.10); color: #ef4444; }
+  .bci-r svg { stroke: #ef4444; }
 
   .bc-title { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; color: #1e3a8a; letter-spacing: -0.025em; margin-bottom: 8px; }
   .bc-desc { font-size: 0.88rem; color: #4B5D8A; line-height: 1.65; }
@@ -600,8 +605,9 @@
 
   .course-thumb {
     height: 140px; display: flex; align-items: center; justify-content: center;
-    font-size: 3rem; position: relative; overflow: hidden;
+    position: relative; overflow: hidden;
   }
+  .course-thumb span { display: flex; align-items: center; justify-content: center; opacity: 0.9; }
   .ct-1{background:linear-gradient(135deg,rgba(255,255,255,0.20),rgba(255,255,255,0.10));}
   .ct-2{background:linear-gradient(135deg,rgba(255,255,255,0.16),rgba(255,255,255,0.08));}
   .ct-3{background:linear-gradient(135deg,rgba(255,255,255,0.22),rgba(255,255,255,0.12));}
