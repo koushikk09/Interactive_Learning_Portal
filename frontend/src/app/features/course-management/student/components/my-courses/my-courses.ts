@@ -11,7 +11,7 @@
 //   templateUrl: './my-courses.html'
 // })
 // export class MyCoursesComponent implements OnInit {
-  
+
 //   courses: Course[] = [];
 //   loading = true;
 
@@ -37,3 +37,70 @@
 //   }
 
 // }
+
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { CourseService } from '../../services/course-service';
+import { Course } from '../../models/models/course';
+import { Router, RouterOutlet } from '@angular/router';
+import { ChevronDown, ChevronRight, Home, LucideAngularModule, Radio } from 'lucide-angular';
+
+@Component({
+  selector: 'app-my-courses',
+  standalone: true,
+  imports: [CommonModule, RouterOutlet, LucideAngularModule],
+  templateUrl: './my-courses.html'
+})
+export class MyCourses implements OnInit {
+
+  private readonly fallbackCreatedBy = 'Instructor';
+
+  readonly RadioIcon = Radio;
+  readonly ChevronDownIcon = ChevronDown;
+  readonly HomeIcon = Home;
+  readonly ChevronRightIcon = ChevronRight;
+
+  courses: Array<Course & {
+    thumbnailUrl?: string;
+    description?: string;
+    enrollmentCount?: number;
+    createdBy?: string;
+  }> = [];
+  loading = true;
+
+  constructor(
+    private courseService: CourseService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.courseService.getAllCourses().subscribe({
+      next: (data: Course[]) => {
+        this.courses = (data ?? []).map((course: Course) => {
+          const raw = course as any;
+          return {
+            ...course,
+            thumbnailUrl: raw.thumbnailUrl ?? raw.thumbnail ?? '',
+            description: raw.description ?? course.subject?.description ?? '',
+            enrollmentCount: raw.enrollmentCount ?? raw.studentsCount ?? 0,
+            createdBy: raw.createdBy ?? raw.instructorName ?? this.fallbackCreatedBy,
+          };
+        });
+        this.loading = false;
+      },
+      error: (err: unknown) => {
+        console.error('Error fetching courses', err);
+        this.loading = false;
+      }
+    });
+  }
+
+  openCourse(courseId: number): void {
+    this.router.navigate(['/course', courseId]);
+  }
+
+  goToStudentDashboard(): void {
+    this.router.navigate(['/student/live-sessions'], { queryParams: { skipAccess: '1' } });
+  }
+
+}

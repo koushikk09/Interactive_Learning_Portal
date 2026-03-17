@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { roleGuard } from './core/guards/role.guard';
 import { authGuard } from './core/guards/auth.guards';
+import { liveClassesSessionGuard } from './features/live-classes/live-classes.guard';
 
 export const routes: Routes = [
 
@@ -41,6 +42,20 @@ export const routes: Routes = [
           import('./features/notes/notes.component')
             .then(m => m.NotesComponent)
       },
+      {
+        path: 'my-courses',
+        loadComponent: () =>
+          import('./features/course-management/student/components/my-courses/my-courses')
+            .then(m => m.MyCourses)
+      },
+      {
+        path: 'live-sessions',
+        canActivate: [liveClassesSessionGuard],
+        data: { expectedRole: 'student' },
+        loadComponent: () =>
+          import('./features/live-classes/pages/student-dashboard/student-dashboard.component')
+            .then(m => m.StudentDashboardComponent)
+      },
 
 
 
@@ -77,6 +92,15 @@ export const routes: Routes = [
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
       { path: 'notes',     loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
+      { path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCourses) },
+      {
+        path: 'live-sessions',
+        canActivate: [liveClassesSessionGuard],
+        data: { expectedRole: 'student' },
+        loadComponent: () =>
+          import('./features/live-classes/pages/student-dashboard/student-dashboard.component')
+            .then(m => m.StudentDashboardComponent)
+      },
       { path: 'profile',   loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'analytics',     loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
       { path: '',          redirectTo: 'dashboard', pathMatch: 'full' }
@@ -103,8 +127,25 @@ export const routes: Routes = [
       .then(m => m.InstructorLayoutComponent),
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
+      {
+        path: 'live-sessions',
+        canActivate: [liveClassesSessionGuard],
+        data: { expectedRole: 'teacher' },
+        loadComponent: () =>
+          import('./features/live-classes/pages/teacher-dashboard/teacher-dashboard.component')
+            .then(m => m.TeacherDashboardComponent)
+      },
       { path: 'profile',   loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: '',          redirectTo: 'dashboard', pathMatch: 'full' }
+    ]
+  },
+  {
+    path: 'instructor',
+    loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-layout.component')
+      .then(m => m.InstructorLayoutComponent),
+    children: [
+      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
 
@@ -160,16 +201,6 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
-  {
-    path: 'instructor',
-    loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-layout.component')
-      .then(m => m.InstructorLayoutComponent),
-    children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
-  },
-
   //{ path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCoursesComponent) },
   //{ path: 'course/:courseId', loadComponent: () => import('./features/course-management/student/components/subject/subject').then(m => m.SubjectsComponent) },
 

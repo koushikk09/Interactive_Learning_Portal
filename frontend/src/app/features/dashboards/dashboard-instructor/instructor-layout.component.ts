@@ -33,6 +33,11 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
 
   setActive(key: string) { this.activeKey = key; }
 
+  goLiveSessions() {
+    this.setActive('live-sessions');
+    this.router.navigate(['/instructor/live-sessions']);
+  }
+
   toggleDarkMode() { this.themeService.toggle(); }
 
   toggleUserDropdown(event: Event) {
