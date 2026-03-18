@@ -232,14 +232,15 @@ public class QuestionController {
     public ResponseEntity<CreateQuestionResponse> updateQuestionByText(
             @PathVariable String questionText,
             @Valid @RequestBody CreateQuestionRequest request) {
-        applyTeacherIdFromJwt(request);
-        Question updated = questionService.updateQuestionByText(questionText, request);
+        Long resolvedTeacherId = applyTeacherIdFromJwt(request);
+        Question updated = questionService.updateQuestionByText(resolvedTeacherId, questionText, request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
     }
 
     @DeleteMapping("/{questionText}")
     public ResponseEntity<Void> deleteQuestionByText(@PathVariable String questionText) {
-        questionService.deleteQuestionByText(questionText);
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        questionService.deleteQuestionByText(resolvedTeacherId, questionText);
         return ResponseEntity.noContent().build();
     }
 
@@ -247,17 +248,18 @@ public class QuestionController {
     public ResponseEntity<CreateQuestionResponse> updateQuestionByNumber(
             @PathVariable Integer questionNumber,
             @Valid @RequestBody CreateQuestionRequest request) {
-        applyTeacherIdFromJwt(request);
-        Question updated = questionService.updateQuestionByNumber(questionNumber, request);
+        Long resolvedTeacherId = applyTeacherIdFromJwt(request);
+        Question updated = questionService.updateQuestionByNumber(resolvedTeacherId, questionNumber, request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
     }
 
-    private void applyTeacherIdFromJwt(CreateQuestionRequest request) {
+    private Long applyTeacherIdFromJwt(CreateQuestionRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         if (request.getTeacherId() != null && !request.getTeacherId().equals(resolvedTeacherId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "teacherId does not match authenticated user");
         }
         request.setTeacherId(resolvedTeacherId);
+        return resolvedTeacherId;
     }
 
     private Long resolveTeacherIdOrThrow() {

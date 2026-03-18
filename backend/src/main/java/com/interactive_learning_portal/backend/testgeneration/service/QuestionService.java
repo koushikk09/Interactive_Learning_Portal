@@ -325,19 +325,19 @@ public class QuestionService {
         return toTeacherViews(questions);
     }
 
-    public Question updateQuestionByText(String questionText, CreateQuestionRequest request) {
+    public Question updateQuestionByText(Long teacherId, String questionText, CreateQuestionRequest request) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
         if (isBlank(questionText)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionText path value is required");
         }
-        Question existing = questionRepository.findByQuestionTextIgnoreCase(questionText.trim())
+        Question existing = questionRepository.findByCreatedByAndQuestionTextIgnoreCase(teacherId, questionText.trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
 
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
 
-        if (request.getTeacherId() != null) {
-            existing.setCreatedBy(request.getTeacherId());
-        }
         existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
         existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
         existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
@@ -349,23 +349,23 @@ public class QuestionService {
         existing.setMarks(request.getMarks());
         existing.setHint(request.getHint());
         existing.setStatus(request.getStatus());
-        existing.setOptions(toOptionEntities(request.getOptions()));
+        replaceOptions(existing, toOptionEntities(request.getOptions()));
 
         return saveQuestion(existing);
     }
 
-    public Question updateQuestionByNumber(Integer questionNumber, CreateQuestionRequest request) {
+    public Question updateQuestionByNumber(Long teacherId, Integer questionNumber, CreateQuestionRequest request) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
         if (questionNumber == null || questionNumber <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionNumber must be at least 1");
         }
-        Question existing = resolveQuestionByNumber(questionNumber);
+        Question existing = resolveTeacherQuestionByNumber(teacherId, questionNumber);
 
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
 
-        if (request.getTeacherId() != null) {
-            existing.setCreatedBy(request.getTeacherId());
-        }
         existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
         existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
         existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
@@ -377,25 +377,38 @@ public class QuestionService {
         existing.setMarks(request.getMarks());
         existing.setHint(request.getHint());
         existing.setStatus(request.getStatus());
-        existing.setOptions(toOptionEntities(request.getOptions()));
+        replaceOptions(existing, toOptionEntities(request.getOptions()));
 
         return saveQuestion(existing);
     }
 
-    public void deleteQuestionByText(String questionText) {
+    public void deleteQuestionByText(Long teacherId, String questionText) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
         if (isBlank(questionText)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionText path value is required");
         }
-        Question existing = questionRepository.findByQuestionTextIgnoreCase(questionText.trim())
+        Question existing = questionRepository.findByCreatedByAndQuestionTextIgnoreCase(teacherId, questionText.trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
-        questionRepository.delete(existing);
+        deleteQuestionWithDependencies(existing);
     }
 
     public void deleteQuestionByNumber(Integer questionNumber) {
         if (questionNumber == null || questionNumber <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionNumber must be at least 1");
         }
-        questionRepository.delete(resolveQuestionByNumber(questionNumber));
+        deleteQuestionWithDependencies(resolveQuestionByNumber(questionNumber));
+    }
+
+    public void deleteQuestionByNumber(Long teacherId, Integer questionNumber) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        if (questionNumber == null || questionNumber <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionNumber must be at least 1");
+        }
+        deleteQuestionWithDependencies(resolveTeacherQuestionByNumber(teacherId, questionNumber));
     }
 
     private void attachQuestionToOptions(Question question) {
@@ -610,6 +623,28 @@ public class QuestionService {
                     return entity;
                 })
                 .collect(Collectors.toList());
+    }
+
+    private void replaceOptions(Question question, List<QuestionOption> newOptions) {
+        List<QuestionOption> current = question.getOptions();
+        if (current == null) {
+            question.setOptions(new ArrayList<>());
+            current = question.getOptions();
+        } else {
+            current.clear();
+        }
+        if (newOptions != null && !newOptions.isEmpty()) {
+            current.addAll(newOptions);
+        }
+        attachQuestionToOptions(question);
+    }
+
+    private void deleteQuestionWithDependencies(Question question) {
+        if (question == null || question.getId() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
+        }
+        jdbcTemplate.update("DELETE FROM test_questions WHERE question_id = ?", question.getId());
+        questionRepository.delete(question);
     }
 
     private QuestionOptionResponse toOptionResponse(QuestionOption option) {
