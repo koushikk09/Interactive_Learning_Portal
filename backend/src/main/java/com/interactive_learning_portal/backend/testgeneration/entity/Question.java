@@ -89,9 +89,8 @@ public class Question {
     @Transient
     private String contentFormat;
 
-    @NotEmpty(message = "options must contain at least one option")
     @Valid
-    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
     private List<QuestionOption> options;
 
     public Long getId() {

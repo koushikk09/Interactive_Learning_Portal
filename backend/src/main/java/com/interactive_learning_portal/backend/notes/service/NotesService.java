@@ -99,6 +99,7 @@ public class NotesService {
     }
 
     // MAPPER
+
     private NoteResponse map(Notes n) {
         return NoteResponse.builder()
                 .id(n.getId())

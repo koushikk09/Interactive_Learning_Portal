@@ -8,8 +8,9 @@ import com.interactive_learning_portal.backend.testgeneration.enums.QuestionType
 
 public class CreateQuestionRequest {
 
-    private String courseName;
+    private String examName;
     private Long courseId;
+    private Long examId;
     private String subjectName;
     private Long subjectId;
     private String chapterName;
@@ -34,12 +35,12 @@ public class CreateQuestionRequest {
 
     // ---------- Getters & Setters ----------
 
-    public String getCourseName() {
-        return courseName;
+    public String getExamName() {
+        return examName;
     }
 
-    public void setCourseName(String courseName) {
-        this.courseName = courseName;
+    public void setExamName(String examName) {
+        this.examName = examName;
     }
 
     public Long getCourseId() {
@@ -48,6 +49,14 @@ public class CreateQuestionRequest {
 
     public void setCourseId(Long courseId) {
         this.courseId = courseId;
+    }
+
+    public Long getExamId() {
+        return examId;
+    }
+
+    public void setExamId(Long examId) {
+        this.examId = examId;
     }
 
     public String getSubjectName() {
