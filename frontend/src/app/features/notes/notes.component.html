@@ -1,6 +1,6 @@
 <!-- CONTENT ONLY — sidebar & topbar are in StudentLayoutComponent -->
 <div class="content">
- 
+
   <!-- Breadcrumb -->
   <div class="breadcrumb">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
@@ -12,13 +12,13 @@
     <span class="bc-sep">›</span>
     <span class="bc-cur">My Notes</span>
   </div>
- 
+
   <!-- Page header -->
   <div class="page-header">
     <div>
-      <h1>My Notes 📝</h1>
+      <h1>My Notes</h1>
       <p>{{ notes.length }} note{{ notes.length !== 1 ? 's' : '' }} saved
-        <span *ngIf="pinnedCount > 0"> · {{ pinnedCount }} pinned</span>
+        <span *ngIf="pinnedCount > 0"> · {{ pinnedCount }} favorited</span>
       </p>
     </div>
     <button class="add-btn" (click)="openAdd()">
@@ -28,7 +28,7 @@
       New Note
     </button>
   </div>
- 
+
   <!-- Controls: search + category pills -->
   <div class="controls-row">
     <div class="search-wrap">
@@ -43,15 +43,21 @@
       </button>
     </div>
     <div class="cat-pills">
+      <!-- Updated to use getCategoryLabel for display -->
       <button class="cat-pill" *ngFor="let cat of categories"
         [class.active]="activeCategory === cat" (click)="activeCategory = cat">
-        {{ cat }}<span class="pill-count">{{ countFor(cat) }}</span>
+        {{ getCategoryLabel(cat) }}<span class="pill-count">{{ countFor(cat) }}</span>
       </button>
     </div>
   </div>
- 
+
+  <!-- Loading state -->
+  <div class="empty-state" *ngIf="isLoading">
+    <p class="empty-title">Loading notes...</p>
+  </div>
+
   <!-- Empty state -->
-  <div class="empty-state" *ngIf="filteredNotes.length === 0">
+  <div class="empty-state" *ngIf="!isLoading && filteredNotes.length === 0">
     <div class="empty-icon">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="40" height="40">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -65,27 +71,28 @@
     <p class="empty-sub" *ngIf="!searchQuery">Create your first note to get started</p>
     <button class="add-btn" (click)="openAdd()" style="margin-top:16px">+ New Note</button>
   </div>
- 
+
   <!-- Notes grid -->
-  <div class="notes-grid" *ngIf="filteredNotes.length > 0">
+  <div class="notes-grid" *ngIf="!isLoading && filteredNotes.length > 0">
     <div class="note-card" *ngFor="let note of filteredNotes"
       [style.background]="theme.darkMode ? 'var(--surface)' : note.color"
       [style.border-color]="theme.darkMode ? 'var(--border)' : note.accent + '44'"
       (click)="openEdit(note)">
- 
+
       <div class="note-top">
+        <!-- Updated to show type with label -->
         <span class="note-tag" [style.background]="note.accent + '18'" [style.color]="note.accent">
-          {{ note.category }}
+          {{ getCategoryLabel(note.type) }}
         </span>
         <div class="note-actions" (click)="$event.stopPropagation()">
-          <button class="note-action-btn" [class.pinned]="note.pinned"
-            [title]="note.pinned ? 'Unpin' : 'Pin'" (click)="togglePin(note, $event)">
+          <!-- Favorite button (was pin) -->
+          <button class="note-action-btn" [class.pinned]="note.isFavorite"
+            [title]="note.isFavorite ? 'Remove from favorites' : 'Add to favorites'" (click)="togglePin(note, $event)">
             <svg viewBox="0 0 24 24" fill="none"
-              [attr.fill]="note.pinned ? note.accent : 'none'"
-              [attr.stroke]="note.pinned ? note.accent : 'currentColor'"
+              [attr.fill]="note.isFavorite ? note.accent : 'none'"
+              [attr.stroke]="note.isFavorite ? note.accent : 'currentColor'"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
-              <line x1="12" y1="17" x2="12" y2="22"/>
-              <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17z"/>
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
             </svg>
           </button>
           <button class="note-action-btn delete-btn" title="Delete" (click)="confirmDelete(note.id, $event)">
@@ -98,13 +105,14 @@
           </button>
         </div>
       </div>
- 
-      <div class="pin-ribbon" *ngIf="note.pinned" [style.background]="note.accent">
+
+      <!-- Favorite ribbon -->
+      <div class="pin-ribbon" *ngIf="note.isFavorite" [style.background]="note.accent">
         <svg viewBox="0 0 24 24" fill="white" stroke="none" width="9" height="9">
-          <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17z"/>
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
         </svg>
       </div>
- 
+
       <h3 class="note-title">{{ note.title }}</h3>
       <p class="note-preview">{{ note.content }}</p>
       <div class="note-footer">
@@ -114,9 +122,9 @@
       <div class="note-accent-bar" [style.background]="note.accent"></div>
     </div>
   </div>
- 
+
 </div>
- 
+
 <!-- ADD / EDIT MODAL -->
 <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
   <div class="modal" (click)="$event.stopPropagation()">
@@ -138,9 +146,13 @@
     </div>
     <div class="modal-row">
       <div class="field" style="flex:1">
-        <label class="field-label">Category</label>
-        <select class="field-select" [(ngModel)]="form.category">
-          <option *ngFor="let cat of categories.slice(1)" [value]="cat">{{ cat }}</option>
+        <label class="field-label">Type</label>
+        <!-- Updated to use NoteType enum values -->
+        <select class="field-select" [(ngModel)]="form.type" (ngModelChange)="onTypeChange()">
+          <option value="STUDY">Study</option>
+          <option value="VIDEO">Video</option>
+          <option value="LIVE_CLASS">Live Class</option>
+          <option value="PERSONAL">Personal</option>
         </select>
       </div>
       <div class="field" style="flex:1">
@@ -152,8 +164,9 @@
         </div>
       </div>
     </div>
+
     <div class="color-preview" [style.background]="form.color" [style.border-color]="form.accent + '55'">
-      <span class="cp-tag" [style.background]="form.accent + '20'" [style.color]="form.accent">{{ form.category }}</span>
+      <span class="cp-tag" [style.background]="form.accent + '20'" [style.color]="form.accent">{{ getCategoryLabel(form.type) }}</span>
       <span class="cp-title" [style.color]="form.accent">{{ form.title || 'Note preview' }}</span>
       <div class="cp-bar" [style.background]="form.accent"></div>
     </div>
@@ -166,7 +179,7 @@
     </div>
   </div>
 </div>
- 
+
 <!-- DELETE CONFIRM -->
 <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
   <div class="modal confirm-modal" (click)="$event.stopPropagation()">
@@ -185,4 +198,3 @@
     </div>
   </div>
 </div>
- 
