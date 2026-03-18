@@ -71,19 +71,19 @@ export class AllQuestionsList implements OnInit {
   }
 
   // ✅ Delete (unchanged)
-  deleteQuestion(questionText: string): void {
+  deleteQuestion(questionNumber: number): void {
 
     const confirmDelete = confirm('Are you sure you want to delete this question?');
     if (!confirmDelete) return;
 
-    this.questionService.deleteQuestion(questionText).subscribe({
+    this.questionService.deleteQuestion(questionNumber).subscribe({
       next: () => {
         this.questions.update(qs =>
-          qs.filter(q => q.questionText !== questionText)
+          qs.filter(q => q.questionNumber !== questionNumber)
         );
 
         this.allQuestions.update(qs =>
-          qs.filter(q => q.questionText !== questionText)
+          qs.filter(q => q.questionNumber !== questionNumber)
         );
       },
       error: (err) => {
