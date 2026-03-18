@@ -3,6 +3,7 @@ package com.interactive_learning_portal.backend.liveclass.service;
 import com.interactive_learning_portal.backend.liveclass.entity.Attendance;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
+import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
 import com.interactive_learning_portal.backend.liveclass.repository.AttendanceRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
 import org.springframework.stereotype.Service;
@@ -38,7 +39,7 @@ public class AttendanceService {
         attendance.setLiveClass(liveClass);
         attendance.setStudentId(studentId);
         runtimeTracker.join(liveClassId, studentId, LocalDateTime.now());
-        attendance.setStatus(resolveStatus(liveClass, studentId));
+        attendance.setStatus(AttendanceStatus.PRESENT);
         return attendanceRepo.save(attendance);
     }
 
@@ -69,11 +70,7 @@ public class AttendanceService {
 
     public Map<String, Object> getAttendanceReport(Long liveClassId) {
 
-        List<Attendance> list = attendanceRepo.findByLiveClass_Id(liveClassId);
-        for (Attendance attendance : list) {
-            attendance.setStatus(resolveStatus(attendance.getLiveClass(), attendance.getStudentId()));
-        }
-        attendanceRepo.saveAll(list);
+        List<Attendance> list = refreshStatuses(liveClassId);
 
         long present = list.stream()
                 .filter(a -> a.getStatus() == AttendanceStatus.PRESENT)
@@ -95,6 +92,14 @@ public class AttendanceService {
         report.put("absent", absent);
 
         return report;
+    }
+
+    public List<Attendance> refreshStatuses(Long liveClassId) {
+        List<Attendance> list = attendanceRepo.findByLiveClass_Id(liveClassId);
+        for (Attendance attendance : list) {
+            attendance.setStatus(resolveStatus(attendance.getLiveClass(), attendance.getStudentId()));
+        }
+        return attendanceRepo.saveAll(list);
     }
 
     public boolean isEligibleForQuiz(Long liveClassId, Long studentId) {
@@ -121,10 +126,22 @@ public class AttendanceService {
         if (liveClass == null || studentId == null) {
             return AttendanceStatus.ABSENT;
         }
+        long attendedSeconds = runtimeTracker.totalSeconds(liveClass.getId(), studentId, LocalDateTime.now());
+
+        if (liveClass.getStatus() == LiveClassStatus.CANCELLED) {
+            return AttendanceStatus.ABSENT;
+        }
+
+        if (liveClass.getStatus() != LiveClassStatus.COMPLETED) {
+            return AttendanceStatus.PRESENT;
+        }
+
+        if (attendedSeconds <= 0) {
+            return AttendanceStatus.ABSENT;
+        }
         int durationMinutes = liveClass.getDurationMinutes() == null ? 0 : liveClass.getDurationMinutes();
         long halfDurationSeconds = (durationMinutes * 60L) / 2L;
-        long attendedSeconds = runtimeTracker.totalSeconds(liveClass.getId(), studentId, LocalDateTime.now());
-        return attendedSeconds > halfDurationSeconds ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT;
+        return attendedSeconds >= halfDurationSeconds ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT;
     }
 }
 

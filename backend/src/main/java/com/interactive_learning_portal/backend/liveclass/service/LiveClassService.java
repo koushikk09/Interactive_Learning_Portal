@@ -329,10 +329,11 @@ public class LiveClassService {
         response.setDurationMinutes(liveClass.getDurationMinutes());
         response.setRecordingDurationMinutes(liveClass.getRecordingDurationMinutes());
 
-        response.setTotalAttendance(attendanceRepo.countByLiveClass_Id(liveClassId));
-        response.setPresentCount(attendanceRepo.countByLiveClass_IdAndStatus(liveClassId, AttendanceStatus.PRESENT));
-        response.setLeftCount(attendanceRepo.countByLiveClass_IdAndStatus(liveClassId, AttendanceStatus.LEFT));
-        response.setAbsentCount(attendanceRepo.countByLiveClass_IdAndStatus(liveClassId, AttendanceStatus.ABSENT));
+        var attendances = attendanceService.refreshStatuses(liveClassId);
+        response.setTotalAttendance((long) attendances.size());
+        response.setPresentCount(attendances.stream().filter(a -> a.getStatus() == AttendanceStatus.PRESENT).count());
+        response.setLeftCount(attendances.stream().filter(a -> a.getStatus() == AttendanceStatus.LEFT).count());
+        response.setAbsentCount(attendances.stream().filter(a -> a.getStatus() == AttendanceStatus.ABSENT).count());
         response.setRecordingCount(recordingRepo.countByLiveClass_Id(liveClassId));
         response.setTotalAttended(liveClass.getTotalAttended());
         response.setAttendancePercentage(liveClass.getAttendancePercentage());
