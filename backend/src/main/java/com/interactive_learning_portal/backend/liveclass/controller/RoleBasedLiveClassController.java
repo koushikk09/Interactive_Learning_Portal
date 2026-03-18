@@ -1,10 +1,10 @@
 package com.interactive_learning_portal.backend.liveclass.controller;
 
-import com.interactive_learning_portal.backend.liveclass.dto.LiveClassCountsResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassDetailsResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassLookupResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassRecordingResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassSummaryResponse;
+import com.interactive_learning_portal.backend.liveclass.dto.response.QuizScoreResponse;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
 import com.interactive_learning_portal.backend.liveclass.security.StudentAuthGuard;
@@ -12,6 +12,7 @@ import com.interactive_learning_portal.backend.liveclass.security.TeacherAuthGua
 import com.interactive_learning_portal.backend.liveclass.service.AttendanceService;
 import com.interactive_learning_portal.backend.liveclass.service.LiveClassRecordingService;
 import com.interactive_learning_portal.backend.liveclass.service.LiveClassService;
+import com.interactive_learning_portal.backend.liveclass.service.QuizAttemptService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -31,15 +32,18 @@ public class RoleBasedLiveClassController {
     private final AttendanceService attendanceService;
     private final TeacherAuthGuard teacherAuthGuard;
     private final StudentAuthGuard studentAuthGuard;
+    private final QuizAttemptService quizAttemptService;
 
     public RoleBasedLiveClassController(LiveClassService service,
                                         LiveClassRecordingService recordingService,
                                         AttendanceService attendanceService,
+                                        QuizAttemptService quizAttemptService,
                                         TeacherAuthGuard teacherAuthGuard,
                                         StudentAuthGuard studentAuthGuard) {
         this.service = service;
         this.recordingService = recordingService;
         this.attendanceService = attendanceService;
+        this.quizAttemptService = quizAttemptService;
         this.teacherAuthGuard = teacherAuthGuard;
         this.studentAuthGuard = studentAuthGuard;
     }
@@ -73,20 +77,16 @@ public class RoleBasedLiveClassController {
         return service.endMeeting(id);
     }
 
-    @PutMapping("/api/teacher/live-classes/{id}")
-    public LiveClass teacherUpdate(@PathVariable Long id,
-                                   @RequestBody LiveClass liveClass,
-                                   HttpServletRequest request) {
+    @PutMapping({"/api/teacher/live-classes/{id}", "/api/teacher/live-classes/{id}/edit"})
+    public ResponseEntity<?> teacherEdit(@PathVariable Long id,
+                                         @RequestBody LiveClass liveClass,
+                                         HttpServletRequest request) {
         teacherAuthGuard.requireTeacher(request);
-        return service.updateMeeting(id, liveClass);
-    }
-
-    @DeleteMapping("/api/teacher/live-classes/{id}")
-    public String teacherDelete(@PathVariable Long id,
-                                HttpServletRequest request) {
-        teacherAuthGuard.requireTeacher(request);
-        service.deleteScheduledLiveClass(id);
-        return "Live class deleted successfully";
+        if (Boolean.TRUE.equals(liveClass.getDelete())) {
+            service.deleteScheduledLiveClass(id);
+            return ResponseEntity.ok("Live class deleted successfully");
+        }
+        return ResponseEntity.ok(service.updateMeeting(id, liveClass));
     }
 
     // Student join alias
@@ -178,6 +178,21 @@ public class RoleBasedLiveClassController {
             studentAuthGuard.requireStudent(request);
         }
         return service.getLookupData(teacherIds, courseIds, subjectIds);
+    }
+
+    @GetMapping("/api/teacher/live-classes/{id}/quiz-scores")
+    public List<QuizScoreResponse> getQuizScoresByLiveClass(@PathVariable Long id,
+                                                            HttpServletRequest request) {
+        teacherAuthGuard.requireTeacher(request);
+        return quizAttemptService.getScoresByLiveClass(id);
+    }
+
+    @GetMapping("/api/student/live-classes/{id}/quiz-score")
+    public QuizScoreResponse getStudentQuizScore(@PathVariable Long id,
+                                                 @RequestParam Long studentId,
+                                                 HttpServletRequest request) {
+        studentAuthGuard.requireStudent(request);
+        return quizAttemptService.getScoreForStudent(id, studentId);
     }
 
     // Recordings role split
