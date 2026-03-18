@@ -144,16 +144,16 @@ export const routes: Routes = [
             .then(m => m.StudentDashboardComponent)
       },
       {
-        path: 'notes',
-        loadComponent: () =>
-          import('./features/notes/notes.component')
-            .then(m => m.NotesComponent)
-      },
-      {
         path: 'my-courses',
         loadComponent: () =>
           import('./features/course-management/student/components/my-courses/my-courses')
             .then(m => m.MyCourses)
+      },
+      {
+        path: 'live-sessions/recording/:classId',
+        loadComponent: () =>
+          import('./features/live-classes/pages/student-recording/student-recording.component')
+            .then(m => m.StudentRecordingComponent)
       },
       {
         path: 'live-sessions',
@@ -349,7 +349,6 @@ export const routes: Routes = [
     loadComponent: () => import('./features/course-management/student/components/buy-courses/buy-courses').then(m => m.BuyCoursesComponent),
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
-      { path: 'notes', loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },

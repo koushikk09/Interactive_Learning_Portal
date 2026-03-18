@@ -8,6 +8,8 @@ public class QuizResultResponse {
     private Long quizId;
     private Long studentId;
     private Integer score;
+    private Integer totalMarks;
+    private Double percentage;
     private LocalDateTime submittedAt;
 
     public Long getAttemptId() { return attemptId; }
@@ -21,6 +23,12 @@ public class QuizResultResponse {
 
     public Integer getScore() { return score; }
     public void setScore(Integer score) { this.score = score; }
+
+    public Integer getTotalMarks() { return totalMarks; }
+    public void setTotalMarks(Integer totalMarks) { this.totalMarks = totalMarks; }
+
+    public Double getPercentage() { return percentage; }
+    public void setPercentage(Double percentage) { this.percentage = percentage; }
 
     public LocalDateTime getSubmittedAt() { return submittedAt; }
     public void setSubmittedAt(LocalDateTime submittedAt) { this.submittedAt = submittedAt; }

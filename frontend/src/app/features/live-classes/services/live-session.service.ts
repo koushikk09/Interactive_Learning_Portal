@@ -19,6 +19,8 @@ export interface LiveClass {
   recordingUrl?: string | null;
   recordingDurationMinutes?: number | null;
   totalAttended?: number;
+  quizScore?: number | null;
+  quizScorePercentage?: number | null;
 }
 
 export interface LookupItem {

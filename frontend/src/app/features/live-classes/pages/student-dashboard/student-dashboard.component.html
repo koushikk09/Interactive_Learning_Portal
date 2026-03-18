@@ -7,7 +7,7 @@
         <p class="text-sm text-gray-500 mt-0.5">Join live sessions, participate in polls and quizzes</p>
       </div>
       <div class="flex items-center gap-2">
-        <button (click)="refresh()"
+        <button (click)="manualRefresh()"
           class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium transition-colors">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round" width="16" height="16">
@@ -117,9 +117,7 @@
         <!-- Join Button -->
         <button (click)="joinClass(item)"
           class="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white text-[12px] font-semibold px-3 py-1.5 rounded-md transition-colors flex-shrink-0">
-          <svg viewBox="0 0 24 24" fill="white" stroke="none" width="14" height="14">
-            <polygon points="5 3 19 12 5 21 5 3"/>
-          </svg>
+          <lucide-icon [img]="PlayIcon" [size]="14" [strokeWidth]="2" [color]="'white'"></lucide-icon>
           Join Live Class
         </button>
       </article>
@@ -178,15 +176,6 @@
                     <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
                   </svg>
                   {{ scheduleLabel(item) }}
-                </span>
-                <span class="flex items-center gap-1">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" width="10" height="10">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                    <circle cx="9" cy="7" r="4"/>
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                  </svg>
-                  {{ studentCount(item) }}
                 </span>
               </div>
             </div>
@@ -248,35 +237,28 @@
             <p class="text-[11px] text-gray-500 mt-0.5">{{ teacherLabel(item.teacherId) }}</p>
             <div class="flex items-center gap-3 mt-1 text-[11px] text-gray-400 flex-wrap">
               <span>{{ item.scheduledTime | date:'mediumDate' }}</span>
-              <span>Duration: {{ item.durationMinutes }} mins</span>
+              <span>{{ durationLabel(item) }}</span>
+              <span class="flex items-center gap-1 text-blue-600 font-semibold">
+                <lucide-icon [img]="ScoreIcon" [size]="12" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
+                {{ quizScoreLabel(item) }}
+              </span>
             </div>
           </div>
           <!-- Actions -->
           <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
-            <button (click)="joinClass(item)"
+            <button (click)="openQuiz(item)"
               class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-[12px] font-medium transition-colors">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" width="13" height="13">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-              </svg>
+              <lucide-icon [img]="QuizIcon" [size]="13" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
               Take Quiz
             </button>
-            <button (click)="openRecording(item)" [disabled]="!item.recordingUrl"
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-[12px] font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" width="13" height="13">
-                <polygon points="23 7 16 12 23 17 23 7"/>
-                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
-              </svg>
+            <button (click)="openRecording(item)"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-[12px] font-medium transition-colors">
+              <lucide-icon [img]="RecordingIcon" [size]="13" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
               Recording
             </button>
-            <button
+            <button (click)="openNotes()"
               class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-[12px] font-medium transition-colors">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" width="13" height="13">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-              </svg>
+              <lucide-icon [img]="NotesIcon" [size]="13" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
               Notes
             </button>
           </div>
@@ -310,23 +292,3 @@
   }
 </div>
 </div>
-
-<!-- Video Player Modal -->
-@if (playerOpen) {
-  <div class="fixed inset-0 bg-black/60 flex items-center justify-center z-50" (click)="closePlayer()">
-    <div class="w-full max-w-4xl bg-white rounded-2xl p-4 shadow-2xl mx-4" (click)="$event.stopPropagation()">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-bold text-gray-900">{{ playerTitle }}</h3>
-        <button (click)="closePlayer()"
-          class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" width="15" height="15">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-          Close
-        </button>
-      </div>
-      <video class="w-full max-h-[70vh] bg-black rounded-xl" [src]="playerUrl" controls autoplay></video>
-    </div>
-  </div>
-}
