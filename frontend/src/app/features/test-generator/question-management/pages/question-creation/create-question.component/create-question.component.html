@@ -114,6 +114,9 @@
             rows="3"
             class="w-full rounded-lg border p-3 pr-12 focus:ring-2 focus:ring-blue-500">
           </textarea>
+          <div class="mt-2 p-3 bg-gray-50 border rounded">
+  <app-latex [content]="form.get('questionText')?.value"></app-latex>
+</div>
 
           <label class="absolute right-3 top-3 cursor-pointer text-gray-500 hover:text-blue-600">
 
@@ -341,8 +344,91 @@
       </div>
 
       }
+<!-- ================= NUMERICAL ================= -->
 
+@if (form.get('questionType')?.value === 'NUMERICAL') {
 
+<div class="grid grid-cols-2 gap-4">
+
+  <!-- MIN ANSWER -->
+  <div>
+    <label class="block text-sm font-medium mb-2">
+      Min Answer
+    </label>
+    <input
+      type="number"
+      formControlName="minAnswer"
+      class="w-full rounded-lg border p-2"
+      placeholder="Enter minimum value">
+  </div>
+
+  <!-- MAX ANSWER -->
+  <div>
+    <label class="block text-sm font-medium mb-2">
+      Max Answer
+    </label>
+    <input
+      type="number"
+      formControlName="maxAnswer"
+      class="w-full rounded-lg border p-2"
+      placeholder="Enter maximum value">
+  </div>
+
+</div>
+
+}
+
+<!-- ================= BOOLEAN ================= -->
+
+@if (form.get('questionType')?.value === 'BOOLEAN') {
+
+<div>
+  <label class="block text-sm font-medium mb-2">
+    Correct Answer
+  </label>
+
+  <div class="flex gap-6">
+
+    <label class="flex items-center gap-2">
+      <input
+        type="radio"
+        [value]="true"
+        formControlName="correctAnswer">
+      True
+    </label>
+
+    <label class="flex items-center gap-2">
+      <input
+        type="radio"
+        [value]="false"
+        formControlName="correctAnswer">
+      False
+    </label>
+
+  </div>
+</div>
+
+}
+   
+     
+
+<!-- ================= HINT ================= -->
+    
+      <div>
+
+        <label class="block text-sm font-medium mb-2">Hint</label>
+
+        <div class="relative">
+
+          <textarea
+            formControlName="hint"
+            rows="3"
+            class="w-full rounded-lg border p-3 pr-12">
+          </textarea>
+
+  
+        </div>
+       </div>
       <!-- ================= SOLUTION ================= -->
 
       <div>

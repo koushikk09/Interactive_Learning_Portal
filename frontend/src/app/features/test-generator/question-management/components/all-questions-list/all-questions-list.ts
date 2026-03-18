@@ -1,13 +1,14 @@
-import { Component, OnInit, signal, effect } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { QuestionService } from '../../services/question.service';
 import { QuestionResponse } from '../../models/question-response.model';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
+import { LatexComponent } from '../../../shared/components/latex.component/latex.component';
 
 @Component({
   selector: 'app-all-questions-list',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule,LatexComponent],
   templateUrl: './all-questions-list.html',
   styleUrl: './all-questions-list.css',
 })
@@ -21,6 +22,9 @@ export class AllQuestionsList implements OnInit {
   subject?: string;
   topic?: string;
   chapter?: string;
+  subjectId?: number;
+  topicId?: number
+  chapterId?: number;
 
   constructor(
     private questionService: QuestionService,
@@ -28,44 +32,37 @@ export class AllQuestionsList implements OnInit {
     private route: ActivatedRoute
   ) {}
 
-  filterEffect = effect(() => {
-
-    const data = this.questionService.questions();
-
-    if (!data || data.length === 0) return;
-
-    this.allQuestions.set(data);
-
-    let filtered = data;
-
-    if (this.subject && this.topic && this.chapter) {
-      filtered = data.filter(q =>
-        q.subjectName === this.subject &&
-        q.topicName === this.topic &&
-        q.chapterName === this.chapter
-      );
-    }
-
-    this.questions.set(filtered);
-
-  });
-
   ngOnInit(): void {
 
-    // ✅ Call API ONLY ONCE (cached in service)
-    this.questionService.loadQuestions();
-
-    // ✅ Listen to query params
     this.route.queryParams.subscribe(params => {
-      this.subject = params['subject'];
-      this.topic = params['topic'];
-      this.chapter = params['chapter'];
-    });
 
-   
+      this.subjectId = params['subjectId'];
+      this.topicId = params['topicId'];
+      this.chapterId = params['chapterId'];
+
+      // ✅ Call filtered API
+      if (this.subjectId && this.topicId && this.chapterId) {
+
+        this.questionService
+          .getFilteredQuestions(this.subjectId, this.topicId, this.chapterId)
+          .subscribe({
+            next: (res: QuestionResponse[]) => {
+              this.questions.set(res);
+              this.allQuestions.set(res);
+              console.log('Filtered Questions:', res);
+            },
+            error: (err) => {
+              console.error('Failed to fetch filtered questions:', err);
+            }
+          });
+
+      }
+
+    });
 
   }
 
+  // ✅ Edit (unchanged)
   editQuestion(questionNumber: number): void {
     this.router.navigate([
       'instructor/test-generator/question-management/update-question',
@@ -73,6 +70,7 @@ export class AllQuestionsList implements OnInit {
     ]);
   }
 
+  // ✅ Delete (unchanged)
   deleteQuestion(questionText: string): void {
 
     const confirmDelete = confirm('Are you sure you want to delete this question?');
@@ -96,6 +94,7 @@ export class AllQuestionsList implements OnInit {
 
   }
 
+  // ✅ Clear Filter (optional)
   clearFilter(): void {
     this.questions.set(this.allQuestions());
   }

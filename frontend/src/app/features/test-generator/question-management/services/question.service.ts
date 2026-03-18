@@ -115,4 +115,18 @@ loadQuestions() {
 
     return this.http.get(this.apiUrl + '/summary', { headers });
   }
+
+
+  getFilteredQuestions(subjectId: number, topicId: number, chapterId: number) {
+  return this.http.get<QuestionResponse[]>(
+    `http://localhost:8080/api/teacher/questions`,
+    {
+      params: {
+        subjectId: subjectId,
+        topicId: topicId,
+        chapterId: chapterId
+      }
+    }
+  );
+}
 }

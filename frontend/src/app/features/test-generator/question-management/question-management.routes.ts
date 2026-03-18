@@ -36,6 +36,7 @@ export const QUESTION_MANAGEMENT_ROUTES: Routes = [
 
   {
     path: 'all-questions',
+    data: { breadcrumb: 'All Questions' },
     component: AllQuestionsList
   }
 ];

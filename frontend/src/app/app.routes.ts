@@ -56,7 +56,7 @@ export const routes: Routes = [
       loadChildren: () =>
         import('./features/test-generator/test-generator.routes')
           .then(m => m.INSTRUCTOR_TEST_GENERATOR_ROUTES),
-            data: { breadcrumb: 'Test-generator' },
+           // data: { breadcrumb: 'Test-generator' },
     },
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
   ]

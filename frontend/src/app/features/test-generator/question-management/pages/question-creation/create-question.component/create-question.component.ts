@@ -15,11 +15,12 @@ import { QuestionService } from '../../../services/question.service';
 import { CourseService } from '../../../services/course.service';
 import { forkJoin, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
+import { LatexComponent } from '../../../../shared/components/latex.component/latex.component';
 
 @Component({
   standalone: true,
   selector: 'app-create-question',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, LatexComponent],
   templateUrl: './create-question.component.html'
 })
 export class CreateQuestionComponent implements OnInit {
@@ -353,13 +354,14 @@ optionPreviews: { [key: number]: string | null } = {};
       if (optionsPayload) {
         payload.options = optionsPayload;
       }
-
+      console.log('Submitting payload without images:', payload);
       this.questionService.createQuestion(payload).subscribe({
         next: () => alert("Question Created Successfully"),
         error: () => alert("Failed to create question")
       });
 
-    } else {
+    } 
+    else {
       const questionImage$ = this.uploadImageIfPresent(this.form.value.questionImage);
       const solutionImage$ = this.uploadImageIfPresent(this.form.value.solutionImage);
       const optionImageUploads = this.options.controls.map(opt =>
@@ -386,7 +388,7 @@ optionPreviews: { [key: number]: string | null } = {};
             if (optionsPayload) {
               payload.options = optionsPayload;
             }
-
+           
             return this.questionService.createQuestion(payload);
           })
         )

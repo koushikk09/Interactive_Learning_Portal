@@ -24,30 +24,33 @@ export class BreadcrumbComponent {
 
   buildBreadcrumb(route: ActivatedRoute, url: string = '', breadcrumbs: any[] = []): any[] {
 
-    const children = route.children;
+  const children = route.children;
 
-    if (children.length === 0) {
-      return breadcrumbs;
+  if (children.length === 0) return breadcrumbs;
+
+  for (let child of children) {
+
+    const routeURL = child.snapshot.url.map(segment => segment.path).join('/');
+
+    let nextUrl = url;
+
+    if (routeURL !== '') {
+      nextUrl += `/${routeURL}`;
     }
 
-    for (let child of children) {
+    const label = child.snapshot.data['breadcrumb'];
 
-      const routeURL = child.snapshot.url.map(segment => segment.path).join('/');
-
-      if (routeURL !== '') {
-        url += `/${routeURL}`;
-      }
-
-      const label = child.snapshot.data['breadcrumb'];
-
-      if (label) {
-        breadcrumbs.push({ label, url });
-      }
-
-      return this.buildBreadcrumb(child, url, breadcrumbs);
+    // ✅ Only push if:
+    // 1. label exists
+    // 2. URL actually changed (prevents duplicates)
+    if (label && nextUrl !== url) {
+      breadcrumbs.push({ label, url: nextUrl });
     }
 
-    return breadcrumbs;
+    return this.buildBreadcrumb(child, nextUrl, breadcrumbs);
   }
+
+  return breadcrumbs;
+}
 
 }
