@@ -17,13 +17,13 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
   private routerSub!: Subscription;
 
   sidebarItems = [
-    { label: 'Dashboard',             route: '/student/dashboard', badge: null },
-    { label: 'Buy Courses',           route: '/buy-courses',       badge: null },
-    { label: 'My Courses',            route: '/my-courses',        badge: null },
-    { label: 'Performance Analytics', route: '/analytics',         badge: null },
-    { label: 'Doubts & Chat',         route: '/doubts',            badge: 3    },
-    { label: 'Notes',                 route: '/student/notes',     badge: null },
-    { label: 'Feedback',              route: '/feedback',          badge: null },
+    { label: 'Dashboard', route: '/student/dashboard', badge: null },
+    { label: 'Buy Courses', route: '/buy-courses', badge: null },
+    { label: 'My Courses', route: '/student/my-courses', badge: null },
+    { label: 'Performance Analytics', route: '/student/analytics', badge: null },
+    { label: 'Doubts & Chat', route: '/doubts', badge: 3 },
+    { label: 'Notes', route: '/student/notes', badge: null },
+    { label: 'Feedback', route: '/feedback', badge: null },
   ];
 
   constructor(public theme: ThemeService, private router: Router) {}

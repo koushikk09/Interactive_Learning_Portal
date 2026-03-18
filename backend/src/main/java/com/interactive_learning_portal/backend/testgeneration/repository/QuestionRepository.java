@@ -50,8 +50,14 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
  
     @Query("SELECT q FROM Question q WHERE LOWER(q.questionText) IN :questionTexts")
     List<Question> findByQuestionTextsIgnoreCase(@Param("questionTexts") List<String> questionTexts);
- 
+
+    @Query("SELECT q FROM Question q WHERE q.createdBy = :createdBy AND LOWER(q.questionText) IN :questionTexts")
+    List<Question> findByCreatedByAndQuestionTextsIgnoreCase(@Param("createdBy") Long createdBy,
+                                                             @Param("questionTexts") List<String> questionTexts);
+
     Optional<Question> findByQuestionTextIgnoreCase(String questionText);
- 
+
+    Optional<Question> findByCreatedByAndQuestionTextIgnoreCase(Long createdBy, String questionText);
+
 }
  

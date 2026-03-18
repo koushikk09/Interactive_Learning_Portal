@@ -45,12 +45,28 @@
     <!-- LEFT COLUMN — Avatar card -->
     <div class="left-col">
       <div class="avatar-card">
-        <div class="avatar-circle" [style.background]="roleColor">
-          {{ editMode ? (editProfile.initials || profile.initials) : profile.initials }}
+
+        <!-- Avatar with camera + click to enlarge -->
+        <div class="avatar-wrapper">
+          <div class="avatar-circle"
+            [style.background]="avatarUrl ? 'transparent' : roleColor"
+            (click)="openAvatarModal()"
+            [style.cursor]="avatarUrl ? 'pointer' : 'default'">
+            <img *ngIf="avatarUrl" [src]="avatarUrl" class="avatar-img" alt="Profile"/>
+            <span *ngIf="!avatarUrl">{{ editMode ? (editProfile.initials || profile.initials) : profile.initials }}</span>
+          </div>
+          <label class="avatar-edit-btn" title="Change photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <input type="file" accept="image/*" (change)="onAvatarChange($event)" hidden/>
+          </label>
         </div>
 
         <div *ngIf="!editMode">
-          <div class="profile-name">{{ profile.fullName }}</div>
+          <div class="profile-name">{{ profile.fullName }} {{ profile.lastName }}</div>
           <div class="role-badge" [style.background]="roleColor + '22'" [style.color]="roleColor">{{ roleLabel }}</div>
           <p class="profile-bio">{{ profile.bio }}</p>
         </div>
@@ -70,6 +86,7 @@
             <div class="astat-label">{{ statB.label }}</div>
           </div>
         </div>
+
       </div>
     </div>
 
@@ -79,7 +96,6 @@
       <!-- ── PERSONAL INFORMATION ── -->
       <div class="info-card">
         <div class="card-title">Personal Information</div>
-
         <div class="fields-grid">
 
           <div class="field-group">
@@ -87,8 +103,6 @@
             <div *ngIf="!editMode" class="field-val">{{ profile.fullName }}</div>
             <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.fullName" placeholder="Full Name"/>
           </div>
-
-
 
           <div class="field-group">
             <label class="field-label">
@@ -201,8 +215,6 @@
             <input *ngIf="editMode" class="field-input" [(ngModel)]="editProfile.specialization" placeholder="Specialization"/>
           </div>
 
-
-
           <div class="field-group">
             <label class="field-label">Join Date</label>
             <div *ngIf="!editMode" class="field-val">{{ profile.joinDate }}</div>
@@ -310,6 +322,19 @@
         <button class="cancel-btn" (click)="closePasswordModal()">Cancel</button>
         <button class="save-btn" (click)="savePassword()">Update Password</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ── AVATAR LIGHTBOX MODAL ── -->
+  <div class="avatar-modal-overlay" *ngIf="showAvatarModal" (click)="closeAvatarModal()">
+    <div class="avatar-modal" (click)="$event.stopPropagation()">
+      <button class="avatar-modal-close" (click)="closeAvatarModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+      <img [src]="avatarUrl!" class="avatar-modal-img" alt="Profile Photo"/>
     </div>
   </div>
 

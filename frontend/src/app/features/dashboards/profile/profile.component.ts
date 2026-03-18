@@ -71,13 +71,28 @@ export class ProfileComponent implements OnInit {
   editProfile!: ProfileData;
   currentPassword = ''; newPassword = ''; confirmPassword = ''; passwordError = '';
 
+  // ── Avatar photo ──
+  avatarUrl: string | null = null;
+
+  onAvatarChange(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length) return;
+    const file = input.files[0];
+    const reader = new FileReader();
+    reader.onload = () => { this.avatarUrl = reader.result as string; };
+    reader.readAsDataURL(file);
+  }
+
+  showAvatarModal = false;
+openAvatarModal() { if (this.avatarUrl) this.showAvatarModal = true; }
+closeAvatarModal() { this.showAvatarModal = false; }
+
   ngOnInit() {
     const url = this.router.url;
     if (url.includes('/student/'))         this.role = 'student';
     else if (url.includes('/parent/'))     this.role = 'parent';
     else if (url.includes('/instructor/')) this.role = 'instructor';
     else if (url.includes('/admin/'))      this.role = 'admin';
-    // Static defaults — no localStorage, resets on refresh
     this.profile = { ...DEFAULTS[this.role] };
   }
 
