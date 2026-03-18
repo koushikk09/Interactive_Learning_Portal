@@ -1,6 +1,6 @@
 <!-- CONTENT ONLY — sidebar & topbar are in StudentLayoutComponent -->
 <div class="content">
-
+ 
   <!-- Breadcrumb -->
   <div class="breadcrumb">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
@@ -12,7 +12,7 @@
     <span class="bc-sep">›</span>
     <span class="bc-cur">My Notes</span>
   </div>
-
+ 
   <!-- Page header -->
   <div class="page-header">
     <div>
@@ -28,7 +28,7 @@
       New Note
     </button>
   </div>
-
+ 
   <!-- Controls: search + category pills -->
   <div class="controls-row">
     <div class="search-wrap">
@@ -49,7 +49,7 @@
       </button>
     </div>
   </div>
-
+ 
   <!-- Empty state -->
   <div class="empty-state" *ngIf="filteredNotes.length === 0">
     <div class="empty-icon">
@@ -65,14 +65,14 @@
     <p class="empty-sub" *ngIf="!searchQuery">Create your first note to get started</p>
     <button class="add-btn" (click)="openAdd()" style="margin-top:16px">+ New Note</button>
   </div>
-
+ 
   <!-- Notes grid -->
   <div class="notes-grid" *ngIf="filteredNotes.length > 0">
     <div class="note-card" *ngFor="let note of filteredNotes"
       [style.background]="theme.darkMode ? 'var(--surface)' : note.color"
       [style.border-color]="theme.darkMode ? 'var(--border)' : note.accent + '44'"
       (click)="openEdit(note)">
-
+ 
       <div class="note-top">
         <span class="note-tag" [style.background]="note.accent + '18'" [style.color]="note.accent">
           {{ note.category }}
@@ -98,13 +98,13 @@
           </button>
         </div>
       </div>
-
+ 
       <div class="pin-ribbon" *ngIf="note.pinned" [style.background]="note.accent">
         <svg viewBox="0 0 24 24" fill="white" stroke="none" width="9" height="9">
           <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17z"/>
         </svg>
       </div>
-
+ 
       <h3 class="note-title">{{ note.title }}</h3>
       <p class="note-preview">{{ note.content }}</p>
       <div class="note-footer">
@@ -114,9 +114,9 @@
       <div class="note-accent-bar" [style.background]="note.accent"></div>
     </div>
   </div>
-
+ 
 </div>
-
+ 
 <!-- ADD / EDIT MODAL -->
 <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
   <div class="modal" (click)="$event.stopPropagation()">
@@ -166,7 +166,7 @@
     </div>
   </div>
 </div>
-
+ 
 <!-- DELETE CONFIRM -->
 <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
   <div class="modal confirm-modal" (click)="$event.stopPropagation()">
@@ -185,3 +185,4 @@
     </div>
   </div>
 </div>
+ 

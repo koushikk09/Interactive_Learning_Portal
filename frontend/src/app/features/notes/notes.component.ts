@@ -14,7 +14,7 @@ export interface Note {
   createdAt: Date;
   updatedAt: Date;
 }
-
+ 
 @Component({
   selector: 'app-notes',
   standalone: true,
@@ -23,18 +23,18 @@ export interface Note {
   styleUrls: ['./notes.component.css']
 })
 export class NotesComponent implements OnInit {
-
+ 
   constructor(private router: Router, public theme: ThemeService) {}
-
+ 
   searchQuery = '';
   activeCategory = 'All';
   showModal = false;
   showDeleteConfirm = false;
   deleteTargetId: string | null = null;
   editingNote: Note | null = null;
-
+ 
   categories = ['All', 'Study', 'Personal', 'Ideas', 'Reminders'];
-
+ 
   noteColors = [
     { label: 'Blue',   value: '#eff6ff', accent: '#3b82f6' },
     { label: 'Green',  value: '#f0fdf4', accent: '#10b981' },
@@ -43,17 +43,17 @@ export class NotesComponent implements OnInit {
     { label: 'Rose',   value: '#fff1f2', accent: '#f43f5e' },
     { label: 'Teal',   value: '#f0fdfa', accent: '#14b8a6' },
   ];
-
+ 
   form: { title: string; content: string; category: string; color: string; accent: string; }
     = { title: '', content: '', category: 'Study', color: '#eff6ff', accent: '#3b82f6' };
-
+ 
   notes: Note[] = [];
-
+ 
   ngOnInit() {
     this.loadNotes();
-    if (this.notes.length === 0) this.seedNotes();
-  }
-
+  //   if (this.notes.length === 0) this.seedNotes();
+   }
+ 
   loadNotes() {
     try {
       const raw = localStorage.getItem('egt_notes');
@@ -67,24 +67,24 @@ export class NotesComponent implements OnInit {
       }
     } catch { this.notes = []; }
   }
-
+ 
   saveNotes() { localStorage.setItem('egt_notes', JSON.stringify(this.notes)); }
-
-  seedNotes() {
-    const seed: Omit<Note, 'id'>[] = [
-      { title: 'Integration Techniques', content: 'Review substitution method, integration by parts (∫u dv = uv − ∫v du), partial fractions for rational functions. Practice 10 problems from Chapter 7.', category: 'Study', color: '#eff6ff', accent: '#3b82f6', pinned: true, createdAt: new Date(Date.now() - 86400000 * 2), updatedAt: new Date(Date.now() - 86400000 * 2) },
-      { title: 'Doctor Appointment', content: 'Friday at 10:30 AM. Bring medical records and insurance card. Ask about the allergy test results.', category: 'Reminders', color: '#fff7ed', accent: '#f97316', pinned: true, createdAt: new Date(Date.now() - 86400000), updatedAt: new Date(Date.now() - 86400000) },
-      { title: 'Blog Post Ideas', content: 'Write about personal productivity while studying. Topics: Pomodoro technique, spaced repetition, digital note-taking tools, morning routines for students.', category: 'Ideas', color: '#faf5ff', accent: '#8b5cf6', pinned: false, createdAt: new Date(Date.now() - 3600000 * 5), updatedAt: new Date(Date.now() - 3600000 * 5) },
-      { title: 'Organic Chemistry — Reactions', content: 'Key reactions to memorise:\n• SN1 vs SN2 mechanisms\n• Aldol condensation\n• Grignard reagent reactions\n• Oxidation of alcohols', category: 'Study', color: '#f0fdf4', accent: '#10b981', pinned: false, createdAt: new Date(Date.now() - 3600000 * 10), updatedAt: new Date(Date.now() - 3600000 * 10) },
-      { title: 'Weekend Plans', content: 'Saturday: Go hiking at Nandi Hills. Meet friends for brunch at noon. Sunday: Study session 3–6 PM, then call home.', category: 'Personal', color: '#fff1f2', accent: '#f43f5e', pinned: false, createdAt: new Date(Date.now() - 3600000 * 20), updatedAt: new Date(Date.now() - 3600000 * 20) },
-      { title: "Newton's Laws — Quick Notes", content: '1st: An object at rest stays at rest (inertia).\n2nd: F = ma\n3rd: Every action has an equal and opposite reaction.', category: 'Study', color: '#f0fdfa', accent: '#14b8a6', pinned: false, createdAt: new Date(Date.now() - 3600000 * 30), updatedAt: new Date(Date.now() - 3600000 * 30) },
-    ];
-    this.notes = seed.map(n => ({ ...n, id: this.genId() }));
-    this.saveNotes();
-  }
-
+ 
+  // seedNotes() {
+  //   const seed: Omit<Note, 'id'>[] = [
+  //     { title: 'Integration Techniques', content: 'Review substitution method, integration by parts (∫u dv = uv − ∫v du), partial fractions for rational functions. Practice 10 problems from Chapter 7.', category: 'Study', color: '#eff6ff', accent: '#3b82f6', pinned: true, createdAt: new Date(Date.now() - 86400000 * 2), updatedAt: new Date(Date.now() - 86400000 * 2) },
+  //     { title: 'Doctor Appointment', content: 'Friday at 10:30 AM. Bring medical records and insurance card. Ask about the allergy test results.', category: 'Reminders', color: '#fff7ed', accent: '#f97316', pinned: true, createdAt: new Date(Date.now() - 86400000), updatedAt: new Date(Date.now() - 86400000) },
+  //     { title: 'Blog Post Ideas', content: 'Write about personal productivity while studying. Topics: Pomodoro technique, spaced repetition, digital note-taking tools, morning routines for students.', category: 'Ideas', color: '#faf5ff', accent: '#8b5cf6', pinned: false, createdAt: new Date(Date.now() - 3600000 * 5), updatedAt: new Date(Date.now() - 3600000 * 5) },
+  //     { title: 'Organic Chemistry — Reactions', content: 'Key reactions to memorise:\n• SN1 vs SN2 mechanisms\n• Aldol condensation\n• Grignard reagent reactions\n• Oxidation of alcohols', category: 'Study', color: '#f0fdf4', accent: '#10b981', pinned: false, createdAt: new Date(Date.now() - 3600000 * 10), updatedAt: new Date(Date.now() - 3600000 * 10) },
+  //     { title: 'Weekend Plans', content: 'Saturday: Go hiking at Nandi Hills. Meet friends for brunch at noon. Sunday: Study session 3–6 PM, then call home.', category: 'Personal', color: '#fff1f2', accent: '#f43f5e', pinned: false, createdAt: new Date(Date.now() - 3600000 * 20), updatedAt: new Date(Date.now() - 3600000 * 20) },
+  //     { title: "Newton's Laws — Quick Notes", content: '1st: An object at rest stays at rest (inertia).\n2nd: F = ma\n3rd: Every action has an equal and opposite reaction.', category: 'Study', color: '#f0fdfa', accent: '#14b8a6', pinned: false, createdAt: new Date(Date.now() - 3600000 * 30), updatedAt: new Date(Date.now() - 3600000 * 30) },
+  //   ];
+  //   this.notes = seed.map(n => ({ ...n, id: this.genId() }));
+  //   this.saveNotes();
+  // }
+ 
   genId(): string { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
-
+ 
   get filteredNotes(): Note[] {
     const q = this.searchQuery.toLowerCase().trim();
     return this.notes
@@ -95,33 +95,33 @@ export class NotesComponent implements OnInit {
         return b.updatedAt.getTime() - a.updatedAt.getTime();
       });
   }
-
+ 
   get pinnedCount(): number { return this.notes.filter(n => n.pinned).length; }
-
+ 
   countFor(cat: string): number {
     if (cat === 'All') return this.notes.length;
     return this.notes.filter(n => n.category === cat).length;
   }
-
+ 
   openAdd() {
     this.editingNote = null;
     this.form = { title: '', content: '', category: 'Study', color: '#eff6ff', accent: '#3b82f6' };
     this.showModal = true;
   }
-
+ 
   openEdit(note: Note) {
     this.editingNote = note;
     this.form = { title: note.title, content: note.content, category: note.category, color: note.color, accent: note.accent };
     this.showModal = true;
   }
-
+ 
   closeModal() { this.showModal = false; this.editingNote = null; }
-
+ 
   selectColor(c: { value: string; accent: string }) {
     this.form.color = c.value;
     this.form.accent = c.accent;
   }
-
+ 
   saveNote() {
     if (!this.form.title.trim()) return;
     if (this.editingNote) {
@@ -134,20 +134,20 @@ export class NotesComponent implements OnInit {
     this.saveNotes();
     this.closeModal();
   }
-
+ 
   togglePin(note: Note, e: Event) {
     e.stopPropagation();
     note.pinned = !note.pinned;
     note.updatedAt = new Date();
     this.saveNotes();
   }
-
+ 
   confirmDelete(id: string, e: Event) {
     e.stopPropagation();
     this.deleteTargetId = id;
     this.showDeleteConfirm = true;
   }
-
+ 
   doDelete() {
     if (this.deleteTargetId) {
       this.notes = this.notes.filter(n => n.id !== this.deleteTargetId);
@@ -156,9 +156,9 @@ export class NotesComponent implements OnInit {
     this.showDeleteConfirm = false;
     this.deleteTargetId = null;
   }
-
+ 
   cancelDelete() { this.showDeleteConfirm = false; this.deleteTargetId = null; }
-
+ 
   timeAgo(date: Date): string {
     const diff = Date.now() - date.getTime();
     const m = Math.floor(diff / 60000);
@@ -171,3 +171,4 @@ export class NotesComponent implements OnInit {
     return `${d} days ago`;
   }
 }
+ 
