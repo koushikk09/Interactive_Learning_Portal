@@ -1,82 +1,89 @@
-﻿<section class="min-h-screen bg-[#f1f4f8] px-6 py-5">
-  <!-- Header -->
-  <header class="flex justify-between items-center mb-2">
-    <span class="text-sm text-gray-400">Student / Live Classes</span>
-    <div class="flex gap-2">
-      <button (click)="refresh()"
-        class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-          stroke-linejoin="round" width="16" height="16">
-          <polyline points="23 4 23 10 17 10"/>
-          <polyline points="1 20 1 14 7 14"/>
-          <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
-        </svg>
-        Refresh
-      </button>
-      <button (click)="logout()"
-        class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-          stroke-linejoin="round" width="16" height="16">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-          <polyline points="16 17 21 12 16 7"/>
-          <line x1="21" y1="12" x2="9" y2="12"/>
-        </svg>
-        Logout
-      </button>
+<div class="min-h-screen bg-[#f5f7fb] font-sans">
+  <!-- Top Header -->
+  <div class="px-6 py-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Live Classes</h1>
+        <p class="text-sm text-gray-500 mt-0.5">Join live sessions, participate in polls and quizzes</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button (click)="refresh()"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium transition-colors">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" width="16" height="16">
+            <polyline points="23 4 23 10 17 10"/>
+            <polyline points="1 20 1 14 7 14"/>
+            <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+          </svg>
+          Refresh
+        </button>
+      </div>
     </div>
-  </header>
+  </div>
 
-  <!-- Hero -->
-  <div class="mb-5">
-    <h1 class="text-4xl font-bold text-gray-900">Live Classes</h1>
-    <p class="text-lg text-gray-500 mt-1">Join live sessions, participate in polls and quizzes</p>
+  <div class="px-6 pb-5">
+  <!-- Status Switcher -->
+  <div class="mb-3 rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 shadow-sm backdrop-blur">
+    <div class="flex justify-center">
+      <div class="w-full max-w-4xl">
+        <div class="inline-flex w-full items-center gap-1 rounded-2xl bg-slate-100 p-1">
+          <button type="button" (click)="setActiveTab('ONGOING')"
+            class="flex-1 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all"
+            [ngClass]="activeTab === 'ONGOING' ? 'bg-white text-red-600 shadow-sm ring-1 ring-red-100' : 'text-slate-600 hover:text-slate-900'">
+            Ongoing
+          </button>
+          <button type="button" (click)="setActiveTab('UPCOMING')"
+            class="flex-1 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all"
+            [ngClass]="activeTab === 'UPCOMING' ? 'bg-white text-blue-700 shadow-sm ring-1 ring-blue-100' : 'text-slate-600 hover:text-slate-900'">
+            Upcoming
+          </button>
+          <button type="button" (click)="setActiveTab('COMPLETED')"
+            class="flex-1 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all"
+            [ngClass]="activeTab === 'COMPLETED' ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100' : 'text-slate-600 hover:text-slate-900'">
+            Completed
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Filters -->
-  <div class="grid grid-cols-1 md:grid-cols-[1fr_220px] gap-3 mb-4">
+  <div class="mb-2">
     <input
       type="text"
       placeholder="Search session title"
       [(ngModel)]="searchText"
-      class="border border-gray-200 rounded-xl bg-white px-4 py-2.5 text-gray-900 placeholder:text-gray-400 outline-none focus:border-gray-300"
+      class="border border-gray-200 rounded-xl bg-white px-4 py-2 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-gray-300"
     />
-    <select
-      [(ngModel)]="statusFilter"
-      class="border border-gray-200 rounded-xl bg-white px-4 py-2.5 text-gray-700 outline-none focus:border-gray-300"
-    >
-      <option value="">All Status</option>
-      <option value="ONGOING">Ongoing</option>
-      <option value="UPCOMING">Upcoming</option>
-      <option value="COMPLETED">Past</option>
-      <option value="RECORDED">Recorded</option>
-    </select>
   </div>
 
-  @if (notice) {
-    <p class="text-green-700 text-sm mb-3">{{ notice }}</p>
-  }
   @if (loading) {
     <p class="text-gray-500 text-sm mb-3">Loading sessions...</p>
+  } @else if (notice) {
+    <p class="text-green-700 text-sm mb-3">{{ notice }}</p>
   }
 
   <!-- Ongoing Sessions -->
-  <section class="mt-6">
-    <div class="flex items-center gap-3 mb-4">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round" width="20" height="20">
-        <circle cx="12" cy="12" r="2"/>
-        <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
-      </svg>
-      <h2 class="text-xl font-bold text-gray-900">Ongoing Sessions</h2>
+  @if (activeTab === 'ONGOING') {
+  <section class="mt-4">
+    <div class="flex items-center gap-2 mb-2">
+      <div class="w-6 h-6 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" width="14" height="14">
+          <circle cx="12" cy="12" r="2"/>
+          <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
+        </svg>
+      </div>
+      <h2 class="text-lg md:text-xl font-bold text-gray-900">Ongoing Sessions</h2>
       <span class="px-3 py-0.5 rounded-full bg-red-500 text-white text-xs font-bold">Live</span>
     </div>
 
     @for (item of ongoing(); track item.id) {
-      <article class="border-2 border-red-200 rounded-2xl bg-white p-5 flex items-center gap-5 mb-3">
+      <article class="border border-red-200 rounded-2xl bg-white p-3 flex items-center gap-3 mb-2 shadow-sm">
         <!-- Icon -->
-        <div class="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center flex-shrink-0">
+        <div class="w-9 h-9 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center flex-shrink-0">
           <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" width="28" height="28">
+            stroke-linejoin="round" width="18" height="18">
             <circle cx="12" cy="12" r="2"/>
             <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
           </svg>
@@ -84,21 +91,21 @@
         <!-- Info -->
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-3 flex-wrap">
-            <h3 class="text-lg font-bold text-gray-900">{{ item.title }}</h3>
+            <h3 class="text-[13px] font-bold text-gray-900">{{ item.title }}</h3>
             <span class="px-3 py-0.5 rounded-full bg-red-500 text-white text-xs font-bold">Live Now</span>
           </div>
-          <p class="text-sm text-gray-500 mt-1">{{ teacherLabel(item.teacherId) }}</p>
-          <div class="flex items-center gap-4 mt-1 text-sm text-gray-400">
+          <p class="text-[11px] text-gray-500 mt-0.5">{{ teacherLabel(item.teacherId) }}</p>
+          <div class="flex items-center gap-4 mt-1 text-[11px] text-gray-400">
             <span class="flex items-center gap-1">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" width="14" height="14">
+                stroke-linejoin="round" width="10" height="10">
                 <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
               </svg>
               {{ startedAgoLabel(item) }}
             </span>
             <span class="flex items-center gap-1">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" width="14" height="14">
+                stroke-linejoin="round" width="10" height="10">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                 <circle cx="9" cy="7" r="4"/>
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
@@ -109,8 +116,8 @@
         </div>
         <!-- Join Button -->
         <button (click)="joinClass(item)"
-          class="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white font-semibold px-5 py-3 rounded-xl transition-colors flex-shrink-0">
-          <svg viewBox="0 0 24 24" fill="white" stroke="none" width="16" height="16">
+          class="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white text-[12px] font-semibold px-3 py-1.5 rounded-md transition-colors flex-shrink-0">
+          <svg viewBox="0 0 24 24" fill="white" stroke="none" width="14" height="14">
             <polygon points="5 3 19 12 5 21 5 3"/>
           </svg>
           Join Live Class
@@ -121,19 +128,40 @@
         No ongoing sessions.
       </div>
     }
+    <div class="mt-3 flex justify-center">
+      <div class="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-sm">
+        <button type="button" (click)="prevPage(activeTab)" [disabled]="!hasPrev(activeTab)"
+          class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" width="16" height="16">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="px-2 text-xs font-semibold text-slate-600">Page {{ pageLabel(activeTab) }}</div>
+        <button type="button" (click)="nextPage(activeTab)" [disabled]="!hasNext(activeTab)"
+          class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" width="16" height="16">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
   </section>
+  }
 
   <!-- Upcoming Sessions -->
-  <section class="mt-8">
-    <h2 class="text-xl font-bold text-gray-900 mb-4">Upcoming Sessions</h2>
+  @if (activeTab === 'UPCOMING') {
+  <section class="mt-4">
+    <h2 class="text-lg md:text-xl font-bold text-gray-900 mb-2">Upcoming Sessions</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       @for (item of upcoming(); track item.id) {
-        <article class="border border-gray-200 rounded-2xl bg-white p-5">
-          <div class="flex items-start gap-4">
+        <article class="border border-gray-200 rounded-2xl bg-white p-3">
+          <div class="flex items-start gap-3">
             <!-- Icon -->
-            <div class="w-14 h-14 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
               <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" width="24" height="24">
+                stroke-linejoin="round" width="18" height="18">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                 <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
                 <line x1="3" y1="10" x2="21" y2="10"/>
@@ -141,19 +169,19 @@
             </div>
             <!-- Info -->
             <div class="flex-1 min-w-0">
-              <h3 class="text-base font-bold text-gray-900">{{ item.title }}</h3>
-              <p class="text-sm text-gray-500 mt-1">{{ teacherLabel(item.teacherId) }}</p>
-              <div class="flex items-center gap-4 mt-2 text-sm text-gray-400 flex-wrap">
+              <h3 class="text-[13px] font-bold text-gray-900">{{ item.title }}</h3>
+              <p class="text-[11px] text-gray-500 mt-0.5">{{ teacherLabel(item.teacherId) }}</p>
+              <div class="flex items-center gap-4 mt-1 text-[11px] text-gray-400 flex-wrap">
                 <span class="flex items-center gap-1">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" width="14" height="14">
+                    stroke-linejoin="round" width="10" height="10">
                     <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
                   </svg>
                   {{ scheduleLabel(item) }}
                 </span>
                 <span class="flex items-center gap-1">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" width="14" height="14">
+                    stroke-linejoin="round" width="10" height="10">
                     <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                     <circle cx="9" cy="7" r="4"/>
                     <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
@@ -165,7 +193,7 @@
           </div>
           <!-- Reminder Button -->
           <button (click)="setReminder(item)"
-            class="w-full mt-4 flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium py-2.5 rounded-xl border border-gray-200 transition-colors text-sm">
+            class="w-full mt-2 flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium py-1.5 rounded-xl border border-gray-200 transition-colors text-[12px]">
             Set Reminder
           </button>
         </article>
@@ -175,18 +203,39 @@
         </div>
       }
     </div>
+    <div class="mt-3 flex justify-center">
+      <div class="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-sm">
+        <button type="button" (click)="prevPage(activeTab)" [disabled]="!hasPrev(activeTab)"
+          class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" width="16" height="16">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="px-2 text-xs font-semibold text-slate-600">Page {{ pageLabel(activeTab) }}</div>
+        <button type="button" (click)="nextPage(activeTab)" [disabled]="!hasNext(activeTab)"
+          class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" width="16" height="16">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
   </section>
+  }
 
   <!-- Past Sessions -->
-  <section class="mt-8 pb-10">
-    <h2 class="text-xl font-bold text-gray-900 mb-4">Past Sessions</h2>
+  @if (activeTab === 'COMPLETED') {
+  <section class="mt-4 pb-6">
+    <h2 class="text-lg md:text-xl font-bold text-gray-900 mb-2">Past Sessions</h2>
     <div class="flex flex-col gap-3">
       @for (item of completed(); track item.id) {
-        <article class="border border-gray-200 rounded-2xl bg-white px-5 py-4 flex items-center justify-between gap-4 flex-wrap">
+        <article class="border border-gray-200 rounded-2xl bg-white px-3 py-2.5 flex items-center justify-between gap-3 flex-wrap">
           <!-- Left Info -->
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-base font-bold text-gray-900">{{ item.title }}</h3>
+              <h3 class="text-[13px] font-bold text-gray-900">{{ item.title }}</h3>
               <span class="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-green-50 text-green-600 text-xs font-semibold border border-green-200">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"
                   stroke-linejoin="round" width="12" height="12">
@@ -196,8 +245,8 @@
                 Attended
               </span>
             </div>
-            <p class="text-sm text-gray-500 mt-1">{{ teacherLabel(item.teacherId) }}</p>
-            <div class="flex items-center gap-3 mt-1 text-sm text-gray-400 flex-wrap">
+            <p class="text-[11px] text-gray-500 mt-0.5">{{ teacherLabel(item.teacherId) }}</p>
+            <div class="flex items-center gap-3 mt-1 text-[11px] text-gray-400 flex-wrap">
               <span>{{ item.scheduledTime | date:'mediumDate' }}</span>
               <span>Duration: {{ item.durationMinutes }} mins</span>
             </div>
@@ -205,26 +254,26 @@
           <!-- Actions -->
           <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
             <button (click)="joinClass(item)"
-              class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-sm font-medium transition-colors">
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-[12px] font-medium transition-colors">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" width="15" height="15">
+                stroke-linejoin="round" width="13" height="13">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
               </svg>
               Take Quiz
             </button>
             <button (click)="openRecording(item)" [disabled]="!item.recordingUrl"
-              class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-[12px] font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" width="15" height="15">
+                stroke-linejoin="round" width="13" height="13">
                 <polygon points="23 7 16 12 23 17 23 7"/>
                 <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
               </svg>
               Recording
             </button>
             <button
-              class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-sm font-medium transition-colors">
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-[12px] font-medium transition-colors">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" width="15" height="15">
+                stroke-linejoin="round" width="13" height="13">
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
               </svg>
@@ -238,8 +287,29 @@
         </div>
       }
     </div>
+    <div class="mt-4 flex justify-center">
+      <div class="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-sm">
+        <button type="button" (click)="prevPage(activeTab)" [disabled]="!hasPrev(activeTab)"
+          class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" width="16" height="16">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="px-2 text-xs font-semibold text-slate-600">Page {{ pageLabel(activeTab) }}</div>
+        <button type="button" (click)="nextPage(activeTab)" [disabled]="!hasNext(activeTab)"
+          class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" width="16" height="16">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
   </section>
-</section>
+  }
+</div>
+</div>
 
 <!-- Video Player Modal -->
 @if (playerOpen) {

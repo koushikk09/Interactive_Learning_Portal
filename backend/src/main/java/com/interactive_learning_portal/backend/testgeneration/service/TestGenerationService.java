@@ -122,9 +122,6 @@ public class TestGenerationService {
             String chapterName,
             Difficulty difficulty,
             List<Difficulty> difficulties,
-            List<QuestionType> questionTypes,
-            Integer questionCount,
-            Integer durationMinutes,
             String createdRole) {
         if ((difficulty == null) && (difficulties == null || difficulties.isEmpty())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "difficulty is required");
@@ -141,15 +138,6 @@ public class TestGenerationService {
         );
         Integer examQuestionCount = resolveExamQuestionCountLenient(examCode, filterContext.subjectIds());
         Integer examDurationMinutes = resolveExamDurationMinutesLenient(examCode);
-        Integer resolvedQuestionCount = examQuestionCount != null ? examQuestionCount : questionCount;
-        Integer resolvedDurationMinutes = examDurationMinutes != null ? examDurationMinutes : durationMinutes;
-
-        if (resolvedQuestionCount == null || resolvedQuestionCount <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "questionCount is required when exam pattern is missing for " + examCode
-            );
-        }
 
         if (examQuestionCount != null) {
             validateExamConstraintsForSelectedSubjects(
@@ -165,11 +153,21 @@ public class TestGenerationService {
                 filterContext.topicIds(),
                 filterContext.chapterIds(),
                 mergeDifficulties(difficulty, difficulties),
-                questionTypes
+                null
         );
 
         if (questions.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions found");
+        }
+
+        int resolvedQuestionCount = examQuestionCount != null ? examQuestionCount : questions.size();
+        Integer resolvedDurationMinutes = examDurationMinutes;
+
+        if (resolvedQuestionCount <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "No questions found to build a custom test"
+            );
         }
 
         if (resolvedQuestionCount > questions.size()) {

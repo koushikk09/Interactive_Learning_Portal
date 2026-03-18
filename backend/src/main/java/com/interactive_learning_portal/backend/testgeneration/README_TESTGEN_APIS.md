@@ -15,7 +15,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Custom tests require `examCode` and `difficulty`.
 - Practice tests require `questionCount`.
 - Custom tests use the exam pattern for total questions and duration when available.
-- If exam pattern data is missing for the `examCode`, provide `questionCount` (required) and optional `durationMinutes`.
+- If exam pattern data is missing for the `examCode`, custom tests use all available questions for the selected subject/topic/chapter and leave duration empty.
 - Question option payloads can include `optionText`, `optionImageUrl`, and `correct` (responses echo `optionImageUrl`).
 
 ---
@@ -107,13 +107,12 @@ This document reflects the endpoints defined under `testgeneration/controller`.
   "topicName": "Kinematics",
   "chapterName": "Projectile Motion",
   "difficulty": "MEDIUM",
-  "difficulties": ["EASY", "MEDIUM", "HARD"],
-  "questionTypes": ["MCQ"]
+  "difficulties": ["EASY", "MEDIUM", "HARD"]
 }
 ```
 - Response type: `TestViewResponse`
 - Notes: `questionCount` and `durationMinutes` are derived from the exam pattern and are not taken from the request.
-- Notes: if exam pattern data is missing for the `examCode`, provide `questionCount` (required) and `durationMinutes` (optional).
+- Notes: if exam pattern data is missing for the `examCode`, the service uses all available questions and leaves duration empty.
 
 ### 6) Get All Student Tests
 - Method: `GET`
@@ -243,20 +242,21 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ### 22) List Questions
 - Method: `GET`
 - URL: `/api/teacher/questions`
-- Optional params: `subjectId`, `topicId`, `chapterId`
+- Required params: `subjectId`, `topicId`, `chapterId`
 - Response type: `List<TeacherQuestionView>`
-- Notes: results are filtered to the authenticated teacher (`created_by`).
+- Notes: results are filtered to the authenticated teacher (`created_by`) and limited to subjects the teacher specializes in.
 
 ### 23) Teacher Question Bank Summary
 - Method: `GET`
 - URL: `/api/teacher/questions/summary`
 - Response type: `QuestionBankSummaryResponse`
+- Notes: summary is limited to subjects the teacher specializes in.
 
 ### 24) Teacher Question Banks (Grouped by Subject/Topic/Chapter)
 - Method: `GET`
 - URL: `/api/teacher/questions/banks`
 - Response type: `List<QuestionBankCardView>`
-- Notes: uses the authenticated teacher from the JWT; no query filters.
+- Notes: uses the authenticated teacher from the JWT and is limited to subjects the teacher specializes in.
 
 ### 25) Teacher Questions Grouped by Subject (Full Questions)
 - Method: `GET`

@@ -72,9 +72,6 @@ public class TestController {
                 request.getChapterName(),
                 request.getDifficulty(),
                 request.getDifficulties(),
-                request.getQuestionTypes(),
-                request.getQuestionCount(),
-                request.getDurationMinutes(),
                 "STUDENT"
         );
         return ResponseEntity.ok(testGenerationService.toTestResponse(test, false));

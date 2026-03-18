@@ -1,7 +1,7 @@
 import { CommonModule, DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, of } from 'rxjs';
 import { BarChart3, LucideAngularModule, MessageCircle, Video } from 'lucide-angular';
 import { AuthService } from '../../services/auth.service';
 import { LiveClass, LiveClassDetailsResponse, LiveClassSummary, LiveSessionService } from '../../services/live-session.service';
@@ -152,55 +152,32 @@ export class TeacherViewDetailsComponent implements OnInit {
   private loadDetails(): void {
     this.loading = true;
     this.error = '';
-    forkJoin({
-      details: this.api.getLiveClassDetails(this.classId).pipe(catchError(() => of(null))),
-      base: this.api.getClassById(this.classId).pipe(catchError(() => of(null))),
-    }).subscribe({
-      next: ({ details, base }) => {
-        if (!details && !base) {
-          this.error = 'Unable to load session details.';
+    this.api.getLiveClassDetails(this.classId).pipe(catchError(() => of(null))).subscribe({
+      next: (details) => {
+        if (details) {
+          this.applyDetails(details, null);
           this.loading = false;
+          this.cdr.markForCheck();
           return;
         }
-        this.classInfo = base ?? undefined;
-        const detailsSource = this.unwrapDetails(details);
-        this.rawDetails = detailsSource ?? undefined;
-        const summarySource = this.readValue(detailsSource, [
-          'summary',
-          'liveClassSummary',
-          'sessionSummary',
-          'summaryResponse',
-        ]) ?? detailsSource;
-        this.summaryHasCounts = this.hasDefined(summarySource, ['pollCount', 'quizCount']);
-        const looksLikeDetails = this.hasDefined(detailsSource, [
-          'summary',
-          'title',
-          'scheduledTime',
-          'durationMinutes',
-          'totalAttendance',
-        ]);
-        if (looksLikeDetails && detailsSource?.summary) {
-          this.details = detailsSource as LiveClassDetailsResponse;
-          this.summary = this.normalizeSummary(detailsSource.summary, base)
-            ?? (detailsSource.summary as LiveClassSummary);
-        } else {
-          this.details = this.normalizeDetails(detailsSource, base) ?? undefined;
-          this.summary = this.normalizeSummary(summarySource, base)
-            ?? this.details?.summary
-            ?? this.normalizeSummary(base as any, base)
-            ?? this.summary;
-        }
-        if (this.details?.subjectName) this.subjectName = this.details.subjectName;
-        this.sessionDate = this.toDate(
-          this.details?.scheduledTime
-            ?? this.summary?.scheduledTime
-            ?? base?.scheduledTime,
-        );
-        const subjectId = this.resolveSubjectId();
-        if (subjectId && !this.subjectName) this.loadSubjectName(subjectId);
-        this.loadSummaryFallback();
-        this.loading = false;
-        this.cdr.markForCheck();
+        this.api.getClassById(this.classId).pipe(catchError(() => of(null))).subscribe({
+          next: (base) => {
+            if (!base) {
+              this.error = 'Unable to load session details.';
+              this.loading = false;
+              this.cdr.markForCheck();
+              return;
+            }
+            this.applyDetails(null, base);
+            this.loading = false;
+            this.cdr.markForCheck();
+          },
+          error: () => {
+            this.error = 'Unable to load session details.';
+            this.loading = false;
+            this.cdr.markForCheck();
+          },
+        });
       },
       error: () => {
         this.error = 'Unable to load session details.';
@@ -208,6 +185,50 @@ export class TeacherViewDetailsComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  private applyDetails(details: any | null, base: LiveClass | null): void {
+    if (!details && !base) {
+      this.error = 'Unable to load session details.';
+      return;
+    }
+    this.classInfo = base ?? undefined;
+    const detailsSource = this.unwrapDetails(details);
+    this.rawDetails = detailsSource ?? undefined;
+    const summarySource = this.readValue(detailsSource, [
+      'summary',
+      'liveClassSummary',
+      'sessionSummary',
+      'summaryResponse',
+    ]) ?? detailsSource;
+    this.summaryHasCounts = this.hasDefined(summarySource, ['pollCount', 'quizCount']);
+    const looksLikeDetails = this.hasDefined(detailsSource, [
+      'summary',
+      'title',
+      'scheduledTime',
+      'durationMinutes',
+      'totalAttendance',
+    ]);
+    if (looksLikeDetails && detailsSource?.summary) {
+      this.details = detailsSource as LiveClassDetailsResponse;
+      this.summary = this.normalizeSummary(detailsSource.summary, base)
+        ?? (detailsSource.summary as LiveClassSummary);
+    } else {
+      this.details = this.normalizeDetails(detailsSource, base) ?? undefined;
+      this.summary = this.normalizeSummary(summarySource, base)
+        ?? this.details?.summary
+        ?? this.normalizeSummary(base as any, base)
+        ?? this.summary;
+    }
+    if (this.details?.subjectName) this.subjectName = this.details.subjectName;
+    this.sessionDate = this.toDate(
+      this.details?.scheduledTime
+        ?? this.summary?.scheduledTime
+        ?? base?.scheduledTime,
+    );
+    const subjectId = this.resolveSubjectId();
+    if (subjectId && !this.subjectName) this.loadSubjectName(subjectId);
+    this.loadSummaryFallback();
   }
 
   private loadSummaryFallback(): void {

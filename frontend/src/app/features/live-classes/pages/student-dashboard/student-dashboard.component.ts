@@ -2,9 +2,10 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { LiveSessionService, LiveClass, LookupItem } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
+
+type DashboardTab = 'ONGOING' | 'UPCOMING' | 'COMPLETED';
 
 @Component({
   selector: 'app-student-dashboard',
@@ -15,10 +16,28 @@ import { AuthService } from '../../services/auth.service';
 })
 export class StudentDashboardComponent implements OnInit, OnDestroy {
   studentName = 'Student';
+  studentId = 0;
   classes: LiveClass[] = [];
   upcomingClasses: LiveClass[] = [];
   ongoingClasses: LiveClass[] = [];
   completedClasses: LiveClass[] = [];
+  readonly tabLabels: Record<DashboardTab, string> = {
+    ONGOING: 'Ongoing',
+    UPCOMING: 'Upcoming',
+    COMPLETED: 'Completed',
+  };
+  activeTab: DashboardTab = 'ONGOING';
+  pageSize = 5;
+  pageIndex: Record<DashboardTab, number> = {
+    ONGOING: 0,
+    UPCOMING: 0,
+    COMPLETED: 0,
+  };
+  pageHasNext: Record<DashboardTab, boolean> = {
+    ONGOING: false,
+    UPCOMING: false,
+    COMPLETED: false,
+  };
   searchText = '';
   statusFilter: '' | 'UPCOMING' | 'COMPLETED' | 'ONGOING' | 'RECORDED' = '';
   loading = false;
@@ -28,6 +47,7 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
   playerTitle = '';
   notice = '';
   private refreshTimer?: ReturnType<typeof setInterval>;
+  private noticeTimer?: ReturnType<typeof setTimeout>;
   private teacherNameById = new Map<number, string>();
   private courseNameById = new Map<number, string>();
   private subjectNameById = new Map<number, string>();
@@ -48,6 +68,7 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
     }
 
     this.studentName = user.userName;
+    this.studentId = user.userId;
     this.refresh();
     this.refreshTimer = setInterval(() => this.refresh(false), 10000);
   }
@@ -57,21 +78,76 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
       clearInterval(this.refreshTimer);
       this.refreshTimer = undefined;
     }
+    if (this.noticeTimer) {
+      clearTimeout(this.noticeTimer);
+      this.noticeTimer = undefined;
+    }
   }
 
   refresh(showLoading = true): void {
+    this.loadTab(this.activeTab, this.pageIndex[this.activeTab], showLoading);
+  }
+
+  setActiveTab(tab: DashboardTab): void {
+    if (this.activeTab === tab) return;
+    this.activeTab = tab;
+    this.loadTab(tab, this.pageIndex[tab], true);
+  }
+
+  pageLabel(tab: DashboardTab): number {
+    return (this.pageIndex[tab] ?? 0) + 1;
+  }
+
+  hasPrev(tab: DashboardTab): boolean {
+    return (this.pageIndex[tab] ?? 0) > 0;
+  }
+
+  hasNext(tab: DashboardTab): boolean {
+    return !!this.pageHasNext[tab];
+  }
+
+  prevPage(tab: DashboardTab): void {
+    if (this.loading || !this.hasPrev(tab)) return;
+    const nextPage = (this.pageIndex[tab] ?? 0) - 1;
+    this.loadTab(tab, nextPage, true);
+  }
+
+  nextPage(tab: DashboardTab): void {
+    if (this.loading || !this.hasNext(tab)) return;
+    const nextPage = (this.pageIndex[tab] ?? 0) + 1;
+    this.loadTab(tab, nextPage, true);
+  }
+
+  private loadTab(tab: DashboardTab, page: number, showLoading: boolean): void {
     if (showLoading) {
       this.loading = true;
     }
-    forkJoin([
-      this.api.getUpcomingClasses(),
-      this.api.getOngoingClasses(),
-      this.api.getCompletedClasses(),
-    ]).subscribe({
-      next: ([upcoming, ongoing, completed]) => {
-        this.upcomingClasses = this.sorted(upcoming);
-        this.ongoingClasses = this.sorted(ongoing);
-        this.completedClasses = this.sorted(completed);
+    const request = tab === 'UPCOMING'
+      ? this.api.getUpcomingClasses(page, this.pageSize, this.studentId)
+      : tab === 'ONGOING'
+        ? this.api.getOngoingClasses(page, this.pageSize, this.studentId)
+        : this.api.getCompletedClasses(page, this.pageSize, this.studentId);
+
+    request.subscribe({
+      next: (items) => {
+        const incoming = items ?? [];
+        if (!incoming.length && page > 0) {
+          this.pageHasNext[tab] = false;
+          this.loading = false;
+          return;
+        }
+
+        this.pageIndex[tab] = page;
+        this.pageHasNext[tab] = incoming.length === this.pageSize;
+
+        if (tab === 'UPCOMING') {
+          this.upcomingClasses = this.sorted(incoming);
+        } else if (tab === 'ONGOING') {
+          this.ongoingClasses = this.sorted(incoming);
+        } else {
+          this.completedClasses = this.sorted(incoming);
+        }
+
         this.classes = this.sorted([
           ...this.upcomingClasses,
           ...this.ongoingClasses,
@@ -85,14 +161,18 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
   }
 
   private sorted(classes: LiveClass[] | null | undefined): LiveClass[] {
+    const toTime = (value: any) => {
+      const ms = new Date(value).getTime();
+      return Number.isNaN(ms) ? 0 : ms;
+    };
     return (classes ?? []).sort(
-      (a, b) => new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime(),
+      (a, b) => toTime(b.scheduledTime) - toTime(a.scheduledTime),
     );
   }
 
   private matches(item: LiveClass, section: 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'RECORDED'): boolean {
     const q = this.searchText.trim().toLowerCase();
-    const byText = !q || item.title.toLowerCase().includes(q);
+    const byText = !q || (item.title ?? '').toLowerCase().includes(q);
     const bySection = section === 'RECORDED' ? !!item.recordingUrl : true;
     const byFilter = !this.statusFilter || this.statusFilter === section;
     return byText && bySection && byFilter;
@@ -104,20 +184,20 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
   recorded(): LiveClass[] { return this.classes.filter((it) => this.matches(it, 'RECORDED')); }
 
   joinClass(item: LiveClass): void {
-    this.api.joinClassAsStudent(item.id).subscribe({
+    const user = this.session.getSession();
+    if (!user?.userId) {
+      this.showNotice('Please login again to join this class.');
+      return;
+    }
+    this.api.joinClassAsStudent(item.id, user.userId).subscribe({
       next: (joined) => this.router.navigate(['/live', joined.id, 'student']),
-      error: () => (this.notice = 'Unable to join this class right now.'),
+      error: () => this.showNotice('Unable to join this class right now.'),
     });
   }
 
   setReminder(item: LiveClass): void {
     const when = this.scheduleLabel(item);
-    this.notice = `Reminder set for "${item.title}" at ${when}.`;
-    setTimeout(() => {
-      if (this.notice.startsWith('Reminder set')) {
-        this.notice = '';
-      }
-    }, 2500);
+    this.showNotice(`Reminder set for "${item.title}" at ${when}.`, 2500);
   }
 
   openRecording(item: LiveClass): void {
@@ -140,8 +220,23 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
     this.router.navigate(['/']);
   }
 
+  private showNotice(message: string, durationMs = 3000): void {
+    this.notice = message;
+    if (this.noticeTimer) {
+      clearTimeout(this.noticeTimer);
+      this.noticeTimer = undefined;
+    }
+    this.noticeTimer = setTimeout(() => {
+      this.notice = '';
+      this.noticeTimer = undefined;
+    }, Math.max(800, durationMs));
+  }
+
   scheduleLabel(item: LiveClass): string {
     const when = new Date(item.scheduledTime);
+    if (Number.isNaN(when.getTime())) {
+      return 'Time TBD';
+    }
     const now = new Date();
     const tomorrow = new Date(now);
     tomorrow.setDate(now.getDate() + 1);
@@ -156,6 +251,9 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
 
   startedAgoLabel(item: LiveClass): string {
     const startedAt = new Date(item.scheduledTime).getTime();
+    if (Number.isNaN(startedAt)) {
+      return 'Started recently';
+    }
     const deltaMinutes = Math.max(1, Math.floor((Date.now() - startedAt) / 60000));
     return `Started ${deltaMinutes} mins ago`;
   }
