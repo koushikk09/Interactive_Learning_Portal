@@ -2,6 +2,8 @@ package com.interactive_learning_portal.backend.testgeneration.controller;
 
 import java.util.List;
 
+import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.testgeneration.dto.AddQuestionsByTextRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateCustomTestRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreatePracticeTestRequest;
@@ -12,6 +14,8 @@ import com.interactive_learning_portal.backend.testgeneration.service.TestGenera
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,19 +24,25 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 @RestController
 @RequestMapping("/api/teacher/tests")
 public class TeacherTestController {
 
     private final TestGenerationService testGenerationService;
+    private final TeacherRepository teacherRepository;
 
-    public TeacherTestController(TestGenerationService testGenerationService) {
+    public TeacherTestController(TestGenerationService testGenerationService,
+                                 TeacherRepository teacherRepository) {
         this.testGenerationService = testGenerationService;
+        this.teacherRepository = teacherRepository;
     }
 
     @PostMapping("/practice")
     public ResponseEntity<TestViewResponse> createPracticeTest(@Valid @RequestBody CreatePracticeTestRequest request) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test test = testGenerationService.createPracticeTest(
                 request.getTestName(),
                 request.getExamCode(),
@@ -49,13 +59,15 @@ public class TeacherTestController {
                 request.getDifficulties(),
                 request.getQuestionTypes(),
                 request.getQuestionCount(),
-                "TEACHER"
+                "TEACHER",
+                resolvedTeacherId
         );
         return ResponseEntity.ok(testGenerationService.toTestResponse(test, true));
     }
 
     @PostMapping("/custom")
     public ResponseEntity<TestViewResponse> createCustomTest(@Valid @RequestBody CreateCustomTestRequest request) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test test = testGenerationService.createCustomTest(
                 request.getTestName(),
                 request.getExamCode(),
@@ -70,25 +82,37 @@ public class TeacherTestController {
                 request.getChapterName(),
                 request.getDifficulty(),
                 request.getDifficulties(),
-                "TEACHER"
+                "TEACHER",
+                resolvedTeacherId
         );
         return ResponseEntity.ok(testGenerationService.toTestResponse(test, false));
     }
 
     @GetMapping
     public ResponseEntity<List<TestViewResponse>> getAllTests() {
-        return ResponseEntity.ok(testGenerationService.toTestResponses(testGenerationService.getAllTests(), true));
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        return ResponseEntity.ok(
+                testGenerationService.toTestResponses(testGenerationService.getAllTests(resolvedTeacherId), true)
+        );
     }
 
     @GetMapping("/number/{testNumber}")
     public ResponseEntity<TestViewResponse> getTestByNumber(@PathVariable Integer testNumber) {
-        return ResponseEntity.ok(testGenerationService.toTestResponse(testGenerationService.getTestByNumber(testNumber), true));
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        return ResponseEntity.ok(
+                testGenerationService.toTestResponse(
+                        testGenerationService.getTestByNumber(resolvedTeacherId, testNumber),
+                        true
+                )
+        );
     }
 
     @PutMapping("/number/{testNumber}")
     public ResponseEntity<TestViewResponse> updateTestByNumber(@PathVariable Integer testNumber,
                                                                @RequestBody UpdateTestRequest request) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test updated = testGenerationService.updateTestByNumber(
+                resolvedTeacherId,
                 testNumber,
                 request.getTestName(),
                 request.getDurationMinutes(),
@@ -99,14 +123,40 @@ public class TeacherTestController {
 
     @DeleteMapping("/number/{testNumber}")
     public ResponseEntity<Void> deleteTestByNumber(@PathVariable Integer testNumber) {
-        testGenerationService.deleteTestByNumber(testNumber);
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        testGenerationService.deleteTestByNumber(resolvedTeacherId, testNumber);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/number/{testNumber}/questions")
     public ResponseEntity<TestViewResponse> addQuestionsByText(@PathVariable Integer testNumber,
                                                                @RequestBody AddQuestionsByTextRequest request) {
-        Test updated = testGenerationService.addQuestionsToTestByNumber(testNumber, request.getQuestionTexts());
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        Test updated = testGenerationService.addQuestionsToTestByNumber(
+                resolvedTeacherId,
+                testNumber,
+                request.getQuestionTexts()
+        );
         return ResponseEntity.ok(testGenerationService.toTestResponse(updated, true));
+    }
+
+    private Long resolveTeacherIdOrThrow() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        Long userId = null;
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof CustomUserDetails userDetails) {
+            userId = userDetails.getId();
+        }
+        String email = authentication.getName();
+        if (userId == null && (email != null && !email.isBlank())) {
+            userId = teacherRepository.findUserIdByEmail(email).orElse(null);
+        }
+        if (userId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to resolve user from JWT");
+        }
+        return teacherRepository.findUserIdByUserId(userId).orElse(userId);
     }
 }
