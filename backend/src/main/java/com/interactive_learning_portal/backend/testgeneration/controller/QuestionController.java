@@ -244,6 +244,13 @@ public class QuestionController {
         return ResponseEntity.noContent().build();
     }
 
+    @DeleteMapping("/number/{questionNumber}")
+    public ResponseEntity<Void> deleteQuestionByNumber(@PathVariable Integer questionNumber) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        questionService.deleteQuestionByNumber(resolvedTeacherId, questionNumber);
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping("/number/{questionNumber}")
     public ResponseEntity<CreateQuestionResponse> updateQuestionByNumber(
             @PathVariable Integer questionNumber,

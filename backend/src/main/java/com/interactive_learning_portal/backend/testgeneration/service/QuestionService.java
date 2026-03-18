@@ -234,9 +234,7 @@ public class QuestionService {
     public CreateQuestionResponse toCreateQuestionResponse(Question question, CreateQuestionRequest request) {
         CreateQuestionResponse response = new CreateQuestionResponse();
         response.setQuestionNumber(resolveQuestionNumber(question));
-        response.setCourseName(
-                question.getCourseName() != null ? question.getCourseName() : request.getCourseName()
-        );
+        response.setCourseName(question.getCourseName());
         response.setSubjectName(question.getSubjectName());
         response.setTopicName(question.getTopicName());
         response.setChapterName(question.getChapterName());
@@ -339,6 +337,11 @@ public class QuestionService {
         CatalogIds catalogIds = resolveCatalogIds(request);
 
         existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        if (request.getExamId() != null) {
+            existing.setExamId(Math.toIntExact(request.getExamId()));
+        } else if (!isBlank(request.getExamName())) {
+            existing.setExamId(resolveExamIdByName(request.getExamName()));
+        }
         existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
         existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
         existing.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
@@ -367,6 +370,11 @@ public class QuestionService {
         CatalogIds catalogIds = resolveCatalogIds(request);
 
         existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        if (request.getExamId() != null) {
+            existing.setExamId(Math.toIntExact(request.getExamId()));
+        } else if (!isBlank(request.getExamName())) {
+            existing.setExamId(resolveExamIdByName(request.getExamName()));
+        }
         existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
         existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
         existing.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
@@ -389,8 +397,11 @@ public class QuestionService {
         if (isBlank(questionText)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionText path value is required");
         }
-        Question existing = questionRepository.findByCreatedByAndQuestionTextIgnoreCase(teacherId, questionText.trim())
+        Question existing = questionRepository.findByQuestionTextIgnoreCase(questionText.trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
+        if (existing.getCreatedBy() != null && !existing.getCreatedBy().equals(teacherId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can delete only your own questions");
+        }
         deleteQuestionWithDependencies(existing);
     }
 
@@ -515,6 +526,22 @@ public class QuestionService {
                     "Provide subjectId/topicId/chapterId or subjectName/topicName/chapterName"
             );
         }
+
+        if (request.getQuestionType() != null) {
+            switch (request.getQuestionType()) {
+                case MCQ, MSQ, BOOLEAN -> {
+                    if (request.getOptions() == null || request.getOptions().isEmpty()) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "options are required for " + request.getQuestionType()
+                        );
+                    }
+                }
+                case NUMERICAL, SUBJECTIVE -> {
+                    // options are optional for these types
+                }
+            }
+        }
     }
 
     private CatalogIds resolveCatalogIds(CreateQuestionRequest request) {
@@ -529,7 +556,7 @@ public class QuestionService {
 
         Long resolvedCourseId = request.getCourseId() != null
                 ? request.getCourseId()
-                : resolveCourseId(request.getCourseName(), catalog.subjectId());
+                : resolveCourseId(null, catalog.subjectId());
 
         return new CatalogIds(
                 resolvedCourseId,
@@ -548,6 +575,11 @@ public class QuestionService {
             question.setCreatedBy(request.getTeacherId());
         }
         question.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
+        if (request.getExamId() != null) {
+            question.setExamId(Math.toIntExact(request.getExamId()));
+        } else if (!isBlank(request.getExamName())) {
+            question.setExamId(resolveExamIdByName(request.getExamName()));
+        }
         question.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
         question.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
         question.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
@@ -608,6 +640,34 @@ public class QuestionService {
             return fallbackExamId;
         }
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve examId for question");
+    }
+
+    private Integer resolveExamIdByName(String examName) {
+        if (isBlank(examName)) {
+            return null;
+        }
+        List<Integer> ids = jdbcTemplate.query(
+                "SELECT id FROM exams WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1",
+                (rs, rowNum) -> rs.getInt("id"),
+                examName.trim()
+        );
+        if (!ids.isEmpty()) {
+            return ids.get(0);
+        }
+        String normalizedInput = normalizeExamToken(examName);
+        List<Integer> normalized = jdbcTemplate.query(
+                "SELECT id FROM exams WHERE UPPER(REPLACE(REPLACE(REPLACE(name, ' ', ''), '-', ''), '_', '')) = ?",
+                (rs, rowNum) -> rs.getInt("id"),
+                normalizedInput
+        );
+        if (!normalized.isEmpty()) {
+            return normalized.get(0);
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid examName: " + examName);
+    }
+
+    private String normalizeExamToken(String value) {
+        return value == null ? "" : value.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
     }
 
     private List<QuestionOption> toOptionEntities(List<QuestionOptionRequest> options) {
