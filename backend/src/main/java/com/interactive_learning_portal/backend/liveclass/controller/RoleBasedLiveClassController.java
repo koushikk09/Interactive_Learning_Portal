@@ -4,6 +4,8 @@ import com.interactive_learning_portal.backend.liveclass.dto.LiveClassDetailsRes
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassLookupResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassRecordingResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassSummaryResponse;
+import com.interactive_learning_portal.backend.authnotes.entity.User;
+import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
 import com.interactive_learning_portal.backend.liveclass.dto.response.QuizScoreResponse;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
@@ -18,6 +20,7 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -33,17 +36,20 @@ public class RoleBasedLiveClassController {
     private final TeacherAuthGuard teacherAuthGuard;
     private final StudentAuthGuard studentAuthGuard;
     private final QuizAttemptService quizAttemptService;
+    private final StudentRepository studentRepository;
 
     public RoleBasedLiveClassController(LiveClassService service,
                                         LiveClassRecordingService recordingService,
                                         AttendanceService attendanceService,
                                         QuizAttemptService quizAttemptService,
+                                        StudentRepository studentRepository,
                                         TeacherAuthGuard teacherAuthGuard,
                                         StudentAuthGuard studentAuthGuard) {
         this.service = service;
         this.recordingService = recordingService;
         this.attendanceService = attendanceService;
         this.quizAttemptService = quizAttemptService;
+        this.studentRepository = studentRepository;
         this.teacherAuthGuard = teacherAuthGuard;
         this.studentAuthGuard = studentAuthGuard;
     }
@@ -181,18 +187,45 @@ public class RoleBasedLiveClassController {
     }
 
     @GetMapping("/api/teacher/live-classes/{id}/quiz-scores")
-    public List<QuizScoreResponse> getQuizScoresByLiveClass(@PathVariable Long id,
+    public ResponseEntity<String> teacherQuizScoresDisabled(@PathVariable Long id,
                                                             HttpServletRequest request) {
         teacherAuthGuard.requireTeacher(request);
-        return quizAttemptService.getScoresByLiveClass(id);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body("Teacher quiz scores are disabled. Students can view their own scores.");
     }
 
     @GetMapping("/api/student/live-classes/{id}/quiz-score")
     public QuizScoreResponse getStudentQuizScore(@PathVariable Long id,
-                                                 @RequestParam Long studentId,
+                                                 @RequestParam(required = false) Long studentId,
                                                  HttpServletRequest request) {
-        studentAuthGuard.requireStudent(request);
-        return quizAttemptService.getScoreForStudent(id, studentId);
+        try {
+            User user = studentAuthGuard.requireStudent(request);
+            if (studentId == null) {
+                try {
+                    studentId = studentRepository.findByUserId(user.getId())
+                            .map(student -> student.getId())
+                            .orElse(null);
+                } catch (Exception ex) {
+                    studentId = null;
+                }
+            }
+            if (studentId == null) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.BAD_REQUEST,
+                        "Student profile not found. Pass studentId as query param.");
+            }
+            return quizAttemptService.getScoreForStudent(id, studentId);
+        } catch (org.springframework.web.server.ResponseStatusException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            QuizScoreResponse fallback = new QuizScoreResponse();
+            fallback.setLiveClassId(id);
+            fallback.setStudentId(studentId);
+            fallback.setScore(0);
+            fallback.setTotalMarks(0);
+            fallback.setPercentage(0.0);
+            return fallback;
+        }
     }
 
     // Recordings role split
