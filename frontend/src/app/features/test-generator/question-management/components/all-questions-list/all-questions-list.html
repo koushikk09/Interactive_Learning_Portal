@@ -1,118 +1,194 @@
-<div class="p-6 space-y-6">
+<div class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 py-10 px-6">
 
-  <h2 class="text-2xl font-bold text-gray-800">
-    All Questions
-  </h2>
-
-  <!-- No Questions State -->
-  @if (questions().length === 0) {
-    <div class="text-center text-gray-500 bg-gray-100 p-6 rounded-lg">
-      No questions available.
+  <!-- Header -->
+  <div class="max-w-6xl mx-auto mb-10 flex justify-between items-center">
+    <div>
+      <h1 class="text-3xl font-bold text-slate-800">
+        All Questions
+      </h1>
+      <p class="text-slate-500 mt-1">
+        Manage and review your entire question bank
+      </p>
     </div>
-  }
 
-  <!-- Questions List -->
-  @for (q of questions(); track q.questionNumber; let i = $index) {
+    <div class="text-sm text-blue-600 font-medium bg-blue-100 px-4 py-2 rounded-lg shadow-sm">
+      {{ questions().length }} Questions
+    </div>
+  </div>
 
-    <div class="bg-white shadow-md rounded-xl p-6 space-y-4 border">
+  <div class="max-w-6xl mx-auto space-y-8">
 
-      <!-- Header Section -->
-      <div class="flex justify-between items-start">
+    <!-- Empty State -->
+    @if (questions().length === 0) {
 
-        <div class="flex-1">
-
-          <!-- 🔥 Dynamic UI Numbering -->
-          <h3 class="text-lg font-semibold text-gray-800">
-            Q{{ i + 1 }}. {{ q.questionText }}
-          </h3>
-
-          <p class="text-sm text-gray-500 mt-1">
-            {{ q.courseName }} • {{ q.subjectName }}
-          </p>
-
-          <p class="text-sm text-gray-400">
-            {{ q.chapterName }} → {{ q.topicName }}
-          </p>
-
-        </div>
-
-        <!-- Difficulty Badge -->
-        <div class="ml-4">
-
-          @if (q.difficulty === 'EASY') {
-            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">
-              EASY
-            </span>
-          }
-
-          @if (q.difficulty === 'MEDIUM') {
-            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-700">
-              MEDIUM
-            </span>
-          }
-
-          @if (q.difficulty === 'HARD') {
-            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700">
-              HARD
-            </span>
-          }
-
-        </div>
-
+      <div class="bg-white/70 backdrop-blur border border-blue-100 rounded-2xl shadow-md p-12 text-center text-slate-500">
+        No questions available.
       </div>
 
-      <!-- Marks + Delete -->
-      <div class="flex justify-between items-center text-sm text-gray-600">
+    }
 
-        <div>
-          Marks:
-          <span class="font-semibold">{{ q.marks }}</span>
-        </div>
+    <!-- Question Cards -->
+    @for (q of questions(); track q.questionNumber; let i = $index) {
 
-        <button
-          (click)="deleteQuestion(q.questionNumber)"
-          class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1 rounded-lg transition">
-          Delete
-        </button>
+      <div class="bg-white/80 backdrop-blur border border-blue-100 rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 p-6 space-y-6">
 
-      </div>
+        <!-- Question Header -->
+        <div class="flex justify-between gap-6">
 
-      <!-- MCQ Options -->
-      @if (q.questionType === 'MCQ') {
+          <div class="flex-1">
 
-        <div class="grid gap-2 mt-2">
+            <h2 class="text-lg font-semibold text-slate-800 leading-relaxed">
 
-          @for (opt of q.options; track opt.optionText) {
+             <span class="text-blue-600 font-bold">Q{{ i + 1 }}.</span>
 
-            <div class="flex items-center justify-between border rounded-lg px-4 py-2 hover:bg-gray-50">
+<app-latex [content]="q.questionText.split('![')[0]"></app-latex>
 
-              <span class="text-gray-700">
-                {{ opt.optionText }}
+            </h2>
+
+            <!-- Image -->
+            @if (q.questionText.includes('![')) {
+
+              <div class="mt-4">
+
+                <img
+                  [src]="q.questionText.match(/\((.*?)\)/)?.[1]"
+                  alt="Question Image"
+                  class="max-h-72 rounded-xl border border-blue-100 object-contain shadow"
+                />
+
+              </div>
+
+            }
+
+            <!-- Metadata -->
+            <div class="mt-4 flex flex-wrap gap-3 text-xs">
+
+              <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">
+                {{ q.courseName }}
               </span>
 
-              @if (opt.correct) {
-                <span class="text-green-600 text-xs font-semibold">
-                  Correct
-                </span>
-              }
+              <span class="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full font-medium">
+                {{ q.subjectName }}
+              </span>
+
+              <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full">
+                {{ q.chapterName }} → {{ q.topicName }}
+              </span>
 
             </div>
 
-          }
+          </div>
+
+          <!-- Difficulty -->
+          <div>
+
+            @if (q.difficulty === 'EASY') {
+              <span class="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700 shadow-sm">
+                EASY
+              </span>
+            }
+
+            @if (q.difficulty === 'MEDIUM') {
+              <span class="px-3 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-700 shadow-sm">
+                MEDIUM
+              </span>
+            }
+
+            @if (q.difficulty === 'HARD') {
+              <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700 shadow-sm">
+                HARD
+              </span>
+            }
+
+          </div>
 
         </div>
 
-      }
+        <!-- Marks + Actions -->
+        <div class="flex justify-between items-center border-t border-blue-100 pt-4">
 
-      <!-- Hint Section -->
-      @if (q.hint) {
-        <div class="bg-blue-50 border border-blue-200 p-3 rounded-lg text-sm text-blue-700">
-          Hint: {{ q.hint }}
+          <div class="text-sm text-slate-600">
+            Marks :
+            <span class="font-semibold text-slate-800">
+              {{ q.marks }}
+            </span>
+          </div>
+
+          <div class="flex gap-3">
+
+            <button
+              (click)="editQuestion(q.questionNumber)"
+              class="px-4 py-1.5 text-sm bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-lg shadow transition">
+              Edit
+            </button>
+
+            <button
+              (click)="deleteQuestion(q.questionNumber)"
+              class="px-4 py-1.5 text-sm bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white rounded-lg shadow transition">
+              Delete
+            </button>
+
+          </div>
+
         </div>
-      }
 
-    </div>
+        <!-- Options -->
+        @if (q.questionType === 'MCQ') {
 
-  }
+          <div class="grid gap-3">
+
+            @for (opt of q.options; track $index; let j = $index) {
+
+              <div
+                class="flex items-center justify-between border border-blue-100 rounded-xl px-4 py-3 hover:bg-blue-50 transition">
+
+                <div class="flex items-center gap-3">
+
+                  <span class="font-semibold text-blue-600">
+                    {{ ['A','B','C','D'][j] }}.
+                  </span>
+
+                  <span class="text-slate-700">
+                    {{ opt.optionText }}
+                  </span>
+
+                </div>
+
+                @if (opt.correct) {
+
+                  <span class="text-green-700 text-xs font-semibold bg-green-100 px-2 py-1 rounded">
+                    ✔ Correct
+                  </span>
+
+                }
+
+              </div>
+
+            }
+
+          </div>
+
+        }
+
+        <!-- Hint -->
+        @if (q.hint) {
+
+          <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-700 shadow-sm">
+
+            <span class="font-semibold">
+              Hint:
+            </span>
+
+            {{ q.hint }}
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+  </div>
 
 </div>

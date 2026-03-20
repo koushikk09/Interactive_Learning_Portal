@@ -17,7 +17,7 @@
   width: 100vw; height: 100vh;
   font-family: 'Segoe UI', system-ui, sans-serif;
   background: var(--bg);
-  overflow: hidden;
+ display: flex;
   transition: background 0.3s ease, color 0.3s ease;
 }
 
@@ -178,4 +178,4 @@
 .dropdown-divider { height: 1px; background: var(--border); }
 
 /* CONTENT WRAP */
-.content-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.content-wrap { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }

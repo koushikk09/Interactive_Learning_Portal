@@ -22,15 +22,15 @@ export class DonutChart {
   });
 
   chartOptions: ChartConfiguration<'doughnut'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-
-    plugins: {
-      legend: {
-        position: 'bottom'
-      }
+  responsive: true,
+  maintainAspectRatio: false,
+  cutout: '65%', // donut shape
+  plugins: {
+    legend: {
+      position: 'bottom'
     }
-  };
+  }
+}
 
   constructor() {
     effect(() => {

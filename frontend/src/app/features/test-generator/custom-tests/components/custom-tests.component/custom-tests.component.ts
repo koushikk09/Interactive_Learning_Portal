@@ -42,7 +42,7 @@ export class CustomTestsComponent {
 
   generateTest(): void {
     this.router.navigate([
-  'test-generator/exam/custom-test',
+  'student/test-generator/exam/custom-test',
   this.selectedSubject,
   this.selectedTopic,
   this.selectedDifficulty,

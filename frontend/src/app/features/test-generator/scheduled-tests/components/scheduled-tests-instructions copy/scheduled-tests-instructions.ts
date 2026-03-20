@@ -24,7 +24,7 @@ export class ScheduledTestsInstructions {
   if (this.form.valid) {
     const examType = 'eamcet'; // This can be dynamic based on your requirements
     this.router.navigate([
-      '/test-generatorm   /exam',
+      '/student/test-generator/exam',
       examType
     ]);
   }

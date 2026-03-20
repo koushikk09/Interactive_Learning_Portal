@@ -1,1 +1,98 @@
-<p>student-dashboard works!</p>
+<div class="max-w-7xl mx-auto px-6 py-8">
+
+  <!-- Header -->
+  <div class="mb-8">
+    <h1 class="text-2xl font-semibold text-gray-900">
+      Student Overall Analytics
+    </h1>
+
+    <p class="text-sm text-gray-500 mt-1">
+      Track your progress, analyze your performance, and improve with every test.
+    </p>
+  </div>
+
+  <!-- Subject Filter -->
+  <app-subject-filter></app-subject-filter>
+
+  <!-- Metric Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
+
+    <app-metric-card title="Overall Rank" [value]="store.overallRank()" subtitle="Leaderboard position" iconName="award"
+      iconColor="text-indigo-600">
+    </app-metric-card>
+
+    <app-metric-card title="Average Score" [value]="store.avgScore()" subtitle="Average test performance"
+      iconName="bar-chart-2" iconColor="text-blue-600">
+    </app-metric-card>
+
+    <app-metric-card title="Overall Accuracy" [value]="store.overallAccuracy()" subtitle="Answer accuracy rate"
+      iconName="target" iconColor="text-emerald-600">
+    </app-metric-card>
+
+    <app-metric-card title="Streak" [value]="store.streakDisplay()" subtitle="Active streak" iconName="zap"
+      iconColor="text-orange-500">
+    </app-metric-card>
+
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8 items-stretch">
+
+    <!-- LEFT: Score Trend -->
+    <div class="lg:col-span-2 flex flex-col bg-white border border-gray-100 rounded-2xl shadow-sm p-6 h-full">
+
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        Score Trend
+      </h2>
+
+      <!-- Chart -->
+      <div class="flex-1 min-h-[280px]">
+
+        <app-line-chart class="block w-full h-full" [labels]="store.scoreTrendLabels()"
+          [data]="store.scoreTrendValues()">
+        </app-line-chart>
+
+      </div>
+
+      <!-- Avg -->
+      <div class="mt-4 text-sm text-gray-500">
+        Average Score:
+        <span class="font-semibold text-gray-900">
+          {{ store.scoreTrendAverage() }}
+        </span>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Leaderboard -->
+    <div class="bg-white border border-gray-100 rounded-2xl shadow-sm p-6 flex flex-col h-full">
+
+      <app-leaderboard class="flex-1"></app-leaderboard>
+
+    </div>
+
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8 items-start">
+
+    <app-overall-subject-breakdown></app-overall-subject-breakdown>
+
+    <app-overall-difficulty-analysis></app-overall-difficulty-analysis>
+
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+
+    <app-overall-accuracy-analysis></app-overall-accuracy-analysis>
+
+    <app-overall-time-analysis></app-overall-time-analysis>
+
+  </div>
+
+  <div class="mt-8">
+    <app-overall-weak-strong></app-overall-weak-strong>
+  </div>
+
+  <div class="mt-8">
+    <app-test-tracking></app-test-tracking>
+  </div>
+
+</div>
