@@ -47,12 +47,12 @@ export class TestReport implements OnInit {
   ) { }
   ngOnInit() {
 
-    this.store.loadTestReport('520')
-
     this.route.queryParams.subscribe(params => {
 
+      const testId = params['testId'] || '520'
       const subject = params['subject'] || 'ALL'
 
+      this.store.loadTestReport(testId)
       this.store.syncSubject(subject)
 
     })

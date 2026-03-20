@@ -1,0 +1,51 @@
+<app-analytics-chart-card title="Accuracy Analysis">
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- Subject Accuracy -->
+        <div>
+            <p class="text-sm font-medium text-gray-700 mb-2">
+                Subject-wise Accuracy
+            </p>
+
+            <div class="h-[220px]">
+                <app-bar-chart [labels]="subjectLabels()" [datasets]="subjectDataset()">
+                </app-bar-chart>
+            </div>
+        </div>
+
+        <!-- Difficulty Accuracy -->
+        <div>
+            <p class="text-sm font-medium text-gray-700 mb-2">
+                Difficulty-wise Accuracy
+            </p>
+
+            <div class="h-[220px]">
+                <app-bar-chart [labels]="difficultyLabels()" [datasets]="difficultyDataset()">
+                </app-bar-chart>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Pills -->
+    <div class="mt-6 pt-4 border-t border-gray-100">
+
+        <div class="flex flex-wrap gap-3">
+
+            @for (s of store.overallSubjectAccuracy(); track s.subject) {
+
+            <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs">
+
+                <span class="font-semibold text-gray-700">{{s.subject}}</span>
+                <span class="text-indigo-600 ml-1">{{s.accuracy}}%</span>
+
+            </div>
+
+            }
+
+        </div>
+
+    </div>
+
+</app-analytics-chart-card>
