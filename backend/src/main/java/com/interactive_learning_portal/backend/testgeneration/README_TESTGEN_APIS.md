@@ -281,6 +281,8 @@ This document reflects the endpoints defined under `testgeneration/controller`.
   "questionType": "NUMERICAL",
   "difficulty": "EASY",
   "marks": 1,
+  "numericalMin": 9.7,
+  "numericalMax": 9.9,
   "solution": "9.8",
   "hint": "Use standard gravity value."
 }
