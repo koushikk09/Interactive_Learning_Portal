@@ -7,6 +7,8 @@ import { OverallAnalyticsMock } from '../../assets/mock-data/overall-analytics.m
 import { ScoreTrendResponse } from '../../assets/mock-data/overall-analytics.mock';
 import { OverallAnalyticsResponse } from '../../assets/mock-data/overall-analytics.mock';
 import { OverallDifficulty } from '../../assets/mock-data/overall-analytics.mock';
+import { SubjectOverallAnalytics } from '../../assets/mock-data/overall-analytics.mock';
+
 
 @Injectable({
   providedIn: 'root'
@@ -55,6 +57,9 @@ export class AnalyticsApiService {
 
   getTestTracking() {
     return this.overallMock.getTestTracking()
+  }
+  getSubjectOverallAnalytics(subject: string) {
+    return this.overallMock.getSubjectOverallAnalytics(subject)
   }
 
 
