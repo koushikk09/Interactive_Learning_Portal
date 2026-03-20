@@ -4,7 +4,7 @@ import java.util.List;
 
 public class TeacherQuestionView {
 
-    private Integer questionNumber;
+    private Long questionId;
     private Integer courseId;
     private Integer examId;
     private Integer subjectId;
@@ -24,12 +24,12 @@ public class TeacherQuestionView {
     private String status;
     private List<QuestionOptionResponse> options;
 
-    public Integer getQuestionNumber() {
-        return questionNumber;
+    public Long getQuestionId() {
+        return questionId;
     }
 
-    public void setQuestionNumber(Integer questionNumber) {
-        this.questionNumber = questionNumber;
+    public void setQuestionId(Long questionId) {
+        this.questionId = questionId;
     }
 
     public Integer getCourseId() {

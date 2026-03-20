@@ -399,21 +399,21 @@ public class TestGenerationService {
         deleteTestWithDependencies(resolveTestByNumber(createdBy, testNumber));
     }
 
-    public Test addQuestionsToTestByName(String testName, List<String> questionTexts) {
-        if (questionTexts == null || questionTexts.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionTexts cannot be empty");
+    public Test addQuestionsToTestByName(String testName, List<Long> questionIds) {
+        if (questionIds == null || questionIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
         }
 
         Test test = getTestByName(testName);
-        List<String> normalized = questionTexts.stream()
-                .map(text -> text == null ? "" : text.trim().toLowerCase(Locale.ROOT))
-                .filter(text -> !text.isBlank())
+        List<Long> normalized = questionIds.stream()
+                .filter(id -> id != null && id > 0)
+                .distinct()
                 .collect(Collectors.toList());
         if (normalized.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionTexts cannot be empty");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
         }
 
-        List<Question> questions = questionRepository.findByQuestionTextsIgnoreCase(normalized);
+        List<Question> questions = questionRepository.findByIdIn(normalized);
         if (questions.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No matching questions found");
         }
@@ -452,21 +452,21 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
-    public Test addQuestionsToTestByNumber(Integer testNumber, List<String> questionTexts) {
-        if (questionTexts == null || questionTexts.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionTexts cannot be empty");
+    public Test addQuestionsToTestByNumber(Integer testNumber, List<Long> questionIds) {
+        if (questionIds == null || questionIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
         }
 
         Test test = resolveTestByNumber(testNumber);
-        List<String> normalized = questionTexts.stream()
-                .map(text -> text == null ? "" : text.trim().toLowerCase(Locale.ROOT))
-                .filter(text -> !text.isBlank())
+        List<Long> normalized = questionIds.stream()
+                .filter(id -> id != null && id > 0)
+                .distinct()
                 .collect(Collectors.toList());
         if (normalized.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionTexts cannot be empty");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
         }
 
-        List<Question> questions = questionRepository.findByQuestionTextsIgnoreCase(normalized);
+        List<Question> questions = questionRepository.findByIdIn(normalized);
         if (questions.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No matching questions found");
         }
@@ -505,24 +505,24 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
-    public Test addQuestionsToTestByNumber(Long createdBy, Integer testNumber, List<String> questionTexts) {
+    public Test addQuestionsToTestByNumber(Long createdBy, Integer testNumber, List<Long> questionIds) {
         if (createdBy == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createdBy is required");
         }
-        if (questionTexts == null || questionTexts.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionTexts cannot be empty");
+        if (questionIds == null || questionIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
         }
 
         Test test = resolveTestByNumber(createdBy, testNumber);
-        List<String> normalized = questionTexts.stream()
-                .map(text -> text == null ? "" : text.trim().toLowerCase(Locale.ROOT))
-                .filter(text -> !text.isBlank())
+        List<Long> normalized = questionIds.stream()
+                .filter(id -> id != null && id > 0)
+                .distinct()
                 .collect(Collectors.toList());
         if (normalized.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionTexts cannot be empty");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
         }
 
-        List<Question> questions = questionRepository.findByCreatedByAndQuestionTextsIgnoreCase(createdBy, normalized);
+        List<Question> questions = questionRepository.findByCreatedByAndIdIn(createdBy, normalized);
         if (questions.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No matching questions found");
         }
@@ -612,6 +612,7 @@ public class TestGenerationService {
         if (question == null) {
             return view;
         }
+        view.setQuestionId(question.getId());
         view.setQuestionText(question.getQuestionText());
         view.setContentFormat(ContentFormatUtil.infer(question.getQuestionText()).name());
         view.setDifficulty(question.getDifficulty());

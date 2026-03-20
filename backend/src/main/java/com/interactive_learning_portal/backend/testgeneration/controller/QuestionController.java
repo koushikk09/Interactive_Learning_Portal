@@ -29,6 +29,7 @@ import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolCate
 import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankCardView;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankSummaryResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOptionResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionGroupView;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
@@ -152,7 +153,8 @@ public class QuestionController {
     public ResponseEntity<List<TeacherQuestionView>> getAllQuestions(
             @RequestParam(required = false) Long subjectId,
             @RequestParam(required = false) Long topicId,
-            @RequestParam(required = false) Long chapterId) {
+            @RequestParam(required = false) Long chapterId,
+            @RequestParam(defaultValue = "true") boolean includeOptions) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
 
         if (subjectId == null || topicId == null || chapterId == null) {
@@ -167,7 +169,8 @@ public class QuestionController {
                         resolvedTeacherId,
                         subjectId,
                         topicId,
-                        chapterId)
+                        chapterId,
+                        includeOptions)
         );
     }
  
@@ -191,22 +194,32 @@ public class QuestionController {
             return ResponseEntity.badRequest().build();
         }
  
-        String filename = fileStorageService.storeFile(file);
+        String storedPath = fileStorageService.storeFile(file);
+        String imageUrl = normalizeFileUrl(storedPath);
         ImageUploadResponse response = new ImageUploadResponse();
-        response.setFileName(filename);
-        response.setImageUrl("/api/files/" + filename);
+        response.setFileName(extractFileName(imageUrl));
+        response.setImageUrl(imageUrl);
         return ResponseEntity.ok(response);
     }
  
-    @GetMapping("/number/{questionNumber}")
-    public ResponseEntity<TeacherQuestionView> getQuestionByNumber(
-            @PathVariable Integer questionNumber) {
+    @GetMapping("/{questionId:\\d+}")
+    public ResponseEntity<TeacherQuestionView> getQuestionById(
+            @PathVariable Long questionId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
 
         TeacherQuestionView question =
-                questionService.getTeacherQuestionByNumber(resolvedTeacherId, questionNumber);
+                questionService.getTeacherQuestionById(resolvedTeacherId, questionId);
 
         return ResponseEntity.ok(question);
+    }
+
+    @GetMapping("/{questionId:\\d+}/options")
+    public ResponseEntity<List<QuestionOptionResponse>> getQuestionOptionsById(
+            @PathVariable Long questionId) {
+        Long resolvedTeacherId = resolveTeacherIdOrThrow();
+        return ResponseEntity.ok(
+                questionService.getTeacherQuestionOptionsById(resolvedTeacherId, questionId)
+        );
     }
 
     @GetMapping("/summary")
@@ -227,36 +240,20 @@ public class QuestionController {
         return ResponseEntity.ok(questionService.getTeacherQuestionsGroupedBySubject(resolvedTeacherId));
     }
 
-    @PutMapping("/{questionText}")
-    public ResponseEntity<CreateQuestionResponse> updateQuestionByText(
-            @PathVariable String questionText,
+    @PutMapping("/{questionId:\\d+}")
+    public ResponseEntity<CreateQuestionResponse> updateQuestionById(
+            @PathVariable Long questionId,
             @Valid @RequestBody CreateQuestionRequest request) {
         Long resolvedTeacherId = applyTeacherIdFromJwt(request);
-        Question updated = questionService.updateQuestionByText(resolvedTeacherId, questionText, request);
+        Question updated = questionService.updateQuestionById(resolvedTeacherId, questionId, request);
         return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
-    }
- 
-    @DeleteMapping("/{questionText}")
-    public ResponseEntity<Void> deleteQuestionByText(@PathVariable String questionText) {
-        Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        questionService.deleteQuestionByText(resolvedTeacherId, questionText);
-        return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/number/{questionNumber}")
-    public ResponseEntity<Void> deleteQuestionByNumber(@PathVariable Integer questionNumber) {
+    @DeleteMapping("/{questionId:\\d+}")
+    public ResponseEntity<Void> deleteQuestionById(@PathVariable Long questionId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        questionService.deleteQuestionByNumber(resolvedTeacherId, questionNumber);
+        questionService.deleteQuestionById(resolvedTeacherId, questionId);
         return ResponseEntity.noContent().build();
-    }
- 
-    @PutMapping("/number/{questionNumber}")
-    public ResponseEntity<CreateQuestionResponse> updateQuestionByNumber(
-            @PathVariable Integer questionNumber,
-            @Valid @RequestBody CreateQuestionRequest request) {
-        Long resolvedTeacherId = applyTeacherIdFromJwt(request);
-        Question updated = questionService.updateQuestionByNumber(resolvedTeacherId, questionNumber, request);
-        return ResponseEntity.ok(questionService.toCreateQuestionResponse(updated, request));
     }
 
     private Long applyTeacherIdFromJwt(CreateQuestionRequest request) {
@@ -286,5 +283,30 @@ public class QuestionController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to resolve user from JWT");
         }
         return teacherRepository.findUserIdByUserId(userId).orElse(userId);
+    }
+
+    private String normalizeFileUrl(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            return trimmed;
+        }
+        String prefix = "/api/files/";
+        int lastIndex = trimmed.lastIndexOf(prefix);
+        if (lastIndex >= 0) {
+            String tail = trimmed.substring(lastIndex + prefix.length());
+            return prefix + tail;
+        }
+        return prefix + trimmed;
+    }
+
+    private String extractFileName(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        int lastSlash = value.lastIndexOf('/');
+        return lastSlash >= 0 ? value.substring(lastSlash + 1) : value;
     }
 }

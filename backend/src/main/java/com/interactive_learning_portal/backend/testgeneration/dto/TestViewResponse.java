@@ -87,6 +87,7 @@ public class TestViewResponse {
     }
 
     public static class QuestionView {
+        private Long questionId;
         private String questionText;
         private String contentFormat;
         private String difficulty;
@@ -94,6 +95,14 @@ public class TestViewResponse {
         private Integer marks;
         private String hint;
         private List<String> options;
+
+        public Long getQuestionId() {
+            return questionId;
+        }
+
+        public void setQuestionId(Long questionId) {
+            this.questionId = questionId;
+        }
 
         public String getQuestionText() {
             return questionText;
