@@ -1,5 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+
 import {
   FormBuilder,
   FormGroup,
@@ -8,23 +9,37 @@ import {
   ReactiveFormsModule
 } from '@angular/forms';
 
+import { ActivatedRoute } from '@angular/router';
+
+import { QuestionService } from '../../../services/question.service';
+import { CourseService } from '../../../services/course.service';
+import { forkJoin, of } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
+import { LatexComponent } from '../../../../shared/components/latex.component/latex.component';
+
 @Component({
   standalone: true,
   selector: 'app-create-question',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, LatexComponent],
   templateUrl: './create-question.component.html'
 })
-export class CreateQuestionComponent {
+export class CreateQuestionComponent implements OnInit {
 
   private fb = inject(FormBuilder);
+  private questionService = inject(QuestionService);
+  private courseService = inject(CourseService);
+  public route = inject(ActivatedRoute);
 
   form: FormGroup = this.fb.group({
+
     courseName: ['', Validators.required],
     subjectName: ['', Validators.required],
     chapterName: ['', Validators.required],
     topicName: ['', Validators.required],
 
     questionText: ['', Validators.required],
+    questionImage: [null],
+
     marks: [1, [Validators.required, Validators.min(1)]],
 
     difficulty: ['EASY', Validators.required],
@@ -32,6 +47,7 @@ export class CreateQuestionComponent {
 
     hint: [''],
     solution: [''],
+    solutionImage: [null],
 
     options: this.fb.array([]),
 
@@ -39,93 +55,142 @@ export class CreateQuestionComponent {
 
     minAnswer: [null],
     maxAnswer: [null]
+
   });
 
   courses = signal<any[]>([]);
-  allSubjects = signal<any[]>([]);
   subjects = signal<any[]>([]);
-  allTopics = signal<any[]>([]);
   topics = signal<any[]>([]);
+  chapters = signal<any[]>([]);
+  questionPreview: string | null = null;
+solutionPreview: string | null = null;
+optionPreviews: { [key: number]: string | null } = {};
 
-  constructor() {
+  ngOnInit(): void {
 
     this.initializeOptions();
     this.handleQuestionTypeChanges();
-
-    this.loadMockData();
-
+    this.loadCourses();
     this.handleCourseChanges();
-    this.handleTopicFiltering();
+    this.handleSubjectChanges();
+    this.handleTopicChanges();
+
   }
-
-  /* ---------------- MOCK DATA ---------------- */
-
-  loadMockData() {
-
-    this.courses.set([
-      { id: 1, title: 'JEE Mains' },
-      { id: 2, title: 'NEET' }
-    ]);
-
-    this.allSubjects.set([
-      { id: 1, name: 'Physics', courseId: 1 },
-      { id: 2, name: 'Chemistry', courseId: 1 },
-      { id: 3, name: 'Mathematics', courseId: 1 },
-
-      { id: 4, name: 'Physics', courseId: 2 },
-      { id: 5, name: 'Chemistry', courseId: 2 },
-      { id: 6, name: 'Biology', courseId: 2 }
-    ]);
-
-    this.allTopics.set([
-      { id: 1, name: 'Kinematics', subjectName: 'Physics', courseId: 1 },
-      { id: 2, name: 'Laws of Motion', subjectName: 'Physics', courseId: 1 },
-      { id: 3, name: 'Organic Chemistry', subjectName: 'Chemistry', courseId: 1 },
-
-      { id: 4, name: 'Human Physiology', subjectName: 'Biology', courseId: 2 },
-      { id: 5, name: 'Plant Kingdom', subjectName: 'Biology', courseId: 2 },
-      { id: 6, name: 'Optics', subjectName: 'Physics', courseId: 2 }
-    ]);
-  }
-
-  /* ---------------- OPTIONS ---------------- */
 
   get options(): FormArray<FormGroup> {
     return this.form.get('options') as FormArray<FormGroup>;
   }
 
   initializeOptions() {
-    this.addOption();
+
+    const type = this.form.get('questionType')?.value;
+
+    this.options.clear();
+
+    if (type === 'MCQ') {
+
+      for (let i = 0; i < 4; i++) {
+        this.addOption();
+      }
+
+    } else {
+
+      this.addOption();
+
+    }
+
   }
 
   addOption() {
 
+    const type = this.form.get('questionType')?.value;
+
+    if (type === 'MCQ' && this.options.length >= 4) return;
+
     const group = this.fb.group({
       optionText: ['', Validators.required],
+      optionImage: [null],
       correct: [false]
     });
 
     this.options.push(group);
+
   }
 
   removeOption(index: number) {
     this.options.removeAt(index);
   }
 
-  /* ---------------- QUESTION TYPE ---------------- */
+ onQuestionImageChange(event: any) {
+
+  const file = event.target.files[0];
+
+  if (file) {
+
+    this.form.patchValue({ questionImage: file });
+
+    this.questionPreview = URL.createObjectURL(file);
+
+  }
+
+}
+
+ onSolutionImageChange(event: any) {
+
+  const file = event.target.files[0];
+
+  if (file) {
+
+    this.form.patchValue({ solutionImage: file });
+
+    this.solutionPreview = URL.createObjectURL(file);
+
+  }
+
+}
+
+ onOptionImageChange(event: any, index: number) {
+
+  const file = event.target.files[0];
+
+  if (file) {
+
+    this.options.at(index).patchValue({
+      optionImage: file
+    });
+
+    this.optionPreviews[index] = URL.createObjectURL(file);
+
+  }
+
+}
 
   handleQuestionTypeChanges() {
 
     this.form.get('questionType')?.valueChanges.subscribe(type => {
 
-      if (type === 'MCQ' || type === 'MSQ') {
+      if (type === 'MCQ') {
+
+        this.options.clear();
+
+        for (let i = 0; i < 4; i++) {
+          this.addOption();
+        }
+
+      }
+
+      else if (type === 'MSQ') {
 
         if (this.options.length === 0) {
           this.initializeOptions();
         }
 
-      } else {
+      }
+
+      else {
+
         this.options.clear();
+
       }
 
       if (type !== 'BOOLEAN') {
@@ -137,62 +202,89 @@ export class CreateQuestionComponent {
       }
 
     });
+
   }
 
-  /* ---------------- COURSE FILTER ---------------- */
+  loadCourses() {
+
+    this.courseService.getAllCourses().subscribe({
+      next: (data) => {
+        this.courses.set(data);
+      }
+    });
+
+  }
 
   handleCourseChanges() {
 
     this.form.get('courseName')?.valueChanges.subscribe(courseId => {
 
-      this.form.patchValue({ subjectName: '', topicName: '' });
+      this.form.patchValue({ subjectName: '' });
+      this.subjects.set([]);
 
-      if (!courseId) {
-        this.subjects.set([]);
+      if (!courseId) return;
+
+      this.courseService.getSubjectsByExam(courseId).subscribe({
+        next: (data) => {
+          this.subjects.set(data);
+        }
+      });
+
+    });
+
+  }
+
+  handleSubjectChanges() {
+
+    this.form.get('subjectName')?.valueChanges.subscribe(subjectId => {
+
+      this.form.patchValue({ topicName: '' });
+      this.topics.set([]);
+
+      if (!subjectId) return;
+
+      this.courseService.getTopicsBySubject(subjectId).subscribe({
+        next: (data) => {
+          this.topics.set(data);
+        }
+      });
+
+    });
+
+  }
+
+  handleTopicChanges() {
+
+    this.form.get('topicName')?.valueChanges.subscribe(topicId => {
+
+      this.form.patchValue({ chapterName: '' });
+
+      if (!topicId) {
+        this.chapters.set([]);
         return;
       }
 
-      const filtered = this.allSubjects().filter(
-        subject => subject.courseId === +courseId
-      );
-
-      this.subjects.set(filtered);
+      this.courseService.getChaptersByTopic(topicId).subscribe({
+        next: (data) => {
+          this.chapters.set(data);
+        }
+      });
 
     });
+
   }
 
-  /* ---------------- TOPIC FILTER ---------------- */
+  selectMcqCorrect(index: number) {
 
-  handleTopicFiltering() {
-
-    this.form.get('courseName')?.valueChanges.subscribe(() => {
-      this.filterTopics();
+    this.options.controls.forEach((opt, i) => {
+      opt.get('correct')?.setValue(i === index);
     });
 
-    this.form.get('subjectName')?.valueChanges.subscribe(() => {
-      this.filterTopics();
-    });
   }
 
-  filterTopics() {
-
-    const courseId = +this.form.get('courseName')?.value;
-    const subjectName = this.form.get('subjectName')?.value;
-
-    if (!courseId || !subjectName) {
-      this.topics.set([]);
-      return;
-    }
-
-    const filtered = this.allTopics().filter(topic =>
-      topic.courseId === courseId &&
-      topic.subjectName === subjectName
-    );
-
-    this.topics.set(filtered);
+  getOptionLabel(index: number): string {
+    return String.fromCharCode(65 + index);
   }
-
-  /* ---------------- SUBMIT ---------------- */
 
   submit() {
 
@@ -200,44 +292,122 @@ export class CreateQuestionComponent {
 
     const type = this.form.value.questionType;
 
+    const correctCount = this.options.controls.filter(
+      o => o.value.correct
+    ).length;
+
+    if (type === 'MCQ' && correctCount !== 1) {
+      alert("MCQ must have exactly one correct answer");
+      return;
+    }
+
+    if (type === 'MSQ' && correctCount < 1) {
+      alert("MSQ must have at least one correct answer");
+      return;
+    }
+
+    const hasImages =
+      this.form.value.questionImage ||
+      this.form.value.solutionImage ||
+      this.options.controls.some(o => o.value.optionImage);
+
+    const course = this.courses().find(c => c.id == this.form.value.courseName);
+    const subject = this.subjects().find(s => s.id == this.form.value.subjectName);
+    const topic = this.topics().find(t => t.id == this.form.value.topicName);
+    const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
+
     let payload: any = {
-      courseName: this.form.value.courseName,
-      subjectName: this.form.value.subjectName,
-      chapterName: this.form.value.chapterName,
-      topicName: this.form.value.topicName,
+
+      courseName: course?.name,
+      subjectName: subject?.name,
+      chapterName: chapter?.name,
+      topicName: topic?.name,
+
       questionText: this.form.value.questionText,
       marks: this.form.value.marks,
       difficulty: this.form.value.difficulty,
       questionType: type,
+
       hint: this.form.value.hint,
       solution: this.form.value.solution,
       status: 'ACTIVE'
+
     };
 
-    if (type === 'MCQ' || type === 'MSQ') {
-      payload.options = this.form.value.options;
+    const buildOptionsPayload = (imageUrls?: (string | null)[]) => {
+      if (type !== 'MCQ' && type !== 'MSQ') {
+        return undefined;
+      }
+      return this.options.controls.map((opt, index) => ({
+        optionText: opt.value.optionText,
+        correct: opt.value.correct,
+        optionImageUrl: imageUrls ? (imageUrls[index] ?? undefined) : undefined
+      }));
+    };
+
+    const appendImageToText = (text: string, imageUrl: string) =>
+      `${text}\n\n![image](${imageUrl})`;
+
+    if (!hasImages) {
+
+      const optionsPayload = buildOptionsPayload();
+      if (optionsPayload) {
+        payload.options = optionsPayload;
+      }
+      console.log('Submitting payload without images:', payload);
+      this.questionService.createQuestion(payload).subscribe({
+        next: () => alert("Question Created Successfully"),
+        error: () => alert("Failed to create question")
+      });
+
+    } 
+    else {
+      const questionImage$ = this.uploadImageIfPresent(this.form.value.questionImage);
+      const solutionImage$ = this.uploadImageIfPresent(this.form.value.solutionImage);
+      const optionImageUploads = this.options.controls.map(opt =>
+        this.uploadImageIfPresent(opt.value.optionImage)
+      );
+
+      const optionImages$ = optionImageUploads.length
+        ? forkJoin(optionImageUploads)
+        : of([]);
+
+      forkJoin([questionImage$, solutionImage$, optionImages$])
+        .pipe(
+          switchMap(([questionImageUrl, solutionImageUrl, optionImageUrls]) => {
+            if (questionImageUrl) {
+              payload.questionText = appendImageToText(payload.questionText, questionImageUrl);
+            }
+            if (solutionImageUrl) {
+              payload.solution = payload.solution
+                ? appendImageToText(payload.solution, solutionImageUrl)
+                : appendImageToText('', solutionImageUrl).trim();
+            }
+
+            const optionsPayload = buildOptionsPayload(optionImageUrls as (string | null)[]);
+            if (optionsPayload) {
+              payload.options = optionsPayload;
+            }
+           
+            return this.questionService.createQuestion(payload);
+          })
+        )
+        .subscribe({
+          next: () => alert("Question Created with Images"),
+          error: () => alert("Upload Failed")
+        });
+
     }
 
-    if (type === 'BOOLEAN') {
-      payload.correctAnswer = this.form.value.correctAnswer;
-    }
-
-    if (type === 'NUMERICAL') {
-      payload.minAnswer = this.form.value.minAnswer;
-      payload.maxAnswer = this.form.value.maxAnswer;
-    }
-
-    console.log("Question Payload:", payload);
-
-    alert('Question Created Successfully');
-
-    this.form.reset({
-      difficulty: 'EASY',
-      questionType: 'MCQ',
-      marks: 1
-    });
-
-    this.options.clear();
-    this.initializeOptions();
   }
+
+  private uploadImageIfPresent(file: File | null) {
+    if (!file) {
+      return of<string | null>(null);
+    }
+    return this.questionService.uploadImage(file).pipe(
+      map(res => res?.imageUrl ?? null)
+    );
+  }
+
 }

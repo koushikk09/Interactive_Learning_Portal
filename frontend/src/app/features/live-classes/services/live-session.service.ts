@@ -19,6 +19,8 @@ export interface LiveClass {
   recordingUrl?: string | null;
   recordingDurationMinutes?: number | null;
   totalAttended?: number;
+  quizScore?: number | null;
+  quizScorePercentage?: number | null;
 }
 
 export interface LookupItem {
@@ -142,8 +144,10 @@ export class LiveSessionService {
     return this.baseUrl;
   }
 
-  getAllClasses(): Observable<LiveClass[]> {
-    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes`);
+  getAllClasses(page = 0, size = 5, studentId?: number): Observable<LiveClass[]> {
+    const params: Record<string, string> = { page: String(page), size: String(size) };
+    if (studentId && studentId > 0) params['studentId'] = String(studentId);
+    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes`, { params });
   }
 
   getLiveClassLookups(filters?: { teacherIds?: number[]; courseIds?: number[]; subjectIds?: number[] }): Observable<LiveClassLookups> {
@@ -154,16 +158,22 @@ export class LiveSessionService {
     return this.http.get<LiveClassLookups>(`${this.baseUrl}/teacher/live-classes/lookups`, { params });
   }
 
-  getUpcomingClasses(): Observable<LiveClass[]> {
-    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes/upcoming`);
+  getUpcomingClasses(page = 0, size = 5, studentId?: number): Observable<LiveClass[]> {
+    const params: Record<string, string> = { page: String(page), size: String(size) };
+    if (studentId && studentId > 0) params['studentId'] = String(studentId);
+    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes/upcoming`, { params });
   }
 
-  getOngoingClasses(): Observable<LiveClass[]> {
-    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes/ongoing`);
+  getOngoingClasses(page = 0, size = 5, studentId?: number): Observable<LiveClass[]> {
+    const params: Record<string, string> = { page: String(page), size: String(size) };
+    if (studentId && studentId > 0) params['studentId'] = String(studentId);
+    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes/ongoing`, { params });
   }
 
-  getCompletedClasses(): Observable<LiveClass[]> {
-    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes/completed`);
+  getCompletedClasses(page = 0, size = 5, studentId?: number): Observable<LiveClass[]> {
+    const params: Record<string, string> = { page: String(page), size: String(size) };
+    if (studentId && studentId > 0) params['studentId'] = String(studentId);
+    return this.http.get<LiveClass[]>(`${this.baseUrl}/live-classes/completed`, { params });
   }
 
   getClassById(id: number): Observable<LiveClass> {
@@ -196,8 +206,10 @@ export class LiveSessionService {
     return this.http.delete(`${this.baseUrl}/teacher/live-classes/${id}`, { responseType: 'text' }) as Observable<string>;
   }
 
-  joinClassAsStudent(id: number): Observable<LiveClass> {
-    return this.http.post<LiveClass>(`${this.baseUrl}/student/live-classes/${id}/join`, {});
+  joinClassAsStudent(id: number, studentId: number): Observable<LiveClass> {
+    return this.http.post<LiveClass>(`${this.baseUrl}/student/live-classes/${id}/join`, {}, {
+      params: { studentId: String(studentId) },
+    });
   }
 
   startClass(id: number): Observable<LiveClass> {

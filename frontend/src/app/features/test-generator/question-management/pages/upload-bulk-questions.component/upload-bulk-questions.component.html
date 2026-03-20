@@ -1,105 +1,141 @@
 <div class="min-h-screen bg-gray-100 py-10 px-4">
   <div class="max-w-3xl mx-auto bg-white shadow-xl rounded-2xl p-8">
 
-    <h2 class="text-2xl font-bold mb-6 text-gray-800">
-      Bulk Upload Questions (PDF)
+    <h2 class="text-2xl font-bold mb-6">
+       Upload Questions (PDF)
     </h2>
 
     <form [formGroup]="form" (ngSubmit)="upload()" class="space-y-6">
 
-      <!-- Course / Subject / Chapter / Topic -->
-      <div class="grid grid-cols-2 gap-4">
+    <div class="grid grid-cols-2 gap-4">
 
+ 
+  
+
+</div>
+
+  <div class="grid grid-cols-2 gap-4">
+
+        <!-- COURSE -->
         <div>
           <label class="block text-sm font-medium mb-2">Course Name</label>
-          <input type="text"
-                 formControlName="courseName"
-                 class="w-full rounded-lg border p-2">
+          <select formControlName="courseName" class="w-full rounded-lg border p-2">
+            <option value="">Select Course</option>
 
-          @if (form.controls.courseName.invalid && form.controls.courseName.touched) {
-            <p class="text-red-500 text-sm mt-1">Course name is required</p>
+            @for (course of courses(); track course.id) {
+            <option [value]="course.id">
+              {{ course.name }}
+            </option>
+            }
+
+          </select>
+
+          @if (form.get('courseName')?.touched && form.get('courseName')?.invalid) {
+          <p class="text-red-500 text-sm mt-1">Course is required</p>
           }
         </div>
 
+        <!-- SUBJECT -->
         <div>
           <label class="block text-sm font-medium mb-2">Subject Name</label>
-          <input type="text"
-                 formControlName="subjectName"
-                 class="w-full rounded-lg border p-2">
+          <select formControlName="subjectName" class="w-full rounded-lg border p-2">
 
-          @if (form.controls.subjectName.invalid && form.controls.subjectName.touched) {
-            <p class="text-red-500 text-sm mt-1">Subject name is required</p>
+            <option value="">Select Subject</option>
+
+            @for (subject of subjects(); track subject.id) {
+            <option [value]="subject.id">
+              {{ subject.name }}
+            </option>
+            }
+
+          </select>
+
+          @if (form.get('subjectName')?.touched && form.get('subjectName')?.invalid) {
+          <p class="text-red-500 text-sm mt-1">Subject is required</p>
           }
         </div>
 
-        <div>
-          <label class="block text-sm font-medium mb-2">Chapter Name</label>
-          <input type="text"
-                 formControlName="chapterName"
-                 class="w-full rounded-lg border p-2">
-
-          @if (form.controls.chapterName.invalid && form.controls.chapterName.touched) {
-            <p class="text-red-500 text-sm mt-1">Chapter name is required</p>
-          }
-        </div>
-
+        <!-- TOPIC -->
         <div>
           <label class="block text-sm font-medium mb-2">Topic Name</label>
-          <input type="text"
-                 formControlName="topicName"
-                 class="w-full rounded-lg border p-2">
+          <select formControlName="topicName" class="w-full rounded-lg border p-2">
 
-          @if (form.controls.topicName.invalid && form.controls.topicName.touched) {
-            <p class="text-red-500 text-sm mt-1">Topic name is required</p>
+            <option value="">Select Topic</option>
+
+            @for (topic of topics(); track topic.id) {
+            <option [value]="topic.id">
+              {{ topic.name }}
+            </option>
+            }
+
+          </select>
+
+          @if (form.get('topicName')?.touched && form.get('topicName')?.invalid) {
+          <p class="text-red-500 text-sm mt-1">Topic is required</p>
           }
+        </div>
+
+        <!-- CHAPTER -->
+        <div>
+          <label class="block text-sm font-medium mb-2">Chapter Name</label>
+
+          <select formControlName="chapterName" class="w-full rounded-lg border p-2">
+
+            <option value="">Select Chapter</option>
+
+            @for (chapter of chapters(); track chapter.id) {
+            <option [value]="chapter.id">
+              {{ chapter.name }}
+            </option>
+            }
+
+          </select>
+
+          @if (form.get('chapterName')?.touched && form.get('chapterName')?.invalid) {
+          <p class="text-red-500 text-sm mt-1">Chapter is required</p>
+          }
+
         </div>
 
       </div>
 
-      <!-- Difficulty -->
+
+      <!-- DIFFICULTY -->
       <div>
-        <label class="block text-sm font-medium mb-2">Difficulty</label>
+        <label class="block text-sm mb-2">Difficulty</label>
 
         <select formControlName="difficulty"
-                class="w-full rounded-lg border p-2">
+                class="w-full border rounded-lg p-2">
 
-          @for (level of ['EASY','MEDIUM','HARD']; track level) {
-            <option [value]="level">
-              {{ level }}
-            </option>
-          }
+          <option value="EASY">EASY</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="HARD">HARD</option>
 
         </select>
       </div>
 
-      <!-- File Upload -->
+      <!-- FILE -->
       <div>
-        <label class="block text-sm font-medium mb-2">
-          Upload PDF File
-        </label>
+        <label class="block text-sm mb-2">Upload PDF</label>
 
         <input type="file"
                accept=".pdf"
                (change)="onFileSelected($event)"
                class="w-full border rounded-lg p-3 bg-gray-50">
-
-        @if (form.controls.file.invalid && form.controls.file.touched) {
-          <p class="text-red-500 text-sm mt-1">PDF file is required</p>
-        }
       </div>
 
-      <!-- Selected File Preview -->
-      @if (selectedFile) {
-        <div class="bg-blue-50 border border-blue-200 p-3 rounded-lg text-sm">
-          Selected File: {{ selectedFile.name }}
+      @if(selectedFile){
+        <div class="bg-blue-50 p-3 rounded text-sm">
+          Selected File : {{selectedFile.name}}
         </div>
       }
 
-      <!-- Submit -->
+      <!-- SUBMIT -->
       <button type="submit"
-              [disabled]="form.invalid"
-              class="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50">
+              class="w-full bg-blue-600 text-white py-3 rounded-xl">
+
         Upload & Process PDF
+
       </button>
 
     </form>

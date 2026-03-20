@@ -22,6 +22,7 @@ public class CourseController {
     public CourseResponseDTO createCourse(@RequestBody CourseRequestDTO request) {
         return courseService.createCourse(request);
     }
+
     @PutMapping("/{id}")
     public CourseResponseDTO updateCourse(
             @PathVariable Long id,
@@ -29,6 +30,7 @@ public class CourseController {
 
         return courseService.updateCourse(id, request);
     }
+
 
     @GetMapping("/subjects/{subjectId}")
     public List<CourseResponseDTO> getCoursesBySubject(@PathVariable Long subjectId) {

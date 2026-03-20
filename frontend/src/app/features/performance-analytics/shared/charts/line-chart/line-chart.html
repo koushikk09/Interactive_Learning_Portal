@@ -1,1 +1,11 @@
-<p>line-chart works!</p>
+<div class="w-full h-full min-h-[250px] relative">
+
+  <canvas
+    baseChart
+    class="absolute inset-0 w-full h-full"
+    [data]="chartData"
+    [options]="chartOptions"
+    [type]="'line'">
+  </canvas>
+
+</div>

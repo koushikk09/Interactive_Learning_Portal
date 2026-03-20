@@ -5,6 +5,11 @@ import java.util.List;
 public class TeacherQuestionView {
 
     private Integer questionNumber;
+    private Integer courseId;
+    private Integer examId;
+    private Integer subjectId;
+    private Integer topicId;
+    private Integer chapterId;
     private String courseName;
     private String examName;
     private String subjectName;
@@ -25,6 +30,46 @@ public class TeacherQuestionView {
 
     public void setQuestionNumber(Integer questionNumber) {
         this.questionNumber = questionNumber;
+    }
+
+    public Integer getCourseId() {
+        return courseId;
+    }
+
+    public void setCourseId(Integer courseId) {
+        this.courseId = courseId;
+    }
+
+    public Integer getExamId() {
+        return examId;
+    }
+
+    public void setExamId(Integer examId) {
+        this.examId = examId;
+    }
+
+    public Integer getSubjectId() {
+        return subjectId;
+    }
+
+    public void setSubjectId(Integer subjectId) {
+        this.subjectId = subjectId;
+    }
+
+    public Integer getTopicId() {
+        return topicId;
+    }
+
+    public void setTopicId(Integer topicId) {
+        this.topicId = topicId;
+    }
+
+    public Integer getChapterId() {
+        return chapterId;
+    }
+
+    public void setChapterId(Integer chapterId) {
+        this.chapterId = chapterId;
     }
 
     public String getCourseName() {

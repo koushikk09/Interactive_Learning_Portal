@@ -1,85 +1,127 @@
+<div class="min-h-screen bg-gradient-to-br from-gray-100 via-blue-50 to-gray-100 p-10">
 
-<div class="min-h-screen bg-gray-100 p-10">
+  <!-- HEADER -->
+  <div class="mb-10">
+    <h1 class="text-4xl font-extrabold text-gray-800 mb-2">
+      🎓 Buy Courses
+    </h1>
+    <p class="text-gray-500 text-lg">
+      Select your target exam and start your learning journey
+    </p>
+  </div>
 
-<!-- Header -->
+  <!-- DROPDOWN + EXTRA UI -->
+  <div class="flex flex-col md:flex-row items-center justify-between gap-6 mb-10">
 
-<h1 class="text-3xl font-bold text-gray-800 mb-2">
-Buy Courses
-</h1>
+    <!-- Large Dropdown -->
+    <select
+  class="p-4 rounded-xl w-full md:w-[400px] bg-white/90 backdrop-blur border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow text-gray-700 font-medium"
+  (change)="selectExam($event)"
+  [value]="selectedExam()?.id"
+>
+  <option>Select Exam</option>
 
-<p class="text-gray-500 mb-8">
-Select your target exam
-</p>
-
-
-<!-- Search + Dropdown -->
-
-<div class="flex gap-4 mb-10">
-
-<input
-type="text"
-placeholder="Search exam..."
-class="border p-3 rounded-lg w-80"
-(input)="searchExam($event)"
-/>
-
-<select
-class="border p-3 rounded-lg"
-(change)="selectExam($event)">
-
-<option>Select Exam</option>
-
-<option
-*ngFor="let exam of filteredExams()"
-[value]="exam.id">
-
-{{exam.name}}
-
-</option>
+  <option
+    *ngFor="let exam of exams()"
+    [value]="exam.id"
+  >
+    {{ exam.name }}
+  </option>
 
 </select>
 
-</div>
+  
 
+  </div>
 
-<!-- Course Types Section -->
+  <!-- ✨ INFO BANNER -->
+  <div class="mb-10 bg-white/80 backdrop-blur border border-blue-100 rounded-xl p-5 shadow-sm flex items-center justify-between">
 
-<div *ngIf="selectedExam()">
+    <div>
+      <p class="text-gray-700 font-medium">
+        💡 Tip: Choose Combo Pack for complete preparation
+      </p>
+      <p class="text-sm text-gray-500">
+        Includes videos, tests, worksheets + live classes
+      </p>
+    </div>
 
-<h2 class="text-2xl font-semibold text-gray-800 mb-2">
-Select Course Type for {{selectedExam()?.name}}
-</h2>
+    <span class="text-blue-600 font-semibold text-sm">
+      Best Value 🚀
+    </span>
 
-<p class="text-gray-500 mb-6">
-Choose your preferred learning method
-</p>
+  </div>
 
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  <!-- COURSE TYPES -->
+  <div *ngIf="selectedExam()">
 
-<div
-*ngFor="let type of courseTypes"
-class="bg-white border rounded-xl p-6 shadow-sm hover:shadow-lg transition">
+    <h2 class="text-2xl font-bold text-gray-800 mb-1">
+      🚀 Courses for {{ selectedExam()?.name }}
+    </h2>
 
-<h3 class="text-lg font-semibold text-blue-600 mb-2">
-{{type.name}}
-</h3>
+    <p class="text-gray-500 mb-8">
+      Choose your preferred learning method
+    </p>
 
-<p class="text-gray-500 text-sm mb-4">
-{{type.desc}}
-</p>
+    <!-- GRID -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 items-stretch">
 
-<button
-(click)="explore(type.id)"
-class="text-green-600 font-medium">
+      <div
+        *ngFor="let type of courseTypes"
+        class="relative bg-white/90 backdrop-blur rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 hover:scale-105 transition duration-300 border border-gray-200 flex flex-col justify-between group"
+      >
 
-Explore →
+        <!-- Glow -->
+        <div class="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition bg-gradient-to-r from-blue-100 to-transparent blur-xl"></div>
 
-</button>
+        <!-- Badge -->
+        <div *ngIf="type.name === 'Combo Pack'"
+             class="absolute top-3 right-3 bg-blue-600 text-white text-xs px-3 py-1 rounded-full shadow animate-pulse">
+          Best Value
+        </div>
 
-</div>
+        <!-- Content -->
+        <div class="relative z-10">
 
-</div>
+          <div class="w-14 h-14 flex items-center justify-center rounded-full mb-4 text-white text-2xl bg-gradient-to-r from-blue-500 to-blue-700 shadow">
+            📘
+          </div>
 
-</div>
+          <h3 class="text-lg font-bold text-gray-800 mb-3 group-hover:text-blue-600 transition">
+            {{ type.name }}
+          </h3>
+
+          <div class="mb-5 space-y-2">
+
+            <div *ngFor="let point of type.desc"
+                 class="text-sm flex items-start gap-2"
+                 [ngClass]="{
+                   'bg-blue-50 border border-blue-200 p-2 rounded-lg font-medium text-blue-700': point.includes('Live classes'),
+                   'text-gray-600': !point.includes('Live classes')
+                 }">
+
+              <span *ngIf="!point.includes('Live classes')" class="text-blue-500 mt-1">✔</span>
+              <span *ngIf="point.includes('Live classes')" class="mt-1">🎓</span>
+
+              <span>{{ point }}</span>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Button -->
+        <button
+          (click)="explore(type.id)"
+          class="relative z-10 w-full py-2 rounded-lg bg-gradient-to-r from-blue-500 to-blue-700 text-white font-medium hover:opacity-90 transition mt-auto shadow"
+        >
+          Explore →
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
 
 </div>

@@ -1,31 +1,48 @@
-@if (!store.isSingleSubject()) {
-
 <app-analytics-chart-card title="Subject-wise Performance">
 
-  <div class="w-full overflow-hidden">
-    <app-bar-chart [labels]="labels()" [datasets]="datasets()">
+  <!-- Chart -->
+  <div class="w-full h-[260px]">
+    <app-bar-chart
+      [labels]="labels()"
+      [datasets]="datasets()">
     </app-bar-chart>
   </div>
 
-  <div class="mt-5 pt-4 border-t border-gray-100">
+  <!-- Pills -->
+  <div class="mt-6 pt-4 border-t border-gray-100">
 
-    <div class="flex flex-wrap gap-2 sm:gap-3">
+    <div class="flex flex-wrap gap-3">
 
-      <div *ngFor="let s of store.subjectPerformanceValues()"
-        class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+      @for (s of store.filteredSubjects(); track s.subject) {
 
-        <span class="font-semibold text-gray-700">{{ s.subject }}</span>
+        <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
 
-        <span class="text-green-600 font-medium">{{ s.correct }}✓</span>
-        <span class="text-red-500 font-medium">{{ s.wrong }}✗</span>
-        <span class="text-gray-400">{{ s.unattempted }} skipped</span>
+          <!-- Subject -->
+          <span class="font-semibold text-gray-700">
+            {{ s.subject }}
+          </span>
 
-      </div>
+          <!-- Correct -->
+          <span class="text-green-600 font-medium">
+            {{ s.correct }}✓
+          </span>
+
+          <!-- Wrong -->
+          <span class="text-red-500 font-medium">
+            {{ s.wrong }}✗
+          </span>
+
+          <!-- Skipped -->
+          <span class="text-gray-400">
+            {{ s.unattempted }} skipped
+          </span>
+
+        </div>
+
+      }
 
     </div>
 
   </div>
 
 </app-analytics-chart-card>
-
-}

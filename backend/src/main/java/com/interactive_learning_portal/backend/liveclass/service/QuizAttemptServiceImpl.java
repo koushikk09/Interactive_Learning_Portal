@@ -2,6 +2,7 @@ package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.liveclass.dto.request.SubmitQuizRequest;
 import com.interactive_learning_portal.backend.liveclass.dto.response.QuizResultResponse;
+import com.interactive_learning_portal.backend.liveclass.dto.response.QuizScoreResponse;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.entity.Quiz;
 import com.interactive_learning_portal.backend.liveclass.entity.QuizAnswer;
@@ -147,12 +148,65 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         attempt.setSubmittedAt(LocalDateTime.now());
         quizAttemptRepository.save(attempt);
 
+        int totalMarks = resolveTotalMarks(quiz, questions);
+        double percentage = totalMarks > 0 ? (score * 100.0) / totalMarks : 0.0;
+
         QuizResultResponse response = new QuizResultResponse();
         response.setAttemptId(attemptId);
         response.setQuizId(quiz.getId());
         response.setStudentId(attempt.getStudentId());
         response.setScore(score);
+        response.setTotalMarks(totalMarks);
+        response.setPercentage(percentage);
         response.setSubmittedAt(attempt.getSubmittedAt());
+        return response;
+    }
+
+    @Override
+    public List<QuizScoreResponse> getScoresByLiveClass(Long liveClassId) {
+        Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(liveClassId)
+                .orElseThrow(() -> new NoSuchElementException("Quiz not found for live class"));
+
+        List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quiz.getId());
+        int totalMarks = resolveTotalMarks(quiz, questions);
+
+        return quizAttemptRepository.findByQuiz_Id(quiz.getId()).stream()
+                .map(attempt -> {
+                    int score = attempt.getScore() == null ? 0 : attempt.getScore();
+                    double percentage = totalMarks > 0 ? (score * 100.0) / totalMarks : 0.0;
+                    QuizScoreResponse response = new QuizScoreResponse();
+                    response.setLiveClassId(liveClassId);
+                    response.setQuizId(quiz.getId());
+                    response.setStudentId(attempt.getStudentId());
+                    response.setScore(score);
+                    response.setTotalMarks(totalMarks);
+                    response.setPercentage(percentage);
+                    return response;
+                })
+                .toList();
+    }
+
+    @Override
+    public QuizScoreResponse getScoreForStudent(Long liveClassId, Long studentId) {
+        Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(liveClassId)
+                .orElseThrow(() -> new NoSuchElementException("Quiz not found for live class"));
+
+        List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quiz.getId());
+        int totalMarks = resolveTotalMarks(quiz, questions);
+
+        int score = quizAttemptRepository.findByQuiz_IdAndStudent_Id(quiz.getId(), studentId)
+                .map(attempt -> attempt.getScore() == null ? 0 : attempt.getScore())
+                .orElse(0);
+
+        double percentage = totalMarks > 0 ? (score * 100.0) / totalMarks : 0.0;
+
+        QuizScoreResponse response = new QuizScoreResponse();
+        response.setLiveClassId(liveClassId);
+        response.setQuizId(quiz.getId());
+        response.setStudentId(studentId);
+        response.setScore(score);
+        response.setTotalMarks(totalMarks);
+        response.setPercentage(percentage);
         return response;
     }
 
@@ -169,5 +223,13 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         return liveClassRepository
                 .findById(classId)
                 .orElseThrow(() -> new IllegalStateException("Live class not found for quiz"));
+    }
+
+    private int resolveTotalMarks(Quiz quiz, List<QuizQuestion> questions) {
+        Integer totalMarks = quiz.getTotalMarks();
+        if (totalMarks != null && totalMarks > 0) {
+            return totalMarks;
+        }
+        return questions == null ? 0 : questions.stream().mapToInt(QuizQuestion::getMarks).sum();
     }
 }

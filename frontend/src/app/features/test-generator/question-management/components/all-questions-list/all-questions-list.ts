@@ -1,57 +1,102 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { QuestionService } from '../../services/question.service';
 import { QuestionResponse } from '../../models/question-response.model';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef } from '@angular/core';
-import { signal } from '@angular/core';
+import { Router, ActivatedRoute } from '@angular/router';
+import { LatexComponent } from '../../../shared/components/latex.component/latex.component';
 
 @Component({
   selector: 'app-all-questions-list',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule,LatexComponent],
   templateUrl: './all-questions-list.html',
   styleUrl: './all-questions-list.css',
 })
 export class AllQuestionsList implements OnInit {
 
-questions = signal<QuestionResponse[]>([]);
+  // ✅ Signals
+  questions = signal<QuestionResponse[]>([]);
+  allQuestions = signal<QuestionResponse[]>([]);
 
-  constructor(private questionService: QuestionService, private cdr: ChangeDetectorRef) {}
+  // ✅ Filters
+  subject?: string;
+  topic?: string;
+  chapter?: string;
+  subjectId?: number;
+  topicId?: number
+  chapterId?: number;
+
+  constructor(
+    private questionService: QuestionService,
+    private router: Router,
+    private route: ActivatedRoute
+  ) {}
 
   ngOnInit(): void {
-    this.loadQuestions();
+
+    this.route.queryParams.subscribe(params => {
+
+      this.subjectId = params['subjectId'];
+      this.topicId = params['topicId'];
+      this.chapterId = params['chapterId'];
+
+      // ✅ Call filtered API
+      if (this.subjectId && this.topicId && this.chapterId) {
+
+        this.questionService
+          .getFilteredQuestions(this.subjectId, this.topicId, this.chapterId)
+          .subscribe({
+            next: (res: QuestionResponse[]) => {
+              this.questions.set(res);
+              this.allQuestions.set(res);
+              console.log('Filtered Questions:', res);
+            },
+            error: (err) => {
+              console.error('Failed to fetch filtered questions:', err);
+            }
+          });
+
+      }
+
+    });
+
   }
 
-  loadQuestions(): void {
-    this.questionService.getAllQuestions().subscribe({
-      next: (data: QuestionResponse[]) => {
-        this.questions.set(data);
-          console.log('API Response:', data);
-       
+  // ✅ Edit (unchanged)
+  editQuestion(questionNumber: number): void {
+    this.router.navigate([
+      'instructor/test-generator/question-management/update-question',
+      questionNumber
+    ]);
+  }
+
+  // ✅ Delete (unchanged)
+  deleteQuestion(questionNumber: number): void {
+
+    const confirmDelete = confirm('Are you sure you want to delete this question?');
+    if (!confirmDelete) return;
+
+    this.questionService.deleteQuestion(questionNumber).subscribe({
+      next: () => {
+        this.questions.update(qs =>
+          qs.filter(q => q.questionNumber !== questionNumber)
+        );
+
+        this.allQuestions.update(qs =>
+          qs.filter(q => q.questionNumber !== questionNumber)
+        );
       },
       error: (err) => {
-        console.error('Error fetching questions:', err);
+        alert('Failed to delete question. Please try again.');
+        console.error('Delete failed:', err);
       }
     });
+
   }
 
-  deleteQuestion(questionNumber: number) :void{
-
-  const confirmDelete = confirm('Are you sure you want to delete this question?');
-
-  if (!confirmDelete) return;
-
-  this.questionService.deleteQuestion(questionNumber).subscribe({
-    next: () => {
-   
-      this.questions.update(qs =>
-        qs.filter(q => q.questionNumber !== questionNumber)
-      );
-    },
-    error: (err) => {
-      console.error('Delete failed:', err);
-    }
-  });
-}
+  // ✅ Clear Filter (optional)
+  clearFilter(): void {
+    this.questions.set(this.allQuestions());
+  }
 
 }

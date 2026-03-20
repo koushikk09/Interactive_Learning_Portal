@@ -12,6 +12,10 @@ export class CourseService {
 
   constructor(private http: HttpClient) {}
 
+  getAllCourses(): Observable<Course[]> {
+    return this.http.get<Course[]>(this.baseUrl);
+  }
+
   getCourses(examId: number, courseTypeId: number): Observable<Course[]> {
     return this.http.get<Course[]>(
       `${this.baseUrl}/exams/${examId}/course-types/${courseTypeId}`
