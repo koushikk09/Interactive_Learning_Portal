@@ -2,6 +2,7 @@ package com.interactive_learning_portal.backend.coursemanagement.service;
 
 import com.interactive_learning_portal.backend.coursemanagement.dto.CourseRequestDTO;
 import com.interactive_learning_portal.backend.coursemanagement.dto.CourseResponseDTO;
+import com.interactive_learning_portal.backend.coursemanagement.dto.TeacherResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Exam;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
@@ -15,6 +16,7 @@ import com.interactive_learning_portal.backend.coursemanagement.repository.Cours
 import com.interactive_learning_portal.backend.coursemanagement.repository.ExamRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import org.springframework.stereotype.Service;
+
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -42,6 +44,26 @@ public class CourseService {
         this.courseTypeRepository = courseTypeRepository;
         this.userRepository=userRepository;
         this.teacherRepository=teacherRepository;
+    }
+    public List<TeacherResponseDTO> getAllTeachers() {
+
+        return teacherRepository.findAll()
+                .stream()
+                .map(teacher -> {
+                    TeacherResponseDTO dto = new TeacherResponseDTO();
+
+                    dto.setId(teacher.getId());
+                    dto.setUserId(teacher.getUser().getId());
+                    dto.setEmail(teacher.getUser().getEmail());
+                    dto.setQualification(teacher.getQualification());
+                    dto.setSpecialization(teacher.getSpecialization());
+                    dto.setFullName(teacher.getUser().getFullName());
+                    dto.setExperienceYears(teacher.getExperienceYears());
+                    dto.setVerificationStatus(teacher.getVerificationStatus().name());
+
+                    return dto;
+                })
+                .toList();
     }
 
     public CourseResponseDTO createCourse(CourseRequestDTO request) {
@@ -119,15 +141,15 @@ public class CourseService {
         dto.setPrice(course.getPrice());
         dto.setValidityDays(course.getValidityDays());
 
-        dto.setExamId(course.getExam().getId());
-        dto.setSubjectId(course.getSubject().getId());
-        dto.setCourseTypeId(course.getCourseType().getId());
-
-        dto.setCreatedBy(course.getCreatedBy().getId());
+        dto.setExamId(course.getExam() != null ? course.getExam().getId() : null);
+        dto.setSubjectId(course.getSubject() != null ? course.getSubject().getId() : null);
+        dto.setCourseTypeId(course.getCourseType() != null ? course.getCourseType().getId() : null);
+        dto.setCreatedBy(course.getCreatedBy() != null ? course.getCreatedBy().getId() : null);
+        dto.setTeacherId(course.getTeacher() != null ? course.getTeacher().getId() : null);
 
         dto.setIsActive(course.getIsActive());
         dto.setEnrollmentCount(course.getEnrollmentCount());
-        dto.setTeacherId(course.getTeacher().getId());
+
         return dto;
     }
 
@@ -135,7 +157,7 @@ public class CourseService {
 
         return courseRepository.findBySubjectId(subjectId)
                 .stream()
-                .map(c -> new CourseResponseDTO(c.getId(), c.getTitle()))
+                .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
 
@@ -143,7 +165,7 @@ public class CourseService {
 
         return courseRepository.findByCourseTypeId(typeId)
                 .stream()
-                .map(c -> new CourseResponseDTO(c.getId(), c.getTitle()))
+                .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
 

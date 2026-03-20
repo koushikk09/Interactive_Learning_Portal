@@ -87,13 +87,24 @@ public class TestViewResponse {
     }
 
     public static class QuestionView {
+        private Long questionId;
         private String questionText;
         private String contentFormat;
         private String difficulty;
         private String questionType;
         private Integer marks;
+        private Double numericalMin;
+        private Double numericalMax;
         private String hint;
         private List<String> options;
+
+        public Long getQuestionId() {
+            return questionId;
+        }
+
+        public void setQuestionId(Long questionId) {
+            this.questionId = questionId;
+        }
 
         public String getQuestionText() {
             return questionText;
@@ -133,6 +144,22 @@ public class TestViewResponse {
 
         public void setMarks(Integer marks) {
             this.marks = marks;
+        }
+
+        public Double getNumericalMin() {
+            return numericalMin;
+        }
+
+        public void setNumericalMin(Double numericalMin) {
+            this.numericalMin = numericalMin;
+        }
+
+        public Double getNumericalMax() {
+            return numericalMax;
+        }
+
+        public void setNumericalMax(Double numericalMax) {
+            this.numericalMax = numericalMax;
         }
 
         public String getHint() {

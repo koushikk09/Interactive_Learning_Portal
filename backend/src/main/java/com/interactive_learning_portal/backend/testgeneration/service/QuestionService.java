@@ -142,8 +142,8 @@ public class QuestionService {
                     })
                     .collect(Collectors.toList());
 
-            List<TeacherQuestionView> views = IntStream.range(0, subjectQuestions.size())
-                    .mapToObj(i -> toTeacherView(subjectQuestions.get(i), i + 1))
+            List<TeacherQuestionView> views = subjectQuestions.stream()
+                    .map(q -> toTeacherView(q, true))
                     .collect(Collectors.toList());
 
             TeacherQuestionGroupView group = new TeacherQuestionGroupView();
@@ -203,22 +203,33 @@ public class QuestionService {
         return fetchQuestionBankCards(teacherId, allowedSubjectIds);
     }
 
-    public TeacherQuestionView getTeacherQuestionByNumber(Integer questionNumber) {
- 
-        Question question = resolveQuestionByNumber(questionNumber);
- 
-        enrichNames(question);
- 
-        return toTeacherView(question, questionNumber);
-    }
-
-    public TeacherQuestionView getTeacherQuestionByNumber(Long teacherId, Integer questionNumber) {
+    public TeacherQuestionView getTeacherQuestionById(Long teacherId, Long questionId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        Question question = resolveTeacherQuestionByNumber(teacherId, questionNumber);
+        if (questionId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
+        }
+        Question question = resolveTeacherQuestionById(teacherId, questionId);
         enrichNames(question);
-        return toTeacherView(question, questionNumber);
+        return toTeacherView(question, true);
+    }
+
+    public List<QuestionOptionResponse> getTeacherQuestionOptionsById(Long teacherId, Long questionId) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        if (questionId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
+        }
+        Question question = resolveTeacherQuestionById(teacherId, questionId);
+        List<QuestionOption> options = question.getOptions();
+        if (options == null || options.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return options.stream()
+                .map(this::toOptionResponse)
+                .collect(Collectors.toList());
     }
     public Question saveQuestionFromRequest(CreateQuestionRequest request) {
         Question question = buildQuestionFromRequest(request);
@@ -238,7 +249,7 @@ public class QuestionService {
 
     public CreateQuestionResponse toCreateQuestionResponse(Question question, CreateQuestionRequest request) {
         CreateQuestionResponse response = new CreateQuestionResponse();
-        response.setQuestionNumber(resolveQuestionNumber(question));
+        response.setQuestionId(question == null ? null : question.getId());
         response.setCourseName(question.getCourseName());
         response.setSubjectName(question.getSubjectName());
         response.setTopicName(question.getTopicName());
@@ -252,6 +263,8 @@ public class QuestionService {
         response.setQuestionType(question.getQuestionType());
         response.setDifficulty(question.getDifficulty());
         response.setMarks(question.getMarks());
+        response.setNumericalMin(question.getNumericalMin());
+        response.setNumericalMax(question.getNumericalMax());
         response.setHint(question.getHint());
         if (request != null) {
             response.setStatus(request.getStatus());
@@ -313,6 +326,14 @@ public class QuestionService {
                                                                                  Long subjectId,
                                                                                  Long topicId,
                                                                                  Long chapterId) {
+        return getTeacherQuestionsBySubjectTopicAndChapter(teacherId, subjectId, topicId, chapterId, true);
+    }
+
+    public List<TeacherQuestionView> getTeacherQuestionsBySubjectTopicAndChapter(Long teacherId,
+                                                                                 Long subjectId,
+                                                                                 Long topicId,
+                                                                                 Long chapterId,
+                                                                                 boolean includeOptions) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
@@ -325,51 +346,17 @@ public class QuestionService {
                 Math.toIntExact(chapterId)
         );
         questions.forEach(this::enrichNames);
-        return toTeacherViews(questions);
+        return toTeacherViews(questions, includeOptions);
     }
 
-    public Question updateQuestionByText(Long teacherId, String questionText, CreateQuestionRequest request) {
+    public Question updateQuestionById(Long teacherId, Long questionId, CreateQuestionRequest request) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        if (isBlank(questionText)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionText path value is required");
+        if (questionId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
         }
-        Question existing = questionRepository.findByCreatedByAndQuestionTextIgnoreCase(teacherId, questionText.trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
- 
-        validateCreateQuestionRequest(request);
-        CatalogIds catalogIds = resolveCatalogIds(request);
-
-        existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
-        if (request.getExamId() != null) {
-            existing.setExamId(Math.toIntExact(request.getExamId()));
-        } else if (!isBlank(request.getExamName())) {
-            existing.setExamId(resolveExamIdByName(request.getExamName()));
-        }
-        existing.setSubjectId(Math.toIntExact(catalogIds.getSubjectId()));
-        existing.setTopicId(Math.toIntExact(catalogIds.getTopicId()));
-        existing.setChapterId(Math.toIntExact(catalogIds.getChapterId()));
-        existing.setQuestionText(request.getQuestionText());
-        existing.setContentFormat(ContentFormatUtil.resolve(request.getContentFormat(), request.getQuestionText()).name());
-        existing.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
-        existing.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
-        existing.setMarks(request.getMarks());
-        existing.setHint(request.getHint());
-        existing.setStatus(request.getStatus());
-        replaceOptions(existing, toOptionEntities(request.getOptions()));
-
-        return saveQuestion(existing);
-    }
-
-    public Question updateQuestionByNumber(Long teacherId, Integer questionNumber, CreateQuestionRequest request) {
-        if (teacherId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
-        }
-        if (questionNumber == null || questionNumber <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionNumber must be at least 1");
-        }
-        Question existing = resolveTeacherQuestionByNumber(teacherId, questionNumber);
+        Question existing = resolveTeacherQuestionById(teacherId, questionId);
 
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
@@ -388,43 +375,28 @@ public class QuestionService {
         existing.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         existing.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         existing.setMarks(request.getMarks());
+        if (request.getQuestionType() == com.interactive_learning_portal.backend.testgeneration.enums.QuestionType.NUMERICAL) {
+            existing.setNumericalMin(request.getNumericalMin());
+            existing.setNumericalMax(request.getNumericalMax());
+        } else {
+            existing.setNumericalMin(null);
+            existing.setNumericalMax(null);
+        }
         existing.setHint(request.getHint());
         existing.setStatus(request.getStatus());
         replaceOptions(existing, toOptionEntities(request.getOptions()));
 
         return saveQuestion(existing);
     }
-
-    public void deleteQuestionByText(Long teacherId, String questionText) {
-        if (teacherId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
-        }
-        if (isBlank(questionText)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionText path value is required");
-        }
-        Question existing = questionRepository.findByQuestionTextIgnoreCase(questionText.trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
-        if (existing.getCreatedBy() != null && !existing.getCreatedBy().equals(teacherId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can delete only your own questions");
-        }
-        deleteQuestionWithDependencies(existing);
-    }
  
-    public void deleteQuestionByNumber(Integer questionNumber) {
-        if (questionNumber == null || questionNumber <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionNumber must be at least 1");
-        }
-        deleteQuestionWithDependencies(resolveQuestionByNumber(questionNumber));
-    }
-
-    public void deleteQuestionByNumber(Long teacherId, Integer questionNumber) {
+    public void deleteQuestionById(Long teacherId, Long questionId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        if (questionNumber == null || questionNumber <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionNumber must be at least 1");
+        if (questionId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
         }
-        deleteQuestionWithDependencies(resolveTeacherQuestionByNumber(teacherId, questionNumber));
+        deleteQuestionWithDependencies(resolveTeacherQuestionById(teacherId, questionId));
     }
  
     private void attachQuestionToOptions(Question question) {
@@ -547,6 +519,21 @@ public class QuestionService {
                 }
             }
         }
+
+        if (request.getQuestionType() == com.interactive_learning_portal.backend.testgeneration.enums.QuestionType.NUMERICAL) {
+            if (request.getNumericalMin() == null || request.getNumericalMax() == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "numericalMin and numericalMax are required for NUMERICAL questions"
+                );
+            }
+            if (request.getNumericalMin() > request.getNumericalMax()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "numericalMin must be <= numericalMax"
+                );
+            }
+        }
     }
  
     private CatalogIds resolveCatalogIds(CreateQuestionRequest request) {
@@ -593,6 +580,13 @@ public class QuestionService {
         question.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         question.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         question.setMarks(request.getMarks());
+        if (request.getQuestionType() == com.interactive_learning_portal.backend.testgeneration.enums.QuestionType.NUMERICAL) {
+            question.setNumericalMin(request.getNumericalMin());
+            question.setNumericalMax(request.getNumericalMax());
+        } else {
+            question.setNumericalMin(null);
+            question.setNumericalMax(null);
+        }
         question.setHint(request.getHint());
         question.setStatus(request.getStatus());
         question.setOptions(toOptionEntities(request.getOptions()));
@@ -714,13 +708,18 @@ public class QuestionService {
 
     private QuestionOptionResponse toOptionResponse(QuestionOption option) {
         QuestionOptionResponse response = new QuestionOptionResponse();
+        response.setId(option.getId());
         response.setOptionText(option.getOptionText());
-        response.setOptionImageUrl(option.getOptionImageUrl());
+        response.setOptionImageUrl(normalizeFileUrl(option.getOptionImageUrl()));
         response.setCorrect(option.isCorrect());
         return response;
     }
  
     private List<TeacherQuestionView> toTeacherViews(List<Question> questions) {
+        return toTeacherViews(questions, true);
+    }
+
+    private List<TeacherQuestionView> toTeacherViews(List<Question> questions, boolean includeOptions) {
         List<Question> ordered = questions.stream()
                 .sorted((q1, q2) -> {
                     Long id1 = q1.getId();
@@ -738,14 +737,14 @@ public class QuestionService {
                 })
                 .collect(Collectors.toList());
  
-        return java.util.stream.IntStream.range(0, ordered.size())
-                .mapToObj(i -> toTeacherView(ordered.get(i), i + 1))
+        return ordered.stream()
+                .map(q -> toTeacherView(q, includeOptions))
                 .collect(Collectors.toList());
     }
  
-    private TeacherQuestionView toTeacherView(Question question, int questionNumber) {
+    private TeacherQuestionView toTeacherView(Question question, boolean includeOptions) {
         TeacherQuestionView view = new TeacherQuestionView();
-        view.setQuestionNumber(questionNumber);
+        view.setQuestionId(question == null ? null : question.getId());
         view.setCourseId(question.getCourseId());
         view.setExamId(question.getExamId());
         view.setSubjectId(question.getSubjectId());
@@ -761,89 +760,33 @@ public class QuestionService {
                 question.getQuestionText());
         view.setContentFormat(contentFormat.name());
         view.setMarks(question.getMarks());
+        view.setNumericalMin(question.getNumericalMin());
+        view.setNumericalMax(question.getNumericalMax());
         view.setDifficulty(question.getDifficulty());
         view.setQuestionType(question.getQuestionType());
         view.setHint(question.getHint());
         view.setStatus(question.getStatus());
-        view.setOptions(
-                question.getOptions() == null ? Collections.emptyList() : question.getOptions().stream()
-                        .map(this::toOptionResponse)
-                        .collect(Collectors.toList())
-        );
+        if (includeOptions) {
+            view.setOptions(
+                    question.getOptions() == null ? Collections.emptyList() : question.getOptions().stream()
+                            .map(this::toOptionResponse)
+                            .collect(Collectors.toList())
+            );
+        } else {
+            view.setOptions(Collections.emptyList());
+        }
         return view;
     }
  
-    private Question resolveQuestionByNumber(Integer questionNumber) {
-        List<Question> ordered = getAllQuestions().stream()
-                .sorted((q1, q2) -> {
-                    Long id1 = q1.getId();
-                    Long id2 = q2.getId();
-                    if (id1 == null && id2 == null) {
-                        return 0;
-                    }
-                    if (id1 == null) {
-                        return 1;
-                    }
-                    if (id2 == null) {
-                        return -1;
-                    }
-                    return id1.compareTo(id2);
-                })
-                .collect(Collectors.toList());
-        if (questionNumber > ordered.size()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "questionNumber " + questionNumber + " is out of range. Total questions: " + ordered.size()
-            );
-        }
-        return ordered.get(questionNumber - 1);
-    }
-
-    private Question resolveTeacherQuestionByNumber(Long teacherId, Integer questionNumber) {
-        List<Question> ordered = questionRepository.findByCreatedBy(teacherId).stream()
-                .sorted((q1, q2) -> {
-                    Long id1 = q1.getId();
-                    Long id2 = q2.getId();
-                    if (id1 == null && id2 == null) {
-                        return 0;
-                    }
-                    if (id1 == null) {
-                        return 1;
-                    }
-                    if (id2 == null) {
-                        return -1;
-                    }
-                    return id1.compareTo(id2);
-                })
-                .collect(Collectors.toList());
-        if (questionNumber > ordered.size()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "questionNumber " + questionNumber + " is out of range. Total questions: " + ordered.size()
-            );
-        }
-        return ordered.get(questionNumber - 1);
+    private Question resolveTeacherQuestionById(Long teacherId, Long questionId) {
+        return questionRepository.findByIdAndCreatedBy(questionId, teacherId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
     }
 
     private boolean isBlank(String value) {
         return Optional.ofNullable(value).map(String::trim).orElse("").isEmpty();
     }
  
-    private Integer resolveQuestionNumber(Question question) {
-        if (question == null || question.getId() == null) {
-            return null;
-        }
-        String sql = "SELECT qn.question_number " +
-                "FROM (" +
-                "    SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS question_number " +
-                "    FROM questions " +
-                ") qn " +
-                "WHERE qn.id = ?";
-        return jdbcTemplate.query(
-                sql,
-                rs -> rs.next() ? rs.getInt("question_number") : null,
-                question.getId());
-    }
  
     private ContentFormat parseContentFormat(String value) {
         if (value == null || value.isBlank()) {
@@ -854,6 +797,23 @@ public class QuestionService {
         } catch (IllegalArgumentException ex) {
             return null;
         }
+    }
+
+    private String normalizeFileUrl(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            return trimmed;
+        }
+        String prefix = "/api/files/";
+        int lastIndex = trimmed.lastIndexOf(prefix);
+        if (lastIndex >= 0) {
+            String tail = trimmed.substring(lastIndex + prefix.length());
+            return prefix + tail;
+        }
+        return prefix + trimmed;
     }
  
     private static class CatalogIds {

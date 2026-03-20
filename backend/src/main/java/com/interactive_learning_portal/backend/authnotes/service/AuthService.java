@@ -537,7 +537,8 @@ public class AuthService {
     }
     public ProfileResponse getMyProfile(Long userId){
 
-        User user = userRepo.findById(userId).orElseThrow();
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
         ProfileResponse res = new ProfileResponse();
 
@@ -550,22 +551,23 @@ public class AuthService {
         res.setRole(role);
 
         if(role.equals("STUDENT")){
-            Student s = studentRepo.findByUserId(userId).orElseThrow();
-            res.setParentName(s.getParentName());
-            res.setParentEmail(s.getParentEmail());
-            res.setDateOfBirth(s.getDateOfBirth());
-            res.setGradeLevel(s.getGradeLevel());
+            studentRepo.findByUserId(userId).ifPresent(s -> {
+                res.setParentName(s.getParentName());
+                res.setParentEmail(s.getParentEmail());
+                res.setDateOfBirth(s.getDateOfBirth());
+                res.setGradeLevel(s.getGradeLevel());
+            });
         }
 
-        if(role.equals("TEACHER")){
-            Teacher t = teacherRepo.findByUser(user).orElseThrow();
-            res.setQualification(t.getQualification());
-            res.setSpecialization(t.getSpecialization());
-            res.setExperienceYears(t.getExperienceYears());
-            res.setBio(t.getBio());
+        else if(role.equals("TEACHER")){
+            teacherRepo.findByUser(user).ifPresent(t -> {
+                res.setQualification(t.getQualification());
+                res.setSpecialization(t.getSpecialization());
+                res.setExperienceYears(t.getExperienceYears());
+                res.setBio(t.getBio());
+            });
         }
 
         return res;
     }
-
 }

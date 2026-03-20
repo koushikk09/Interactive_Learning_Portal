@@ -227,6 +227,66 @@ This document reflects the endpoints defined under `testgeneration/controller`.
   `questionType` supports `MCQ`, `MSQ`, `BOOLEAN`, `NUMERICAL`, `SUBJECTIVE`.
   `options` are required for `MCQ`, `MSQ`, and `BOOLEAN`; they are optional for `NUMERICAL` and `SUBJECTIVE`.
   Use `examName` (or `examId`) instead of `courseName`; `courseId` is optional and will be inferred from subject if omitted.
+  `questionType` is case-insensitive (e.g., `msq`, `MSQ`, `Msq` all work).
+
+- Request body example (MSQ):
+```json
+{
+  "examName": "JEE Main",
+  "subjectName": "Physics",
+  "topicName": "Mechanics",
+  "chapterName": "Units and Dimensions",
+  "questionText": "Which are vector quantities?",
+  "contentFormat": "PLAIN",
+  "questionType": "MSQ",
+  "difficulty": "MEDIUM",
+  "marks": 2,
+  "options": [
+    { "optionText": "Force", "correct": true },
+    { "optionText": "Speed", "correct": false },
+    { "optionText": "Velocity", "correct": true },
+    { "optionText": "Energy", "correct": false }
+  ]
+}
+```
+
+- Request body example (BOOLEAN):
+```json
+{
+  "examName": "JEE Main",
+  "subjectName": "Physics",
+  "topicName": "Mechanics",
+  "chapterName": "Units and Dimensions",
+  "questionText": "Acceleration is a vector quantity.",
+  "contentFormat": "PLAIN",
+  "questionType": "BOOLEAN",
+  "difficulty": "EASY",
+  "marks": 1,
+  "options": [
+    { "optionText": "True", "correct": true },
+    { "optionText": "False", "correct": false }
+  ]
+}
+```
+
+- Request body example (NUMERICAL):
+```json
+{
+  "examName": "JEE Main",
+  "subjectName": "Physics",
+  "topicName": "Mechanics",
+  "chapterName": "Units and Dimensions",
+  "questionText": "Value of g (m/s^2) near Earth's surface is approximately?",
+  "contentFormat": "PLAIN",
+  "questionType": "NUMERICAL",
+  "difficulty": "EASY",
+  "marks": 1,
+  "numericalMin": 9.7,
+  "numericalMax": 9.9,
+  "solution": "9.8",
+  "hint": "Use standard gravity value."
+}
+```
 
 ### 20) Bulk Create Questions
 - Method: `POST`
@@ -246,6 +306,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Method: `GET`
 - URL: `/api/teacher/questions`
 - Required params: `subjectId`, `topicId`, `chapterId`
+- Optional params: `includeOptions` (default `true`)
 - Response type: `List<TeacherQuestionView>`
 - Notes: results are filtered to the authenticated teacher (`created_by`) and limited to subjects the teacher specializes in.
 
@@ -268,11 +329,16 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Notes: each group contains `subjectId`, `subjectName`, and a list of full `TeacherQuestionView`
   items (topicName, chapterName, options with correct answers, difficulty, etc.).
 
-### 26) Get Question by Number
+### 26) Get Question by Id
 - Method: `GET`
-- URL: `/api/teacher/questions/number/{questionNumber}`
+- URL: `/api/teacher/questions/{questionId}`
 - Response type: `TeacherQuestionView`
-- Notes: response includes `courseId`, `examId`, `subjectId`, `topicId`, `chapterId` plus their names.
+- Notes: response includes `questionId`, `courseId`, `examId`, `subjectId`, `topicId`, `chapterId` plus their names.
+
+### 26a) Get Question Options by Id
+- Method: `GET`
+- URL: `/api/teacher/questions/{questionId}/options`
+- Response type: `List<QuestionOptionResponse>`
 
 ### 27) Math Symbols
 - Method: `GET`
@@ -290,28 +356,30 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Content-Type: `multipart/form-data`
 - Form field: `file` (required, image/*)
 - Response type: `ImageUploadResponse`
+- Example request (curl):
+```bash
+curl -X POST "http://localhost:8080/api/teacher/questions/upload-image" \
+  -H "Authorization: Bearer <token>" \
+  -F "file=@question.png"
+```
+- Example response:
+```json
+{
+  "fileName": "f3c1c5b9-0b1d-4e11-9d57-9a7f1a1a1c2f.png",
+  "imageUrl": "/api/files/f3c1c5b9-0b1d-4e11-9d57-9a7f1a1a1c2f.png"
+}
+```
 
-### 30) Update Question by Text
+### 30) Update Question by Id
 - Method: `PUT`
-- URL: `/api/teacher/questions/{questionText}`
+- URL: `/api/teacher/questions/{questionId}`
 - Request body: `CreateQuestionRequest`
 - Response type: `CreateQuestionResponse`
 
-### 31) Delete Question by Text
+### 31) Delete Question by Id
 - Method: `DELETE`
-- URL: `/api/teacher/questions/{questionText}`
+- URL: `/api/teacher/questions/{questionId}`
 - Response: `204 No Content`
-
-### 31a) Delete Question by Number
-- Method: `DELETE`
-- URL: `/api/teacher/questions/number/{questionNumber}`
-- Response: `204 No Content`
-
-### 32) Update Question by Number
-- Method: `PUT`
-- URL: `/api/teacher/questions/number/{questionNumber}`
-- Request body: `CreateQuestionRequest`
-- Response type: `CreateQuestionResponse`
 
 ---
 
@@ -363,9 +431,9 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Request body:
 ```json
 {
-  "questionTexts": [
-    "What is velocity?",
-    "What is acceleration?"
+  "questionIds": [
+    101,
+    102
   ]
 }
 ```

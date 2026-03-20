@@ -46,7 +46,13 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(
+                                "/api/auth/login",
+                                "/api/auth/register/**",
+                                "/api/auth/verify-email",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password"
+                        ).permitAll()
                         .requestMatchers("/api/admin/teacher/action").permitAll()
                         .requestMatchers(
                                 "/api/student/subjects",
@@ -93,6 +99,7 @@ public class SecurityConfig {
                         // Test generation APIs: require authentication
                         .requestMatchers("/api/teacher/questions/**").authenticated()
                         .requestMatchers("/api/teacher/tests/**").authenticated()
+                        .requestMatchers("api/profile/me").authenticated()
 
                         .anyRequest().authenticated()
                 )

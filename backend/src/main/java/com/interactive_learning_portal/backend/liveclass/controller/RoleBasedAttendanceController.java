@@ -1,5 +1,6 @@
 package com.interactive_learning_portal.backend.liveclass.controller;
 
+import com.interactive_learning_portal.backend.liveclass.dto.AttendanceSummaryResponse;
 import com.interactive_learning_portal.backend.liveclass.entity.Attendance;
 import com.interactive_learning_portal.backend.liveclass.security.StudentAuthGuard;
 import com.interactive_learning_portal.backend.liveclass.security.TeacherAuthGuard;
@@ -40,5 +41,12 @@ public class RoleBasedAttendanceController {
                                                    HttpServletRequest request) {
         teacherAuthGuard.requireTeacher(request);
         return attendanceService.getAttendanceReport(liveClassId);
+    }
+
+    @GetMapping("/api/student/attendance/completed/summary")
+    public AttendanceSummaryResponse getCompletedAttendanceSummary(@RequestParam Long studentId,
+                                                                   HttpServletRequest request) {
+        studentAuthGuard.requireStudent(request);
+        return attendanceService.getCompletedAttendanceSummary(studentId);
     }
 }

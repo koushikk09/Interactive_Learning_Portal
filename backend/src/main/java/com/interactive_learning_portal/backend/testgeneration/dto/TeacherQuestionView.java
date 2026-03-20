@@ -4,7 +4,7 @@ import java.util.List;
 
 public class TeacherQuestionView {
 
-    private Integer questionNumber;
+    private Long questionId;
     private Integer courseId;
     private Integer examId;
     private Integer subjectId;
@@ -18,18 +18,20 @@ public class TeacherQuestionView {
     private String questionText;
     private String contentFormat;
     private Integer marks;
+    private Double numericalMin;
+    private Double numericalMax;
     private String difficulty;
     private String questionType;
     private String hint;
     private String status;
     private List<QuestionOptionResponse> options;
 
-    public Integer getQuestionNumber() {
-        return questionNumber;
+    public Long getQuestionId() {
+        return questionId;
     }
 
-    public void setQuestionNumber(Integer questionNumber) {
-        this.questionNumber = questionNumber;
+    public void setQuestionId(Long questionId) {
+        this.questionId = questionId;
     }
 
     public Integer getCourseId() {
@@ -134,6 +136,22 @@ public class TeacherQuestionView {
 
     public void setMarks(Integer marks) {
         this.marks = marks;
+    }
+
+    public Double getNumericalMin() {
+        return numericalMin;
+    }
+
+    public void setNumericalMin(Double numericalMin) {
+        this.numericalMin = numericalMin;
+    }
+
+    public Double getNumericalMax() {
+        return numericalMax;
+    }
+
+    public void setNumericalMax(Double numericalMax) {
+        this.numericalMax = numericalMax;
     }
 
     public String getDifficulty() {
