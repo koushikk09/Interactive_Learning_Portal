@@ -8,6 +8,8 @@ import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 import com.interactive_learning_portal.backend.coursemanagement.entity.CourseType;
 import com.interactive_learning_portal.backend.authnotes.repository.UserRepository;
 import com.interactive_learning_portal.backend.authnotes.entity.User;
+import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
+import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.CourseRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.CourseTypeRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.ExamRepository;
@@ -26,18 +28,20 @@ public class CourseService {
     private final ExamRepository examRepository;
     private final CourseTypeRepository courseTypeRepository;
     private final UserRepository userRepository;
+    private final TeacherRepository teacherRepository;
 
     public CourseService(CourseRepository courseRepository,
                          SubjectRepository subjectRepository,
                          ExamRepository examRepository,
                          CourseTypeRepository courseTypeRepository,
-                         UserRepository userRepository) {
+                         UserRepository userRepository,TeacherRepository teacherRepository) {
 
         this.courseRepository = courseRepository;
         this.subjectRepository = subjectRepository;
         this.examRepository = examRepository;
         this.courseTypeRepository = courseTypeRepository;
         this.userRepository=userRepository;
+        this.teacherRepository=teacherRepository;
     }
 
     public CourseResponseDTO createCourse(CourseRequestDTO request) {
@@ -72,6 +76,10 @@ public class CourseService {
         course.setUpdatedAt(LocalDateTime.now());
         course.setIsActive(true);
         course.setEnrollmentCount(0);
+        Teacher teacher = teacherRepository.findById(request.getTeacherId())
+                .orElseThrow(() -> new RuntimeException("Teacher not found"));
+
+        course.setTeacher(teacher);
 
         return mapToResponse(courseRepository.save(course));
     }
@@ -119,7 +127,7 @@ public class CourseService {
 
         dto.setIsActive(course.getIsActive());
         dto.setEnrollmentCount(course.getEnrollmentCount());
-
+        dto.setTeacherId(course.getTeacher().getId());
         return dto;
     }
 
