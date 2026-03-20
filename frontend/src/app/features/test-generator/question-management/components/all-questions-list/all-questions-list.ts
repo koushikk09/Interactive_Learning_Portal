@@ -77,7 +77,8 @@ export class AllQuestionsList implements OnInit {
     if (!confirmDelete) return;
 
     this.questionService.deleteQuestion(questionNumber).subscribe({
-      next: () => {
+      next: (res) => {
+        console.log('Delete response:', res);
         this.questions.update(qs =>
           qs.filter(q => q.questionNumber !== questionNumber)
         );

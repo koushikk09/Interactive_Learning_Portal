@@ -7,7 +7,7 @@ import {
   Validators,
   ReactiveFormsModule
 } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { QuestionService } from '../../services/question.service';
 import { CourseService } from '../../services/course.service';
@@ -24,6 +24,7 @@ export class UpdateQuestionComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private questionService = inject(QuestionService);
   private courseService = inject(CourseService);
+  private router=inject(Router);
 
   questionNumber!: number;
   teacherId!: number;
@@ -160,77 +161,72 @@ export class UpdateQuestionComponent implements OnInit {
   /* ---------------- COURSES ---------------- */
 
   loadCourses(q: any) {
-    this.courseService.getAllCourses()
-      .subscribe(courses => {
-        this.courses.set(courses);
-        const course = courses.find(
-          (c: any) => c.name === q.courseName
-        );
-        if (!course) return;
-        this.form.patchValue({ courseName: course.id });
-        this.loadSubjects(course.id, q);
-      });
+    this.courseService.getAllCourses().subscribe(courses => {
 
+  this.courses.set(courses);
+
+  this.form.patchValue({
+    courseName: q.courseId   // ⚠️ storing ID
+  });
+
+  this.loadSubjects(q);
+
+});
   }
 
   /* ---------------- SUBJECTS ---------------- */
 
-  loadSubjects(courseId: number, q: any) {
-    this.courseService.getSubjectsByExam(courseId)
-      .subscribe(subjects => {
-       this.subjects.set(subjects);
-       const subject = subjects.find(
-          (s: any) => s.name === q.subjectName
-        );
-       if (!subject) return;
-       this.form.patchValue({ subjectName: subject.id });
-       this.loadTopics(subject.id, q);
-      });
-  }
+  loadSubjects(q: any) {
 
+  this.courseService.getSubjectsByExam(q.courseId)
+    .subscribe(subjects => {
+
+      this.subjects.set(subjects);
+
+      this.form.patchValue({
+        subjectName: q.subjectId
+      });
+
+      this.loadTopics(q);
+
+    });
+
+}
   /* ---------------- TOPICS ---------------- */
 
-  loadTopics(subjectId: number, q: any) {
+  loadTopics(q: any) {
 
-    this.courseService.getTopicsBySubject(subjectId)
-      .subscribe(topics => {
+  this.courseService.getTopicsBySubject(q.subjectId)
+    .subscribe(topics => {
 
-        this.topics.set(topics);
+      this.topics.set(topics);
 
-        const topic = topics.find(
-          (t: any) => t.name === q.topicName
-        );
-
-        if (!topic) return;
-
-        this.form.patchValue({ topicName: topic.id });
-
-        this.loadChapters(topic.id, q);
-
+      this.form.patchValue({
+        topicName: q.topicId
       });
 
-  }
+      this.loadChapters(q);
+
+    });
+
+}
 
   /* ---------------- CHAPTERS ---------------- */
 
-  loadChapters(topicId: number, q: any) {
+ loadChapters(q: any) {
 
-    this.courseService.getChaptersByTopic(topicId)
-      .subscribe(chapters => {
+  this.courseService.getChaptersByTopic(q.topicId)
+    .subscribe(chapters => {
 
-        this.chapters.set(chapters);
+      this.chapters.set(chapters);
 
-        const chapter = chapters.find(
-          (c: any) => c.name === q.chapterName
-        );
-
-        if (!chapter) return;
-
-        this.form.patchValue({ chapterName: chapter.id });
-
+      this.form.patchValue({
+        chapterName: q.chapterId
       });
 
-  }
+    });
+
+}
 
   /* ---------------- MCQ SINGLE SELECT ---------------- */
 
@@ -320,6 +316,17 @@ export class UpdateQuestionComponent implements OnInit {
 
       next: () => {
         alert("Question Updated Successfully");
+       this.router.navigate(
+  ['/instructor/test-generator/question-management/all-questions'],
+  {
+    queryParams: {
+      subjectId: this.form.value.subjectName,
+      topicId: this.form.value.topicName,
+      chapterId: this.form.value.chapterName
+    }
+  }
+);
+
       },
 
       error: (err) => {

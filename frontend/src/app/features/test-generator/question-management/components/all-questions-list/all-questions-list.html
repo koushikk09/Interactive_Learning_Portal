@@ -133,7 +133,7 @@
         </div>
 
         <!-- Options -->
-        @if (q.questionType === 'MCQ') {
+        @if (q.questionType === 'MCQ' ||  q.questionType === 'MSQ') {
 
           <div class="grid gap-3">
 
@@ -169,7 +169,23 @@
           </div>
 
         }
+        @if (q.questionType === 'NUMERICAL') {
 
+  <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mt-3">
+
+    <div class="flex justify-between text-sm text-slate-700">
+      <span>
+        <strong>Min Answer:</strong> {{ q.minAnswer }}
+      </span>
+
+      <span>
+        <strong>Max Answer:</strong> {{ q.maxAnswer }}
+      </span>
+    </div>
+
+  </div>
+
+}
         <!-- Hint -->
         @if (q.hint) {
 
