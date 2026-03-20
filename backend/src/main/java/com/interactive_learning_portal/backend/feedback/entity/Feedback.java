@@ -1,143 +1,128 @@
 package com.interactive_learning_portal.backend.feedback.entity;
 
-import com.interactive_learning_portal.backend.feedback.enums.*;
+import com.interactive_learning_portal.backend.feedback.enums.FeedbackCategory;
+import com.interactive_learning_portal.backend.feedback.enums.FeedbackSeverity;
+import com.interactive_learning_portal.backend.feedback.enums.FeedbackSource;
+import com.interactive_learning_portal.backend.feedback.enums.FeedbackStatus;
+import com.interactive_learning_portal.backend.feedback.enums.FeedbackType;
 import jakarta.persistence.*;
-import lombok.Data;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Single entity covering all 4 feedback types:
- *   COURSE       – rating + description, linked to a course
- *   TEST         – rating + description, linked to a test attempt
- *   PARENT       – title + category + description (+ attachments), linked to parent & student
- *   APPLICATION  – category + severity + description (+ attachments), any role
- *
- * Who can submit:
- *   COURSE / TEST       → STUDENT (or TEACHER)
- *   PARENT              → PARENT only
- *   APPLICATION         → any authenticated user
- *
- * All role-specific IDs (studentId, parentId, teacherId) are resolved server-side
- * from the JWT token — they are never accepted from the client request body.
- */
 @Entity
-@Table(name = "feedback")
-@Data
+@Table(
+        name = "feedback",
+        indexes = {
+                @Index(name = "idx_feedback_type",      columnList = "feedback_type"),
+                @Index(name = "idx_feedback_source",    columnList = "feedback_source"),
+                @Index(name = "idx_feedback_status",    columnList = "status"),
+                @Index(name = "idx_feedback_severity",  columnList = "severity"),
+                @Index(name = "idx_feedback_student",   columnList = "student_id"),
+                @Index(name = "idx_feedback_reference", columnList = "reference_id"),
+                @Index(name = "idx_feedback_created",   columnList = "created_at")
+        }
+)
+@Getter
+@Setter
+@NoArgsConstructor
 public class Feedback {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // ── Who submitted ──────────────────────────────────────────────────────────
-
-    /** users.id of the person who submitted — sourced from JWT sub claim */
-    @Column(name = "submitted_by_user_id", nullable = false)
-    private Long submittedByUserId;
-
-    /** "STUDENT" | "TEACHER" | "PARENT" | "ADMIN" — sourced from JWT role claim */
-    @Column(name = "submitter_role", nullable = false, length = 20)
-    private String submitterRole;
-
-    // ── Discriminator ──────────────────────────────────────────────────────────
+    // ── type / source / status / severity ────────────────────────────────────
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "feedback_type", nullable = false, length = 30)
+    @Column(name = "feedback_type", nullable = false, length = 20)
     private FeedbackType feedbackType;
 
-    // ── Common fields ──────────────────────────────────────────────────────────
+    @Enumerated(EnumType.STRING)
+    @Column(name = "feedback_source", nullable = false, length = 10)
+    private FeedbackSource feedbackSource;
 
-    @Column(name = "description", columnDefinition = "TEXT", nullable = false)
-    private String description;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", length = 15)
+    private FeedbackStatus status = FeedbackStatus.OPEN;
 
-    /** 1–5 star rating; used by COURSE and TEST feedback */
-    @Column(name = "rating")
-    private Integer rating;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "severity", length = 10)
+    private FeedbackSeverity severity = FeedbackSeverity.LOW;
 
-    // ── COURSE feedback ────────────────────────────────────────────────────────
+    /**
+     * Sub-category dropdown value.
+     * APPLICATION → PAYMENT | COURSE_ISSUES | APPLICATION_FEEDBACK | OTHERS
+     * PARENT      → ATTENDANCE | PERFORMANCE | RESULTS | OTHERS
+     * TEST/COURSE → null
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category", length = 30)
+    private FeedbackCategory category;
 
-    @Column(name = "course_id")
-    private Long courseId;
+    // ── actor ids (resolved from JWT at controller level) ────────────────────
 
-    // ── TEST feedback ──────────────────────────────────────────────────────────
+    /** users.id from JWT sub — always present */
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
-    @Column(name = "test_attempt_id")
-    private Long testAttemptId;
-
-    @Column(name = "test_id")
-    private Long testId;
-
-    // ── Profile IDs resolved from the JWT token ────────────────────────────────
-
-    /** students.id — set when submitter role is STUDENT (or for PARENT feedback child ref) */
+    /** students.id — set for STUDENT feedback and PARENT feedback (linked child) */
     @Column(name = "student_id")
     private Long studentId;
 
-    /** parents.id — set when submitter role is PARENT */
+    /** parents.id — set only for PARENT feedback */
     @Column(name = "parent_id")
     private Long parentId;
 
-    /** teachers.id — set when submitter role is TEACHER */
-    @Column(name = "teacher_id")
-    private Long teacherId;
+    // ── polymorphic reference (test or course) ───────────────────────────────
 
-    // ── PARENT feedback ────────────────────────────────────────────────────────
+    /** tests.id OR courses.id depending on feedbackType */
+    @Column(name = "reference_id")
+    private Long referenceId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "parent_category", length = 30)
-    private ParentFeedbackCategory parentCategory;
+    /** Stored at submit time so admin can read without a join */
+    @Column(name = "reference_name", length = 255)
+    private String referenceName;
+
+    // ── content ──────────────────────────────────────────────────────────────
 
     @Column(name = "title", length = 255)
     private String title;
 
-    // ── APPLICATION feedback ───────────────────────────────────────────────────
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "app_category", length = 30)
-    private AppFeedbackCategory appCategory;
+    /** 1–5; null for APPLICATION and PARENT feedback */
+    @Column(name = "rating")
+    private Integer rating;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "severity", length = 20)
-    private FeedbackSeverity severity;
+    // ── timestamps ───────────────────────────────────────────────────────────
 
-    // ── Admin management ───────────────────────────────────────────────────────
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "admin_status", nullable = false, length = 20)
-    private FeedbackAdminStatus adminStatus = FeedbackAdminStatus.UNDER_REVIEW;
-
-    @Column(name = "admin_notes", columnDefinition = "TEXT")
-    private String adminNotes;
-
-    @Column(name = "reviewed_by_admin_id")
-    private Long reviewedByAdminId;
-
-    @Column(name = "reviewed_at")
-    private LocalDateTime reviewedAt;
-
-    // ── User notification ──────────────────────────────────────────────────────
-
-    @Column(name = "is_read_by_user", nullable = false)
-    private Boolean isReadByUser = false;
-
-    // ── Timestamps ─────────────────────────────────────────────────────────────
-
-    @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
-    @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    // ── Attachments (PARENT + APPLICATION) ────────────────────────────────────
+    // ── attachments (cascade) ─────────────────────────────────────────────────
 
-    @OneToMany(mappedBy = "feedback", cascade = CascadeType.ALL,
-            orphanRemoval = true, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "feedback", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<FeedbackAttachment> attachments = new ArrayList<>();
+
+    // ── lifecycle ─────────────────────────────────────────────────────────────
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 }

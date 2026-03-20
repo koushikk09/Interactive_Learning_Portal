@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
-import com.interactive_learning_portal.backend.testgeneration.dto.AddQuestionsByTextRequest;
+import com.interactive_learning_portal.backend.testgeneration.dto.AddQuestionsByIdRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreateCustomTestRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.CreatePracticeTestRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.TestViewResponse;
@@ -129,13 +129,13 @@ public class TeacherTestController {
     }
 
     @PostMapping("/number/{testNumber}/questions")
-    public ResponseEntity<TestViewResponse> addQuestionsByText(@PathVariable Integer testNumber,
-                                                               @RequestBody AddQuestionsByTextRequest request) {
+    public ResponseEntity<TestViewResponse> addQuestionsById(@PathVariable Integer testNumber,
+                                                             @RequestBody AddQuestionsByIdRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test updated = testGenerationService.addQuestionsToTestByNumber(
                 resolvedTeacherId,
                 testNumber,
-                request.getQuestionTexts()
+                request.getQuestionIds()
         );
         return ResponseEntity.ok(testGenerationService.toTestResponse(updated, true));
     }
