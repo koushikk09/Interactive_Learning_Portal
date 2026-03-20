@@ -272,6 +272,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Method: `GET`
 - URL: `/api/teacher/questions/number/{questionNumber}`
 - Response type: `TeacherQuestionView`
+- Notes: response includes `courseId`, `examId`, `subjectId`, `topicId`, `chapterId` plus their names.
 
 ### 27) Math Symbols
 - Method: `GET`

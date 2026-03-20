@@ -217,6 +217,7 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
         Question question = resolveTeacherQuestionByNumber(teacherId, questionNumber);
+        enrichNames(question);
         return toTeacherView(question, questionNumber);
     }
     public Question saveQuestionFromRequest(CreateQuestionRequest request) {
@@ -745,6 +746,11 @@ public class QuestionService {
     private TeacherQuestionView toTeacherView(Question question, int questionNumber) {
         TeacherQuestionView view = new TeacherQuestionView();
         view.setQuestionNumber(questionNumber);
+        view.setCourseId(question.getCourseId());
+        view.setExamId(question.getExamId());
+        view.setSubjectId(question.getSubjectId());
+        view.setTopicId(question.getTopicId());
+        view.setChapterId(question.getChapterId());
         view.setCourseName(question.getCourseName());
         view.setExamName(question.getExamName());
         view.setSubjectName(question.getSubjectName());
