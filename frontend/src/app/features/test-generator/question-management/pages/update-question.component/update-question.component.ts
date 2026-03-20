@@ -26,7 +26,7 @@ export class UpdateQuestionComponent implements OnInit {
   private courseService = inject(CourseService);
   private router=inject(Router);
 
-  questionNumber!: number;
+  questionId!: number;
   teacherId!: number;
 
   courses = signal<any[]>([]);
@@ -63,8 +63,8 @@ export class UpdateQuestionComponent implements OnInit {
 
   ngOnInit(): void {
 
-    this.questionNumber = Number(
-      this.route.snapshot.paramMap.get('questionNumber')
+    this.questionId = Number(
+      this.route.snapshot.paramMap.get('questionId')
     );
 
     this.loadQuestion();
@@ -98,7 +98,7 @@ export class UpdateQuestionComponent implements OnInit {
 
   loadQuestion() {
 
-    this.questionService.getQuestionById(this.questionNumber)
+    this.questionService.getQuestionById(this.questionId)
       .subscribe((q: any) => {
 
         console.log('Loaded question:', q);
@@ -302,15 +302,21 @@ export class UpdateQuestionComponent implements OnInit {
 
     if (type === 'BOOLEAN') {
       payload.correctAnswer = this.form.value.correctAnswer;
+       const answer = this.form.value.correctAnswer;
+
+  payload.options = [
+    { optionText: 'True', correct: answer === true },
+    { optionText: 'False', correct: answer === false }
+  ];
     }
 
     if (type === 'NUMERICAL') {
-      payload.minAnswer = this.form.value.minAnswer;
-      payload.maxAnswer = this.form.value.maxAnswer;
+      payload.numericalMin = this.form.value.minAnswer;
+      payload.numericalMax = this.form.value.maxAnswer;
     }
 
     this.questionService.updateQuestion(
-      this.questionNumber,
+      this.questionId,
       payload
     ).subscribe({
 

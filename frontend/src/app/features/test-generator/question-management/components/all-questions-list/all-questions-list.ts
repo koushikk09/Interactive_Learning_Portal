@@ -63,10 +63,10 @@ export class AllQuestionsList implements OnInit {
   }
 
   // ✅ Edit (unchanged)
-  editQuestion(questionNumber: number): void {
+  editQuestion(questionId: number): void {
     this.router.navigate([
       'instructor/test-generator/question-management/update-question',
-      questionNumber
+      questionId
     ]);
   }
 

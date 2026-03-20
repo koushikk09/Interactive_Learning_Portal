@@ -175,12 +175,32 @@
 
     <div class="flex justify-between text-sm text-slate-700">
       <span>
-        <strong>Min Answer:</strong> {{ q.minAnswer }}
+        <strong>Min Answer:</strong> {{ q.numericalMin }}
       </span>
 
       <span>
-        <strong>Max Answer:</strong> {{ q.maxAnswer }}
+        <strong>Max Answer:</strong> {{ q.numericalMax }}
       </span>
+    </div>
+
+  </div>
+
+}
+@if (q.questionType === 'BOOLEAN') {
+
+  <div class="bg-green-50 border border-green-200 rounded-xl p-4 mt-3">
+
+    <div class="flex justify-between text-sm text-slate-700">
+
+      <span>
+        <strong>Correct Answer:</strong> 
+        {{
+          q.options?.find(o => o.correct)?.optionText || 'N/A'
+        }}
+      </span>
+
+    
+
     </div>
 
   </div>

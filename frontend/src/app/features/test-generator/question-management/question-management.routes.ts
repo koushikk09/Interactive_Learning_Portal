@@ -19,7 +19,7 @@ export const QUESTION_MANAGEMENT_ROUTES: Routes = [
     component: CreateQuestionComponent
   },
   {
-   path: 'update-question/:questionNumber',
+   path: 'update-question/:questionId',
    data: { breadcrumb: 'update-Question' },
    component: UpdateQuestionComponent
   },

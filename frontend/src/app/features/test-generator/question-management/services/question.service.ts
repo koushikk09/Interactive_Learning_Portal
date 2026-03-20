@@ -81,12 +81,12 @@ loadQuestions() {
     );
   }
 
-  getQuestionById(questionNumber: number): Observable<QuestionResponse> {
-    return this.http.get<QuestionResponse>(`${this.apiUrl}/number/${questionNumber}`);
+  getQuestionById(questionId: number): Observable<QuestionResponse> {
+    return this.http.get<QuestionResponse>(`${this.apiUrl}/${questionId}`);
   }
 
-  updateQuestion(questionNumber: number, payload: any) {
-    return this.http.put(`${this.apiUrl}/number/${questionNumber}`, payload);
+  updateQuestion(questionId: number, payload: any) {
+    return this.http.put(`${this.apiUrl}/${questionId}`, payload);
   }
   uploadImage(file: File) {
     const formData = new FormData();

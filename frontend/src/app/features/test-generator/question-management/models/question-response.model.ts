@@ -9,12 +9,12 @@ export interface QuestionResponse {
   chapterName: string;
   topicName: string;
   difficulty: 'EASY' | 'MEDIUM' | 'HARD';
-  questionType: 'MCQ' | 'NUMERICAL' | 'THEORY'|'MSQ';
+  questionType: 'MCQ' | 'NUMERICAL' | 'THEORY'|'MSQ'|'BOOLEAN';
   marks: number;
   hint: string | null;
   status: string | null;
   imageUrl?: string;
   options: OptionResponse[];
-  minAnswer?: number;         
-  maxAnswer?: number;     
+  numericalMin?: number;         
+  numericalMax?: number;     
 }
