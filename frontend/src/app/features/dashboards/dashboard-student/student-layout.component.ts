@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterOutlet, RouterModule, NavigationEnd } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { ThemeService } from './theme.service';
+import { NotesPanelService } from '../notes-panel.service';
+import { NotesService, NoteType } from '../../notes/notes.service';
 
 import { NotesService, NoteType } from '../../notes/notes.service';
 
@@ -31,11 +33,11 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
 
   constructor(
     public theme: ThemeService, private router: Router,
-     private notesService: NotesService
+    public panelService: NotesPanelService, private notesService: NotesService
   ) {}
 
-  // get showPanel() { return this.panelService.isOpen(); }
-  // get panelForm() { return this.panelService.form; }
+  get showPanel() { return this.panelService.isOpen(); }
+  get panelForm() { return this.panelService.form; }
 
   panelX = 0; panelY = 0; panelW = 0; panelH = 0;
   private readonly MIN_W = 360; private readonly MIN_H = 400;
@@ -71,23 +73,23 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
     this.panelX = Math.floor((vw - this.panelW) / 2); this.panelY = Math.floor((vh - this.panelH) / 2);
   }
 
-  // closePanel() { this.panelService.close(); this.isSaving = false; }
-  // getCategoryLabel(cat: string) { return this.categoryLabels[cat] || cat; }
-  // selectColor(c: { value: string; accent: string }) { this.panelForm.color = c.value; this.panelForm.accent = c.accent; }
-  // onTypeChange() { const c = this.typeColors[this.panelForm.type]; if (c) { this.panelForm.color = c.color; this.panelForm.accent = c.accent; } }
+  closePanel() { this.panelService.close(); this.isSaving = false; }
+  getCategoryLabel(cat: string) { return this.categoryLabels[cat] || cat; }
+  selectColor(c: { value: string; accent: string }) { this.panelForm.color = c.value; this.panelForm.accent = c.accent; }
+  onTypeChange() { const c = this.typeColors[this.panelForm.type]; if (c) { this.panelForm.color = c.color; this.panelForm.accent = c.accent; } }
 
-  // saveNote() {
-  //   if (!this.panelForm.title.trim() || this.isSaving) return;
-  //   this.isSaving = true;
-  //   const req = { title: this.panelForm.title.trim(), content: this.panelForm.content, type: this.panelForm.type,
-  //     videoId: this.panelForm.videoId, topicId: this.panelForm.topicId,
-  //     videoTimestamp: this.panelForm.videoTimestamp, sessionId: this.panelForm.sessionId };
-  //   if (this.panelForm.id) {
-  //     this.notesService.updateNote(this.panelForm.id, req).subscribe({ next: () => this.closePanel(), error: () => { this.isSaving = false; } });
-  //   } else {
-  //     this.notesService.createNote(req).subscribe({ next: () => this.closePanel(), error: () => { this.isSaving = false; } });
-  //   }
-  // }
+  saveNote() {
+    if (!this.panelForm.title.trim() || this.isSaving) return;
+    this.isSaving = true;
+    const req = { title: this.panelForm.title.trim(), content: this.panelForm.content, type: this.panelForm.type,
+      videoId: this.panelForm.videoId, topicId: this.panelForm.topicId,
+      videoTimestamp: this.panelForm.videoTimestamp, sessionId: this.panelForm.sessionId };
+    if (this.panelForm.id) {
+      this.notesService.updateNote(this.panelForm.id, req).subscribe({ next: () => this.closePanel(), error: () => { this.isSaving = false; } });
+    } else {
+      this.notesService.createNote(req).subscribe({ next: () => this.closePanel(), error: () => { this.isSaving = false; } });
+    }
+  }
 
   startDrag(e: MouseEvent) {
     if ((e.target as HTMLElement).closest('select,button,input,textarea')) return;

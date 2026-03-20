@@ -19,6 +19,7 @@ public class CourseResponseDTO {
 
     private Boolean isActive;
     private Integer enrollmentCount;
+    private Long teacherId;
 
     public CourseResponseDTO() {
     }
@@ -38,7 +39,9 @@ public class CourseResponseDTO {
     public String getTitle() {
         return title;
     }
-
+    public Long getTeacherId(){
+        return teacherId;
+    }
     public String getDescription() {
         return description;
     }
@@ -107,6 +110,9 @@ public class CourseResponseDTO {
 
     public void setExamId(Long examId) {
         this.examId = examId;
+    }
+    public void setTeacherId(Long teacherId) {
+        this.teacherId = teacherId;
     }
 
     public void setSubjectId(Long subjectId) {

@@ -1,0 +1,28 @@
+<app-analytics-chart-card title="Subject Time Analysis">
+
+    <div class="h-[240px]">
+        <app-bar-chart [labels]="labels()" [datasets]="dataset()">
+        </app-bar-chart>
+    </div>
+
+    <!-- Pills -->
+    <div class="mt-6 pt-4 border-t border-gray-100">
+
+        <div class="flex flex-wrap gap-3">
+
+            @for (s of store.overallSubjectTime(); track s.subject) {
+
+            <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs">
+
+                <span class="font-semibold text-gray-700">{{s.subject}}</span>
+                <span class="text-orange-500 ml-1">{{s.avgTime}} min</span>
+
+            </div>
+
+            }
+
+        </div>
+
+    </div>
+
+</app-analytics-chart-card>

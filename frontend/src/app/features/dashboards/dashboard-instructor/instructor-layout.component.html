@@ -1,6 +1,6 @@
 ﻿<div class="dashboard" [class.dark]="darkMode">
 
-  <!-- â”€â”€ SIDEBAR â”€â”€ -->
+  <!-- ── SIDEBAR ── -->
   <aside class="sidebar">
 
     <!-- Logo -->
@@ -26,7 +26,7 @@
     <nav class="sidebar-nav">
 
       <!-- Dashboard -->
-      <div class="nav-item" [class.active]="activeKey === 'dashboard'" (click)="setActive('dashboard')">
+      <a class="nav-item" routerLink="/instructor/dashboard" routerLinkActive="active">
         <span class="nav-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
             <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
@@ -34,28 +34,28 @@
           </svg>
         </span>
         <span class="nav-label">Dashboard</span>
-      </div>
+      </a>
 
       <!-- My Courses -->
-      <div class="nav-item" [class.active]="activeKey === 'courses'" (click)="setActive('courses')">
+      <a class="nav-item" routerLink="/instructor/courses" routerLinkActive="active">
         <span class="nav-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
           </svg>
         </span>
         <span class="nav-label">My Courses</span>
-      </div>
+      </a>
 
       <!-- Live Sessions -->
-      <div class="nav-item" [class.active]="activeKey === 'live-sessions'" (click)="goLiveSessions()">
+      <a class="nav-item" routerLink="/instructor/live-sessions" routerLinkActive="active">
         <span class="nav-icon">
           <lucide-icon [img]="RadioIcon" [size]="17"></lucide-icon>
         </span>
         <span class="nav-label">Live Sessions</span>
-      </div>
+      </a>
 
       <!-- Test Dashboard -->
-      <div class="nav-item" [class.active]="activeKey === 'test'" (click)="setActive('test')">
+      <a class="nav-item" routerLink="/instructor/test-generator" routerLinkActive="active">
         <span class="nav-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
             <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
@@ -63,11 +63,11 @@
             <line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>
           </svg>
         </span>
-        <span  class="nav-label">Test Dashboard</span>
-      </div>
+        <span class="nav-label">Test Dashboard</span>
+      </a>
 
       <!-- Question Bank -->
-      <div class="nav-item"   routerLink="/instructor/test-generator/question-management" routerLinkActive="active" [class.active]="activeKey === 'question-bank'" (click)="setActive('question-bank')">
+      <a class="nav-item" routerLink="/instructor/test-generator/question-management" routerLinkActive="active">
         <span class="nav-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
             <polygon points="12 2 2 7 12 12 22 7 12 2"/>
@@ -75,11 +75,11 @@
             <polyline points="2 12 12 17 22 12"/>
           </svg>
         </span>
-        <span  class="nav-label">Question Bank</span>
-      </div>
+        <span class="nav-label">Question Bank</span>
+      </a>
 
       <!-- Doubts -->
-      <div class="nav-item" [class.active]="activeKey === 'doubts'" (click)="setActive('doubts')">
+      <a class="nav-item" routerLink="/instructor/doubts" routerLinkActive="active">
         <span class="nav-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -87,13 +87,13 @@
         </span>
         <span class="nav-label">Doubts</span>
         <span class="nav-badge">5</span>
-      </div>
+      </a>
 
     </nav>
 
   </aside>
 
-  <!-- â”€â”€ MAIN â”€â”€ -->
+  <!-- ── MAIN ── -->
   <main class="main">
 
     <!-- TOPBAR -->
@@ -163,17 +163,11 @@
       </div>
     </header>
 
-    <!-- CONTENT â€” child routes render here -->
+    <!-- CONTENT — child routes render here -->
     <div class="content-wrap">
-       <app-breadcrumb></app-breadcrumb>
+      <app-breadcrumb></app-breadcrumb>
       <router-outlet></router-outlet>
     </div>
 
   </main>
 </div>
-
-
-
-
-
-

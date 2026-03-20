@@ -1,6 +1,7 @@
 package com.interactive_learning_portal.backend.doubtbot.controller;
 
 import java.nio.file.Path;
+import java.nio.file.Files;
 
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -37,10 +38,15 @@ public class FileController {
                 return ResponseEntity.notFound().build();
             }
 
+            String contentType = Files.probeContentType(filePath);
+            MediaType mediaType = (contentType == null || contentType.isBlank())
+                    ? MediaType.APPLICATION_OCTET_STREAM
+                    : MediaType.parseMediaType(contentType);
+
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION,
                             "inline; filename=\"" + resource.getFilename() + "\"")
-                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .contentType(mediaType)
                     .body(resource);
 
         } catch (Exception e) {

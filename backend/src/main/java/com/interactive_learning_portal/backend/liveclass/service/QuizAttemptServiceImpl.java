@@ -163,33 +163,19 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     }
 
     @Override
-    public List<QuizScoreResponse> getScoresByLiveClass(Long liveClassId) {
-        Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(liveClassId)
-                .orElseThrow(() -> new NoSuchElementException("Quiz not found for live class"));
-
-        List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quiz.getId());
-        int totalMarks = resolveTotalMarks(quiz, questions);
-
-        return quizAttemptRepository.findByQuiz_Id(quiz.getId()).stream()
-                .map(attempt -> {
-                    int score = attempt.getScore() == null ? 0 : attempt.getScore();
-                    double percentage = totalMarks > 0 ? (score * 100.0) / totalMarks : 0.0;
-                    QuizScoreResponse response = new QuizScoreResponse();
-                    response.setLiveClassId(liveClassId);
-                    response.setQuizId(quiz.getId());
-                    response.setStudentId(attempt.getStudentId());
-                    response.setScore(score);
-                    response.setTotalMarks(totalMarks);
-                    response.setPercentage(percentage);
-                    return response;
-                })
-                .toList();
-    }
-
-    @Override
     public QuizScoreResponse getScoreForStudent(Long liveClassId, Long studentId) {
+        QuizScoreResponse response = new QuizScoreResponse();
+        response.setLiveClassId(liveClassId);
+        response.setStudentId(studentId);
+
         Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(liveClassId)
-                .orElseThrow(() -> new NoSuchElementException("Quiz not found for live class"));
+                .orElseGet(() -> quizRepository.findTopByClassIdNative(liveClassId).orElse(null));
+        if (quiz == null) {
+            response.setScore(0);
+            response.setTotalMarks(0);
+            response.setPercentage(0.0);
+            return response;
+        }
 
         List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quiz.getId());
         int totalMarks = resolveTotalMarks(quiz, questions);
@@ -200,10 +186,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
 
         double percentage = totalMarks > 0 ? (score * 100.0) / totalMarks : 0.0;
 
-        QuizScoreResponse response = new QuizScoreResponse();
-        response.setLiveClassId(liveClassId);
         response.setQuizId(quiz.getId());
-        response.setStudentId(studentId);
         response.setScore(score);
         response.setTotalMarks(totalMarks);
         response.setPercentage(percentage);

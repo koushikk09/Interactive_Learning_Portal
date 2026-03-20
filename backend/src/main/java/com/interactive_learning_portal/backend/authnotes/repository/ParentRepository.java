@@ -1,16 +1,18 @@
 package com.interactive_learning_portal.backend.authnotes.repository;
 
 import com.interactive_learning_portal.backend.authnotes.entity.Parent;
+import com.interactive_learning_portal.backend.authnotes.entity.Student;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface ParentRepository
-        extends JpaRepository<Parent,Long> {
+public interface ParentRepository extends JpaRepository<Parent, Long> {
 
     // Fetch parent with user (JOIN FETCH)
     @Query("""
@@ -29,4 +31,6 @@ public interface ParentRepository
            WHERE p.user.id = :userId
            """)
     Optional<Parent> findByUserId(Long userId);
+
+
 }

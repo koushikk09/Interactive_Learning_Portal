@@ -1,18 +1,22 @@
 package com.interactive_learning_portal.backend.feedback.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import org.hibernate.annotations.CreationTimestamp;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * Stores file attachments for PARENT and APPLICATION feedback.
- * Reuses the same FileStorageService used by the Doubt module.
- */
 @Entity
-@Table(name = "feedback_attachments")
-@Data
+@Table(
+        name = "feedback_attachments",
+        indexes = {
+                @Index(name = "idx_attachment_feedback", columnList = "feedback_id")
+        }
+)
+@Getter
+@Setter
+@NoArgsConstructor
 public class FeedbackAttachment {
 
     @Id
@@ -23,22 +27,23 @@ public class FeedbackAttachment {
     @JoinColumn(name = "feedback_id", nullable = false)
     private Feedback feedback;
 
-    /** Original filename shown to users */
-    @Column(name = "file_name", length = 255, nullable = false)
-    private String fileName;
-
-    /** UUID-based stored filename returned by FileStorageService.storeFile() */
-    @Column(name = "file_url", length = 500, nullable = false)
+    /** Full URL path returned by FileStorageService e.g. /api/files/abc.jpg */
+    @Column(name = "file_url", nullable = false, length = 500)
     private String fileUrl;
 
-    /** MIME type e.g. image/png */
+    /** Original filename shown in UI */
+    @Column(name = "file_name", length = 255)
+    private String fileName;
+
+    /** MIME type e.g. image/jpeg, application/pdf */
     @Column(name = "file_type", length = 100)
     private String fileType;
 
-    @Column(name = "file_size_kb")
-    private Long fileSizeKb;
-
-    @CreationTimestamp
     @Column(name = "uploaded_at", updatable = false)
     private LocalDateTime uploadedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        uploadedAt = LocalDateTime.now();
+    }
 }

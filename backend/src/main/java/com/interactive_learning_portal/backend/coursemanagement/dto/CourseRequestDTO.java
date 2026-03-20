@@ -13,11 +13,16 @@ public class CourseRequestDTO {
     private Long examId;
     private Long subjectId;
     private Long courseTypeId;
+    private Long teacherId;
 
     // Getters
 
     public String getTitle() {
         return title;
+    }
+
+    public Long getTeacherId(){
+        return teacherId;
     }
 
     public String getDescription() {

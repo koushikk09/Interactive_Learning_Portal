@@ -1,57 +1,147 @@
 package com.interactive_learning_portal.backend.feedback.dto;
 
-import com.interactive_learning_portal.backend.feedback.enums.*;
+import com.interactive_learning_portal.backend.feedback.enums.FeedbackCategory;
+import com.interactive_learning_portal.backend.feedback.enums.FeedbackSeverity;
 import jakarta.validation.constraints.*;
-import lombok.Data;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. TEST FEEDBACK  (triggered after test submit)
+// ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Request DTO for submitting feedback.
- *
- * IMPORTANT — IDs that the frontend must NOT send:
- *   The caller's own userId / studentId / teacherId / parentId are resolved
- *   server-side from the JWT token. Do not include them here.
- *
- * The only ID that comes from the client is:
- *   studentId  — only for PARENT feedback, to identify which child the
- *                parent is submitting feedback about.
+ * Student submits this right after completing a test.
+ * testId is passed as a @PathVariable, not in body — keeps the form minimal.
  */
-@Data
 public class FeedbackRequest {
 
-    @NotNull(message = "Feedback type is required")
-    private FeedbackType feedbackType;
+    public static class TestFeedbackRequest {
 
-    @NotBlank(message = "Description is required")
-    @Size(max = 2000, message = "Description cannot exceed 2000 characters")
-    private String description;
+        @NotNull(message = "Rating is required for test feedback")
+        @Min(value = 1, message = "Rating must be between 1 and 5")
+        @Max(value = 5, message = "Rating must be between 1 and 5")
+        private Integer rating;
 
-    // ── COURSE + TEST ──────────────────────────────────────────────────────────
+        @Size(max = 2000, message = "Review must not exceed 2000 characters")
+        private String description;
 
-    @Min(value = 1, message = "Rating must be between 1 and 5")
-    @Max(value = 5, message = "Rating must be between 1 and 5")
-    private Integer rating;
+        public Integer getRating() { return rating; }
+        public void setRating(Integer rating) { this.rating = rating; }
 
-    // ── COURSE ─────────────────────────────────────────────────────────────────
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
+    }
 
-    private Long courseId;
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2. COURSE FEEDBACK  (from My Courses → course overview)
+    // ─────────────────────────────────────────────────────────────────────────
 
-    // ── TEST ───────────────────────────────────────────────────────────────────
+    /**
+     * courseId is passed as a @PathVariable.
+     */
+    public static class CourseFeedbackRequest {
 
-    private Long testAttemptId;
-    private Long testId;
+        @NotNull(message = "Rating is required for course feedback")
+        @Min(value = 1, message = "Rating must be between 1 and 5")
+        @Max(value = 5, message = "Rating must be between 1 and 5")
+        private Integer rating;
 
-    // ── PARENT ─────────────────────────────────────────────────────────────────
-    // studentId here = the child's studentId the parent selects in the UI.
-    // It is NOT the submitter's own profile id — that is resolved from the token.
+        @Size(max = 2000, message = "Review must not exceed 2000 characters")
+        private String description;
 
-    private Long studentId;
-    private ParentFeedbackCategory parentCategory;
+        public Integer getRating() { return rating; }
+        public void setRating(Integer rating) { this.rating = rating; }
 
-    @Size(max = 255, message = "Title cannot exceed 255 characters")
-    private String title;
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
+    }
 
-    // ── APPLICATION ────────────────────────────────────────────────────────────
+    // ─────────────────────────────────────────────────────────────────────────
+    // 3. APPLICATION FEEDBACK  (student → sidebar → Feedback)
+    // ─────────────────────────────────────────────────────────────────────────
 
-    private AppFeedbackCategory appCategory;
-    private FeedbackSeverity severity;
+    /**
+     * Attachments are handled as a separate multipart upload call that returns
+     * file URLs; those URLs are passed here in the attachmentUrls list.
+     * Alternatively wire up a multipart form-data endpoint in the controller.
+     */
+    public static class ApplicationFeedbackRequest {
+
+        @NotNull(message = "Category is required")
+        private FeedbackCategory category; // PAYMENT | COURSE_ISSUES | APPLICATION_FEEDBACK | OTHERS
+
+        @Size(max = 255, message = "Title must not exceed 255 characters")
+        private String title;
+
+        @NotBlank(message = "Description is required")
+        @Size(max = 3000, message = "Description must not exceed 3000 characters")
+        private String description;
+
+        private FeedbackSeverity severity = FeedbackSeverity.LOW;
+
+        public FeedbackCategory getCategory() { return category; }
+        public void setCategory(FeedbackCategory category) { this.category = category; }
+
+        public String getTitle() { return title; }
+        public void setTitle(String title) { this.title = title; }
+
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
+
+        public FeedbackSeverity getSeverity() { return severity; }
+        public void setSeverity(FeedbackSeverity severity) { this.severity = severity; }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 4. PARENT FEEDBACK  (parent → sidebar → Feedback)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class ParentFeedbackRequest {
+
+        @NotNull(message = "Category is required")
+        private FeedbackCategory category; // ATTENDANCE | PERFORMANCE | RESULTS | OTHERS
+
+        /**
+         * Required when the parent has more than one linked student.
+         * The service validates this belongs to the authenticated parent.
+         */
+        @NotNull(message = "Student ID is required")
+        private Long studentId;
+
+        @Size(max = 255, message = "Title must not exceed 255 characters")
+        private String title;
+
+        @NotBlank(message = "Description is required")
+        @Size(max = 3000, message = "Description must not exceed 3000 characters")
+        private String description;
+
+        private FeedbackSeverity severity = FeedbackSeverity.LOW;
+
+        public FeedbackCategory getCategory() { return category; }
+        public void setCategory(FeedbackCategory category) { this.category = category; }
+
+        public Long getStudentId() { return studentId; }
+        public void setStudentId(Long studentId) { this.studentId = studentId; }
+
+        public String getTitle() { return title; }
+        public void setTitle(String title) { this.title = title; }
+
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
+
+        public FeedbackSeverity getSeverity() { return severity; }
+        public void setSeverity(FeedbackSeverity severity) { this.severity = severity; }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 5. ADMIN STATUS UPDATE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class UpdateStatusRequest {
+
+        @NotNull(message = "Status is required")
+        private com.interactive_learning_portal.backend.feedback.enums.FeedbackStatus status;
+
+        public com.interactive_learning_portal.backend.feedback.enums.FeedbackStatus getStatus() { return status; }
+        public void setStatus(com.interactive_learning_portal.backend.feedback.enums.FeedbackStatus status) { this.status = status; }
+    }
 }

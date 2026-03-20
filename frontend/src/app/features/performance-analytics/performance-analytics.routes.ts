@@ -13,14 +13,15 @@ export const PERFORMANCE_ANALYTICS_ROUTES: Routes = [
         .then(m => m.TestReport)
   },
   {
-    path: 'testreport',
-    loadComponent: () =>
-      import('./features/test-report/pages/test-report/test-report')
-        .then(m => m.TestReport)
-  },
+  path: 'student-dashboard',
+  loadComponent: () =>
+    import('./features/student-dashboard/pages/student-dashboard/student-dashboard')
+    .then(m => m.StudentDashboard)
+},
+  
   {
     path: '',
-    redirectTo: 'test-report',
+    redirectTo: 'student-dashboard',
     pathMatch: 'full'
   }
 

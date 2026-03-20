@@ -65,7 +65,7 @@
 </div>
 
 <!-- PERSISTENT NOTE PANEL — survives navigation -->
-<!-- <div class="note-panel" *ngIf="showPanel"
+<div class="note-panel" *ngIf="showPanel"
   [style.left.px]="panelX" [style.top.px]="panelY"
   [style.width.px]="panelW" [style.height.px]="panelH">
 
@@ -90,9 +90,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
-  </div> -->
+  </div>
 
-  <!-- <div class="panel-title-wrap">
+  <div class="panel-title-wrap">
     <input class="panel-title-input" type="text" placeholder="Note title..." [(ngModel)]="panelForm.title" maxlength="80" [style.border-bottom-color]="panelForm.accent+'55'"/>
   </div>
 
@@ -117,4 +117,4 @@
   <div class="resize-handle resize-w"  (mousedown)="startResize($event,'w')"></div>
   <div class="resize-handle resize-s"  (mousedown)="startResize($event,'s')"></div>
   <div class="resize-handle resize-n"  (mousedown)="startResize($event,'n')"></div>
-</div> -->
+</div>
