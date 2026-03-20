@@ -47,7 +47,7 @@
       </div>
 
       <!-- Live Sessions -->
-      <div class="nav-item" [class.active]="activeKey === 'live-sessions'" (click)="setActive('live-sessions')">
+      <div class="nav-item" [class.active]="activeKey === 'live-sessions'" (click)="goLiveSessions()">
         <span class="nav-icon">
           <lucide-icon [img]="RadioIcon" [size]="17"></lucide-icon>
         </span>
@@ -63,11 +63,11 @@
             <line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>
           </svg>
         </span>
-        <span class="nav-label">Test Dashboard</span>
+        <span  class="nav-label">Test Dashboard</span>
       </div>
 
       <!-- Question Bank -->
-      <div class="nav-item" [class.active]="activeKey === 'question-bank'" (click)="setActive('question-bank')">
+      <div class="nav-item"   routerLink="/instructor/test-generator/question-management" routerLinkActive="active" [class.active]="activeKey === 'question-bank'" (click)="setActive('question-bank')">
         <span class="nav-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
             <polygon points="12 2 2 7 12 12 22 7 12 2"/>
@@ -75,7 +75,7 @@
             <polyline points="2 12 12 17 22 12"/>
           </svg>
         </span>
-        <span class="nav-label">Question Bank</span>
+        <span  class="nav-label">Question Bank</span>
       </div>
 
       <!-- Doubts -->
@@ -165,6 +165,7 @@
 
     <!-- CONTENT â€” child routes render here -->
     <div class="content-wrap">
+       <app-breadcrumb></app-breadcrumb>
       <router-outlet></router-outlet>
     </div>
 

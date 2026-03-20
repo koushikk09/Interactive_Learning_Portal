@@ -8,7 +8,9 @@ import lombok.AllArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TestReportRequest {
-    // Optional subject filter — if null, return all subjects
-    // Passed as query param: ?subjectId=1
+    /*
+     Optional subject filter — if null, return all subjects
+     Passed as query param: ?subjectId=1 : Can access subject specific analytics of that particular test
+    */
     private Long subjectId;
 }

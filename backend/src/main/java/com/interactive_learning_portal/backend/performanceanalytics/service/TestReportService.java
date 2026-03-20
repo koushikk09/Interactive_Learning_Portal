@@ -84,6 +84,24 @@ public class TestReportService {
         // ── STEP 3: Fetch all answers with question metadata ─────────
         List<Object[]> answers = analyticsQueryRepository.getAnswersWithQuestions(attemptId, subjectId);
 
+        // Fetch ALL subjects for this attempt regardless of subjectId filter
+        // Used for availableSubjects dropdown — always show all
+        List<Object[]> allAnswers = subjectId != null
+                ? analyticsQueryRepository.getAnswersWithQuestions(attemptId, null)
+                : answers;
+
+        Set<Long> allSubjectIds = new LinkedHashSet<>();
+        for (Object[] row : allAnswers) {
+            allSubjectIds.add(((Number) row[2]).longValue());
+        }
+
+        List<Object[]> allSubjectNames = analyticsQueryRepository.getSubjectNames(new ArrayList<>(allSubjectIds));
+        List<String> availableSubjects = new ArrayList<>();
+        availableSubjects.add("ALL");
+        for (Object[] sn : allSubjectNames) {
+            availableSubjects.add((String) sn[1]);
+        }
+
         // ── STEP 4: Build subject breakdown ──────────────────────────
         Map<Long, SubjectBreakdownDTO> subjectMap = new LinkedHashMap<>();
 
@@ -302,13 +320,7 @@ public class TestReportService {
                 : new ArrayList<>(strongSorted);
 
         // ── STEP 11: Build availableSubjects ─────────────────────────
-        List<String> availableSubjects = new ArrayList<>();
-        availableSubjects.add("ALL");
-        for (SubjectBreakdownDTO s : subjectList) {
-            if (s.getSubjectName() != null) {
-                availableSubjects.add(s.getSubjectName());
-            }
-        }
+        // availableSubjects already built after STEP 3
 
         // ── STEP 12: Assemble final response ─────────────────────────
         TestReportResponse response = new TestReportResponse();

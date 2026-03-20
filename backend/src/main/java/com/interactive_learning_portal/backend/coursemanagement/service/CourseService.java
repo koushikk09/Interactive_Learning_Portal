@@ -138,7 +138,22 @@ public class CourseService {
                 .map(c -> new CourseResponseDTO(c.getId(), c.getTitle()))
                 .collect(Collectors.toList());
     }
+
+
+
+    
+
     public List<Course> getCoursesByExamAndCourseType(Long examId, Long courseTypeId) {
         return courseRepository.findByExamIdAndCourseTypeId(examId, courseTypeId);
+    }
+    public void deleteCourse(Long id) {
+
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Course not found"));
+
+        course.setIsActive(false);
+        course.setUpdatedAt(java.time.LocalDateTime.now());
+
+        courseRepository.save(course);
     }
 }

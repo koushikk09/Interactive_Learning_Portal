@@ -1,7 +1,7 @@
 package com.interactive_learning_portal.backend.config;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
+
 
 import com.interactive_learning_portal.backend.authnotes.entity.User;
 import com.interactive_learning_portal.backend.authnotes.repository.UserRepository;
@@ -152,16 +152,70 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-        return
-                path.equals("/api/auth/login")
-                        || path.equals("/api/auth/register/student")
-                        || path.equals("/api/auth/register/teacher")
-                        || path.equals("/api/auth/register/admin")
-                        || path.equals("/api/auth/forgot-password")
-                        || path.equals("/api/auth/reset-password")
-                        || path.equals("/api/auth/verify-email")
-                        || path.startsWith("/swagger-ui")
-                        || path.startsWith("/v3/api-docs")
-                        || path.startsWith("/error");
+        return isPublicPath(path);
+    }
+
+    private boolean isPublicPath(String path) {
+
+        return path.startsWith("/api/auth")
+                || path.startsWith("/swagger-ui")
+                || path.startsWith("/v3/api-docs")
+                || path.startsWith("/error")
+                || path.equals("/api/auth/register/student")
+                || path.equals("/api/auth/register/teacher")
+                || path.equals("/api/auth/register/admin")
+                || path.startsWith("/api/auth/verify-email")
+                || path.equals("/api/auth/login")
+                || path.equals("/api/auth/forgot-password")
+                || path.equals("/api/auth/reset-password")
+                || path.startsWith("/api/admin/teacher/action")
+                || path.equals("/api/student/subjects")
+                || path.equals("/api/student/topics")
+                || path.equals("/api/student/chapters")
+                || path.startsWith("/api/student/chapters/")
+                || path.startsWith("/api/student/tests")
+                || path.startsWith("/api/student/attempts")
+                || path.startsWith("/api/questions")
+                || path.equals("/api/subjects")
+                || path.startsWith("/api/subjects/")
+                || path.equals("/api/courses")
+                || path.startsWith("/api/courses/")
+                || path.startsWith("/api/courses/subjects/")
+                || path.startsWith("/api/courses/course-types/")
+                || path.equals("/api/files")
+                || path.startsWith("/api/files/")
+                || path.equals("/api/exams")
+                || path.startsWith("/api/exams/")
+                || path.equals("/api/coursetypes")
+                || path.equals("/api/topics")
+                || path.startsWith("/api/topics/")
+                || path.startsWith("/api/topics/subject/")
+                || path.equals("/api/chapters")
+                || path.equals("/api/hierarchy")
+                || path.startsWith("/api/hierarchy/")
+                || path.startsWith("/api/hierarchy/exam")
+                || path.equals("/api/combos")
+                || path.startsWith("/api/combos/")
+                || path.equals("/api/worksheets")
+                || path.startsWith("/api/worksheets/")
+                || path.startsWith("/api/chapters/")
+                || path.equals("/api/videos")
+                || path.startsWith("/api/videos/")
+                || path.startsWith("/api/videos/chapter/")
+                || path.startsWith("/api/worksheets/chapter/")
+                || path.startsWith("/api/teacher/question/symbols/")
+                || path.startsWith("/api/live-classes/")
+                || path.startsWith("/api/teacher/live-classes/")
+                || path.startsWith("/api/student/live-classes/")
+                || path.startsWith("/api/livekit/")
+                || path.startsWith("/api/teacher/livekit/")
+                || path.startsWith("/api/student/livekit/")
+                || path.startsWith("/api/polls/")
+                || path.startsWith("/api/student/attendance/")
+                || path.startsWith("/api/teacher/attendance/")
+                || path.startsWith("/api/teacher/quizzes/")
+                || path.startsWith("/api/student/quizzes/")
+                ;
+        
     }
 }

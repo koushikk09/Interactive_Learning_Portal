@@ -7,6 +7,8 @@ import { Calendar, CheckCircle, Clock, LucideAngularModule, Radio, RefreshCw, Vi
 import { LiveSessionService, LiveClass, LiveClassDetailsResponse, LiveClassStatus, LookupItem } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
 
+type DashboardTab = 'ONGOING' | 'UPCOMING' | 'COMPLETED';
+
 @Component({
   selector: 'app-teacher-dashboard',
   standalone: true,
@@ -26,6 +28,23 @@ export class TeacherDashboardComponent implements OnInit {
   private lastScheduleSignature = '';
   private lastScheduleAt = 0;
   endingClassIds = new Set<number>();
+  readonly tabLabels: Record<DashboardTab, string> = {
+    ONGOING: 'Ongoing',
+    UPCOMING: 'Upcoming',
+    COMPLETED: 'Completed',
+  };
+  activeTab: DashboardTab = 'ONGOING';
+  pageSize = 5;
+  pageIndex: Record<DashboardTab, number> = {
+    ONGOING: 0,
+    UPCOMING: 0,
+    COMPLETED: 0,
+  };
+  pageHasNext: Record<DashboardTab, boolean> = {
+    ONGOING: false,
+    UPCOMING: false,
+    COMPLETED: false,
+  };
   teacherId = 0;
   teacherName = 'Teacher';
   upcomingClasses: LiveClass[] = [];
@@ -110,20 +129,105 @@ export class TeacherDashboardComponent implements OnInit {
     this.loading = true;
     this.teacherId = this.resolveTeacherId();
     forkJoin([
-      this.api.getUpcomingClasses(),
-      this.api.getOngoingClasses(),
-      this.api.getCompletedClasses(),
+      this.api.getUpcomingClasses(0, this.pageSize),
+      this.api.getOngoingClasses(0, this.pageSize),
+      this.api.getCompletedClasses(0, this.pageSize),
     ]).subscribe({
       next: ([upcoming, ongoing, completed]) => {
-        this.upcomingClasses = this.byTeacherSorted(upcoming);
-        this.ongoingClasses = this.byTeacherSorted(ongoing);
-        this.completedClasses = this.byTeacherSorted(completed);
+        const upcomingPage = upcoming ?? [];
+        const ongoingPage = ongoing ?? [];
+        const completedPage = completed ?? [];
+
+        this.pageIndex = { ONGOING: 0, UPCOMING: 0, COMPLETED: 0 };
+        this.pageHasNext = {
+          ONGOING: ongoingPage.length === this.pageSize,
+          UPCOMING: upcomingPage.length === this.pageSize,
+          COMPLETED: completedPage.length === this.pageSize,
+        };
+
+        this.upcomingClasses = this.byTeacherSorted(upcomingPage);
+        this.ongoingClasses = this.byTeacherSorted(ongoingPage);
+        this.completedClasses = this.byTeacherSorted(completedPage);
         this.prefetchSubjects([
           ...this.upcomingClasses,
           ...this.ongoingClasses,
           ...this.completedClasses,
         ]);
-        this.loadCompletedDetails(this.completedClasses);
+        if (this.activeTab === 'COMPLETED') {
+          this.loadCompletedDetails(this.completedClasses);
+        }
+        this.loading = false;
+      },
+      error: () => (this.loading = false),
+    });
+  }
+
+  setActiveTab(tab: DashboardTab): void {
+    if (this.activeTab === tab) return;
+    this.activeTab = tab;
+    if (tab === 'COMPLETED') {
+      this.loadCompletedDetails(this.completedClasses);
+    }
+  }
+
+  pageLabel(tab: DashboardTab): number {
+    return (this.pageIndex[tab] ?? 0) + 1;
+  }
+
+  hasPrev(tab: DashboardTab): boolean {
+    return (this.pageIndex[tab] ?? 0) > 0;
+  }
+
+  hasNext(tab: DashboardTab): boolean {
+    return !!this.pageHasNext[tab];
+  }
+
+  prevPage(tab: DashboardTab): void {
+    if (this.loading || !this.hasPrev(tab)) return;
+    const nextPage = (this.pageIndex[tab] ?? 0) - 1;
+    this.loadTabPage(tab, nextPage);
+  }
+
+  nextPage(tab: DashboardTab): void {
+    if (this.loading || !this.hasNext(tab)) return;
+    const nextPage = (this.pageIndex[tab] ?? 0) + 1;
+    this.loadTabPage(tab, nextPage);
+  }
+
+  private loadTabPage(tab: DashboardTab, page: number): void {
+    this.loading = true;
+    const request = tab === 'UPCOMING'
+      ? this.api.getUpcomingClasses(page, this.pageSize)
+      : tab === 'ONGOING'
+        ? this.api.getOngoingClasses(page, this.pageSize)
+        : this.api.getCompletedClasses(page, this.pageSize);
+
+    request.subscribe({
+      next: (items) => {
+        const incoming = items ?? [];
+        if (!incoming.length && page > 0) {
+          this.pageHasNext[tab] = false;
+          this.loading = false;
+          return;
+        }
+
+        this.pageIndex[tab] = page;
+        this.pageHasNext[tab] = incoming.length === this.pageSize;
+
+        if (tab === 'UPCOMING') {
+          this.upcomingClasses = this.byTeacherSorted(incoming);
+        } else if (tab === 'ONGOING') {
+          this.ongoingClasses = this.byTeacherSorted(incoming);
+        } else {
+          this.completedClasses = this.byTeacherSorted(incoming);
+          this.loadCompletedDetails(this.completedClasses);
+        }
+
+        this.prefetchSubjects([
+          ...this.upcomingClasses,
+          ...this.ongoingClasses,
+          ...this.completedClasses,
+        ]);
         this.loading = false;
       },
       error: () => (this.loading = false),
@@ -551,19 +655,32 @@ export class TeacherDashboardComponent implements OnInit {
   endClass(item: LiveClass): void {
     if (this.endingClassIds.has(item.id)) return;
     this.endingClassIds.add(item.id);
+    const prevOngoing = [...this.ongoingClasses];
+    const prevCompleted = [...this.completedClasses];
+    const optimistic: LiveClass = { ...item, status: 'COMPLETED', isLive: false };
+    this.ongoingClasses = prevOngoing.filter((cls) => cls.id !== item.id);
+    this.completedClasses = this.byTeacherSorted([
+      optimistic,
+      ...prevCompleted.filter((cls) => cls.id !== item.id),
+    ]);
+    if (this.activeTab === 'COMPLETED') {
+      this.loadCompletedDetails(this.completedClasses);
+    }
     this.api.endClass(item.id).subscribe({
       next: (updated) => {
-        const ended = updated ?? { ...item, status: 'COMPLETED', isLive: false };
-        this.ongoingClasses = this.ongoingClasses.filter((cls) => cls.id !== item.id);
+        const ended = updated ?? optimistic;
         this.completedClasses = this.byTeacherSorted([
           ended,
           ...this.completedClasses.filter((cls) => cls.id !== item.id),
         ]);
-        this.loadCompletedDetails(this.completedClasses);
+        if (this.activeTab === 'COMPLETED') {
+          this.loadCompletedDetails(this.completedClasses);
+        }
         this.endingClassIds.delete(item.id);
       },
       error: () => {
-        this.refresh();
+        this.ongoingClasses = prevOngoing;
+        this.completedClasses = prevCompleted;
         this.endingClassIds.delete(item.id);
       },
     });
@@ -837,8 +954,9 @@ export class TeacherDashboardComponent implements OnInit {
 
   private loadCompletedDetails(items: LiveClass[]): void {
     const ids = Array.from(new Set(items.map((item) => item.id).filter((id) => Number.isFinite(id))));
-    if (!ids.length) return;
-    const requests = ids.map((id) =>
+    const pending = ids.filter((id) => !this.completedDetails[id]);
+    if (!pending.length) return;
+    const requests = pending.map((id) =>
       this.api.getLiveClassDetails(id).pipe(catchError(() => of(null))),
     );
     forkJoin(requests).subscribe({
@@ -847,7 +965,7 @@ export class TeacherDashboardComponent implements OnInit {
         const subjectIds: number[] = [];
         results.forEach((details, idx) => {
           if (!details) return;
-          const id = ids[idx];
+          const id = pending[idx];
           updates[id] = details;
           const subjectId = Number(details.summary?.subjectId);
           if (Number.isFinite(subjectId) && subjectId > 0 && !this.subjectNameMap[subjectId]) {

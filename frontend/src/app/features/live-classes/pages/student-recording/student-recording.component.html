@@ -1,0 +1,97 @@
+<div class="min-h-screen bg-[#f5f7fb]">
+  <div class="mx-auto max-w-5xl px-6 py-6">
+    <button type="button" (click)="backToSessions()"
+      class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors">
+      <lucide-icon [img]="BackIcon" [size]="16" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
+      Back to Sessions
+    </button>
+
+    <div class="mt-4">
+      <h1 class="text-2xl font-bold text-gray-900">{{ titleLabel() }}</h1>
+      <p class="text-sm text-gray-500 mt-1">Session Recording</p>
+      @if (error) {
+        <p class="text-sm text-red-600 mt-2">{{ error }}</p>
+      }
+    </div>
+
+    <div class="mt-6">
+      <div class="relative rounded-3xl bg-[#0b1220] p-4 shadow-xl" #videoWrapper>
+        @if (recordingUrl) {
+          <video
+            #videoPlayer
+            class="w-full max-h-[70vh] rounded-2xl bg-black"
+            [src]="recordingUrl"
+            preload="metadata"
+            playsinline
+            (loadedmetadata)="onLoadedMetadata()"
+            (timeupdate)="onTimeUpdate()"
+            (play)="onPlay()"
+            (pause)="onPause()"
+            (ended)="onEnded()">
+          </video>
+        } @else if (recordingLoading || loading) {
+          <div class="h-[360px] md:h-[480px] rounded-2xl bg-[#0f172a] animate-pulse"></div>
+        } @else {
+          <div class="relative h-[360px] md:h-[480px] rounded-2xl bg-[#0f172a] flex flex-col items-center justify-center text-slate-300 overflow-hidden">
+            <lucide-icon [img]="PlaceholderIcon" [size]="38" [strokeWidth]="2" [color]="'#94a3b8'"></lucide-icon>
+            <span class="mt-2 text-sm">Video Player</span>
+            <span class="mt-1 text-xs text-slate-400">Recording not available yet</span>
+
+          </div>
+        }
+
+        @if (!(recordingLoading || loading)) {
+          <div class="absolute bottom-0 left-0 right-0 px-5 pb-4">
+            <div class="flex items-center gap-3 text-slate-300">
+              <button type="button" (click)="togglePlay()" class="rounded-md p-1.5 hover:bg-white/10 transition-colors">
+                <lucide-icon
+                  [img]="isPlaying ? ControlPauseIcon : ControlPlayIcon"
+                  [size]="16"
+                  [strokeWidth]="2"
+                  [color]="'currentColor'"></lucide-icon>
+              </button>
+              <button type="button" (click)="skip(-10)" class="rounded-md p-1.5 hover:bg-white/10 transition-colors">
+                <lucide-icon [img]="ControlPrevIcon" [size]="16" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
+              </button>
+              <button type="button" (click)="skip(10)" class="rounded-md p-1.5 hover:bg-white/10 transition-colors">
+                <lucide-icon [img]="ControlNextIcon" [size]="16" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
+              </button>
+              <div class="text-[11px] text-slate-400">
+                {{ formatTime(currentTime) }} / {{ duration ? formatTime(duration) : '--:--' }}
+              </div>
+              <div class="flex-1 h-1 rounded-full bg-slate-700 overflow-hidden cursor-pointer" (click)="seekTo($event)">
+                <div class="h-full bg-blue-500" [style.width.%]="progressPercent()"></div>
+              </div>
+              <button type="button" (click)="toggleMute()" class="rounded-md p-1.5 hover:bg-white/10 transition-colors" [class.opacity-60]="isMuted">
+                <lucide-icon [img]="ControlVolumeIcon" [size]="16" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
+              </button>
+              <button type="button" (click)="toggleFullscreen()" class="rounded-md p-1.5 hover:bg-white/10 transition-colors">
+                <lucide-icon [img]="ControlFullIcon" [size]="16" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="mt-6 rounded-2xl border border-gray-200 bg-white p-4">
+      <h3 class="text-sm font-semibold text-gray-800 mb-3">Session Details</h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div>
+          <p class="text-xs text-gray-400">Teacher</p>
+          <p class="text-gray-900 font-medium">{{ teacherLabel() }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-400">Date</p>
+          <p class="text-gray-900 font-medium">
+            {{ sessionDate ? (sessionDate | date:'longDate') : '--' }}
+          </p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-400">Duration</p>
+          <p class="text-gray-900 font-medium">{{ durationLabel() }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

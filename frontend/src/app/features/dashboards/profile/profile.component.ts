@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { ThemeService } from '../dashboard-student/theme.service';
 
 interface ProfileData {
-  firstName: string; lastName: string; email: string;
+  fullName: string; lastName: string; email: string;
   dob: string; location: string; bio: string; initials: string;
   institution?: string; grade?: string; studentId?: string; enrollmentDate?: string;
   enrolled?: number; progress?: number;
@@ -19,21 +19,21 @@ interface ProfileData {
 
 const DEFAULTS: Record<string, ProfileData> = {
   student: {
-    firstName: 'Alex', lastName: 'Kumar', email: 'alex.kumar@example.com',
+    fullName: 'Alex', lastName: 'Kumar', email: 'alex.kumar@example.com',
     dob: '2000-06-15', location: 'Hyderabad, India',
     bio: 'Passionate learner exploring new technologies and skills.',
     initials: 'AK', institution: 'University of Technology', grade: '12th Grade',
     studentId: 'STU2024001', enrollmentDate: '2024-01-15', enrolled: 6, progress: 84,
   },
   parent: {
-    firstName: 'Alex', lastName: 'Kumar', email: 'alex.kumar@example.com',
+    fullName: 'Alex', lastName: 'Kumar', email: 'alex.kumar@example.com',
     dob: '1985-03-22', location: 'Hyderabad, India',
     bio: "Dedicated parent supporting my child's academic journey.",
     initials: 'AK', childName: 'Rahul Kumar', childClass: 'Class 12 - Science',
     childSchool: 'DPS Hyderabad', childRollNo: '12-A-045', children: 1, activePlans: 2,
   },
   instructor: {
-    firstName: 'Alex', lastName: 'Kumar', email: 'alex.kumar@example.com',
+    fullName: 'Alex', lastName: 'Kumar', email: 'alex.kumar@example.com',
     dob: '1988-09-10', location: 'Hyderabad, India',
     bio: 'Experienced educator with a passion for mathematics and sciences.',
     initials: 'AK', department: 'Mathematics',
@@ -41,7 +41,7 @@ const DEFAULTS: Record<string, ProfileData> = {
     employeeId: 'TCH2022045', joinDate: '2022-07-01', totalStudents: 579, totalCourses: 3,
   },
   admin: {
-    firstName: 'Alex', lastName: 'Kumar', email: 'alex.kumar@example.com',
+    fullName: 'Alex', lastName: 'Kumar', email: 'alex.kumar@example.com',
     dob: '1982-11-05', location: 'Hyderabad, India',
     bio: 'Platform administrator ensuring smooth operations for all users.',
     initials: 'AK', adminDept: 'Platform Operations', accessLevel: 'Super Admin',
@@ -71,13 +71,28 @@ export class ProfileComponent implements OnInit {
   editProfile!: ProfileData;
   currentPassword = ''; newPassword = ''; confirmPassword = ''; passwordError = '';
 
+  // ── Avatar photo ──
+  avatarUrl: string | null = null;
+
+  onAvatarChange(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length) return;
+    const file = input.files[0];
+    const reader = new FileReader();
+    reader.onload = () => { this.avatarUrl = reader.result as string; };
+    reader.readAsDataURL(file);
+  }
+
+  showAvatarModal = false;
+openAvatarModal() { if (this.avatarUrl) this.showAvatarModal = true; }
+closeAvatarModal() { this.showAvatarModal = false; }
+
   ngOnInit() {
     const url = this.router.url;
     if (url.includes('/student/'))         this.role = 'student';
     else if (url.includes('/parent/'))     this.role = 'parent';
     else if (url.includes('/instructor/')) this.role = 'instructor';
     else if (url.includes('/admin/'))      this.role = 'admin';
-    // Static defaults — no localStorage, resets on refresh
     this.profile = { ...DEFAULTS[this.role] };
   }
 
@@ -112,7 +127,7 @@ export class ProfileComponent implements OnInit {
 
   saveEdit() {
     this.editProfile.initials =
-      (this.editProfile.firstName?.[0] ?? '') + (this.editProfile.lastName?.[0] ?? '');
+      (this.editProfile.fullName?.[0] ?? '') + (this.editProfile.lastName?.[0] ?? '');
     this.profile = { ...this.editProfile };
     this.editMode = false;
     this.saveSuccess = true;

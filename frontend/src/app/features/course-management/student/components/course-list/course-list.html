@@ -12,7 +12,9 @@
     </div>
 
     <!-- Back Button -->
-    <button (click)="goBack()" class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition">
+    <button 
+      (click)="goBack()" 
+      class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition">
       ← Back
     </button>
   </div>
@@ -24,22 +26,23 @@
   </div>
 
   <!-- ❌ ERROR -->
-  <div *ngIf="!loading() && errorMsg()" class="bg-red-100 text-red-600 p-4 rounded-lg text-center mb-6 shadow">
+  <div *ngIf="!loading() && errorMsg()" 
+       class="bg-red-100 text-red-600 p-4 rounded-lg text-center mb-6 shadow">
     {{ errorMsg() }}
   </div>
 
   <!-- 📭 NO COURSES -->
   <div *ngIf="!loading() && !errorMsg() && courses().length === 0"
-    class="bg-white border rounded-xl p-8 text-center text-gray-500 shadow">
+       class="bg-white border rounded-xl p-8 text-center text-gray-500 shadow">
     📭 No courses available. Try another selection.
   </div>
-  <br>
-  <br>
+
   <!-- ✅ COURSE GRID -->
-  <div *ngIf="!loading() && courses().length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+  <div *ngIf="!loading() && courses().length > 0" 
+       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
 
     <div *ngFor="let course of courses()"
-      class="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-2 hover:scale-105 transition duration-300 border-l-4 border-blue-500">
+         class="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-2 hover:scale-105 transition duration-300 border-l-4 border-blue-500">
 
       <!-- Top Gradient -->
       <div class="h-2 w-full bg-gradient-to-r from-blue-500 via-sky-400 to-blue-600"></div>
@@ -47,17 +50,20 @@
       <!-- Thumbnail -->
       <div class="h-44 w-full relative">
 
-        <img *ngIf="course.thumbnailUrl; else fallbackHeader" [src]="course.thumbnailUrl" alt="course thumbnail"
-          class="w-full h-full object-cover" />
+        <img *ngIf="course.thumbnailUrl; else fallbackHeader"
+             [src]="course.thumbnailUrl"
+             alt="course thumbnail"
+             class="w-full h-full object-cover" />
 
         <!-- Fallback -->
         <ng-template #fallbackHeader>
-          <div class="w-full h-full flex items-center justify-center text-white text-lg font-bold" [ngClass]="[
-              'bg-gradient-to-r from-blue-500 to-blue-700',
-              'bg-gradient-to-r from-sky-500 to-blue-600',
-              'bg-gradient-to-r from-blue-400 to-indigo-600',
-              'bg-gradient-to-r from-cyan-500 to-blue-700'
-            ][course.id % 4]">
+          <div class="w-full h-full flex items-center justify-center text-white text-lg font-bold"
+               [ngClass]="[
+                 'bg-gradient-to-r from-blue-500 to-blue-700',
+                 'bg-gradient-to-r from-sky-500 to-blue-600',
+                 'bg-gradient-to-r from-blue-400 to-indigo-600',
+                 'bg-gradient-to-r from-cyan-500 to-blue-700'
+               ][course.id % 4]">
             {{ course.title }}
           </div>
         </ng-template>
@@ -83,19 +89,19 @@
         <!-- Info -->
         <div class="text-sm text-gray-700 space-y-1 mb-4">
           <p>🎯 Exam: {{ course.exam?.name }}</p>
-          <p>📘 Subject: {{ course.subject?.name }}</p>
+          <p>📘 Subject: {{ course.subject?.name ?? 'All' }}</p>
           <p>📊 Enrolled: {{ course.enrollmentCount }}</p>
           <p>⏳ Validity: {{ course.validityDays }} days</p>
         </div>
 
-        <!-- Button -->
-        <button (click)="buyCourse(course)"
-          class="w-full py-2 rounded-lg bg-gradient-to-r from-blue-500 to-blue-700 text-white font-medium hover:opacity-90 transition">
+        <!-- ✅ Single Correct Button -->
+        <button 
+          (click)="buyCourse(course)"
+          class="w-full py-2 rounded-lg bg-gradient-to-r from-green-500 to-green-700 text-white font-medium hover:opacity-90 transition">
           Buy Now →
         </button>
 
       </div>
-
     </div>
 
   </div>

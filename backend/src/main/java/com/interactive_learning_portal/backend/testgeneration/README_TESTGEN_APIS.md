@@ -201,7 +201,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Request body (example, from `CreateQuestionRequest`):
 ```json
 {
-  "courseName": "Physics for JEE Main",
+  "examName": "JEE Main",
   "subjectName": "Physics",
   "topicName": "Mechanics",
   "chapterName": "Units and Dimensions",
@@ -224,6 +224,9 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Response type: `CreateQuestionResponse`
 - Notes: `teacherId` is set from JWT; if provided, it must match the JWT user id.
   Options in the response include `optionText`, `optionImageUrl`, and `correct`.
+  `questionType` supports `MCQ`, `MSQ`, `BOOLEAN`, `NUMERICAL`, `SUBJECTIVE`.
+  `options` are required for `MCQ`, `MSQ`, and `BOOLEAN`; they are optional for `NUMERICAL` and `SUBJECTIVE`.
+  Use `examName` (or `examId`) instead of `courseName`; `courseId` is optional and will be inferred from subject if omitted.
 
 ### 20) Bulk Create Questions
 - Method: `POST`
@@ -242,20 +245,21 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ### 22) List Questions
 - Method: `GET`
 - URL: `/api/teacher/questions`
-- Optional params: `subjectId`, `topicId`, `chapterId`
+- Required params: `subjectId`, `topicId`, `chapterId`
 - Response type: `List<TeacherQuestionView>`
-- Notes: results are filtered to the authenticated teacher (`created_by`).
+- Notes: results are filtered to the authenticated teacher (`created_by`) and limited to subjects the teacher specializes in.
 
 ### 23) Teacher Question Bank Summary
 - Method: `GET`
 - URL: `/api/teacher/questions/summary`
 - Response type: `QuestionBankSummaryResponse`
+- Notes: summary is limited to subjects the teacher specializes in.
 
 ### 24) Teacher Question Banks (Grouped by Subject/Topic/Chapter)
 - Method: `GET`
 - URL: `/api/teacher/questions/banks`
 - Response type: `List<QuestionBankCardView>`
-- Notes: uses the authenticated teacher from the JWT; no query filters.
+- Notes: uses the authenticated teacher from the JWT and is limited to subjects the teacher specializes in.
 
 ### 25) Teacher Questions Grouped by Subject (Full Questions)
 - Method: `GET`
@@ -295,6 +299,11 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ### 31) Delete Question by Text
 - Method: `DELETE`
 - URL: `/api/teacher/questions/{questionText}`
+- Response: `204 No Content`
+
+### 31a) Delete Question by Number
+- Method: `DELETE`
+- URL: `/api/teacher/questions/number/{questionNumber}`
 - Response: `204 No Content`
 
 ### 32) Update Question by Number

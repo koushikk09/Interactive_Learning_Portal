@@ -52,7 +52,7 @@
           <input [type]="showPassword ? 'text' : 'password'"
                  placeholder="Enter your password"
                  [(ngModel)]="password" />
-          <i class="fa-solid" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+          <i class="fa-solid" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'" (click)="togglePassword()"></i>
         </div>
       </div>
       <div class="login-error" *ngIf="loginError">
