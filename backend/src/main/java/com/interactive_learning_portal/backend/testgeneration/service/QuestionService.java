@@ -263,6 +263,8 @@ public class QuestionService {
         response.setQuestionType(question.getQuestionType());
         response.setDifficulty(question.getDifficulty());
         response.setMarks(question.getMarks());
+        response.setNumericalMin(question.getNumericalMin());
+        response.setNumericalMax(question.getNumericalMax());
         response.setHint(question.getHint());
         if (request != null) {
             response.setStatus(request.getStatus());
@@ -373,6 +375,13 @@ public class QuestionService {
         existing.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         existing.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         existing.setMarks(request.getMarks());
+        if (request.getQuestionType() == com.interactive_learning_portal.backend.testgeneration.enums.QuestionType.NUMERICAL) {
+            existing.setNumericalMin(request.getNumericalMin());
+            existing.setNumericalMax(request.getNumericalMax());
+        } else {
+            existing.setNumericalMin(null);
+            existing.setNumericalMax(null);
+        }
         existing.setHint(request.getHint());
         existing.setStatus(request.getStatus());
         replaceOptions(existing, toOptionEntities(request.getOptions()));
@@ -510,6 +519,21 @@ public class QuestionService {
                 }
             }
         }
+
+        if (request.getQuestionType() == com.interactive_learning_portal.backend.testgeneration.enums.QuestionType.NUMERICAL) {
+            if (request.getNumericalMin() == null || request.getNumericalMax() == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "numericalMin and numericalMax are required for NUMERICAL questions"
+                );
+            }
+            if (request.getNumericalMin() > request.getNumericalMax()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "numericalMin must be <= numericalMax"
+                );
+            }
+        }
     }
  
     private CatalogIds resolveCatalogIds(CreateQuestionRequest request) {
@@ -556,6 +580,13 @@ public class QuestionService {
         question.setQuestionType(request.getQuestionType() == null ? null : request.getQuestionType().name());
         question.setDifficulty(request.getDifficulty() == null ? null : request.getDifficulty().name());
         question.setMarks(request.getMarks());
+        if (request.getQuestionType() == com.interactive_learning_portal.backend.testgeneration.enums.QuestionType.NUMERICAL) {
+            question.setNumericalMin(request.getNumericalMin());
+            question.setNumericalMax(request.getNumericalMax());
+        } else {
+            question.setNumericalMin(null);
+            question.setNumericalMax(null);
+        }
         question.setHint(request.getHint());
         question.setStatus(request.getStatus());
         question.setOptions(toOptionEntities(request.getOptions()));
@@ -729,6 +760,8 @@ public class QuestionService {
                 question.getQuestionText());
         view.setContentFormat(contentFormat.name());
         view.setMarks(question.getMarks());
+        view.setNumericalMin(question.getNumericalMin());
+        view.setNumericalMax(question.getNumericalMax());
         view.setDifficulty(question.getDifficulty());
         view.setQuestionType(question.getQuestionType());
         view.setHint(question.getHint());

@@ -618,6 +618,8 @@ public class TestGenerationService {
         view.setDifficulty(question.getDifficulty());
         view.setQuestionType(question.getQuestionType());
         view.setMarks(question.getMarks());
+        view.setNumericalMin(question.getNumericalMin());
+        view.setNumericalMax(question.getNumericalMax());
         view.setHint(includeHints ? question.getHint() : null);
         view.setOptions(
                 question.getOptions() == null ? List.of()
