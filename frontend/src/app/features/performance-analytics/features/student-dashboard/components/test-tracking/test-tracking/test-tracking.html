@@ -1,0 +1,123 @@
+<div class="flex justify-between items-center mb-6">
+
+    <!-- Attempted -->
+    <div class="flex flex-col">
+
+        <span class="text-xs text-gray-500">Tests Attempted</span>
+
+        <span class="text-xl font-semibold text-green-600">
+            {{store.testsAttempted()}}
+        </span>
+
+    </div>
+
+    <!-- Missed -->
+    <div class="flex flex-col items-end">
+
+        <span class="text-xs text-gray-500">Tests Missed</span>
+
+        <span class="text-xl font-semibold text-red-500">
+            {{store.testsMissed()}}
+        </span>
+
+    </div>
+
+</div>
+
+<div class="mt-8 bg-white border border-gray-100 rounded-2xl shadow-sm p-6">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-5">
+
+        <h2 class="text-lg font-semibold text-gray-900">
+            Test Tracking
+        </h2>
+
+        <div class="flex gap-3">
+
+            <span class="text-xs font-medium bg-green-50 text-green-600 px-3 py-1 rounded-full">
+                Attempted: {{store.testsAttempted()}}
+            </span>
+
+            <span class="text-xs font-medium bg-red-50 text-red-500 px-3 py-1 rounded-full">
+                Missed: {{store.testsMissed()}}
+            </span>
+
+        </div>
+
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+
+        <table class="w-full text-sm">
+
+            <thead class="text-gray-500 text-xs uppercase border-b border-gray-100">
+
+                <tr>
+                    <th class="text-left py-3">Test</th>
+                    <th class="py-3">Date</th>
+                    <th class="py-3">Score</th>
+                    <th class="py-3">Status</th>
+                    <th></th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @for (test of store.testTracking(); track test.testId) {
+
+                <tr class="border-b border-gray-100 last:border-none hover:bg-gray-50 transition">
+
+                    <!-- Test -->
+                    <td class="py-3 font-medium text-gray-800">
+                        {{test.testName}}
+                    </td>
+
+                    <!-- Date -->
+                    <td class="text-gray-500 text-center">
+                        {{test.date}}
+                    </td>
+
+                    <!-- Score -->
+                    <td class="text-center font-semibold text-gray-800">
+                        {{test.score}} / {{test.total}}
+                    </td>
+
+                    <!-- Status -->
+                    <td class="text-center">
+
+                        <span class="text-xs px-2 py-1 rounded-full font-medium" [ngClass]="
+                  test.status === 'ATTEMPTED'
+                  ? 'bg-green-100 text-green-600'
+                  : 'bg-red-100 text-red-500'
+                ">
+                            {{test.status}}
+                        </span>
+
+                    </td>
+
+                    <!-- Action -->
+                    <td class="text-right">
+
+                        <button *ngIf="test.status === 'ATTEMPTED'" (click)="goToReport(test.testId)"
+                            class="text-xs font-medium text-blue-600 hover:text-blue-800">
+
+                            View Report →
+
+                        </button>
+
+                    </td>
+
+                </tr>
+
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>

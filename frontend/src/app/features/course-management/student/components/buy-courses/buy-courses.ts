@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ExamService } from '../../services/exam-service';
 import { Router } from '@angular/router';
@@ -14,60 +14,90 @@ export class BuyCoursesComponent implements OnInit {
   exams = signal<any[]>([]);
   selectedExam = signal<any | null>(null);
 
-  searchText = signal('');
-
   courseTypes = [
-    { id:1, name:'Video Lectures', desc:'Recorded videos covering complete syllabus.' },
-    { id:3, name:'Test Series', desc:'Full-length mock exams for practice.' },
-    { id:2, name:'Worksheets', desc:'Structured practice sheets for students.' },
-    { id:5, name:'Combo Pack', desc:'Combination of videos + tests + worksheets.' }
+    {
+      id: 1,
+      name: 'Video Lectures',
+      desc: [
+        '📹 High-quality recorded video classes',
+        '📘 Complete syllabus coverage',
+        '🧠 Easy concept explanations',
+        '📂 Study materials included',
+        '⏱ Learn anytime at your own pace'
+      ]
+    },
+    {
+      id: 3,
+      name: 'Test Series',
+      desc: [
+        '📝 Full-length mock tests',
+        '🎯 Real exam-like experience',
+        '📊 Performance analysis reports',
+        '✅ Detailed solutions provided',
+        '📈 Track your progress easily'
+      ]
+    },
+    {
+      id: 2,
+      name: 'Worksheets',
+      desc: [
+        '📄 Topic-wise practice sheets',
+        '🧩 Concept-based questions',
+        '🧠 Improves problem-solving skills',
+        '✅ Step-by-step solutions',
+        '📚 Strengthen weak areas'
+      ]
+    },
+    {
+      id: 4,
+      name: 'Combo Pack',
+      desc: [
+        '📹 Video lectures included',
+        '📝 Test series access',
+        '📄 Worksheets for practice',
+        '🚀 Complete preparation package',
+        '🎓 Additional Feature: Live classes included when all are taken'
+      ]
+    }
   ];
 
   constructor(
-    private examService:ExamService,
-    private router:Router
-  ){}
+    private examService: ExamService,
+    private router: Router
+  ) {}
 
-  ngOnInit(){
-
-    this.examService.getExams().subscribe(data=>{
+  ngOnInit() {
+    this.examService.getExams().subscribe(data => {
       this.exams.set(data);
+
+      // ✅ Default: JEE Main
+      const defaultExam = data.find((e: any) =>
+        e.name.toLowerCase().includes('jee main')
+      );
+
+      if (defaultExam) {
+        this.selectedExam.set(defaultExam);
+      }
     });
-
   }
 
-  // Search Function
-  filteredExams = computed(()=>{
-    return this.exams().filter(e =>
-      e.name.toLowerCase().includes(this.searchText().toLowerCase())
-    );
-  });
-
-  searchExam(event:any){
-    this.searchText.set(event.target.value);
-  }
-
-  selectExam(event:any){
-
+  // ✅ Select Exam from dropdown
+  selectExam(event: any) {
     const examId = Number(event.target.value);
     const exam = this.exams().find(e => e.id === examId);
-
     this.selectedExam.set(exam);
-
   }
 
-  explore(typeId:number){
-
+  // ✅ Navigate to course list
+  explore(typeId: number) {
     const exam = this.selectedExam();
-
-    if(!exam) return;
+    if (!exam) return;
 
     this.router.navigate([
       'student/buy-courses/course-list',
       exam.id,
       typeId
     ]);
-
   }
 
 }
