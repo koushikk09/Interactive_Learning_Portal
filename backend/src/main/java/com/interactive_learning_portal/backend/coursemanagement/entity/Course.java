@@ -1,5 +1,6 @@
 package com.interactive_learning_portal.backend.coursemanagement.entity;
 import com.interactive_learning_portal.backend.authnotes.entity.User;
+import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
 
 import jakarta.persistence.*;
 import lombok.Data;
@@ -70,4 +71,8 @@ public class Course {
     // Optional: used for API response
     @Transient
     private List<Subject> subjects;
+
+    @ManyToOne
+    @JoinColumn(name = "teacher_id")
+    private Teacher teacher;
 }
