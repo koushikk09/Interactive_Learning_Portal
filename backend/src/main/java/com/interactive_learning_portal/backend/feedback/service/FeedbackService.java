@@ -212,64 +212,62 @@ public class FeedbackService {
      * Parent submits feedback.
      * Rule: the parent's linked student must have at least one active course purchase.
      *
-     * @param userId  users.id from JWT sub
-     * @param request category, studentId, title, description, severity
-     * @param files   optional attachments
+
      */
-    @Transactional
-    public FeedbackSubmitResponse submitParentFeedback(
-            Long userId,
-            FeedbackRequest.ParentFeedbackRequest request,
-            List<MultipartFile> files
-    ) {
-        // Resolve parent entity
-        var parent = parentRepo.findByUserId(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN, "Only parents can submit parent feedback"));
-
-        // Validate that the requested studentId is actually linked to this parent
-        List<Student> linkedStudents = parentRepo.findLinkedStudentsByParentId(parent.getId());
-
-        if (linkedStudents.isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Your child has not been enrolled yet. Please contact the admin.");
-        }
-
-        Student targetStudent = linkedStudents.stream()
-                .filter(s -> s.getId().equals(request.getStudentId()))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN,
-                        "The student ID provided is not linked to your account"));
-
-        // Check that this student has at least one active course purchase
-        boolean hasActivePurchase = hasAnyActivePurchase(targetStudent.getId());
-        if (!hasActivePurchase) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Your child has not enrolled in any course yet.");
-        }
-
-        Feedback feedback = new Feedback();
-        feedback.setFeedbackType(FeedbackType.PARENT);
-        feedback.setFeedbackSource(FeedbackSource.PARENT);
-        feedback.setUserId(userId);
-        feedback.setParentId(parent.getId());
-        feedback.setStudentId(targetStudent.getId());
-        feedback.setCategory(request.getCategory());
-        feedback.setTitle(request.getTitle());
-        feedback.setDescription(request.getDescription());
-        feedback.setSeverity(request.getSeverity() != null ? request.getSeverity() : FeedbackSeverity.LOW);
-
-        Feedback saved = feedbackRepo.save(feedback);
-
-        if (files != null && !files.isEmpty()) {
-            saveAttachments(saved, files);
-        }
-
-        return toSubmitResponse(saved);
-    }
+//    @Transactional
+//    public FeedbackSubmitResponse submitParentFeedback(
+//            Long userId,
+//            FeedbackRequest.ParentFeedbackRequest request,
+//            List<MultipartFile> files
+//    ) {
+//        // Resolve parent entity
+//        var parent = parentRepo.findByUserId(userId)
+//                .orElseThrow(() -> new ResponseStatusException(
+//                        HttpStatus.FORBIDDEN, "Only parents can submit parent feedback"));
+//
+//        // Validate that the requested studentId is actually linked to this parent
+//        List<Student> linkedStudents = parentRepo.findLinkedStudentsByParentId(parent.getId());
+//
+//        if (linkedStudents.isEmpty()) {
+//            throw new ResponseStatusException(
+//                    HttpStatus.BAD_REQUEST,
+//                    "Your child has not been enrolled yet. Please contact the admin.");
+//        }
+//
+//        Student targetStudent = linkedStudents.stream()
+//                .filter(s -> s.getId().equals(request.getStudentId()))
+//                .findFirst()
+//                .orElseThrow(() -> new ResponseStatusException(
+//                        HttpStatus.FORBIDDEN,
+//                        "The student ID provided is not linked to your account"));
+//
+//        // Check that this student has at least one active course purchase
+//        boolean hasActivePurchase = hasAnyActivePurchase(targetStudent.getId());
+//        if (!hasActivePurchase) {
+//            throw new ResponseStatusException(
+//                    HttpStatus.BAD_REQUEST,
+//                    "Your child has not enrolled in any course yet.");
+//        }
+//
+//        Feedback feedback = new Feedback();
+//        feedback.setFeedbackType(FeedbackType.PARENT);
+//        feedback.setFeedbackSource(FeedbackSource.PARENT);
+//        feedback.setUserId(userId);
+//        feedback.setParentId(parent.getId());
+//        feedback.setStudentId(targetStudent.getId());
+//        feedback.setCategory(request.getCategory());
+//        feedback.setTitle(request.getTitle());
+//        feedback.setDescription(request.getDescription());
+//        feedback.setSeverity(request.getSeverity() != null ? request.getSeverity() : FeedbackSeverity.LOW);
+//
+//        Feedback saved = feedbackRepo.save(feedback);
+//
+//        if (files != null && !files.isEmpty()) {
+//            saveAttachments(saved, files);
+//        }
+//
+//        return toSubmitResponse(saved);
+//    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 5.  ADMIN — list with filters
