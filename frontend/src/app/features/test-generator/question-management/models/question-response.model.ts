@@ -2,7 +2,7 @@ import { OptionResponse } from './option-response.model';
 
 export interface QuestionResponse {
    
-  questionNumber: number;
+  questionId: number;
   questionText: string;
   courseName: string;
   subjectName: string;

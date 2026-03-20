@@ -59,9 +59,9 @@ loadQuestions() {
       tap(data => this.questionsCache = data)
     );
   }
-  deleteQuestion(questionnumber: number): Observable<any> {
+  deleteQuestion(questionId: number): Observable<any> {
     return this.http.delete(
-      `${this.apiUrl}/number/${questionnumber}`
+      `${this.apiUrl}/${questionId}`
     );
   }
   bulkUpload(formData: FormData): Observable<any> {
