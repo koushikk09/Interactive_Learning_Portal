@@ -18,6 +18,8 @@ export const routes: Routes = [
   // ───────── STUDENT ─────────
   {
     path: 'student',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'STUDENT' },
     loadComponent: () => import('./features/dashboards/dashboard-student/student-layout.component').then(m => m.StudentLayoutComponent),
     children: [
       { path: 'dashboard',   loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
@@ -39,6 +41,8 @@ export const routes: Routes = [
   // ───────── PARENT ─────────
   {
     path: 'parent',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'PARENT' },
     loadComponent: () => import('./features/dashboards/dashboard-parent/parent-layout.component').then(m => m.ParentLayoutComponent),
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
@@ -51,8 +55,10 @@ export const routes: Routes = [
   // ───────── INSTRUCTOR ─────────
   {
     path: 'instructor',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'TEACHER' },
     loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-layout.component').then(m => m.InstructorLayoutComponent),
-    data: { breadcrumb: 'Teacher' },
+   
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
       { path: 'profile',   loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
@@ -67,6 +73,8 @@ export const routes: Routes = [
   // ───────── ADMIN ─────────
   {
     path: 'admin',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'ADMIN' },
     loadComponent: () => import('./features/dashboards/dashboard-admin/admin-layout.component').then(m => m.AdminLayoutComponent),
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-admin/admin-dashboard.component').then(m => m.AdminDashboardComponent) },

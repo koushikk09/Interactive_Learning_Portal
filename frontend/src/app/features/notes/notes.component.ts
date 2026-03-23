@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { ThemeService } from '../dashboards/dashboard-student/theme.service';
 import { NotesService, NoteResponse, NoteType } from './notes.service';
 import { NotesPanelService } from '../dashboards/notes-panel.service';
+import { Subscription } from 'rxjs';
 
 export interface Note {
   id: number; title: string; content: string; type: NoteType;
@@ -22,6 +23,7 @@ export interface Note {
 })
 export class NotesComponent implements OnInit {
 
+   private panelSub!: Subscription;
   constructor(
     private router: Router, public theme: ThemeService,
     private notesService: NotesService, private panelService: NotesPanelService,
@@ -44,8 +46,16 @@ export class NotesComponent implements OnInit {
   };
   notes: Note[] = [];
 
-  ngOnInit() { this.loadNotes(); }
+  ngOnInit() { 
+    this.loadNotes();
+    this.panelSub = this.panelService.notesSaved$.subscribe(() => {
+    this.loadNotes();
+    });
+   }
 
+   ngOnDestroy() {
+    this.panelSub?.unsubscribe();
+  }
   loadNotes() {
     this.isLoading = true; this.cdr.detectChanges();
     this.notesService.getNotes().subscribe({
