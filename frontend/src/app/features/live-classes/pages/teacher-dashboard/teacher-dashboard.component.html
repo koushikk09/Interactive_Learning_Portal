@@ -107,11 +107,13 @@
                 </svg>
                 Quiz
               </button>
-              <button (click)="joinClass(item)" class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-green-500 rounded-lg hover:bg-green-600 transition-colors shadow-sm">
+              <button type="button"
+                (click)="joinClass(item)"
+                class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-green-500 rounded-lg hover:bg-green-600 transition-colors shadow-sm">
                 <lucide-icon [img]="VideoIcon" [size]="14" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
                 Join Session
               </button>
-              <button (click)="endClass(item)" [disabled]="isEnding(item)"
+              <button type="button" (click)="endClass(item)" [disabled]="isEnding(item)"
                 class="px-4 py-2 text-sm font-semibold text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
                 {{ isEnding(item) ? 'Ending...' : 'End Session' }}
               </button>
@@ -177,20 +179,13 @@
                     {{ upcomingDurationLabel(item) }}
                   </span>
                 </div>
-                <div class="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                  <svg class="icon icon-12" viewBox="0 0 24 24">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                    <circle cx="12" cy="7" r="4"/>
-                  </svg>
-                  {{ upcomingEnrolledLabel(item) }}
-                </div>
               </div>
             </div>
             <div class="flex gap-2 mt-4">
               <button type="button" (click)="openEdit(item)" class="flex-1 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
                 Edit
               </button>
-              <button (click)="startClass(item)" class="flex-1 flex items-center justify-center gap-2 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
+              <button type="button" (click)="startClass(item)" class="flex-1 flex items-center justify-center gap-2 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
                 <svg class="icon icon-14" viewBox="0 0 24 24">
                   <polygon points="5 3 19 12 5 21 5 3"/>
                 </svg>
@@ -309,7 +304,7 @@
   <div class="fixed inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-gray-100">
       <div class="flex items-center gap-2 px-5 pt-5 pb-3">
-        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+        <div class="text-gray-900 flex items-center justify-center">
           <lucide-icon [img]="VideoIcon" [size]="16" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
         </div>
         <h2 class="text-sm font-semibold text-gray-900">Create Instant Live Class</h2>
@@ -383,14 +378,9 @@
             </svg>
           </button>
         </div>
-        <div class="mt-4 flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-            <lucide-icon [img]="CalendarIcon" [size]="18" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
-          </div>
-          <div>
-            <h2 class="text-2xl font-semibold text-gray-900">Schedule Live Class</h2>
-            <p class="text-sm text-gray-500 mt-1">Create a new live teaching session</p>
-          </div>
+        <div class="mt-4">
+          <h2 class="text-2xl font-semibold text-gray-900">Schedule Live Class</h2>
+          <p class="text-sm text-gray-500 mt-1">Create a new live teaching session</p>
         </div>
       </div>
       <div class="px-8 pb-8 pt-5">
@@ -414,22 +404,26 @@
             <div class="grid grid-cols-2 gap-4">
               <div>
                 <label class="text-[13px] font-semibold text-gray-700">Date</label>
-                <div class="relative">
-                  <input [(ngModel)]="scheduleDate" type="date" (input)="scheduleError=''" placeholder="dd-mm-yyyy"
-                    class="schedule-input mt-2 w-full px-3 py-2.5 pr-9 text-[13px] bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-                  <lucide-icon [img]="CalendarIcon" [size]="14" [strokeWidth]="2" [color]="'currentColor'"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none">
-                  </lucide-icon>
+                <div class="relative mt-2">
+                  <input #scheduleDateInput [(ngModel)]="scheduleDate" type="date" (input)="scheduleError=''" placeholder="dd-mm-yyyy"
+                    class="schedule-input w-full px-3 py-2.5 pr-9 text-[13px] bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                  <span class="absolute inset-y-0 right-3 flex items-center cursor-pointer text-gray-500"
+                    (click)="openNativePicker(scheduleDateInput, $event)">
+                    <lucide-icon [img]="CalendarIcon" [size]="14" [strokeWidth]="2" [color]="'currentColor'"
+                      class="block"></lucide-icon>
+                  </span>
                 </div>
               </div>
               <div>
                 <label class="text-[13px] font-semibold text-gray-700">Time</label>
-                <div class="relative">
-                  <input [(ngModel)]="scheduleTime" type="time" (input)="scheduleError=''" placeholder="--:--"
-                    class="schedule-input mt-2 w-full px-3 py-2.5 pr-9 text-[13px] bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-                  <lucide-icon [img]="ClockIcon" [size]="14" [strokeWidth]="2" [color]="'currentColor'"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none">
-                  </lucide-icon>
+                <div class="relative mt-2">
+                  <input #scheduleTimeInput [(ngModel)]="scheduleTime" type="time" (input)="scheduleError=''" placeholder="--:--"
+                    class="schedule-input w-full px-3 py-2.5 pr-9 text-[13px] bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                  <span class="absolute inset-y-0 right-3 flex items-center cursor-pointer text-gray-500"
+                    (click)="openNativePicker(scheduleTimeInput, $event)">
+                    <lucide-icon [img]="ClockIcon" [size]="14" [strokeWidth]="2" [color]="'currentColor'"
+                      class="block"></lucide-icon>
+                  </span>
                 </div>
               </div>
             </div>
@@ -508,13 +502,27 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="text-[12px] font-semibold text-gray-600">Date</label>
-              <input [(ngModel)]="editDate" type="date" (input)="editError=''"
-                class="mt-1 w-full px-3 py-2 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+              <div class="relative">
+                <input #editDateInput [(ngModel)]="editDate" type="date" (input)="editError=''" placeholder="dd-mm-yyyy"
+                  class="schedule-input mt-1 w-full px-3 py-2 pr-9 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                <span class="absolute inset-y-0 right-3 flex items-center cursor-pointer text-gray-500"
+                  (click)="openNativePicker(editDateInput, $event)">
+                  <lucide-icon [img]="CalendarIcon" [size]="14" [strokeWidth]="2" [color]="'currentColor'"
+                    class="block"></lucide-icon>
+                </span>
+              </div>
             </div>
             <div>
               <label class="text-[12px] font-semibold text-gray-600">Time</label>
-              <input [(ngModel)]="editTime" type="time" (input)="editError=''"
-                class="mt-1 w-full px-3 py-2 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+              <div class="relative">
+                <input #editTimeInput [(ngModel)]="editTime" type="time" (input)="editError=''" placeholder="--:--"
+                  class="schedule-input mt-1 w-full px-3 py-2 pr-9 text-[13px] bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                <span class="absolute inset-y-0 right-3 flex items-center cursor-pointer text-gray-500"
+                  (click)="openNativePicker(editTimeInput, $event)">
+                  <lucide-icon [img]="ClockIcon" [size]="14" [strokeWidth]="2" [color]="'currentColor'"
+                    class="block"></lucide-icon>
+                </span>
+              </div>
             </div>
           </div>
           <div>
