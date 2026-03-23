@@ -95,7 +95,7 @@ export const routes: Routes = [
   { path: 'buy-courses',   loadComponent: () => import('./features/course-management/student/components/buy-courses/buy-courses').then(m => m.BuyCoursesComponent) },
 
 
-<<<<<<< HEAD
+
   // BUY COURSES FLOW
   // AUTH
   {
@@ -384,10 +384,10 @@ export const routes: Routes = [
 
   
   { path: '', redirectTo: 'home', pathMatch: 'full' },
-=======
+
   // ───────── DEFAULTS ─────────
   { path: '',   redirectTo: 'home', pathMatch: 'full' },
->>>>>>> b0647a2bbb080de77754da471b7f0174cc2473e4
+
   { path: '**', redirectTo: 'home' }
 
 ];

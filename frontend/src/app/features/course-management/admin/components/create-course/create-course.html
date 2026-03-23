@@ -1,53 +1,98 @@
-<div class="fixed inset-0 z-[9999] flex items-center justify-center">
+<div class="fixed inset-0 bg-black/40 backdrop-blur flex justify-center items-center">
 
-    <!-- Overlay -->
-    <div class="absolute inset-0 bg-black/50"></div>
+  <div class="bg-white w-[800px] rounded-2xl p-6 shadow-xl">
 
-    <!-- Dialog -->
-    <div class="relative bg-white p-6 rounded w-[600px] shadow-lg">
+    <h2 class="text-xl font-bold mb-4">Step {{step}}</h2>
 
-        <h2 class="text-xl font-bold mb-4">Create Course</h2>
+    <!-- STEP 1 -->
+    <div *ngIf="step===1" class="space-y-3">
 
-        <input [(ngModel)]="course.title" placeholder="Course Name *" class="w-full mb-3 p-2 border rounded" />
+      <input [(ngModel)]="data.title" placeholder="Course Name *" class="input"/>
+      <textarea [(ngModel)]="data.description" placeholder="Description *" class="input"></textarea>
 
-        <textarea [(ngModel)]="course.description" placeholder="Course Description (optional)"
-            class="w-full mb-3 p-2 border rounded"></textarea>
+      <input [(ngModel)]="data.thumbnailUrl" placeholder="Thumbnail URL" class="input"/>
 
-        <div class="flex gap-3 mb-3">
-            <input [(ngModel)]="course.examId" placeholder="Exam Name *" class="w-1/2 p-2 border rounded" />
-
-            <input [(ngModel)]="course.subjectId" placeholder="Subject Name (optional)"
-                class="w-1/2 p-2 border rounded" />
+      <!-- EXAM SEARCH -->
+      <input [(ngModel)]="searchExam" (input)="filterExams()" placeholder="Search Exam *" class="input"/>
+      <div class="border rounded max-h-40 overflow-y-auto" *ngIf="filteredExams.length">
+        <div *ngFor="let e of filteredExams"
+          (click)="selectExam(e)"
+          class="p-2 hover:bg-gray-200 cursor-pointer">
+          {{e.name}}
         </div>
+      </div>
 
-        <select [(ngModel)]="course.courseTypeId" class="w-full mb-3 p-2 border rounded text-gray-600">
-            <option value="" disabled selected>Select Course Type *</option>
-            <option [value]="1">Video Lectures</option>
-            <option [value]="3">Test Series</option>
-            <option [value]="2">Worksheets</option>
-            <option [value]="5">Combo Plans</option>
-        </select>
-        <!-- Thumbnail URL (Optional) -->
-        <input [(ngModel)]="course.thumbnailUrl" placeholder="Thumbnail URL (optional)"
-            class="w-full mb-3 p-2 border rounded" />
-
-        <div class="flex gap-3 mb-4">
-            <input [(ngModel)]="course.price" placeholder="Price *" type="number" class="w-1/2 p-2 border rounded" />
-
-            <input [(ngModel)]="course.validityDays" placeholder="Validity Days *" type="number"
-                class="w-1/2 p-2 border rounded" />
-        </div>
-
-        <div class="flex justify-end gap-2">
-            <button (click)="cancel()" class="px-4 py-2 bg-gray-300 rounded">
-                Cancel
-            </button>
-
-            <button (click)="createCourse()" class="px-4 py-2 bg-green-600 text-white rounded">
-                Create
-            </button>
-        </div>
-
+      <!-- COURSE TYPE -->
+      <select [(ngModel)]="data.courseTypeId" class="input">
+        <option value="">Select Type</option>
+        <option value="1">Video Lectures</option>
+        <option value="3">Test Series</option>
+        <option value="2">Worksheets</option>
+      </select>
     </div>
 
+    <!-- STEP 2 VIDEO -->
+    <div *ngIf="step===2 && data.courseTypeId==1">
+      <input [(ngModel)]="data.subject.name" placeholder="Subject Name *" class="input"/>
+      <input [(ngModel)]="data.subject.displayOrder" placeholder="Display Order" class="input"/>
+    </div>
+
+    <!-- STEP 2 NORMAL -->
+    <div *ngIf="step===2 && data.courseTypeId!=1">
+      <input [(ngModel)]="data.price" placeholder="Price *" class="input"/>
+      <input [(ngModel)]="data.validityDays" placeholder="Validity Days *" class="input"/>
+    </div>
+
+    <!-- STEP 3 VIDEO -->
+    <div *ngIf="step===3 && data.courseTypeId==1">
+      <button (click)="addTopic()" class="btn">+ Add Topic</button>
+
+      <div *ngFor="let t of data.topics" class="border p-3 mt-2">
+        <input [(ngModel)]="t.name" placeholder="Topic Name *" class="input"/>
+
+        <button (click)="addChapter(t)" class="btn mt-2">+ Add Chapter</button>
+
+        <div *ngFor="let c of t.chapters" class="ml-4 mt-2">
+          <input [(ngModel)]="c.name" placeholder="Chapter Name *" class="input"/>
+          <input [(ngModel)]="c.videoUrl" placeholder="Video URL *" class="input"/>
+          <input [(ngModel)]="c.studyMaterialUrl" placeholder="Study Material URL *" class="input"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4 VIDEO -->
+    <div *ngIf="step===4 && data.courseTypeId==1">
+
+      <input [(ngModel)]="searchTeacher" (input)="filterTeachers()" placeholder="Search Teacher" class="input"/>
+
+      <div *ngFor="let t of filteredTeachers" (click)="addTeacher(t)"
+        class="p-2 hover:bg-gray-200 cursor-pointer">
+        {{t.fullName}}
+      </div>
+
+      <input [(ngModel)]="data.price" placeholder="Price *" class="input"/>
+      <input [(ngModel)]="data.validityDays" placeholder="Validity Days *" class="input"/>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="flex justify-end gap-3 mt-6">
+      <button (click)="cancel()" class="px-4 py-2 bg-gray-300 rounded">Cancel</button>
+
+      <button *ngIf="step<4 && !(step==2 && data.courseTypeId!=1)"
+        (click)="next()"
+        class="px-4 py-2 bg-blue-600 text-white rounded">
+        Next
+      </button>
+
+      <button *ngIf="(step==2 && data.courseTypeId!=1) || step==4"
+        (click)="createCourse()"
+        class="px-4 py-2 bg-green-600 text-white rounded">
+        Create
+      </button>
+    </div>
+
+  </div>
 </div>
+
+<input class="w-full border p-2 rounded-lg mt-2" />
+<button class="px-3 py-1 bg-blue-500 text-white rounded"></button>
