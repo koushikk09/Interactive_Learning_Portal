@@ -29,6 +29,7 @@ import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolCate
 import com.interactive_learning_portal.backend.testgeneration.dto.PdfImportResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankCardView;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankSummaryResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.QuestionPageResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOptionResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionGroupView;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
@@ -150,11 +151,13 @@ public class QuestionController {
     }
  
     @GetMapping
-    public ResponseEntity<List<TeacherQuestionView>> getAllQuestions(
+    public ResponseEntity<QuestionPageResponse> getAllQuestions(
             @RequestParam(required = false) Long subjectId,
             @RequestParam(required = false) Long topicId,
             @RequestParam(required = false) Long chapterId,
-            @RequestParam(defaultValue = "true") boolean includeOptions) {
+            @RequestParam(defaultValue = "true") boolean includeOptions,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
 
         if (subjectId == null || topicId == null || chapterId == null) {
@@ -165,12 +168,14 @@ public class QuestionController {
         }
 
         return ResponseEntity.ok(
-                questionService.getTeacherQuestionsBySubjectTopicAndChapter(
+                questionService.getTeacherQuestionsBySubjectTopicAndChapterPaged(
                         resolvedTeacherId,
                         subjectId,
                         topicId,
                         chapterId,
-                        includeOptions)
+                        includeOptions,
+                        page,
+                        size)
         );
     }
  

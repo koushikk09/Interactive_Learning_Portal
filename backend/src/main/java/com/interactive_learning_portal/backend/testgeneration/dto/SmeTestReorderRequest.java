@@ -1,0 +1,14 @@
+package com.interactive_learning_portal.backend.testgeneration.dto;
+
+import java.util.List;
+
+public class SmeTestReorderRequest {
+    private List<Long> questionIds;
+    private Long version;
+
+    public List<Long> getQuestionIds() { return questionIds; }
+    public void setQuestionIds(List<Long> questionIds) { this.questionIds = questionIds; }
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+}
