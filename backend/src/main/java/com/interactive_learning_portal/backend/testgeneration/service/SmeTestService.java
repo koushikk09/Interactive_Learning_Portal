@@ -1,0 +1,959 @@
+package com.interactive_learning_portal.backend.testgeneration.service;
+
+import com.interactive_learning_portal.backend.testgeneration.dto.*;
+import com.interactive_learning_portal.backend.testgeneration.entity.Question;
+import com.interactive_learning_portal.backend.testgeneration.entity.SmeTest;
+import com.interactive_learning_portal.backend.testgeneration.entity.SmeTestAuditLog;
+import com.interactive_learning_portal.backend.testgeneration.entity.SmeTestQuestion;
+import com.interactive_learning_portal.backend.testgeneration.enums.SmeTestStatus;
+import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
+import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.QuestionOptionRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.SmeTestAuditLogRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.SmeTestRepository;
+import com.interactive_learning_portal.backend.testgeneration.util.SmeQuestionTypeUtil;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class SmeTestService {
+
+    private final SmeTestRepository testRepository;
+    private final QuestionRepository questionRepository;
+    private final QuestionOptionRepository questionOptionRepository;
+    private final SmeTestAuditLogRepository auditLogRepository;
+    private final SmeExamPatternService patternService;
+    private final JdbcTemplate jdbcTemplate;
+
+    public SmeTestService(SmeTestRepository testRepository,
+                          QuestionRepository questionRepository,
+                          QuestionOptionRepository questionOptionRepository,
+                          SmeTestAuditLogRepository auditLogRepository,
+                          SmeExamPatternService patternService,
+                          JdbcTemplate jdbcTemplate) {
+        this.testRepository = testRepository;
+        this.questionRepository = questionRepository;
+        this.questionOptionRepository = questionOptionRepository;
+        this.auditLogRepository = auditLogRepository;
+        this.patternService = patternService;
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @Transactional
+    public SmeTestView createTest(SmeTestCreateRequest request, Long adminUserId) {
+        if (request == null || request.getExamCode() == null || request.getExamCode().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "examCode is required");
+        }
+        if (request.getTestName() == null || request.getTestName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "testName is required");
+        }
+        SmeExamPatternResponse pattern = patternService.getPatternByExamCode(request.getExamCode());
+        Long examId = patternService.resolveExamIdByCodeStrict(request.getExamCode());
+
+        SmeTest test = new SmeTest();
+        test.setExamId(examId);
+        test.setExamCode(request.getExamCode().trim().toUpperCase(Locale.ROOT));
+        test.setTitle(request.getTestName().trim());
+        test.setInstructions(request.getInstructions());
+        test.setStatus(SmeTestStatus.DRAFT);
+        test.setDurationMinutes(pattern.getDurationMinutes());
+        test.setPatternVersion(pattern.getVersion());
+        test.setCreatedBy(adminUserId);
+        test.setCreatedAt(LocalDateTime.now());
+        test.setUpdatedAt(LocalDateTime.now());
+
+        test = testRepository.save(test);
+        test.setTestNumber(buildTestNumber(test.getId()));
+        test = testRepository.save(test);
+
+        logAction(test, adminUserId, "CREATE", "Created SME test");
+        return toView(test, pattern);
+    }
+
+    @Transactional
+    public SmeTestView updateTest(Long testId, SmeTestUpdateRequest request, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureNotPublished(test);
+        ensureVersionMatch(test, request == null ? null : request.getVersion());
+
+        if (request != null) {
+            if (request.getTestName() != null && !request.getTestName().isBlank()) {
+                test.setTitle(request.getTestName().trim());
+            }
+            if (request.getInstructions() != null) {
+                test.setInstructions(request.getInstructions());
+            }
+        }
+        test.setUpdatedAt(LocalDateTime.now());
+        test = testRepository.save(test);
+        logAction(test, adminUserId, "UPDATE", "Updated test details");
+        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+    }
+
+    @Transactional
+    public SmeTestView cloneTest(Long testId, Long adminUserId) {
+        SmeTest original = resolveActiveTest(testId);
+        SmeExamPatternResponse pattern = patternService.getPatternByExamCode(original.getExamCode());
+
+        SmeTest clone = new SmeTest();
+        clone.setExamId(original.getExamId());
+        clone.setExamCode(original.getExamCode());
+        clone.setTitle(original.getTitle() + " (Copy)");
+        clone.setInstructions(original.getInstructions());
+        clone.setStatus(SmeTestStatus.DRAFT);
+        clone.setDurationMinutes(original.getDurationMinutes());
+        clone.setPatternVersion(original.getPatternVersion());
+        clone.setCreatedBy(adminUserId);
+        clone.setCreatedAt(LocalDateTime.now());
+        clone.setUpdatedAt(LocalDateTime.now());
+
+        clone = testRepository.save(clone);
+        clone.setTestNumber(buildTestNumber(clone.getId()));
+        clone = testRepository.save(clone);
+
+        List<SmeTestQuestion> copied = new ArrayList<>();
+        if (original.getTestQuestions() != null) {
+            for (SmeTestQuestion tq : original.getTestQuestions()) {
+                SmeTestQuestion copy = new SmeTestQuestion();
+                copy.setTest(clone);
+                copy.setQuestion(tq.getQuestion());
+                copy.setSubjectId(tq.getSubjectId());
+                copy.setSectionName(tq.getSectionName());
+                copy.setQuestionType(tq.getQuestionType());
+                copy.setMarks(tq.getMarks());
+                copy.setNegativeMarks(tq.getNegativeMarks());
+                copy.setDisplayOrder(tq.getDisplayOrder());
+                copy.setAddedBy(adminUserId);
+                copy.setAddedAt(LocalDateTime.now());
+                copied.add(copy);
+            }
+        }
+        clone.setTestQuestions(copied);
+        clone = testRepository.save(clone);
+
+        logAction(clone, adminUserId, "CLONE", "Cloned from test " + original.getTestNumber());
+        return toView(clone, pattern);
+    }
+
+    public SmeTestView getTest(Long testId) {
+        SmeTest test = resolveActiveTest(testId);
+        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+    }
+
+    public Page<SmeTestView> listTests(String status,
+                                       String examCode,
+                                       Integer page,
+                                       Integer size) {
+        int safePage = page == null || page < 0 ? 0 : page;
+        int safeSize = size == null || size <= 0 ? 20 : Math.min(size, 200);
+
+        Page<SmeTest> results;
+        if (status != null && !status.isBlank()) {
+            SmeTestStatus parsed = parseStatus(status);
+            if (examCode != null && !examCode.isBlank()) {
+                results = testRepository.findByDeletedAtIsNullAndStatusAndExamCodeIgnoreCase(
+                        parsed, examCode.trim(), PageRequest.of(safePage, safeSize));
+            } else {
+                results = testRepository.findByDeletedAtIsNullAndStatus(parsed, PageRequest.of(safePage, safeSize));
+            }
+        } else if (examCode != null && !examCode.isBlank()) {
+            results = testRepository.findByDeletedAtIsNullAndExamCodeIgnoreCase(examCode.trim(), PageRequest.of(safePage, safeSize));
+        } else {
+            results = testRepository.findByDeletedAtIsNull(PageRequest.of(safePage, safeSize));
+        }
+
+        Map<String, SmeExamPatternResponse> patternCache = new HashMap<>();
+        return results.map(test -> toView(test, patternCache.computeIfAbsent(
+                test.getExamCode(), patternService::getPatternByExamCode)));
+    }
+    @Transactional
+    public SmeTestView addQuestions(Long testId, SmeTestAddQuestionsRequest request, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureNotPublished(test);
+        ensureVersionMatch(test, request == null ? null : request.getVersion());
+
+        if (request == null || request.getQuestions() == null || request.getQuestions().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questions are required");
+        }
+
+        List<Long> questionIds = request.getQuestions().stream()
+                .map(SmeTestQuestionAddRequest::getQuestionId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (questionIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds are required");
+        }
+
+        List<Question> questions = questionRepository.findByIdIn(questionIds);
+        if (questions.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No matching questions found");
+        }
+        Map<Long, Question> questionMap = questions.stream()
+                .collect(Collectors.toMap(Question::getId, q -> q));
+
+        SmeExamPatternResponse pattern = patternService.getPatternByExamCode(test.getExamCode());
+        Map<SectionKey, SmeExamPatternResponse.SectionPattern> sectionMap = toSectionMap(pattern);
+
+        List<SmeTestQuestion> existing = test.getTestQuestions() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(test.getTestQuestions());
+        Map<SectionKey, Long> currentCounts = countBySection(existing);
+
+        int nextDisplayOrder = existing.size() + 1;
+        for (SmeTestQuestionAddRequest addRequest : request.getQuestions()) {
+            Long qid = addRequest == null ? null : addRequest.getQuestionId();
+            if (qid == null) {
+                continue;
+            }
+            Question question = questionMap.get(qid);
+            if (question == null) {
+                continue;
+            }
+            boolean alreadyExists = existing.stream().anyMatch(tq -> tq.getQuestion() != null
+                    && qid.equals(tq.getQuestion().getId()));
+            if (alreadyExists) {
+                continue;
+            }
+            validateQuestionMatchesPattern(test, question, addRequest.getSectionName(), sectionMap, currentCounts);
+            SectionKey key = resolveSectionKey(question, addRequest.getSectionName(), sectionMap);
+            SmeExamPatternResponse.SectionPattern sectionPattern = sectionMap.get(key);
+
+            SmeTestQuestion tq = new SmeTestQuestion();
+            tq.setTest(test);
+            tq.setQuestion(question);
+            tq.setSubjectId(question.getSubjectId() == null ? null : question.getSubjectId().longValue());
+            tq.setSectionName(sectionPattern == null ? addRequest.getSectionName() : sectionPattern.getSectionName());
+            tq.setQuestionType(sectionPattern == null
+                    ? SmeQuestionTypeUtil.normalizeSmeType(question.getQuestionType())
+                    : sectionPattern.getQuestionType());
+            tq.setMarks(sectionPattern == null ? question.getMarks() : sectionPattern.getMarksPerQuestion());
+            tq.setNegativeMarks(sectionPattern == null ? null : sectionPattern.getNegativeMarks());
+            tq.setDisplayOrder(nextDisplayOrder++);
+            tq.setAddedBy(adminUserId);
+            tq.setAddedAt(LocalDateTime.now());
+            existing.add(tq);
+
+            currentCounts.put(key, currentCounts.getOrDefault(key, 0L) + 1);
+        }
+
+        if (existing.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions added");
+        }
+
+        test.setTestQuestions(existing);
+        test.setUpdatedAt(LocalDateTime.now());
+        test = testRepository.save(test);
+        logAction(test, adminUserId, "ADD_QUESTIONS", "Added " + request.getQuestions().size() + " questions");
+        return toView(test, pattern);
+    }
+
+    @Transactional
+    public SmeTestView replaceQuestions(Long testId, SmeTestAddQuestionsRequest request, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureNotPublished(test);
+        ensureVersionMatch(test, request == null ? null : request.getVersion());
+
+        List<SmeTestQuestionAddRequest> incoming = request == null ? null : request.getQuestions();
+        if (incoming == null) {
+            incoming = List.of();
+        }
+        if (test.getTestQuestions() == null) {
+            test.setTestQuestions(new ArrayList<>());
+        } else {
+            test.getTestQuestions().clear();
+        }
+        testRepository.save(test);
+
+        SmeTestAddQuestionsRequest addRequest = new SmeTestAddQuestionsRequest();
+        addRequest.setQuestions(incoming);
+        addRequest.setVersion(test.getVersion());
+        return addQuestions(testId, addRequest, adminUserId);
+    }
+
+    @Transactional
+    public SmeTestView removeQuestions(Long testId, SmeTestRemoveQuestionsRequest request, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureNotPublished(test);
+        ensureVersionMatch(test, request == null ? null : request.getVersion());
+
+        List<Long> ids = request == null ? null : request.getQuestionIds();
+        if (ids == null || ids.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds are required");
+        }
+
+        List<SmeTestQuestion> existing = test.getTestQuestions() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(test.getTestQuestions());
+        Set<Long> idSet = ids.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+
+        List<SmeTestQuestion> remaining = existing.stream()
+                .filter(tq -> tq.getQuestion() == null || !idSet.contains(tq.getQuestion().getId()))
+                .collect(Collectors.toList());
+
+        int order = 1;
+        for (SmeTestQuestion tq : remaining) {
+            tq.setDisplayOrder(order++);
+        }
+
+        test.setTestQuestions(remaining);
+        test.setUpdatedAt(LocalDateTime.now());
+        test = testRepository.save(test);
+        logAction(test, adminUserId, "REMOVE_QUESTIONS", "Removed " + ids.size() + " questions");
+        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+    }
+
+    @Transactional
+    public SmeTestView resetQuestions(Long testId, Long version, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureNotPublished(test);
+        ensureVersionMatch(test, version);
+
+        if (test.getTestQuestions() == null) {
+            test.setTestQuestions(new ArrayList<>());
+        } else {
+            test.getTestQuestions().clear();
+        }
+        test.setUpdatedAt(LocalDateTime.now());
+        test = testRepository.save(test);
+        logAction(test, adminUserId, "RESET_QUESTIONS", "Cleared all questions");
+        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+    }
+
+    @Transactional
+    public SmeTestView reorderQuestions(Long testId, SmeTestReorderRequest request, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureNotPublished(test);
+        ensureVersionMatch(test, request == null ? null : request.getVersion());
+
+        List<Long> orderIds = request == null ? null : request.getQuestionIds();
+        if (orderIds == null || orderIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds are required");
+        }
+
+        List<SmeTestQuestion> existing = test.getTestQuestions() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(test.getTestQuestions());
+        Map<Long, SmeTestQuestion> map = existing.stream()
+                .filter(tq -> tq.getQuestion() != null)
+                .collect(Collectors.toMap(tq -> tq.getQuestion().getId(), tq -> tq));
+
+        if (map.size() != orderIds.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds must include all questions");
+        }
+
+        int index = 1;
+        for (Long qid : orderIds) {
+            SmeTestQuestion tq = map.get(qid);
+            if (tq == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid question id in order list");
+            }
+            tq.setDisplayOrder(index++);
+        }
+        test.setUpdatedAt(LocalDateTime.now());
+        test = testRepository.save(test);
+        logAction(test, adminUserId, "REORDER", "Reordered questions");
+        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+    }
+    public SmeTestValidateResponse validateTest(Long testId) {
+        SmeTest test = resolveActiveTest(testId);
+        SmeExamPatternResponse pattern = patternService.getPatternByExamCode(test.getExamCode());
+        return validateAgainstPattern(test, pattern, null, null);
+    }
+
+    public SmeTestValidateResponse validateSection(Long testId, Long subjectId, String sectionName) {
+        SmeTest test = resolveActiveTest(testId);
+        SmeExamPatternResponse pattern = patternService.getPatternByExamCode(test.getExamCode());
+        return validateAgainstPattern(test, pattern, subjectId, sectionName);
+    }
+
+    @Transactional
+    public SmeTestView publishTest(Long testId, SmeTestScheduleRequest request, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureVersionMatch(test, request == null ? null : request.getVersion());
+        if (test.getStatus() == SmeTestStatus.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test already published");
+        }
+
+        SmeTestValidateResponse validation = validateTest(testId);
+        if (!validation.isValid()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.join("; ", validation.getErrors()));
+        }
+
+        applySchedule(test, request);
+        test.setStatus(resolvePublishStatus(test));
+        test.setUpdatedAt(LocalDateTime.now());
+        test = testRepository.save(test);
+        logAction(test, adminUserId, "PUBLISH", "Published test schedule");
+        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+    }
+
+    @Transactional
+    public SmeTestView updatePublishSchedule(Long testId, SmeTestScheduleRequest request, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureVersionMatch(test, request == null ? null : request.getVersion());
+        if (test.getStatus() == SmeTestStatus.DRAFT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not published");
+        }
+        applySchedule(test, request);
+        test.setStatus(resolvePublishStatus(test));
+        test.setUpdatedAt(LocalDateTime.now());
+        test = testRepository.save(test);
+        logAction(test, adminUserId, "RESCHEDULE", "Updated publish schedule");
+        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+    }
+
+    @Transactional
+    public SmeTestView unpublish(Long testId, Long version, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureVersionMatch(test, version);
+        test.setStatus(SmeTestStatus.DRAFT);
+        test.setStartAt(null);
+        test.setEndAt(null);
+        test.setTimezone(null);
+        test.setUpdatedAt(LocalDateTime.now());
+        test = testRepository.save(test);
+        logAction(test, adminUserId, "UNPUBLISH", "Unpublished test");
+        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+    }
+
+    @Transactional
+    public void softDelete(Long testId, Long version, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureVersionMatch(test, version);
+        test.setDeletedAt(LocalDateTime.now());
+        test.setUpdatedAt(LocalDateTime.now());
+        testRepository.save(test);
+        logAction(test, adminUserId, "DELETE", "Soft deleted test");
+    }
+
+    public SmeTestProgressResponse getProgress(Long testId) {
+        SmeTest test = resolveActiveTest(testId);
+        SmeExamPatternResponse pattern = patternService.getPatternByExamCode(test.getExamCode());
+        SmeTestProgressResponse response = new SmeTestProgressResponse();
+        response.setSubjects(buildProgress(pattern, test.getTestQuestions()));
+        return response;
+    }
+
+    public SmeSuggestResponse suggestQuestions(Long testId, SmeSuggestRequest request, Long adminUserId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureNotPublished(test);
+        SmeExamPatternResponse pattern = patternService.getPatternByExamCode(test.getExamCode());
+        Map<SectionKey, SmeExamPatternResponse.SectionPattern> sectionMap = toSectionMap(pattern);
+
+        List<SmeTestQuestion> existing = test.getTestQuestions() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(test.getTestQuestions());
+        Map<SectionKey, Long> currentCounts = countBySection(existing);
+        Set<Long> existingQuestionIds = existing.stream()
+                .filter(tq -> tq.getQuestion() != null && tq.getQuestion().getId() != null)
+                .map(tq -> tq.getQuestion().getId())
+                .collect(Collectors.toSet());
+
+        List<SmeSuggestSectionResponse> sectionResponses = new ArrayList<>();
+        List<SmeTestQuestionAddRequest> toApply = request != null && request.isApply()
+                ? new ArrayList<>()
+                : List.of();
+        for (Map.Entry<SectionKey, SmeExamPatternResponse.SectionPattern> entry : sectionMap.entrySet()) {
+            SectionKey key = entry.getKey();
+            SmeExamPatternResponse.SectionPattern section = entry.getValue();
+            long added = currentCounts.getOrDefault(key, 0L);
+            int required = section.getQuestionCount() == null ? 0 : section.getQuestionCount();
+            int remaining = Math.max(0, required - (int) added);
+            if (request != null && request.getMaxPerSection() != null && request.getMaxPerSection() > 0) {
+                remaining = Math.min(remaining, request.getMaxPerSection());
+            }
+
+            List<Long> candidates = findCandidateQuestions(test, key, request);
+            candidates.removeIf(existingQuestionIds::contains);
+            Collections.shuffle(candidates);
+            List<Long> suggested = candidates.stream().limit(remaining).collect(Collectors.toList());
+
+            SmeSuggestSectionResponse sectionResponse = new SmeSuggestSectionResponse();
+            sectionResponse.setSubjectId(key.subjectId());
+            sectionResponse.setSubjectName(resolveSubjectName(key.subjectId()));
+            sectionResponse.setSectionName(section.getSectionName());
+            sectionResponse.setQuestionType(section.getQuestionType());
+            sectionResponse.setRequiredCount(required);
+            sectionResponse.setAddedCount((int) added);
+            sectionResponse.setSuggestedCount(suggested.size());
+            sectionResponse.setQuestionIds(suggested);
+            sectionResponses.add(sectionResponse);
+
+            if (request != null && request.isApply() && !suggested.isEmpty()) {
+                List<SmeTestQuestionAddRequest> addItems = suggested.stream().map(id -> {
+                    SmeTestQuestionAddRequest item = new SmeTestQuestionAddRequest();
+                    item.setQuestionId(id);
+                    item.setSectionName(section.getSectionName());
+                    return item;
+                }).collect(Collectors.toList());
+                toApply.addAll(addItems);
+            }
+        }
+
+        SmeSuggestResponse response = new SmeSuggestResponse();
+        response.setSections(sectionResponses);
+        if (request != null && request.isApply() && !toApply.isEmpty()) {
+            SmeTestAddQuestionsRequest addRequest = new SmeTestAddQuestionsRequest();
+            addRequest.setQuestions(toApply);
+            addRequest.setVersion(test.getVersion());
+            addQuestions(testId, addRequest, adminUserId);
+        }
+        return response;
+    }
+
+    public List<SmeAuditLogView> getAuditLogs(Long testId, Integer page, Integer size) {
+        int safePage = page == null || page < 0 ? 0 : page;
+        int safeSize = size == null || size <= 0 ? 20 : Math.min(size, 200);
+        Page<SmeTestAuditLog> logs = auditLogRepository.findByTestIdOrderByCreatedAtDesc(
+                testId, PageRequest.of(safePage, safeSize));
+        return logs.stream().map(this::toAuditView).collect(Collectors.toList());
+    }
+
+    public List<SmeQuestionPreviewView> previewTestQuestions(Long testId) {
+        SmeTest test = resolveActiveTest(testId);
+        List<SmeTestQuestion> testQuestions = test.getTestQuestions() == null
+                ? List.of()
+                : new ArrayList<>(test.getTestQuestions());
+        testQuestions.sort(Comparator.comparing(SmeTestQuestion::getDisplayOrder, Comparator.nullsLast(Integer::compareTo)));
+        List<Long> questionIds = testQuestions.stream()
+                .filter(tq -> tq.getQuestion() != null && tq.getQuestion().getId() != null)
+                .map(tq -> tq.getQuestion().getId())
+                .collect(Collectors.toList());
+        if (questionIds.isEmpty()) {
+            return List.of();
+        }
+        List<Question> questions = questionRepository.findByIdIn(questionIds);
+        Map<Long, Question> map = questions.stream().collect(Collectors.toMap(Question::getId, q -> q));
+        List<SmeQuestionPreviewView> views = new ArrayList<>();
+        for (Long id : questionIds) {
+            Question q = map.get(id);
+            if (q == null) {
+                continue;
+            }
+            SmeQuestionPreviewView view = new SmeQuestionPreviewView();
+            view.setQuestionId(q.getId());
+            view.setExamId(q.getExamId());
+            view.setSubjectId(q.getSubjectId());
+            view.setTopicId(q.getTopicId());
+            view.setChapterId(q.getChapterId());
+            view.setQuestionText(q.getQuestionText());
+            view.setQuestionType(SmeQuestionTypeUtil.normalizeSmeType(q.getQuestionType()));
+            view.setDifficulty(q.getDifficulty());
+            view.setMarks(q.getMarks());
+            view.setContentFormat(com.interactive_learning_portal.backend.testgeneration.util.ContentFormatUtil.infer(q.getQuestionText()).name());
+            List<QuestionOption> options = questionOptionRepository.findByQuestionId(q.getId());
+            List<SmeQuestionOptionView> optionViews = options.stream()
+                    .map(option -> {
+                        SmeQuestionOptionView opt = new SmeQuestionOptionView();
+                        opt.setOptionId(option.getId());
+                        opt.setOptionText(option.getOptionText());
+                        opt.setOptionImageUrl(option.getOptionImageUrl());
+                        opt.setCorrect(option.isCorrect());
+                        return opt;
+                    })
+                    .collect(Collectors.toList());
+            view.setOptions(optionViews);
+            views.add(view);
+        }
+        return views;
+    }
+    private void ensureNotPublished(SmeTest test) {
+        if (test.getStatus() == SmeTestStatus.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Published tests are locked");
+        }
+    }
+
+    private void ensureVersionMatch(SmeTest test, Long version) {
+        if (version == null) {
+            return;
+        }
+        if (!version.equals(test.getVersion())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Test was updated by another user");
+        }
+    }
+
+    private SmeTest resolveActiveTest(Long testId) {
+        return testRepository.findByIdAndDeletedAtIsNull(testId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
+    }
+
+    private String buildTestNumber(Long testId) {
+        int year = LocalDateTime.now().getYear();
+        return String.format("SME-%d-%04d", year, testId == null ? 0 : testId);
+    }
+
+    private SmeTestStatus resolvePublishStatus(SmeTest test) {
+        if (test.getStartAt() != null && test.getStartAt().isAfter(LocalDateTime.now())) {
+            return SmeTestStatus.SCHEDULED;
+        }
+        return SmeTestStatus.PUBLISHED;
+    }
+
+    private void applySchedule(SmeTest test, SmeTestScheduleRequest request) {
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "schedule is required");
+        }
+        String timezone = request.getTimezone();
+        if (timezone == null || timezone.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "timezone is required");
+        }
+        try {
+            ZoneId.of(timezone.trim());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid timezone: " + timezone);
+        }
+
+        LocalDateTime startAt = parseDateTime(request.getStartAt(), "startAt");
+        LocalDateTime endAt = parseDateTime(request.getEndAt(), "endAt");
+        if (startAt != null && endAt != null && !startAt.isBefore(endAt)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "startAt must be before endAt");
+        }
+        test.setTimezone(timezone);
+        test.setStartAt(startAt);
+        test.setEndAt(endAt);
+    }
+
+    private LocalDateTime parseDateTime(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " is required");
+        }
+        try {
+            return OffsetDateTime.parse(value).toLocalDateTime();
+        } catch (DateTimeParseException ex) {
+            try {
+                return LocalDateTime.parse(value);
+            } catch (DateTimeParseException inner) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid " + field + " format");
+            }
+        }
+    }
+
+    private SmeTestStatus parseStatus(String status) {
+        try {
+            return SmeTestStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status: " + status);
+        }
+    }
+
+    private void validateQuestionMatchesPattern(SmeTest test,
+                                                Question question,
+                                                String requestedSection,
+                                                Map<SectionKey, SmeExamPatternResponse.SectionPattern> sectionMap,
+                                                Map<SectionKey, Long> currentCounts) {
+        if (question.getExamId() != null && test.getExamId() != null
+                && !Objects.equals(question.getExamId().longValue(), test.getExamId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question does not match exam");
+        }
+        SectionKey key = resolveSectionKey(question, requestedSection, sectionMap);
+        SmeExamPatternResponse.SectionPattern section = sectionMap.get(key);
+        if (section == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question does not match exam pattern");
+        }
+        long added = currentCounts.getOrDefault(key, 0L);
+        int required = section.getQuestionCount() == null ? 0 : section.getQuestionCount();
+        if (required > 0 && added >= required) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Section limit reached for " + formatSectionKey(key));
+        }
+    }
+
+    private SectionKey resolveSectionKey(Question question,
+                                         String requestedSection,
+                                         Map<SectionKey, SmeExamPatternResponse.SectionPattern> sectionMap) {
+        Long subjectId = question.getSubjectId() == null ? null : question.getSubjectId().longValue();
+        if (subjectId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question subjectId missing");
+        }
+        String questionType = SmeQuestionTypeUtil.normalizeSmeType(question.getQuestionType());
+        if (questionType == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question type missing");
+        }
+
+        String normalizedSection = normalizeSection(requestedSection);
+
+        if (normalizedSection != null) {
+            SectionKey key = new SectionKey(subjectId, normalizedSection, questionType);
+            if (sectionMap.containsKey(key)) {
+                return key;
+            }
+        }
+
+        List<SectionKey> matches = sectionMap.keySet().stream()
+                .filter(key -> key.subjectId().equals(subjectId)
+                        && key.questionType().equalsIgnoreCase(questionType))
+                .collect(Collectors.toList());
+        if (matches.size() == 1) {
+            return matches.get(0);
+        }
+        if (matches.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question type not allowed in pattern");
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sectionName is required for this subject");
+    }
+
+    private Map<SectionKey, SmeExamPatternResponse.SectionPattern> toSectionMap(SmeExamPatternResponse pattern) {
+        Map<SectionKey, SmeExamPatternResponse.SectionPattern> map = new LinkedHashMap<>();
+        if (pattern.getSubjects() == null) {
+            return map;
+        }
+        for (SmeExamPatternResponse.SubjectPattern subject : pattern.getSubjects()) {
+            if (subject.getSubjectId() == null || subject.getSections() == null) {
+                continue;
+            }
+            for (SmeExamPatternResponse.SectionPattern section : subject.getSections()) {
+                SectionKey key = new SectionKey(
+                        subject.getSubjectId(),
+                        normalizeSection(section.getSectionName()),
+                        SmeQuestionTypeUtil.normalizeSmeType(section.getQuestionType())
+                );
+                map.put(key, section);
+            }
+        }
+        return map;
+    }
+
+    private Map<SectionKey, Long> countBySection(List<SmeTestQuestion> existing) {
+        Map<SectionKey, Long> counts = new HashMap<>();
+        if (existing == null) {
+            return counts;
+        }
+        for (SmeTestQuestion tq : existing) {
+            if (tq.getSubjectId() == null || tq.getQuestionType() == null) {
+                continue;
+            }
+            SectionKey key = new SectionKey(
+                    tq.getSubjectId(),
+                    normalizeSection(tq.getSectionName()),
+                    SmeQuestionTypeUtil.normalizeSmeType(tq.getQuestionType())
+            );
+            counts.put(key, counts.getOrDefault(key, 0L) + 1);
+        }
+        return counts;
+    }
+
+    private SmeTestValidateResponse validateAgainstPattern(SmeTest test,
+                                                           SmeExamPatternResponse pattern,
+                                                           Long subjectFilter,
+                                                           String sectionFilter) {
+        Map<SectionKey, SmeExamPatternResponse.SectionPattern> sectionMap = toSectionMap(pattern);
+        Map<SectionKey, Long> counts = countBySection(test.getTestQuestions());
+
+        List<String> errors = new ArrayList<>();
+        for (Map.Entry<SectionKey, SmeExamPatternResponse.SectionPattern> entry : sectionMap.entrySet()) {
+            SectionKey key = entry.getKey();
+            if (subjectFilter != null && !subjectFilter.equals(key.subjectId())) {
+                continue;
+            }
+            if (sectionFilter != null && !normalizeSection(sectionFilter).equals(key.sectionName())) {
+                continue;
+            }
+            int required = entry.getValue().getQuestionCount() == null ? 0 : entry.getValue().getQuestionCount();
+            long added = counts.getOrDefault(key, 0L);
+            if (required != added) {
+                String subjectName = resolveSubjectName(key.subjectId());
+                String label = subjectName == null ? "Subject" : subjectName;
+                String sectionName = key.sectionName() == null ? "" : (" " + key.sectionName());
+                errors.add(label + sectionName + " " + key.questionType() + ": " + added + "/" + required + " questions");
+            }
+        }
+
+        SmeTestValidateResponse response = new SmeTestValidateResponse();
+        response.setValid(errors.isEmpty());
+        response.setErrors(errors);
+        return response;
+    }
+
+    private List<SmeTestSubjectProgressView> buildProgress(SmeExamPatternResponse pattern, List<SmeTestQuestion> questions) {
+        Map<SectionKey, Long> counts = countBySection(questions);
+        Map<Long, String> subjectNames = pattern.getSubjects() == null
+                ? Map.of()
+                : pattern.getSubjects().stream()
+                .filter(s -> s.getSubjectId() != null)
+                .collect(Collectors.toMap(
+                        SmeExamPatternResponse.SubjectPattern::getSubjectId,
+                        SmeExamPatternResponse.SubjectPattern::getSubjectName,
+                        (a, b) -> a,
+                        LinkedHashMap::new
+                ));
+
+        Map<Long, List<SmeTestSectionProgressView>> grouped = new LinkedHashMap<>();
+        if (pattern.getSubjects() != null) {
+            for (SmeExamPatternResponse.SubjectPattern subject : pattern.getSubjects()) {
+                if (subject.getSubjectId() == null || subject.getSections() == null) {
+                    continue;
+                }
+                for (SmeExamPatternResponse.SectionPattern section : subject.getSections()) {
+                    SectionKey key = new SectionKey(
+                            subject.getSubjectId(),
+                            normalizeSection(section.getSectionName()),
+                            SmeQuestionTypeUtil.normalizeSmeType(section.getQuestionType())
+                    );
+                    SmeTestSectionProgressView view = new SmeTestSectionProgressView();
+                    view.setSectionName(section.getSectionName());
+                    view.setQuestionType(section.getQuestionType());
+                    view.setRequiredCount(section.getQuestionCount());
+                    view.setAddedCount(Math.toIntExact(counts.getOrDefault(key, 0L)));
+                    grouped.computeIfAbsent(subject.getSubjectId(), k -> new ArrayList<>()).add(view);
+                }
+            }
+        }
+
+        List<SmeTestSubjectProgressView> subjects = new ArrayList<>();
+        for (Map.Entry<Long, List<SmeTestSectionProgressView>> entry : grouped.entrySet()) {
+            SmeTestSubjectProgressView subjectView = new SmeTestSubjectProgressView();
+            subjectView.setSubjectId(entry.getKey());
+            subjectView.setSubjectName(subjectNames.get(entry.getKey()));
+            subjectView.setSections(entry.getValue());
+            subjects.add(subjectView);
+        }
+        return subjects;
+    }
+
+    private SmeTestView toView(SmeTest test, SmeExamPatternResponse pattern) {
+        SmeTestView view = new SmeTestView();
+        view.setTestId(test.getId());
+        view.setTestNumber(test.getTestNumber());
+        view.setTestName(test.getTitle());
+        view.setExamCode(test.getExamCode());
+        view.setStatus(test.getStatus() == null ? null : test.getStatus().name());
+        view.setDurationMinutes(test.getDurationMinutes());
+        view.setInstructions(test.getInstructions());
+        view.setPatternVersion(test.getPatternVersion());
+        view.setVersion(test.getVersion());
+
+        if (test.getStartAt() != null || test.getEndAt() != null || test.getTimezone() != null) {
+            SmeTestScheduleView schedule = new SmeTestScheduleView();
+            schedule.setStartAt(test.getStartAt() == null ? null : test.getStartAt().toString());
+            schedule.setEndAt(test.getEndAt() == null ? null : test.getEndAt().toString());
+            schedule.setTimezone(test.getTimezone());
+            view.setSchedule(schedule);
+        }
+
+        List<SmeTestSubjectProgressView> subjects = buildProgress(pattern, test.getTestQuestions());
+        view.setSubjects(subjects);
+
+        List<SmeTestQuestionView> questionViews = new ArrayList<>();
+        if (test.getTestQuestions() != null) {
+            List<SmeTestQuestion> sorted = new ArrayList<>(test.getTestQuestions());
+            sorted.sort(Comparator.comparing(SmeTestQuestion::getDisplayOrder, Comparator.nullsLast(Integer::compareTo)));
+            for (SmeTestQuestion tq : sorted) {
+                SmeTestQuestionView qv = new SmeTestQuestionView();
+                qv.setQuestionId(tq.getQuestion() == null ? null : tq.getQuestion().getId());
+                qv.setSubjectId(tq.getSubjectId());
+                qv.setSubjectName(resolveSubjectName(tq.getSubjectId()));
+                qv.setSectionName(tq.getSectionName());
+                qv.setQuestionType(tq.getQuestionType());
+                qv.setDisplayOrder(tq.getDisplayOrder());
+                questionViews.add(qv);
+            }
+        }
+        view.setQuestions(questionViews);
+        return view;
+    }
+
+    private String resolveSubjectName(Long subjectId) {
+        if (subjectId == null) {
+            return null;
+        }
+        return jdbcTemplate.query(
+                "SELECT name FROM subjects WHERE id = ?",
+                rs -> rs.next() ? rs.getString("name") : null,
+                subjectId
+        );
+    }
+
+    private String normalizeSection(String sectionName) {
+        if (sectionName == null || sectionName.isBlank()) {
+            return null;
+        }
+        return sectionName.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String formatSectionKey(SectionKey key) {
+        String section = key.sectionName() == null ? "" : (" " + key.sectionName());
+        return "subject " + key.subjectId() + section + " " + key.questionType();
+    }
+
+    private List<Long> findCandidateQuestions(SmeTest test, SectionKey key, SmeSuggestRequest request) {
+        List<Question> questions = questionRepository.findAll();
+        return questions.stream()
+                .filter(q -> q.getSubjectId() != null && q.getSubjectId().longValue() == key.subjectId())
+                .filter(q -> test.getExamId() == null || q.getExamId() == null || q.getExamId().longValue() == test.getExamId())
+                .filter(q -> matchesQuestionType(q.getQuestionType(), key.questionType()))
+                .filter(q -> request == null || request.getDifficulties() == null || request.getDifficulties().isEmpty()
+                        || (q.getDifficulty() != null && request.getDifficulties().stream()
+                        .anyMatch(d -> d.equalsIgnoreCase(q.getDifficulty()))))
+                .filter(q -> {
+                    if (request == null || request.getQuestionTypes() == null || request.getQuestionTypes().isEmpty()) {
+                        return true;
+                    }
+                    String normalized = SmeQuestionTypeUtil.normalizeSmeType(q.getQuestionType());
+                    if (normalized == null) {
+                        return false;
+                    }
+                    return request.getQuestionTypes().stream()
+                            .map(SmeQuestionTypeUtil::normalizeSmeType)
+                            .anyMatch(type -> type != null && type.equalsIgnoreCase(normalized));
+                })
+                .filter(q -> request == null || request.getSubjectIds() == null || request.getSubjectIds().isEmpty()
+                        || request.getSubjectIds().contains(q.getSubjectId().longValue()))
+                .filter(q -> request == null || request.getTopicIds() == null || request.getTopicIds().isEmpty()
+                        || (q.getTopicId() != null && request.getTopicIds().contains(q.getTopicId().longValue())))
+                .filter(q -> request == null || request.getChapterIds() == null || request.getChapterIds().isEmpty()
+                        || (q.getChapterId() != null && request.getChapterIds().contains(q.getChapterId().longValue())))
+                .map(Question::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+    }
+
+    private boolean matchesQuestionType(String bankType, String smeType) {
+        String normalized = SmeQuestionTypeUtil.normalizeSmeType(bankType);
+        String target = SmeQuestionTypeUtil.normalizeSmeType(smeType);
+        return normalized != null && normalized.equalsIgnoreCase(target);
+    }
+
+    private void logAction(SmeTest test, Long adminUserId, String action, String message) {
+        SmeTestAuditLog log = new SmeTestAuditLog();
+        log.setTest(test);
+        log.setAction(action);
+        log.setMessage(message);
+        log.setCreatedBy(adminUserId);
+        log.setCreatedAt(LocalDateTime.now());
+        auditLogRepository.save(log);
+    }
+
+    private SmeAuditLogView toAuditView(SmeTestAuditLog log) {
+        SmeAuditLogView view = new SmeAuditLogView();
+        view.setId(log.getId());
+        view.setAction(log.getAction());
+        view.setMessage(log.getMessage());
+        view.setCreatedBy(log.getCreatedBy());
+        view.setCreatedAt(log.getCreatedAt() == null ? null : log.getCreatedAt().toString());
+        return view;
+    }
+
+    private record SectionKey(Long subjectId, String sectionName, String questionType) {
+    }
+}

@@ -1,3 +1,43 @@
+/**Emireddy Roshini - Doubt Clarification module (last updated : 15-03-2026)
+ * DoubtResponseController manages all REST APIs related to responses for doubts.
+ *
+ * This controller allows both STUDENTS and TEACHERS to interact with doubts
+ * by posting responses, viewing responses, attaching files, and marking
+ * responses as helpful.
+ *
+ * CORE FEATURES:
+ *
+ * 1. CREATE RESPONSE:
+ *    - Allows authenticated users (student or teacher) to post a response to a doubt.
+ *    - Automatically determines the responder's identity and role (TEACHER/STUDENT)
+ *      using the JWT authentication details.
+ *    - Supports optional linking to related video or topic.
+ *
+ * 2. FETCH RESPONSES:
+ *    - Retrieve all responses associated with a specific doubt.
+ *    - Useful for displaying discussion threads under a doubt.
+ *
+ * 3. ADD ATTACHMENTS:
+ *    - Upload files (images, documents, etc.) to a specific response.
+ *    - Enhances responses with supporting material.
+ *
+ * 4. MARK RESPONSE AS HELPFUL:
+ *    - Allows marking/unmarking a response as helpful.
+ *    - Helps highlight useful answers for better user experience.
+ *
+ * SECURITY & ROLE HANDLING:
+ *    - Uses Spring Security (@AuthenticationPrincipal) to identify the logged-in user.
+ *    - Dynamically determines whether the user is a STUDENT or TEACHER.
+ *    - Maps authenticated user to respective Student or Teacher entity.
+ *
+ * DESIGN NOTES:
+ *    - Business logic is delegated to DoubtResponseService.
+ *    - StudentService and TeacherService are used to resolve domain-specific IDs.
+ *    - All responses are wrapped in a standard ApiResponse format for consistency.
+ *
+ * ENDPOINT BASE PATH:
+ *    /api/doubts/responses
+ */
 package com.interactive_learning_portal.backend.doubtbot.controller;
 
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;

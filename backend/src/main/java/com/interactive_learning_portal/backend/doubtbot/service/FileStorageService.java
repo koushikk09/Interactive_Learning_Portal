@@ -1,3 +1,36 @@
+/**
+ * Service layer for handling file storage operations related to doubts.
+ *
+ * Responsibilities:
+ * - Save uploaded files to a designated local directory on disk.
+ * - Generate unique filenames to avoid collisions.
+ * - Provide URL paths that the frontend can use directly for displaying or downloading files.
+ * - Load and resolve file paths for serving via controller.
+ * - Delete files when no longer needed.
+ *
+ * Key operations:
+ *
+ * 1. `storeFile(MultipartFile file)`:
+ *    - Saves the uploaded file to the configured `uploadDir`.
+ *    - Generates a unique filename using UUID while preserving the file extension.
+ *    - Returns a frontend-usable URL (e.g., "/api/files/abc.jpg").
+ *    - Ensures the target directory exists.
+ *    - Logs file storage events.
+ *
+ * 2. `loadFile(String fileName)`:
+ *    - Resolves the disk path for a given filename.
+ *    - Used by controllers to serve the actual file bytes.
+ *
+ * 3. `deleteFile(String fileUrl)`:
+ *    - Deletes a stored file given its URL or filename.
+ *    - Extracts the filename from the URL and removes it from disk.
+ *    - Logs deletion events and warns if deletion fails.
+ *
+ * Notes:
+ * - Default upload directory is `uploads/doubts` unless overridden via `file.upload-dir` property.
+ * - Designed to integrate seamlessly with `FileController` for GET /api/files/{fileName}.
+ * - Ensures file URLs returned to frontend are immediately usable without additional path concatenation.
+ */
 package com.interactive_learning_portal.backend.doubtbot.service;
 
 import java.io.IOException;

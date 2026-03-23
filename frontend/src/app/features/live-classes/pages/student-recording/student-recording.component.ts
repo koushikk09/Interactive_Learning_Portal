@@ -57,11 +57,21 @@ export class StudentRecordingComponent implements OnInit {
       const rawRole = this.appAuth.getUserRole() ?? localStorage.getItem('role');
       const role = (rawRole || '').toUpperCase();
       const rawUserId = this.appAuth.getUserId() ?? Number(localStorage.getItem('userId'));
+      const validUserId = Number.isFinite(Number(rawUserId)) && Number(rawUserId) > 0 ? Number(rawUserId) : null;
+
       if (role === 'STUDENT') {
-        const userId = Number.isFinite(Number(rawUserId)) && Number(rawUserId) > 0 ? Number(rawUserId) : 1001;
-        this.session.setSession({ role: 'student', userId, userName: 'Student' });
+        if (!validUserId) {
+          this.router.navigate(['/login']);
+          return;
+        }
+        this.session.setSession({
+          role: 'student',
+          userId: validUserId,
+          userName: this.session.getSession()?.userName?.trim() || '',
+        });
       } else {
-        this.session.setSession({ role: 'student', userId: 1001, userName: 'Student' });
+        this.router.navigate(['/login']);
+        return;
       }
     }
 

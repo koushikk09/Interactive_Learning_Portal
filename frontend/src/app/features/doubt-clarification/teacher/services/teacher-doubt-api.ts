@@ -1,5 +1,6 @@
 // src/app/features/doubt-clarification/teacher/services/teacher-doubt-api.ts
-
+//author : Pavan Kuamr Jonnada  
+// This service handles all API interactions related to teacher doubts, including fetching subjects, doubts, responses, and managing attachments.
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';

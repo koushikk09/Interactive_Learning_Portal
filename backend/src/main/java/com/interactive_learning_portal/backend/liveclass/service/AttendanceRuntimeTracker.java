@@ -49,6 +49,17 @@ public class AttendanceRuntimeTracker {
         }
     }
 
+    public boolean isActive(Long liveClassId, Long studentId) {
+        StudentClassKey key = new StudentClassKey(liveClassId, studentId);
+        SessionState state = states.get(key);
+        if (state == null) {
+            return false;
+        }
+        synchronized (state) {
+            return state.activeJoinedAt != null;
+        }
+    }
+
     private static long secondsBetween(LocalDateTime start, LocalDateTime end) {
         if (start == null || end == null || end.isBefore(start)) {
             return 0L;

@@ -2,6 +2,9 @@ import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, RouterModule } from '@angular/router';
 import { ThemeService } from '../dashboard-student/theme.service';
+import { ProfileService } from '../profile/profile.service';
+import { HttpClient } from '@angular/common/http';
+
 
 @Component({
   selector: 'app-admin-layout',
@@ -12,8 +15,28 @@ import { ThemeService } from '../dashboard-student/theme.service';
 })
 export class AdminLayoutComponent implements OnInit, OnDestroy {
 
-  constructor(private router: Router, public themeService: ThemeService) {}
+  constructor(
+    private router: Router,
+    public themeService: ThemeService,
+    public profileService: ProfileService, 
+    private http: HttpClient 
+  ) {}
 
+  ngOnInit() {
+  this.restoreProfile();
+}
+
+// ADD this method
+private restoreProfile() {
+  if (!this.profileService.getProfile()) {
+    const token = localStorage.getItem('token');
+    if (token) {
+      this.http.get<any>('http://localhost:8080/api/auth/me', {
+        headers: { Authorization: `Bearer ${token}` }
+      }).subscribe(profile => this.profileService.setProfile(profile));
+    }
+  }
+}
   get darkMode() { return this.themeService.darkMode; }
 
   showUserDropdown = false;
@@ -45,8 +68,14 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
  goProfile() { this.showUserDropdown = false; this.router.navigate(['/admin/profile']); }
 
-  logout()    { this.showUserDropdown = false; this.router.navigate(['/login']); }
+ logout() {
+  this.showUserDropdown = false;
+  this.profileService.clearProfile();
+  localStorage.removeItem('token');
+  localStorage.removeItem('role');
+  this.router.navigate(['/login']);
+}
 
-  ngOnInit()   {}
+
   ngOnDestroy(){}
 }

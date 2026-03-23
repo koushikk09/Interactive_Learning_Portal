@@ -100,6 +100,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/teacher/questions/**").authenticated()
                         .requestMatchers("/api/teacher/tests/**").authenticated()
                         .requestMatchers("api/profile/me").authenticated()
+                        .requestMatchers("/api/auth/change-password").authenticated()
 
                         .anyRequest().authenticated()
                 )
@@ -130,7 +131,7 @@ public class SecurityConfig {
                 .filter(s -> !s.isBlank())
                 .collect(Collectors.toList());
         configuration.setAllowedOrigins(origins);
-        configuration.setAllowedOriginPatterns(java.util.List.of("*"));
+        //configuration.setAllowedOriginPatterns(java.util.List.of("*"));
 
         configuration.setAllowedMethods(
                 java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH")

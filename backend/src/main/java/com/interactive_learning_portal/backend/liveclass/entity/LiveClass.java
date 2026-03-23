@@ -1,7 +1,6 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.interactive_learning_portal.backend.liveclass.converter.LiveClassStatusConverter;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
 import com.interactive_learning_portal.backend.liveclass.util.MultiFormatLocalDateTimeDeserializer;
@@ -69,10 +68,6 @@ public class LiveClass {
 
     @Transient
     private Boolean isLive;
-
-    @Transient
-    @JsonProperty("delete")
-    private Boolean delete;
 
     @Column(name = "recording_url", length = 500)
     private String recordingUrl;
@@ -163,9 +158,6 @@ public class LiveClass {
     }
 
     public void setIsLive(Boolean live) { isLive = live; }
-
-    public Boolean getDelete() { return delete; }
-    public void setDelete(Boolean delete) { this.delete = delete; }
 
     public String getRecordingUrl() { return recordingUrl; }
     public void setRecordingUrl(String recordingUrl) { this.recordingUrl = recordingUrl; }
