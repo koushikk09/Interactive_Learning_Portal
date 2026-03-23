@@ -1,0 +1,16 @@
+package com.interactive_learning_portal.backend.testgeneration.dto;
+
+public class SmeTestScheduleView {
+    private String startAt;
+    private String endAt;
+    private String timezone;
+
+    public String getStartAt() { return startAt; }
+    public void setStartAt(String startAt) { this.startAt = startAt; }
+
+    public String getEndAt() { return endAt; }
+    public void setEndAt(String endAt) { this.endAt = endAt; }
+
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+}

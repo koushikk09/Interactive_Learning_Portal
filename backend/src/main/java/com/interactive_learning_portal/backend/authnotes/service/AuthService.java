@@ -39,6 +39,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final EmailService emailService;
     private final ParentRepository parentRepo;
+    private final ParentStudentMappingRepository mappingRepo;
 
     private String generatePassword() {
 
@@ -124,38 +125,55 @@ public class AuthService {
         String token = createToken(user);
         sendVerificationMail(user.getEmail(), token);
     }
+
     private void createParentAccountAfterStudentVerification(Student student) {
 
         String parentEmail = student.getParentEmail();
         String parentName = student.getParentName();
 
-        if (userRepo.existsByEmail(parentEmail))
-            return;
+        Parent parent;
 
-        String rawPassword = generatePassword();
+        // 🔥 CASE 1: Parent already exists
+        if (userRepo.existsByEmail(parentEmail)) {
 
-        User parentUser = new User();
-        parentUser.setEmail(parentEmail);
-        parentUser.setFullName(parentName);
-        parentUser.setPasswordHash(encoder.encode(rawPassword));
-        parentUser.setEmailVerified(true);
-        parentUser.setStatus(UserStatus.ACTIVE);
+            User existingUser = userRepo.findByEmail(parentEmail).orElseThrow();
 
-        parentUser.getRoles().add(roleRepo.findByName("PARENT"));
+            parent = parentRepo.findByUserId(existingUser.getId())
+                    .orElseThrow(() -> new RuntimeException("Parent not found"));
 
-        userRepo.save(parentUser);
+        } else {
 
-        Parent parent = new Parent();
-        parent.setUser(parentUser);
-        parentRepo.save(parent);
+            // 🔥 CREATE NEW PARENT
+            String rawPassword = generatePassword();
 
-        emailService.sendEmail(
-                parentEmail,
-                "Parent Account Created",
-                "Parent account created successfully.\n\n" +
-                        "Email: " + parentEmail +
-                        "\nPassword: " + rawPassword
-        );
+            User parentUser = new User();
+            parentUser.setEmail(parentEmail);
+            parentUser.setFullName(parentName);
+            parentUser.setPasswordHash(encoder.encode(rawPassword));
+            parentUser.setEmailVerified(true);
+            parentUser.setStatus(UserStatus.ACTIVE);
+            parentUser.getRoles().add(roleRepo.findByName("PARENT"));
+
+            userRepo.save(parentUser);
+
+            parent = new Parent();
+            parent.setUser(parentUser);
+            parentRepo.save(parent);
+
+            emailService.sendEmail(
+                    parentEmail,
+                    "Parent Account Created",
+                    "Email: " + parentEmail +
+                            "\nPassword: " + rawPassword
+            );
+        }
+
+        // 🔥🔥 MOST IMPORTANT PART (YOU MISSED THIS)
+        ParentStudentMapping mapping = new ParentStudentMapping();
+        mapping.setParentId(parent.getId());
+        mapping.setStudentId(student.getId());
+
+        mappingRepo.save(mapping);
     }
 
     // ================= TEACHER REGISTER =================

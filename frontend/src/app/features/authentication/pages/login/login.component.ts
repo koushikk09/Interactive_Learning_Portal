@@ -5,6 +5,8 @@ import { CommonModule } from '@angular/common';
 import { GravityCanvasService } from '../../../../services/gravity-canvas.service';
 import { ChangeDetectorRef } from '@angular/core';
 import { AuthService } from '../../auth.service';
+import { ProfileService } from '../../../dashboards/profile/profile.service'
+import { HttpClient } from '@angular/common/http';
 
 @Component({
   selector: 'app-login',
@@ -34,7 +36,9 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     private router: Router,
     private gravity: GravityCanvasService,
     private authService: AuthService,
-    private cd: ChangeDetectorRef
+    private cd: ChangeDetectorRef,
+    private profileService: ProfileService,  // ← ADD
+    private http: HttpClient  
   ) {}
 
   ngAfterViewInit() {
@@ -73,7 +77,13 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
         console.log("BACKEND RESPONSE:", response);
         localStorage.setItem("token",response.token);
         localStorage.setItem("role",response.role);
+         this.http.get<any>('http://localhost:8080/api/auth/me', {
+        headers: { Authorization: `Bearer ${response.token}` }
+      }).subscribe(profile => {
+        this.profileService.setProfile(profile);
         this.redirectByRole(response.role);
+      });
+
       },
 
       error: (err) => {
