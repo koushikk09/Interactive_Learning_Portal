@@ -1,17 +1,37 @@
+// profile.service.ts
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+
+export interface ProfileResponse {
+  id: number;
+  fullName: string;
+  email: string;
+  role: string;
+  profileImageUrl?: string;
+  parentName?: string;
+  parentEmail?: string;
+  gradeLevel?: string;
+  qualification?: string;
+  specialization?: string;
+  experienceYears?: number;
+  bio?: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
 
-  private profileSubject = new BehaviorSubject<any>(null);
+  private profileSubject = new BehaviorSubject<ProfileResponse | null>(null);
   profile$ = this.profileSubject.asObservable();
 
-  setProfile(profile: any) {
+  setProfile(profile: ProfileResponse) {
     this.profileSubject.next(profile);
   }
 
-  getProfile() {
-    return this.profileSubject.value;
+  getProfile(): ProfileResponse | null {
+    return this.profileSubject.getValue();
+  }
+
+  clearProfile() {
+    this.profileSubject.next(null);
   }
 }

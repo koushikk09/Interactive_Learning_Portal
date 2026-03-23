@@ -1,5 +1,6 @@
 // src/app/features/doubt-clarification/student/pages/subject-doubts/subject-doubts.ts
-
+//author : Pavan Kuamr Jonnada
+// This component allows students to view their doubts for a selected subject, filter them by status, and view the full thread of responses. It also includes a form to ask new doubts with optional attachments. The component interacts with the DoubtApiService to fetch and manage doubts and responses.
 import {
   Component,
   OnInit,

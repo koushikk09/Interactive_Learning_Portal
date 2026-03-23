@@ -29,6 +29,7 @@ import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOption
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOptionResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankCardView;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankSummaryResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.QuestionPageResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionGroupView;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
@@ -347,6 +348,44 @@ public class QuestionService {
         );
         questions.forEach(this::enrichNames);
         return toTeacherViews(questions, includeOptions);
+    }
+
+    public QuestionPageResponse getTeacherQuestionsBySubjectTopicAndChapterPaged(Long teacherId,
+                                                                                 Long subjectId,
+                                                                                 Long topicId,
+                                                                                 Long chapterId,
+                                                                                 boolean includeOptions,
+                                                                                 int page,
+                                                                                 int size) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        validateSubjectAllowed(teacherId, subjectId);
+        catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
+        org.springframework.data.domain.Pageable pageable =
+                org.springframework.data.domain.PageRequest.of(
+                        page,
+                        size,
+                        org.springframework.data.domain.Sort.by("id").ascending()
+                );
+        org.springframework.data.domain.Page<Question> result =
+                questionRepository.findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
+                        teacherId,
+                        subjectId,
+                        topicId,
+                        Math.toIntExact(chapterId),
+                        pageable
+                );
+        List<Question> questions = result.getContent();
+        questions.forEach(this::enrichNames);
+
+        QuestionPageResponse response = new QuestionPageResponse();
+        response.setItems(toTeacherViews(questions, includeOptions));
+        response.setPage(result.getNumber());
+        response.setSize(result.getSize());
+        response.setTotalElements(result.getTotalElements());
+        response.setTotalPages(result.getTotalPages());
+        return response;
     }
 
     public Question updateQuestionById(Long teacherId, Long questionId, CreateQuestionRequest request) {

@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, RouterModule } from '@angular/router';
 import { LucideAngularModule, Radio } from 'lucide-angular';
 import { ThemeService } from '../dashboard-student/theme.service';
+import { ProfileService } from '../profile/profile.service'
+import { HttpClient } from '@angular/common/http';
 import { BreadcrumbComponent } from '../../../layouts/components/breadcrumb.component/breadcrumb.component';
 
 @Component({
@@ -16,8 +18,27 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
 
   readonly RadioIcon = Radio;
 
-  constructor(private router: Router, public themeService: ThemeService) {}
+  constructor(
+    private router: Router,
+    public themeService: ThemeService,
+    public profileService: ProfileService,
+    private http: HttpClient 
+  ) {}
 
+  ngOnInit() {
+  this.restoreProfile();
+  }
+
+  private restoreProfile() {
+  if (!this.profileService.getProfile()) {
+    const token = localStorage.getItem('token');
+    if (token) {
+      this.http.get<any>('http://localhost:8080/api/auth/me', {
+        headers: { Authorization: `Bearer ${token}` }
+      }).subscribe(profile => this.profileService.setProfile(profile));
+    }
+  }
+}
   get darkMode() { return this.themeService.darkMode; }
 
   showUserDropdown = false;
@@ -36,8 +57,14 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
   }
 
   goProfile() { this.showUserDropdown = false; this.router.navigate(['/instructor/profile']); }
-  logout()    { this.showUserDropdown = false; this.router.navigate(['/login']); }
 
-  ngOnInit()   {}
+  logout() {
+  this.showUserDropdown = false;
+  this.profileService.clearProfile();
+  localStorage.removeItem('token');
+  localStorage.removeItem('role');
+  this.router.navigate(['/login']);
+}
+  
   ngOnDestroy(){}
 }
