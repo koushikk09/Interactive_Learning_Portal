@@ -3,19 +3,23 @@ package com.interactive_learning_portal.backend.authnotes.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "parent_student_mapping")
 @Data
 public class ParentStudentMapping {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "parent_id")
-    private Parent parent;
+    @Column(name = "parent_id")
+    private Long parentId;
 
-    @ManyToOne
-    @JoinColumn(name = "student_id")
-    private Student student;
+    @Column(name = "student_id")
+    private Long studentId;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
 }

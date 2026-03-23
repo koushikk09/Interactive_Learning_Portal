@@ -170,8 +170,8 @@ public class AuthService {
 
         // 🔥🔥 MOST IMPORTANT PART (YOU MISSED THIS)
         ParentStudentMapping mapping = new ParentStudentMapping();
-        mapping.setParent(parent);
-        mapping.setStudent(student);
+        mapping.setParentId(parent.getId());
+        mapping.setStudentId(student.getId());
 
         mappingRepo.save(mapping);
     }
