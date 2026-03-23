@@ -7,7 +7,6 @@ import { ThemeService } from './theme.service';
 import { NotesPanelService } from '../notes-panel.service';
 import { NotesService, NoteType } from '../../notes/notes.service';
 
-import { NotesService, NoteType } from '../../notes/notes.service';
 
 @Component({
   selector: 'app-student-layout',
