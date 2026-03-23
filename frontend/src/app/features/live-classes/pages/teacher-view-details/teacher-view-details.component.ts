@@ -55,7 +55,7 @@ export class TeacherViewDetailsComponent implements OnInit {
   }
 
   goBack(): void {
-    this.router.navigate(['/live/teacher']);
+    this.router.navigate(['/instructor', 'live-sessions']);
   }
 
   sessionTitle(): string {

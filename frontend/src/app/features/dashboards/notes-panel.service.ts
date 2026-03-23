@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { Subject } from 'rxjs';
 import { NoteType } from '../notes/notes.service';
 
 export interface PanelForm {
@@ -19,6 +20,7 @@ export interface PanelForm {
 export class NotesPanelService {
 
   isOpen = signal(false);
+  notesSaved$ = new Subject<void>(); 
 
   form: PanelForm = {
     id: null, title: '', content: '',

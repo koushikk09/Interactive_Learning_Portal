@@ -1,3 +1,6 @@
+// src/app/features/doubt-clarification/teacher/pages/teacher-doubt-home/teacher-doubt-home.ts
+//author : Pavan Kuamr Jonnada
+// This component serves as the landing page for the teacher's doubt clarification section. It checks for authentication and redirects to the subject-wise doubts page. It can be extended in the future to include additional features like announcements or quick links.
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 

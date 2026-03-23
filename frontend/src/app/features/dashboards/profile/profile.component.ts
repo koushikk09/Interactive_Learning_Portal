@@ -169,7 +169,8 @@ export class ProfileComponent implements OnInit {
       {
         headers: {
           Authorization: `Bearer ${token}`
-        }
+        },
+        responseType: 'text'
       }
     ).subscribe({
       next: (res: any) => {
