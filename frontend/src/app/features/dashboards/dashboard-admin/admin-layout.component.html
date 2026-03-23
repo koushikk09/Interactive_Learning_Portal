@@ -138,10 +138,12 @@
         <!-- User pill with dropdown -->
         <div class="user-pill-wrap">
           <div class="user-pill" (click)="toggleUserDropdown($event)">
-            <div class="user-avatar">AK</div>
+            <div class="user-avatar">
+              {{ (profileService.profile$ | async)?.fullName?.charAt(0)?.toUpperCase() || '?' }}
+            </div>
             <div>
-              <span class="user-name">Alex Kumar</span>
-              <span class="user-role">Admin</span>
+              <span class="user-name">{{ (profileService.profile$ | async)?.fullName || 'User' }}</span>
+              <span class="user-role">{{ (profileService.profile$ | async)?.role | titlecase }}</span>
             </div>
             <span class="chevron" [class.open]="showUserDropdown">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">

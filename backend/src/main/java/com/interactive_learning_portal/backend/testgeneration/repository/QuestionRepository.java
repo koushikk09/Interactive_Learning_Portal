@@ -27,6 +27,13 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
             Long topicId,
             Integer chapterId);
 
+    org.springframework.data.domain.Page<Question> findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
+            Long createdBy,
+            Long subjectId,
+            Long topicId,
+            Integer chapterId,
+            org.springframework.data.domain.Pageable pageable);
+
     List<Question> findBySubjectIdAndTopicIdAndDifficulty(Long subjectId, Long topicId, String difficulty);
  
     List<Question> findBySubjectIdAndTopicIdAndChapterIdAndDifficulty(
