@@ -1,5 +1,6 @@
 // src/app/features/doubt-clarification/student/services/doubt-api.ts
-
+//author : Pavan Kuamr Jonnada
+// This service manages all API interactions for the student's doubt clarification features, including creating doubts, fetching doubts and responses, and handling attachments. It abstracts the HTTP calls and provides a clean interface for the student components to interact with the backend API.
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';

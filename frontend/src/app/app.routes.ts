@@ -5,6 +5,13 @@ import { liveClassesSessionGuard } from './features/live-classes/live-classes.gu
 
 export const routes: Routes = [
 
+  {
+    path: 'student/feedback',
+    loadChildren: () =>
+      import('./features/feedback/feedback.routes')
+        .then(m => m.feedbackRoutes)
+  },
+
   // ───────── AUTH ─────────
   { path: 'verify-success', loadComponent: () => import('./features/authentication/pages/verify-success/verify-success.component').then(m => m.VerifySuccessComponent) },
   { path: 'login',          loadComponent: () => import('./features/authentication/pages/login/login.component').then(m => m.LoginComponent) },
