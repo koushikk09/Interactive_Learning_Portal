@@ -21,21 +21,26 @@ const resolveRole = (appAuth: AppAuth): LiveRole | null => {
   return normalizeRole(tokenRole ?? storedRole);
 };
 
-const resolveUserId = (appAuth: AppAuth): number => {
+const resolveUserId = (appAuth: AppAuth): number | null => {
   const id = appAuth.getUserId();
-  return Number.isFinite(id as number) && (id as number) > 0 ? (id as number) : 0;
+  return Number.isFinite(id as number) && (id as number) > 0 ? (id as number) : null;
 };
 
-const ensureLiveSession = (role: LiveRole, appAuth: AppAuth, liveAuth: LiveSessionAuth): void => {
+const ensureLiveSession = (role: LiveRole, appAuth: AppAuth, liveAuth: LiveSessionAuth): boolean => {
   const userId = resolveUserId(appAuth);
+  if (!userId) {
+    return false;
+  }
+
   const existing = liveAuth.getSession();
-  if (existing && existing.role === role && existing.userId === userId) return;
+  if (existing && existing.role === role && existing.userId === userId) return true;
 
   liveAuth.setSession({
     role,
-    userId: userId > 0 ? userId : role === 'teacher' ? 101 : 1001,
-    userName: role === 'teacher' ? 'Teacher' : 'Student',
+    userId,
+    userName: existing?.userName?.trim() || '',
   });
+  return true;
 };
 
 export const liveClassesRedirectGuard: CanActivateFn = () => {
@@ -49,7 +54,9 @@ export const liveClassesRedirectGuard: CanActivateFn = () => {
     return router.createUrlTree(['/login']);
   }
 
-  ensureLiveSession(role, appAuth, liveAuth);
+  if (!ensureLiveSession(role, appAuth, liveAuth)) {
+    return router.createUrlTree(['/login']);
+  }
   return router.createUrlTree([role === 'teacher' ? '/live/teacher' : '/live/student']);
 };
 
@@ -73,21 +80,30 @@ export const liveClassesSessionGuard: CanActivateFn = (route) => {
 
   if (role === 'student' && expected === 'student') {
     if (skipAccess) {
-      ensureLiveSession(role, appAuth, liveAuth);
+      if (!ensureLiveSession(role, appAuth, liveAuth)) {
+        return router.createUrlTree(['/login']);
+      }
       return true;
     }
     const studentId = resolveUserId(appAuth);
+    if (!studentId) {
+      return router.createUrlTree(['/login']);
+    }
     return liveAccess.refreshAccess(studentId).pipe(
       map((allowed) => {
         if (!allowed) {
           return router.createUrlTree(['/student/dashboard']);
         }
-        ensureLiveSession(role, appAuth, liveAuth);
+        if (!ensureLiveSession(role, appAuth, liveAuth)) {
+          return router.createUrlTree(['/login']);
+        }
         return true;
       })
     );
   }
 
-  ensureLiveSession(role, appAuth, liveAuth);
+  if (!ensureLiveSession(role, appAuth, liveAuth)) {
+    return router.createUrlTree(['/login']);
+  }
   return true;
 };

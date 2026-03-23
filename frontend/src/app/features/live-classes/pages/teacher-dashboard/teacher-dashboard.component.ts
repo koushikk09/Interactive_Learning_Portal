@@ -365,11 +365,6 @@ export class TeacherDashboardComponent implements OnInit {
     return `${count} ${count === 1 ? 'student' : 'students'}`;
   }
 
-  upcomingEnrolledLabel(item: LiveClass): string {
-    const count = this.safeCount(item.totalAttended);
-    return `${count} enrolled`;
-  }
-
   pastPollCount(item: LiveClass): number {
     return this.safeCount(this.completedDetails[item.id]?.summary?.pollCount);
   }
@@ -452,17 +447,20 @@ export class TeacherDashboardComponent implements OnInit {
     }
 
     this.creatingInstant = true;
+    this.showInstantForm = false;
     this.markDuplicate(signature, 'instant');
     this.api.createInstantClass(payload).subscribe({
       next: (created) => {
         this.creatingInstant = false;
-        this.showInstantForm = false;
-        this.router.navigate(['/live', created.id, 'teacher'], {
-          queryParams: { autojoin: '1' },
+        this.refresh();
+        this.openLiveRoom(created.id, 'teacher', {
+          role: 'teacher',
+          autojoin: '1',
         });
       },
       error: (err) => {
         this.creatingInstant = false;
+        this.showInstantForm = true;
         console.error('instant create error', err);
         this.instantError = err?.error?.message || 'Unable to create class';
       }
@@ -532,6 +530,7 @@ export class TeacherDashboardComponent implements OnInit {
     }
 
     this.creatingSchedule = true;
+    this.showScheduleForm = false;
     this.markDuplicate(signature, 'schedule');
     this.api.scheduleClass({
       teacherId: resolvedTeacherId,
@@ -545,12 +544,12 @@ export class TeacherDashboardComponent implements OnInit {
     }).subscribe({
       next: () => {
         this.creatingSchedule = false;
-        this.showScheduleForm = false;
+        this.activeTab = 'UPCOMING';
         this.refresh();
-        this.router.navigate(['/live/teacher']);
       },
       error: (err) => {
         this.creatingSchedule = false;
+        this.showScheduleForm = true;
         console.error('schedule error', err);
         this.scheduleError = err?.error?.message ?? 'Unable to schedule class.';
       },
@@ -605,7 +604,6 @@ export class TeacherDashboardComponent implements OnInit {
         this.showEditForm = false;
         this.editMenuOpen = false;
         this.refresh();
-        this.router.navigate(['/live/teacher']);
       },
       error: (err) => {
         console.error('update error', err);
@@ -623,7 +621,6 @@ export class TeacherDashboardComponent implements OnInit {
         this.showEditForm = false;
         this.editMenuOpen = false;
         this.refresh();
-        this.router.navigate(['/live/teacher']);
       },
       error: (err) => {
         console.error('delete error', err);
@@ -633,17 +630,24 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   openPastDetails(item: LiveClass): void {
-    this.router.navigate(['/live/teacher/view-details', item.id]);
+    this.router.navigate(['/instructor', 'live-sessions', 'view-details', item.id]);
   }
 
   startClass(item: LiveClass): void {
     this.api.startClass(item.id).subscribe((updated) => {
-      this.router.navigate(['/live', updated.id, 'teacher']);
+      this.refresh();
+      this.openLiveRoom(updated.id, 'teacher', {
+        role: 'teacher',
+        autojoin: '1',
+      });
     });
   }
 
   joinClass(item: LiveClass): void {
-    this.router.navigate(['/live', item.id, 'teacher']);
+    this.openLiveRoom(item.id, 'teacher', {
+      role: 'teacher',
+      autojoin: '1',
+    });
   }
 
   openQuizSection(item: LiveClass): void {
@@ -747,6 +751,33 @@ export class TeacherDashboardComponent implements OnInit {
   private safeCount(value: any): number {
     const num = Number(value);
     return Number.isFinite(num) && num >= 0 ? num : 0;
+  }
+
+  openNativePicker(input: HTMLInputElement | null, event: MouseEvent): void {
+    if (!input) return;
+
+    if (event.target === input) {
+      return;
+    }
+
+    input.focus();
+    const pickerInput = input as HTMLInputElement & { showPicker?: () => void };
+    if (typeof pickerInput.showPicker === 'function') {
+      try {
+        pickerInput.showPicker();
+        return;
+      } catch {
+        // Fall back to a normal click if the browser rejects showPicker().
+      }
+    }
+
+    input.click();
+  }
+
+  private openLiveRoom(classId: number, role: 'teacher' | 'student', queryParams: Record<string, string>): void {
+    this.router.navigate(['/live', classId, role], { queryParams }).catch(() => {
+      this.refresh();
+    });
   }
 
   private buildScheduledTime(dateValue: string, timeValue: string): string | null {

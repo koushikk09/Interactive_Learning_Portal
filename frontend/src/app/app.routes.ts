@@ -56,6 +56,7 @@ export const routes: Routes = [
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
       { path: 'profile',   loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
+      { path: 'live-sessions/view-details/:id', canActivate: [liveClassesSessionGuard], data: { expectedRole: 'teacher' }, loadComponent: () => import('./features/live-classes/pages/teacher-view-details/teacher-view-details.component').then(m => m.TeacherViewDetailsComponent) },
       { path: 'live-sessions', canActivate: [liveClassesSessionGuard], data: { expectedRole: 'teacher' }, loadComponent: () => import('./features/live-classes/pages/teacher-dashboard/teacher-dashboard.component').then(m => m.TeacherDashboardComponent) },
       { path: 'doubts',        loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
       { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.INSTRUCTOR_TEST_GENERATOR_ROUTES) },
@@ -89,6 +90,18 @@ export const routes: Routes = [
 
   // ───────── FEATURES ─────────
   { path: 'doubts',        loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
+  {
+    path: 'live/:id/teacher',
+    canActivate: [liveClassesSessionGuard],
+    data: { expectedRole: 'teacher' },
+    loadComponent: () => import('./features/live-classes/components/live-room/live-room.component').then(m => m.LiveRoomComponent),
+  },
+  {
+    path: 'live/:id/student',
+    canActivate: [liveClassesSessionGuard],
+    data: { expectedRole: 'student' },
+    loadComponent: () => import('./features/live-classes/components/live-room/live-room.component').then(m => m.LiveRoomComponent),
+  },
   { path: 'live',          loadChildren: () => import('./features/live-classes/live-classes.routes').then(m => m.LIVE_CLASSES_ROUTES) },
   { path: 'analytics',     loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
   { path: 'notifications', loadChildren: () => import('./features/notifications/notifications.routes').then(m => m.NotificationsRoutes) },
