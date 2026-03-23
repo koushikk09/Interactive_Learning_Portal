@@ -88,11 +88,15 @@ public class RoleBasedLiveClassController {
                                          @RequestBody LiveClass liveClass,
                                          HttpServletRequest request) {
         teacherAuthGuard.requireTeacher(request);
-        if (Boolean.TRUE.equals(liveClass.getDelete())) {
-            service.deleteScheduledLiveClass(id);
-            return ResponseEntity.ok("Live class deleted successfully");
-        }
         return ResponseEntity.ok(service.updateMeeting(id, liveClass));
+    }
+
+    @DeleteMapping("/api/teacher/live-classes/{id}")
+    public ResponseEntity<String> teacherDelete(@PathVariable Long id,
+                                                HttpServletRequest request) {
+        teacherAuthGuard.requireTeacher(request);
+        service.deleteScheduledLiveClass(id);
+        return ResponseEntity.ok("Live class deleted successfully");
     }
 
     // Student join alias

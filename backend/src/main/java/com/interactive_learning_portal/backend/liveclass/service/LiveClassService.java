@@ -165,14 +165,16 @@ public class LiveClassService {
     public void deleteScheduledLiveClass(Long id) {
         LiveClass liveClass = getById(id);
 
-        if (liveClass.getStatus() != LiveClassStatus.UPCOMING || Boolean.TRUE.equals(liveClass.getIsLive())) {
+        if (Boolean.TRUE.equals(liveClass.getIsLive()) || liveClass.getStatus() == LiveClassStatus.ONGOING) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Only non-live UPCOMING class can be deleted");
+                    "Live class cannot be deleted");
         }
 
-        liveRepo.delete(liveClass);
-        eventPublisher.publish("CLASS_DELETED", id);
+        liveClass.setStatus(LiveClassStatus.CANCELLED);
+        liveClass.setIsLive(Boolean.FALSE);
+        liveRepo.save(liveClass);
+        eventPublisher.publish("CLASS_CANCELLED", id);
     }
 
     public LiveClass updateMeeting(Long id, LiveClass request) {
