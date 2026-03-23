@@ -1,6 +1,7 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
 import com.interactive_learning_portal.backend.coursemanagement.dto.CourseRequestDTO;
+import com.interactive_learning_portal.backend.coursemanagement.dto.TeacherResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.dto.CourseResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.service.CourseService;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
@@ -31,6 +32,10 @@ public class CourseController {
         return courseService.updateCourse(id, request);
     }
 
+    @GetMapping("/teachers")
+    public List<TeacherResponseDTO> getAllTeachers() {
+        return courseService.getAllTeachers();
+    }
 
     @GetMapping("/subjects/{subjectId}")
     public List<CourseResponseDTO> getCoursesBySubject(@PathVariable Long subjectId) {

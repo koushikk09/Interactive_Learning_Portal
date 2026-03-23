@@ -1,10 +1,11 @@
-<div class="h-[220px] w-full">
+<div class="w-full h-full min-h-[240px] relative">
 
   <canvas
     baseChart
-    [type]="chartType"
+    class="absolute inset-0 w-full h-full"
     [data]="chartData()"
-    [options]="chartOptions">
+    [options]="chartOptions"
+    [type]="'doughnut'">
   </canvas>
 
 </div>

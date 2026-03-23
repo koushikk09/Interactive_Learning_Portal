@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { AccuracyAnalysis } from './accuracy-analysis';
+import { OverallWeakStrong } from './overall-weak-strong';
 
-describe('AccuracyAnalysis', () => {
-  let component: AccuracyAnalysis;
-  let fixture: ComponentFixture<AccuracyAnalysis>;
+describe('OverallWeakStrong', () => {
+  let component: OverallWeakStrong;
+  let fixture: ComponentFixture<OverallWeakStrong>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AccuracyAnalysis]
+      imports: [OverallWeakStrong]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(AccuracyAnalysis);
+    fixture = TestBed.createComponent(OverallWeakStrong);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

@@ -58,6 +58,12 @@ public class Question {
     @Column(name = "marks", precision = 5, scale = 2)
     private BigDecimal marks;
 
+    @Column(name = "numerical_min", precision = 10, scale = 4)
+    private BigDecimal numericalMin;
+
+    @Column(name = "numerical_max", precision = 10, scale = 4)
+    private BigDecimal numericalMax;
+
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "hint")
     private String hint;
@@ -159,6 +165,22 @@ public class Question {
 
     public void setMarks(Integer marks) {
         this.marks = marks == null ? null : BigDecimal.valueOf(marks);
+    }
+
+    public Double getNumericalMin() {
+        return numericalMin == null ? null : numericalMin.doubleValue();
+    }
+
+    public void setNumericalMin(Double numericalMin) {
+        this.numericalMin = numericalMin == null ? null : BigDecimal.valueOf(numericalMin);
+    }
+
+    public Double getNumericalMax() {
+        return numericalMax == null ? null : numericalMax.doubleValue();
+    }
+
+    public void setNumericalMax(Double numericalMax) {
+        this.numericalMax = numericalMax == null ? null : BigDecimal.valueOf(numericalMax);
     }
 
     public String getHint() {

@@ -1,9 +1,13 @@
-import { Injectable, signal, computed } from '@angular/core'
+import { Injectable, signal, computed, } from '@angular/core'
 import { AnalyticsApiService } from '../services/api/analytics-api.service'
 import { RawTestReport, SubjectPerformance, RawSubjectData } from '../models/ui/subject-performance.model'
 import { SubjectAnalysis } from '../models/ui/subject-analysis.model'
 import { Router, ActivatedRoute } from '@angular/router';
-
+import { OverallDifficulty, OverallWeakStrong, ScoreTrendResponse, TestTrackingResponse } from '../assets/mock-data/overall-analytics.mock';
+import { OverallAnalyticsResponse } from '../assets/mock-data/overall-analytics.mock';
+import { OverallAccuracyResponse } from '../assets/mock-data/overall-analytics.mock';
+import { OverallTimeAnalysis } from '../assets/mock-data/overall-analytics.mock';
+import { SubjectOverallAnalytics } from '../assets/mock-data/overall-analytics.mock';
 
 @Injectable({
   providedIn: 'root'
@@ -25,11 +29,42 @@ export class AnalyticsSignalStore {
 
   selectedSubject = signal<string>('ALL')
 
+  private overallSubjectSignal = signal<OverallAnalyticsResponse | null>(null)
+
+  overallSubjects = computed(() =>
+    this.overallSubjectSignal()?.subjectPerformance ?? []
+  )
 
 
+  private scoreTrendSignal = signal<{
+    trend: { testName: string; score: number }[]
+    averageScore: number
+  } | null>(null)
+
+
+
+
+  private overallDifficultySignal = signal<{
+    easy: number
+    medium: number
+    hard: number
+  } | null>(null)
+
+
+  private overallAccuracySignal = signal<OverallAccuracyResponse | null>(null)
+  private overallTimeSignal = signal<OverallTimeAnalysis | null>(null)
+  private overallWeakStrongSignal = signal<OverallWeakStrong | null>(null)
+
+  private testTrackingSignal = signal<TestTrackingResponse | null>(null)
+  private subjectOverallSignal = signal<SubjectOverallAnalytics | null>(null)
+  subjectOverall = computed(() => this.subjectOverallSignal())
+
+
+
+  isOverallView = computed(() => this.selectedSubject() === 'ALL')
   /* ================================
-     TEST INFO
-  ================================= */
+       TEST INFO
+    ================================= */
 
   testInfo = computed(() => {
 
@@ -72,21 +107,29 @@ export class AnalyticsSignalStore {
   })
 
 
-
   /* ================================
      SUBJECT FILTER
   ================================= */
 
   subjectList = computed(() => {
 
-    const subjects = this.subjects().map(s => s.subject)
+    // ✅ Prefer overall analytics subjects
+    const overallSubjects = this.overallSubjects().map(s => s.subject)
 
-    if (subjects.length === 1) return subjects
+    if (overallSubjects.length) {
+      return overallSubjects.length === 1
+        ? overallSubjects
+        : ['ALL', ...overallSubjects]
+    }
 
-    return ['ALL', ...subjects]
+    // 🔁 fallback (only if overall not loaded yet)
+    const reportSubjects = this.subjects().map(s => s.subject)
+
+    if (reportSubjects.length === 1) return reportSubjects
+
+    return ['ALL', ...reportSubjects]
 
   })
-
 
 
   filteredSubjects = computed(() => {
@@ -340,7 +383,188 @@ export class AnalyticsSignalStore {
   )
 
 
+  /* ================================
+     STUDENT OVERALL METRICS
+  ================================ */
 
+  overallRank = computed(() => {
+
+    const report = this.reportSignal()
+
+    if (!report) return '--'
+
+    return `${report.summary.rank} / ${report.summary.totalStudents}`
+
+  })
+
+
+  avgScore = computed(() => {
+
+    const report = this.reportSignal()
+
+    if (!report) return '--'
+
+    return `${report.summary.score} / ${report.summary.total}`
+
+  })
+
+
+  overallAccuracy = computed(() => {
+
+    const report = this.reportSignal()
+
+    if (!report) return '--'
+
+    return `${(report.summary.accuracy * 100).toFixed(1)}%`
+
+  })
+
+
+  overallDifficulty = computed(() =>
+    this.overallDifficultySignal()
+  )
+
+  overallDifficultyLabels = computed(() => ['Easy', 'Medium', 'Hard'])
+
+  overallDifficultyValues = computed(() => {
+
+    const d = this.overallDifficulty()
+
+    if (!d) return []
+
+    return [d.easy, d.medium, d.hard]
+
+  })
+
+
+  /**
+   * Streak will later come from backend.
+   * For now we mock it.
+   */
+
+  streak = signal<number>(6)
+  streakDisplay = computed(() => {
+
+    const streak = this.streak()
+
+    if (!streak) return '--'
+
+    return `${streak} Tests`
+
+  })
+
+
+
+
+
+  overallSubjectAccuracy = computed(() =>
+    this.overallAccuracySignal()?.subjectAccuracy ?? []
+  )
+
+  overallDifficultyAccuracy = computed(() =>
+    this.overallAccuracySignal()?.difficultyAccuracy ?? []
+  )
+
+  overallSubjectTime = computed(() =>
+    this.overallTimeSignal()?.subjectTime ?? []
+  )
+
+
+
+  overallWeakChapters = computed(() =>
+    this.overallWeakStrongSignal()?.weakChapters ?? []
+  )
+
+  overallStrongChapters = computed(() =>
+    this.overallWeakStrongSignal()?.strongChapters ?? []
+  )
+
+  testTracking = computed(() =>
+    this.testTrackingSignal()?.tests ?? []
+  )
+
+  testsAttempted = computed(() =>
+    this.testTrackingSignal()?.attempted ?? 0
+  )
+
+  testsMissed = computed(() =>
+    this.testTrackingSignal()?.missed ?? 0
+  )
+  attemptedTests = computed(() =>
+    this.testTrackingSignal()?.tests.filter(t => t.status === 'ATTEMPTED') ?? []
+  )
+
+  missedTests = computed(() =>
+    this.testTrackingSignal()?.tests.filter(t => t.status === 'MISSED') ?? []
+  )
+
+
+
+  initSubjectFromRoute() {
+
+    this.route.queryParams.subscribe(params => {
+
+      const subject = params['subject'] || 'ALL'
+
+      this.selectedSubject.set(subject)
+
+      if (subject === 'ALL') {
+        this.subjectOverallSignal.set(null)
+      } else {
+        this.loadSubjectOverallAnalytics(subject)
+      }
+
+    })
+
+  }
+
+
+  //overall subject specific drilldown
+  subjectMetrics = computed(() => {
+
+    const data = this.subjectOverall()
+
+    if (!data) return null
+
+    return data.metrics
+
+  })
+
+
+  subjectScoreTrendLabels = computed(() =>
+    this.subjectOverall()?.scoreTrend.map(t => t.testName) ?? []
+  )
+
+  subjectScoreTrendValues = computed(() =>
+    this.subjectOverall()?.scoreTrend.map(t => t.score) ?? []
+  )
+
+
+  subjectPerformanceChart = computed(() => {
+
+    const data = this.subjectOverall()
+
+    if (!data) return []
+
+    return [
+      {
+        label: 'Correct',
+        data: [data.performance.correct],
+        backgroundColor: '#22c55e'
+      },
+      {
+        label: 'Wrong',
+        data: [data.performance.wrong],
+        backgroundColor: '#ef4444'
+      },
+      {
+        label: 'Unattempted',
+        data: [data.performance.unattempted],
+        backgroundColor: '#94a3b8'
+      }
+    ]
+
+  })
   /* ================================
      ACTIONS
   ================================= */
@@ -361,14 +585,16 @@ export class AnalyticsSignalStore {
   }
 
   syncSubject(subject: string) {
+
     this.selectedSubject.set(subject)
 
     if (subject === 'ALL') {
-      this.subjectAnalysisSignal.set(null)
+      this.subjectOverallSignal.set(null)
       return
     }
 
-    this.loadSubjectAnalysis(subject)
+    this.loadSubjectOverallAnalytics(subject)
+
   }
 
 
@@ -398,8 +624,60 @@ export class AnalyticsSignalStore {
     })
 
   }
+  //score trend
+  loadScoreTrend() {
+
+    this.api.getScoreTrend().subscribe({
+
+      next: (data) => {
+        this.scoreTrendSignal.set(data)
+      },
+
+      error: () => console.error('Failed to load score trend')
+
+    })
+
+  }
+  scoreTrendLabels = computed(() =>
+    this.scoreTrendSignal()?.trend.map(t => t.testName) ?? []
+  )
+
+  scoreTrendValues = computed(() =>
+    this.scoreTrendSignal()?.trend.map(t => t.score) ?? []
+  )
+
+  scoreTrendAverage = computed(() =>
+    this.scoreTrendSignal()?.averageScore ?? '--'
+  )
+  //overall subject performance 
+  loadOverallSubjectPerformance() {
+
+    this.api.getOverallSubjectPerformance().subscribe({
+
+      next: (data) => {
+        this.overallSubjectSignal.set(data)
+      },
+
+      error: () => console.error('Failed to load overall subject analytics')
+
+    })
+
+  }
 
 
+  loadOverallDifficulty() {
+
+    this.api.getOverallDifficulty().subscribe({
+
+      next: (data) => {
+        this.overallDifficultySignal.set(data)
+      },
+
+      error: () => console.error('Failed to load overall difficulty')
+
+    })
+
+  }
 
   loadSubjectAnalysis(subject: string) {
 
@@ -412,6 +690,53 @@ export class AnalyticsSignalStore {
       },
 
       error: () => console.error('Subject analysis failed')
+
+    })
+
+  }
+  loadOverallAccuracy() {
+    this.api.getOverallAccuracy().subscribe({
+      next: (data) => this.overallAccuracySignal.set(data),
+      error: () => console.error('Accuracy load failed')
+    })
+  }
+
+  loadOverallTimeAnalysis() {
+    this.api.getOverallTimeAnalysis().subscribe({
+      next: (data) => this.overallTimeSignal.set(data),
+      error: () => console.error('Time load failed')
+    })
+  }
+
+
+  loadOverallWeakStrong() {
+
+    this.api.getOverallWeakStrong().subscribe({
+      next: (data) => this.overallWeakStrongSignal.set(data),
+      error: () => console.error('Weak/Strong failed')
+    })
+
+  }
+
+  loadTestTracking() {
+
+    this.api.getTestTracking().subscribe({
+      next: (data) => this.testTrackingSignal.set(data),
+      error: () => console.error('Test tracking failed')
+    })
+
+  }
+
+
+  loadSubjectOverallAnalytics(subject: string) {
+
+    this.api.getSubjectOverallAnalytics(subject).subscribe({
+
+      next: (data) => {
+        this.subjectOverallSignal.set(data)
+      },
+
+      error: () => console.error('Subject overall failed')
 
     })
 

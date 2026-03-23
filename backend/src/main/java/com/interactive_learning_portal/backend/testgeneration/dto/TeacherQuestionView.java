@@ -4,7 +4,12 @@ import java.util.List;
 
 public class TeacherQuestionView {
 
-    private Integer questionNumber;
+    private Long questionId;
+    private Integer courseId;
+    private Integer examId;
+    private Integer subjectId;
+    private Integer topicId;
+    private Integer chapterId;
     private String courseName;
     private String examName;
     private String subjectName;
@@ -13,18 +18,60 @@ public class TeacherQuestionView {
     private String questionText;
     private String contentFormat;
     private Integer marks;
+    private Double numericalMin;
+    private Double numericalMax;
     private String difficulty;
     private String questionType;
     private String hint;
     private String status;
     private List<QuestionOptionResponse> options;
 
-    public Integer getQuestionNumber() {
-        return questionNumber;
+    public Long getQuestionId() {
+        return questionId;
     }
 
-    public void setQuestionNumber(Integer questionNumber) {
-        this.questionNumber = questionNumber;
+    public void setQuestionId(Long questionId) {
+        this.questionId = questionId;
+    }
+
+    public Integer getCourseId() {
+        return courseId;
+    }
+
+    public void setCourseId(Integer courseId) {
+        this.courseId = courseId;
+    }
+
+    public Integer getExamId() {
+        return examId;
+    }
+
+    public void setExamId(Integer examId) {
+        this.examId = examId;
+    }
+
+    public Integer getSubjectId() {
+        return subjectId;
+    }
+
+    public void setSubjectId(Integer subjectId) {
+        this.subjectId = subjectId;
+    }
+
+    public Integer getTopicId() {
+        return topicId;
+    }
+
+    public void setTopicId(Integer topicId) {
+        this.topicId = topicId;
+    }
+
+    public Integer getChapterId() {
+        return chapterId;
+    }
+
+    public void setChapterId(Integer chapterId) {
+        this.chapterId = chapterId;
     }
 
     public String getCourseName() {
@@ -89,6 +136,22 @@ public class TeacherQuestionView {
 
     public void setMarks(Integer marks) {
         this.marks = marks;
+    }
+
+    public Double getNumericalMin() {
+        return numericalMin;
+    }
+
+    public void setNumericalMin(Double numericalMin) {
+        this.numericalMin = numericalMin;
+    }
+
+    public Double getNumericalMax() {
+        return numericalMax;
+    }
+
+    public void setNumericalMax(Double numericalMax) {
+        this.numericalMax = numericalMax;
     }
 
     public String getDifficulty() {

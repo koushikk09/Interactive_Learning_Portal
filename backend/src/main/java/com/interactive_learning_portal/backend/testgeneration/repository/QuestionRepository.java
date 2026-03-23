@@ -59,5 +59,11 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     Optional<Question> findByCreatedByAndQuestionTextIgnoreCase(Long createdBy, String questionText);
 
+    Optional<Question> findByIdAndCreatedBy(Long id, Long createdBy);
+
+    List<Question> findByIdIn(List<Long> ids);
+
+    List<Question> findByCreatedByAndIdIn(Long createdBy, List<Long> ids);
+
 }
  

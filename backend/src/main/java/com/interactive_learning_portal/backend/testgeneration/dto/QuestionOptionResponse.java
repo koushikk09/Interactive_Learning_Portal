@@ -2,9 +2,18 @@ package com.interactive_learning_portal.backend.testgeneration.dto;
 
 public class QuestionOptionResponse {
 
+    private Long id;
     private String optionText;
     private String optionImageUrl;
     private boolean correct;
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
 
     public String getOptionText() {
         return optionText;

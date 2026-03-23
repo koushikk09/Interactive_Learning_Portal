@@ -1,1 +1,73 @@
-<p>leaderboard works!</p>
+  <div class="flex flex-col h-full">
+  
+  <!-- Header -->
+  <h2 class="text-lg font-semibold text-gray-900 mb-4">
+    Leaderboard
+  </h2>
+
+  <!-- List -->
+  <div class="flex-1 space-y-2 overflow-y-auto">
+
+    @for (entry of entries(); track entry.rank) {
+
+      <div
+        class="flex items-center justify-between px-4 py-2 rounded-xl transition-all duration-200"
+        [ngClass]="
+          entry.isCurrentUser
+          ? 'bg-blue-50 border border-blue-100'
+          : 'hover:bg-gray-50'
+        ">
+
+        <!-- LEFT SIDE -->
+        <div class="flex items-center gap-4 flex-1">
+
+          <!-- Rank -->
+          <div class="w-8 flex justify-center">
+
+            <!-- Top 3 Icons -->
+            <span *ngIf="entry.rank === 1" class="text-yellow-500 text-lg">🏆</span>
+            <span *ngIf="entry.rank === 2" class="text-gray-400 text-lg">🥈</span>
+            <span *ngIf="entry.rank === 3" class="text-orange-400 text-lg">🥉</span>
+
+            <!-- Normal Rank -->
+            <span *ngIf="entry.rank > 3" class="text-sm font-semibold text-gray-600">
+              {{entry.rank}}
+            </span>
+
+          </div>
+
+          <!-- Name -->
+          <div class="flex-1">
+            <p
+              class="text-sm"
+              [ngClass]="entry.isCurrentUser ? 'font-semibold text-blue-600' : 'text-gray-800'">
+              {{entry.name}}
+            </p>
+          </div>
+
+        </div>
+
+        <!-- RIGHT SIDE -->
+        <div class="flex items-center gap-2">
+
+          <!-- Score (optional future) -->
+          <span *ngIf="entry.score" class="text-xs text-gray-500">
+            {{entry.score}}
+          </span>
+
+          <!-- YOU Badge -->
+          <span
+            *ngIf="entry.isCurrentUser"
+            class="text-xs font-medium text-blue-600 bg-blue-100 px-2 py-0.5 rounded-md">
+            You
+          </span>
+
+        </div>
+
+      </div>
+
+    }
+
+  </div>
+
+</div>

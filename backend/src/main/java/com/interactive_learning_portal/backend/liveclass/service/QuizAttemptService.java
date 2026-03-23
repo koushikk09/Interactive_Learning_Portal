@@ -12,8 +12,6 @@ public interface QuizAttemptService {
 
     QuizResultResponse submitQuiz(Long attemptId, SubmitQuizRequest request);
 
-    List<QuizScoreResponse> getScoresByLiveClass(Long liveClassId);
-
     QuizScoreResponse getScoreForStudent(Long liveClassId, Long studentId);
 }
 

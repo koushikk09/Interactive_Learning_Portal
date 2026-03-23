@@ -157,7 +157,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private boolean isPublicPath(String path) {
 
-        return path.startsWith("/api/auth")
+        return (path.startsWith("/api/auth") && !path.equals("/api/auth/me") && !path.equals("/api/auth/change-password"))
                 || path.startsWith("/swagger-ui")
                 || path.startsWith("/v3/api-docs")
                 || path.startsWith("/error")
