@@ -9,6 +9,8 @@ import com.interactive_learning_portal.backend.coursemanagement.repository.Cours
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
 import com.interactive_learning_portal.backend.feedback.dto.FeedbackRequest;
 import com.interactive_learning_portal.backend.feedback.dto.FeedbackResponse;
+import com.interactive_learning_portal.backend.authnotes.entity.ParentStudentMapping;
+import com.interactive_learning_portal.backend.authnotes.repository.ParentStudentMappingRepository;
 import com.interactive_learning_portal.backend.feedback.dto.FeedbackResponse.AdminFeedbackResponse;
 import com.interactive_learning_portal.backend.feedback.dto.FeedbackResponse.AttachmentDto;
 import com.interactive_learning_portal.backend.feedback.dto.FeedbackResponse.FeedbackSubmitResponse;
@@ -38,6 +40,7 @@ public class FeedbackService {
     private final StudentRepository            studentRepo;
     private final ParentRepository             parentRepo;
     private final AdminRepository              adminRepo;
+    private final ParentStudentMappingRepository mappingRepo;
     private final TestRepository               testRepo;
     private final CourseRepository             courseRepo;
     private final StudentPurchaseRepository    purchaseRepo;
@@ -52,7 +55,8 @@ public class FeedbackService {
             TestRepository testRepo,
             CourseRepository courseRepo,
             StudentPurchaseRepository purchaseRepo,
-            FileStorageService fileStorageService
+            FileStorageService fileStorageService,
+            ParentStudentMappingRepository mappingRepo   // ✅ ADD THIS
     ) {
         this.feedbackRepo       = feedbackRepo;
         this.attachmentRepo     = attachmentRepo;
@@ -63,6 +67,7 @@ public class FeedbackService {
         this.courseRepo         = courseRepo;
         this.purchaseRepo       = purchaseRepo;
         this.fileStorageService = fileStorageService;
+        this.mappingRepo        = mappingRepo;          // ✅ ADD THIS
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -214,60 +219,91 @@ public class FeedbackService {
      *
 
      */
-//    @Transactional
-//    public FeedbackSubmitResponse submitParentFeedback(
-//            Long userId,
-//            FeedbackRequest.ParentFeedbackRequest request,
-//            List<MultipartFile> files
-//    ) {
-//        // Resolve parent entity
-//        var parent = parentRepo.findByUserId(userId)
-//                .orElseThrow(() -> new ResponseStatusException(
-//                        HttpStatus.FORBIDDEN, "Only parents can submit parent feedback"));
-//
-//        // Validate that the requested studentId is actually linked to this parent
-//        List<Student> linkedStudents = parentRepo.findLinkedStudentsByParentId(parent.getId());
-//
-//        if (linkedStudents.isEmpty()) {
-//            throw new ResponseStatusException(
-//                    HttpStatus.BAD_REQUEST,
-//                    "Your child has not been enrolled yet. Please contact the admin.");
-//        }
-//
-//        Student targetStudent = linkedStudents.stream()
-//                .filter(s -> s.getId().equals(request.getStudentId()))
-//                .findFirst()
-//                .orElseThrow(() -> new ResponseStatusException(
-//                        HttpStatus.FORBIDDEN,
-//                        "The student ID provided is not linked to your account"));
-//
-//        // Check that this student has at least one active course purchase
-//        boolean hasActivePurchase = hasAnyActivePurchase(targetStudent.getId());
-//        if (!hasActivePurchase) {
-//            throw new ResponseStatusException(
-//                    HttpStatus.BAD_REQUEST,
-//                    "Your child has not enrolled in any course yet.");
-//        }
-//
-//        Feedback feedback = new Feedback();
-//        feedback.setFeedbackType(FeedbackType.PARENT);
-//        feedback.setFeedbackSource(FeedbackSource.PARENT);
-//        feedback.setUserId(userId);
-//        feedback.setParentId(parent.getId());
-//        feedback.setStudentId(targetStudent.getId());
-//        feedback.setCategory(request.getCategory());
-//        feedback.setTitle(request.getTitle());
-//        feedback.setDescription(request.getDescription());
-//        feedback.setSeverity(request.getSeverity() != null ? request.getSeverity() : FeedbackSeverity.LOW);
-//
-//        Feedback saved = feedbackRepo.save(feedback);
-//
-//        if (files != null && !files.isEmpty()) {
-//            saveAttachments(saved, files);
-//        }
-//
-//        return toSubmitResponse(saved);
-//    }
+    @Transactional
+    public FeedbackSubmitResponse submitParentFeedback(
+            Long userId,
+            FeedbackRequest.ParentFeedbackRequest request,
+            List<MultipartFile> files
+    ) {
+        // 1. Resolve parent
+        var parent = parentRepo.findByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Only parents can submit parent feedback"));
+
+        Long parentId = parent.getId();
+
+        // 2. Get mappings
+        List<ParentStudentMapping> mappings =
+                mappingRepo.findByParentId(parentId);
+
+        if (mappings.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Your child has not been enrolled yet. Please contact the admin.");
+        }
+
+        // 3. Resolve studentId (FIXED: no lambda variable issue)
+        Long requestStudentId = request.getStudentId();
+        Long finalStudentId;
+
+        if (requestStudentId == null) {
+            if (mappings.size() == 1) {
+                finalStudentId = mappings.get(0).getStudentId();
+            } else {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Multiple students found. Please provide studentId.");
+            }
+        } else {
+            boolean isLinked = mappingRepo
+                    .existsByParentIdAndStudentId(parentId, requestStudentId);
+
+            if (!isLinked) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "The student ID provided is not linked to your account");
+            }
+
+            finalStudentId = requestStudentId;
+        }
+
+        // 4. Fetch student
+        Student targetStudent = studentRepo.findById(finalStudentId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Student not found: " + finalStudentId));
+
+        // 5. Check active purchase
+        boolean hasActivePurchase = hasAnyActivePurchase(targetStudent.getId());
+        if (!hasActivePurchase) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Your child has not enrolled in any course yet.");
+        }
+
+        // 6. Save feedback
+        Feedback feedback = new Feedback();
+        feedback.setFeedbackType(FeedbackType.PARENT);
+        feedback.setFeedbackSource(FeedbackSource.PARENT);
+        feedback.setUserId(userId);
+        feedback.setParentId(parentId);
+        feedback.setStudentId(finalStudentId);
+        feedback.setCategory(request.getCategory());
+        feedback.setTitle(request.getTitle());
+        feedback.setDescription(request.getDescription());
+        feedback.setSeverity(
+                request.getSeverity() != null ? request.getSeverity() : FeedbackSeverity.LOW
+        );
+
+        Feedback saved = feedbackRepo.save(feedback);
+
+        // 7. Attachments
+        if (files != null && !files.isEmpty()) {
+            saveAttachments(saved, files);
+        }
+
+        return toSubmitResponse(saved);
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 5.  ADMIN — list with filters

@@ -87,16 +87,17 @@ public class FeedbackController {
     //     Accepts optional multipart file attachments.
     // ─────────────────────────────────────────────────────────────────────────
 
-//    @PostMapping(value = "/parent", consumes = {"multipart/form-data"})
-//    public ResponseEntity<FeedbackSubmitResponse> submitParentFeedback(
-//            @Valid @RequestPart("data") FeedbackRequest.ParentFeedbackRequest request,
-//            @RequestPart(value = "files", required = false) List<MultipartFile> files,
-//            HttpServletRequest httpRequest
-//    ) {
-//        Long userId = extractUserId(httpRequest);
-//        FeedbackSubmitResponse response = feedbackService.submitParentFeedback(userId, request, files);
-//        return ResponseEntity.ok(response);
-//    }
+    @PostMapping(value = "/parent", consumes = {"multipart/form-data"})
+    public ResponseEntity<FeedbackSubmitResponse> submitParentFeedback(
+            @Valid @RequestPart("data") FeedbackRequest.ParentFeedbackRequest request,
+            @RequestPart(value = "files", required = false) List<MultipartFile> files,
+            HttpServletRequest httpRequest
+    ) {
+        Long userId = extractUserId(httpRequest);
+        FeedbackSubmitResponse response =
+                feedbackService.submitParentFeedback(userId, request, files);
+        return ResponseEntity.ok(response);
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Utility — extract userId from Authorization header

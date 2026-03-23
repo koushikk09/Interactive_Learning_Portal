@@ -104,7 +104,7 @@ public class FeedbackRequest {
          * Required when the parent has more than one linked student.
          * The service validates this belongs to the authenticated parent.
          */
-        @NotNull(message = "Student ID is required")
+//        @NotNull(message = "Student ID is required")
         private Long studentId;
 
         @Size(max = 255, message = "Title must not exceed 255 characters")
