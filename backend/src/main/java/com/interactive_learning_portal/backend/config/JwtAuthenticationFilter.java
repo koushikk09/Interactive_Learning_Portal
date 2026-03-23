@@ -58,7 +58,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             // Validate JWT
             if (!jwtUtil.validateToken(token)) {
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid token");
+                filterChain.doFilter(request, response); // ✅ allow request
                 return;
             }
 
@@ -136,11 +136,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
         } catch (Exception ex) {
-
             ex.printStackTrace();
-
             SecurityContextHolder.clearContext();
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication failed");
+            filterChain.doFilter(request, response); // ✅ allow request
             return;
         }
 
