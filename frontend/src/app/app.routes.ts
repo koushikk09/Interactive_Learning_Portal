@@ -310,6 +310,12 @@ export const routes: Routes = [
           import('./features/dashboards/profile/profile.component')
             .then(m => m.ProfileComponent)
       },
+      // {
+      //   path: 'courses',
+      //   loadChildren: () =>
+      //     import('./features/course-management/admin/admin.routes')
+      //       .then(m =>m.ADMIN_ROUTES)
+      // },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
@@ -345,17 +351,27 @@ export const routes: Routes = [
 
   // TEMP TEST ROUTES (no guards)
   {
-    path: 'buy-courses',
-    loadComponent: () => import('./features/course-management/student/components/buy-courses/buy-courses').then(m => m.BuyCoursesComponent),
-    children: [
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
-  },
-  //{ path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCoursesComponent) },
-  //{ path: 'course/:courseId', loadComponent: () => import('./features/course-management/student/components/subject/subject').then(m => m.SubjectsComponent) },
+  path: 'admin',
+  loadComponent: () =>
+    import('./features/dashboards/dashboard-admin/admin-layout.component')
+      .then(m => m.AdminLayoutComponent),
+  children: [
+    {
+      path: 'dashboard',
+      loadComponent: () =>
+        import('./features/dashboards/dashboard-admin/admin-dashboard.component')
+          .then(m => m.AdminDashboardComponent)
+    },
+    {
+      path: '',
+      loadChildren: () =>
+        import('./features/course-management/admin/admin.routes')
+          .then(m => m.ADMIN_ROUTES)
+    }
+  ]
+},
 
-  // DEFAULTS
+  
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   { path: '**', redirectTo: 'home' }
 
