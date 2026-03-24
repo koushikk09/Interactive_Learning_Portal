@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: JPA entity mapping for liveclass data.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -12,7 +17,10 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "quiz_answers")
+// Feature: Liveclass module component
 public class QuizAnswer {
+
+// Section: Fields and dependencies
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,34 +45,74 @@ public class QuizAnswer {
     @Column(name = "is_correct")
     private Boolean isCorrect;
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getId() {
         return id;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long id
+ * Output: void
+ */
     public void setId(Long id) {
         this.id = id;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getAnswerId() {
         return id;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long answerId
+ * Output: void
+ */
     public void setAnswerId(Long answerId) {
         this.id = answerId;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: QuizAttempt
+ */
     public QuizAttempt getAttempt() {
         return attempt;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: QuizAttempt attempt
+ * Output: void
+ */
     public void setAttempt(QuizAttempt attempt) {
         this.attempt = attempt;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getAttemptId() {
         return attempt != null ? attempt.getId() : null;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long attemptId
+ * Output: void
+ */
     public void setAttemptId(Long attemptId) {
         if (attemptId == null) {
             this.attempt = null;
@@ -76,18 +124,38 @@ public class QuizAnswer {
         this.attempt.setId(attemptId);
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: QuizQuestion
+ */
     public QuizQuestion getQuestion() {
         return question;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: QuizQuestion question
+ * Output: void
+ */
     public void setQuestion(QuizQuestion question) {
         this.question = question;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getQuestionId() {
         return question != null ? question.getId() : null;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long questionId
+ * Output: void
+ */
     public void setQuestionId(Long questionId) {
         if (questionId == null) {
             this.question = null;
@@ -99,18 +167,38 @@ public class QuizAnswer {
         this.question.setId(questionId);
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: QuizOption
+ */
     public QuizOption getSelectedOption() {
         return selectedOption;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: QuizOption selectedOption
+ * Output: void
+ */
     public void setSelectedOption(QuizOption selectedOption) {
         this.selectedOption = selectedOption;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getSelectedOptionId() {
         return selectedOption != null ? selectedOption.getId() : null;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long selectedOptionId
+ * Output: void
+ */
     public void setSelectedOptionId(Long selectedOptionId) {
         if (selectedOptionId == null) {
             this.selectedOption = null;
@@ -122,10 +210,20 @@ public class QuizAnswer {
         this.selectedOption.setId(selectedOptionId);
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Boolean
+ */
     public Boolean getIsCorrect() {
         return isCorrect;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Boolean correct
+ * Output: void
+ */
     public void setIsCorrect(Boolean correct) {
         isCorrect = correct;
     }

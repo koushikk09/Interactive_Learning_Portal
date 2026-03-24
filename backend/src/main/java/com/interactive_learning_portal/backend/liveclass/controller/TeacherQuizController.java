@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Handles REST API endpoints for liveclass features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.controller;
 
 import com.interactive_learning_portal.backend.liveclass.dto.request.AddQuestionRequest;
@@ -16,11 +21,19 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/teacher/quizzes")
+// Feature: Liveclass module component
 public class TeacherQuizController {
+
+// Section: Fields and dependencies
 
     private final QuizService quizService;
     private final TeacherAuthGuard teacherAuthGuard;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: QuizService quizService, TeacherAuthGuard teacherAuthGuard
+ * Output: Instance of class
+ */
     public TeacherQuizController(QuizService quizService,
                                  TeacherAuthGuard teacherAuthGuard) {
         this.quizService = quizService;
@@ -30,6 +43,11 @@ public class TeacherQuizController {
     /**
      * Create quiz
      */
+/**
+ * Purpose: Handles API endpoint for liveclass feature.
+ * Inputs: CreateQuizRequest request, HttpServletRequest httpRequest
+ * Output: ResponseEntity<Quiz>
+ */
     @PostMapping
     public ResponseEntity<Quiz> createQuiz(
             @Valid @RequestBody CreateQuizRequest request,
@@ -50,6 +68,11 @@ public class TeacherQuizController {
     /**
      * Add question WITH ALL OPTIONS in one request
      */
+/**
+ * Purpose: Handles API endpoint for liveclass feature.
+ * Inputs: Long quizId, AddQuestionRequest request, HttpServletRequest httpRequest
+ * Output: ResponseEntity<QuizQuestion>
+ */
     @PostMapping("/{quizId}/questions")
     public ResponseEntity<QuizQuestion> addQuestion(
             @PathVariable Long quizId,
@@ -64,6 +87,11 @@ public class TeacherQuizController {
                 .body(question);
     }
 
+/**
+ * Purpose: Handles API endpoint for liveclass feature.
+ * Inputs: Long quizId, HttpServletRequest httpRequest
+ * Output: ResponseEntity<List<QuestionResponse>>
+ */
     @GetMapping("/{quizId}/questions")
     public ResponseEntity<List<QuestionResponse>> getQuestionsForTeacher(
             @PathVariable Long quizId,
@@ -73,6 +101,11 @@ public class TeacherQuizController {
         return ResponseEntity.ok(quizService.getQuizQuestionsForTeacher(quizId));
     }
 
+/**
+ * Purpose: Handles API endpoint for liveclass feature.
+ * Inputs: Long quizId, HttpServletRequest httpRequest
+ * Output: ResponseEntity<String>
+ */
     @PutMapping("/{quizId}/live-class-ended")
     public ResponseEntity<String> markLiveClassEnded(
             @PathVariable Long quizId,
@@ -86,6 +119,11 @@ public class TeacherQuizController {
     /**
      * Activate quiz
      */
+/**
+ * Purpose: Handles API endpoint for liveclass feature.
+ * Inputs: Long quizId, HttpServletRequest httpRequest
+ * Output: ResponseEntity<String>
+ */
     @PutMapping("/{quizId}/activate")
     public ResponseEntity<String> activateQuiz(
             @PathVariable Long quizId,

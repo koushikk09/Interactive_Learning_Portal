@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: WebSocket handling for liveclass realtime features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.realtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -18,21 +23,49 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+// Feature: Liveclass module component
 public class LiveClassWebSocketHandler extends TextWebSocketHandler {
 
+// Section: Fields and dependencies
+
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: None
+ * Output: Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
+ */
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: None
+ * Output: Map<String, RoomState> rooms = new ConcurrentHashMap<>();
+ */
     private final Map<String, RoomState> rooms = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: ObjectMapper objectMapper
+ * Output: Instance of class
+ */
     public LiveClassWebSocketHandler(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session
+ * Output: void
+ */
     @Override
     public void afterConnectionEstablished(@NonNull WebSocketSession session) {
         sessions.put(session.getId(), session);
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, CloseStatus status
+ * Output: void
+ */
     @Override
     public void afterConnectionClosed(@NonNull WebSocketSession session, @NonNull CloseStatus status) {
         sessions.remove(session.getId());
@@ -64,6 +97,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, TextMessage message
+ * Output: void
+ */
     @Override
     protected void handleTextMessage(@NonNull WebSocketSession session, @NonNull TextMessage message) {
         JsonNode root;
@@ -96,6 +134,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: String message
+ * Output: void
+ */
     public void broadcast(String message) {
         TextMessage payload = new TextMessage(message);
         sessions.entrySet().removeIf(entry -> !entry.getValue().isOpen());
@@ -104,6 +147,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onJoinRoom(WebSocketSession session, JsonNode payload) {
         String roomId = trim(text(payload, "roomId"));
         if (roomId == null || roomId.isBlank()) {
@@ -155,6 +203,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onStudentJoined(WebSocketSession session, JsonNode payload) {
         String roomId = trim(text(payload, "roomId"));
         if (roomId == null || roomId.isBlank()) {
@@ -174,6 +227,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         emitToSocketId(room.teacherSocketId, "student-joined", mapOf("socketId", session.getId()));
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onStartBroadcast(WebSocketSession session, JsonNode payload) {
         String roomId = trim(text(payload, "roomId"));
         if (roomId == null || roomId.isBlank()) {
@@ -201,6 +259,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onStopBroadcast(WebSocketSession session, JsonNode payload) {
         String roomId = trim(text(payload, "roomId"));
         if (roomId == null || roomId.isBlank()) {
@@ -222,6 +285,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         ));
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onWebrtcOffer(WebSocketSession session, JsonNode payload) {
         String toSocketId = trim(text(payload, "toSocketId"));
         JsonNode sdp = payload.path("sdp");
@@ -235,6 +303,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         ));
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onWebrtcAnswer(WebSocketSession session, JsonNode payload) {
         String toSocketId = trim(text(payload, "toSocketId"));
         JsonNode sdp = payload.path("sdp");
@@ -248,6 +321,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         ));
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onIceCandidate(WebSocketSession session, JsonNode payload) {
         String toSocketId = trim(text(payload, "toSocketId"));
         JsonNode candidate = payload.path("candidate");
@@ -261,6 +339,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         ));
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onChatMessage(WebSocketSession session, JsonNode payload) {
         String roomId = trim(text(payload, "roomId"));
         if (roomId == null || roomId.isBlank()) {
@@ -286,6 +369,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         ));
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onPollUpdated(WebSocketSession session, JsonNode payload) {
         String roomId = trim(text(payload, "roomId"));
         if (roomId == null || roomId.isBlank()) {
@@ -299,6 +387,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         emitToRoom(roomId, "poll-updated", mapOf("poll", objectMapper.convertValue(pollNode, Object.class)));
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
     private void onReaction(WebSocketSession session, JsonNode payload) {
         String roomId = trim(text(payload, "roomId"));
         if (roomId == null || roomId.isBlank()) {
@@ -318,6 +411,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         ));
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: String roomId, RoomState room
+ * Output: void
+ */
     private void emitParticipants(String roomId, RoomState room) {
         List<Map<String, Object>> participants = new ArrayList<>();
         for (ClientInfo client : room.clients.values()) {
@@ -335,6 +433,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         ));
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: String roomId, String event, Map<String, Object> payload
+ * Output: void
+ */
     private void emitToRoom(String roomId, String event, Map<String, Object> payload) {
         RoomState room = rooms.get(roomId);
         if (room == null) {
@@ -345,6 +448,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: String socketId, String event, Map<String, Object> payload
+ * Output: void
+ */
     private void emitToSocketId(String socketId, String event, Map<String, Object> payload) {
         WebSocketSession target = sessions.get(socketId);
         if (target == null || !target.isOpen()) {
@@ -353,6 +461,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         emitToSession(target, event, payload);
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, String event, Map<String, Object> payload
+ * Output: void
+ */
     private void emitToSession(WebSocketSession session, String event, Map<String, Object> payload) {
         try {
             String json = objectMapper.writeValueAsString(mapOf("event", event, "payload", payload));
@@ -361,6 +474,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: WebSocketSession session, TextMessage payload
+ * Output: void
+ */
     private void sendRaw(WebSocketSession session, TextMessage payload) {
         if (!session.isOpen()) {
             return;
@@ -371,6 +489,11 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: JsonNode node, String field
+ * Output: String
+ */
     private static String text(JsonNode node, String field) {
         if (node == null || node.isMissingNode()) {
             return null;
@@ -382,14 +505,29 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         return value.asText();
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: String value
+ * Output: String
+ */
     private static String trim(String value) {
         return value == null ? null : value.trim();
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: Object value
+ * Output: String
+ */
     private static String asText(Object value) {
         return value == null ? null : String.valueOf(value);
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: Object... kv
+ * Output: Map<String, Object>
+ */
     private static Map<String, Object> mapOf(Object... kv) {
         Map<String, Object> map = new LinkedHashMap<>();
         for (int i = 0; i + 1 < kv.length; i += 2) {
@@ -402,9 +540,19 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         private volatile String teacherSocketId = "";
         private volatile String teacherId = "";
         private volatile boolean broadcastStarted;
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: None
+ * Output: Map<String, ClientInfo> clients = new ConcurrentHashMap<>();
+ */
         private final Map<String, ClientInfo> clients = new ConcurrentHashMap<>();
     }
 
+/**
+ * Purpose: Handles realtime messaging for liveclass feature.
+ * Inputs: String socketId, String userId, String userName, String role
+ * Output: record
+ */
     private record ClientInfo(String socketId, String userId, String userName, String role) {
     }
 }
