@@ -1,8 +1,14 @@
+﻿<!--
+  Author: Renikunta Shivani
+  Description: Renders the live room layout for video, polls, chat, participants, and controls.
+-->
+<!-- Main live room layout for video, chat, participants, and poll features. -->
 <section class="relative min-h-screen overflow-hidden bg-[#131b2b] text-[#eef4ff]">
   <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.14),transparent_22%)]"></div>
   <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(31,41,55,0.20),transparent_62%)]"></div>
 
   <div class="relative z-[1] flex min-h-screen flex-col">
+    <!-- Header section showing class title, timer, and host details. -->
     <header class="flex flex-col gap-4 px-5 py-[18px] md:flex-row md:items-start md:justify-between">
       <div>
         <h1 class="m-0 text-[17px] font-bold leading-[1.2] text-[#f8fbff]">
@@ -28,6 +34,7 @@
       </div>
     }
 
+    <!-- Main room content with stage area and optional side panel. -->
     <main
       class="grid min-h-0 flex-1 border-t border-white/10"
       [ngClass]="isSidePanelActive ? 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]' : 'grid-cols-1'">
@@ -45,6 +52,7 @@
         <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(37,99,235,0.08),transparent_30%)]"></div>
 
         @if (!joined && !autoJoin) {
+          <!-- Join room card used before the student or teacher connects. -->
           <div class="absolute left-5 top-5 z-[2] w-[min(340px,calc(100%-40px))] rounded-[20px] border border-white/10 bg-[#121a28]/90 p-[18px] shadow-[0_24px_80px_rgba(0,0,0,0.28)] backdrop-blur-xl max-sm:left-3.5 max-sm:top-3.5 max-sm:w-[calc(100%-28px)]">
             <div class="mb-3.5 flex items-center gap-3">
               <div class="grid h-10 w-10 place-items-center rounded-xl bg-[#2563eb]/15 text-[#8db5ff]">
@@ -103,6 +111,7 @@
         }
 
         @if (showFloatingPoll) {
+          <!-- Floating live poll panel shown during the live session. -->
           <aside class="absolute right-[18px] top-[18px] z-[2] w-[258px] rounded-[18px] border border-white/10 bg-[#202939]/95 p-4 shadow-[0_24px_50px_rgba(0,0,0,0.22)] max-sm:right-3.5 max-sm:top-3.5 max-sm:w-[min(260px,calc(100%-28px))]">
             <div class="mb-3 flex items-center gap-2.5">
               <div class="grid h-[18px] w-[18px] place-items-center text-[#66a3ff]">
@@ -139,6 +148,7 @@
       </section>
 
       @if (isSidePanelActive) {
+        <!-- Chat and participants side panel for the live room feature. -->
         <aside class="flex min-h-[calc(100vh-135px)] flex-col bg-[#131b2b]/95 lg:min-h-[calc(100vh-135px)]">
           <div class="flex min-h-[54px] items-center justify-between gap-3 border-b border-white/10 px-[18px]">
             <h3 class="m-0 text-[15px] font-bold text-[#f7fbff]">{{ activePanelTitle }}</h3>
@@ -221,6 +231,7 @@
       }
     </main>
 
+    <!-- Footer action bar for reactions, chat toggle, participants toggle, and leaving the room. -->
     <footer class="border-t border-white/10 bg-[#202939]/90">
       <div class="flex min-h-[68px] items-center justify-center gap-3 px-5 max-sm:min-h-16 max-sm:px-3">
         <button type="button" class="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-[#f4f8ff] max-sm:h-[42px] max-sm:w-[42px]" (click)="sendReaction('Raise Hand')" aria-label="Raise hand">
@@ -252,6 +263,7 @@
     </footer>
 
     @if (loadingRoom) {
+      <!-- Loading overlay shown while the live room data and server status are being prepared. -->
       <div class="absolute inset-0 z-[5] grid place-items-center bg-[#060b15]/35 backdrop-blur-[5px]">
         <div class="grid min-w-[220px] place-items-center gap-2.5 rounded-[18px] border border-white/10 bg-[#121a28]/95 px-5 py-[18px] text-center">
           <div class="h-7 w-7 animate-spin rounded-full border-[3px] border-white/15 border-t-[#2f6dfd]"></div>
@@ -262,3 +274,4 @@
     }
   </div>
 </section>
+

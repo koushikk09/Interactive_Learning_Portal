@@ -1,3 +1,7 @@
+﻿/**
+ * Author: Renikunta Shivani
+ * Description: Manages the live class room experience with media, chat, polls, participants, and recording.
+ */
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectorRef,
@@ -76,6 +80,7 @@ type RoomPanel = 'poll' | 'chat' | 'participants' | 'none';
   templateUrl: './live-room.component.html',
 })
 export class LiveRoomComponent implements OnInit, OnDestroy {
+  // Icon references used by the live room controls and action buttons.
   readonly ClockIcon = Clock;
   readonly PollIcon = BarChart3;
   readonly MessageIcon = MessageCircle;
@@ -86,9 +91,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   readonly SendIcon = Send;
   readonly CloseIcon = X;
 
+  // ViewChild references for local and remote video elements used in the room UI.
   @ViewChild('localVideo') localVideo?: ElementRef<HTMLVideoElement>;
   @ViewChild('remoteVideo') remoteVideo?: ElementRef<HTMLVideoElement>;
 
+  // Core live room state for class details, connection status, and session timers.
   liveClass?: LiveClass;
   loadingRoom = true;
   roomError = '';
@@ -121,10 +128,12 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   private chunks: Blob[] = [];
   private recordingStarted = 0;
 
+  // Panel visibility state for the teacher and student side panels.
   showPollPanel = true;
   showParticipantsPanel = true;
   showChatPanel = true;
 
+  // Live poll form data used by the teacher poll feature.
   polls: Poll[] = [];
   question = '';
   optionOne = '';
@@ -132,11 +141,13 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   optionThree = '';
   pollError = '';
 
+  // Chat messages and reaction feed data for classroom communication.
   chatMessages: ChatItem[] = [];
   chatInput = '';
   reactionFeed: ReactionItem[] = [];
   emojiOptions = ['Like', 'Clap', 'Love', 'Great', 'Celebrate', 'Support'];
 
+  // Browser, identity, timer, and media connection helpers used by the live room.
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
@@ -162,6 +173,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   private recoveringAudioDevice = false;
   private lastKnownMicDeviceId = '';
 
+  /**
+   * Purpose: Creates the live room component with the services needed for routing, API calls, and UI updates.
+   * Inputs: route - Activated route service. router - Angular router service. api - Live session service. session - Auth service. ngZone - Angular zone service. cdr - Change detector service.
+   * Output: Does not return a value.
+   */
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
@@ -171,6 +187,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     private readonly cdr: ChangeDetectorRef,
   ) {}
 
+  /**
+   * Purpose: Validates the session and loads the live room data.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   ngOnInit(): void {
     const user = this.session.getSession();
     if (!user) {
@@ -220,10 +241,20 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Purpose: Cleans up the live room when the page is destroyed.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   ngOnDestroy(): void {
     this.leaveRoom(false);
   }
 
+  /**
+   * Purpose: Gets the class timer label shown in the live room.
+   * Inputs: None.
+   * Output: Returns string.
+   */
   get classTimerLabel(): string {
     const hours = Math.floor(this.classTimerSeconds / 3600).toString().padStart(2, '0');
     const minutes = Math.floor((this.classTimerSeconds % 3600) / 60).toString().padStart(2, '0');
@@ -231,10 +262,20 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return `${hours}:${minutes}:${seconds}`;
   }
 
+  /**
+   * Purpose: Gets the room subtitle shown in the live room.
+   * Inputs: None.
+   * Output: Returns string.
+   */
   get roomSubtitle(): string {
     return this.subjectName || (this.isTeacher ? 'Teacher room' : 'Student room');
   }
 
+  /**
+   * Purpose: Gets the active panel title shown in the live room.
+   * Inputs: None.
+   * Output: Returns string.
+   */
   get activePanelTitle(): string {
     switch (this.activePanel) {
       case 'poll':
@@ -248,6 +289,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Gets the active panel subtitle shown in the live room.
+   * Inputs: None.
+   * Output: Returns string.
+   */
   get activePanelSubtitle(): string {
     switch (this.activePanel) {
       case 'poll':
@@ -261,14 +307,29 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Gets the current poll shown in the live room.
+   * Inputs: None.
+   * Output: Returns Poll | undefined.
+   */
   get currentPoll(): Poll | undefined {
     return this.polls.find((poll) => poll.active) ?? this.polls[0];
   }
 
+  /**
+   * Purpose: Gets the is side panel active shown in the live room.
+   * Inputs: None.
+   * Output: Returns boolean.
+   */
   get isSidePanelActive(): boolean {
     return this.activePanel === 'chat' || this.activePanel === 'participants';
   }
 
+  /**
+   * Purpose: Gets the show floating poll shown in the live room.
+   * Inputs: None.
+   * Output: Returns boolean.
+   */
   get showFloatingPoll(): boolean {
     if (!this.currentPoll && !this.isTeacher) {
       return false;
@@ -279,26 +340,56 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return !this.isSidePanelActive;
   }
 
+  /**
+   * Purpose: Gets the is realtime connected shown in the live room.
+   * Inputs: None.
+   * Output: Returns boolean.
+   */
   get isRealtimeConnected(): boolean {
     return this.realtimeSocket?.readyState === WebSocket.OPEN;
   }
 
+  /**
+   * Purpose: Handles toggling the poll panel in the live room UI.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   togglePollPanel(): void {
     this.activePanel = 'poll';
   }
 
+  /**
+   * Purpose: Handles toggling the participants panel in the live room UI.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   toggleParticipantsPanel(): void {
     this.activePanel = this.activePanel === 'participants' ? (this.isTeacher ? 'poll' : 'none') : 'participants';
   }
 
+  /**
+   * Purpose: Handles toggling the chat panel in the live room UI.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   toggleChatPanel(): void {
     this.activePanel = this.activePanel === 'chat' ? (this.isTeacher ? 'poll' : 'none') : 'chat';
   }
 
+  /**
+   * Purpose: Resets the live room side panel to its default state.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   resetPanel(): void {
     this.activePanel = this.isTeacher ? 'poll' : 'none';
   }
 
+  /**
+   * Purpose: Handles joining the live room and media services.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   async joinRoom(): Promise<void> {
     if (!this.isBrowser) {
       this.roomError = 'Browser runtime is required for SFU room connection.';
@@ -387,6 +478,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Checks whether the LiveKit media server is reachable.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   async checkLiveKitReadiness(): Promise<void> {
     try {
       const status = await firstValueFrom(this.api.getLiveKitHealth());
@@ -401,6 +497,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Starts the  broadcast feature.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   async startBroadcast(): Promise<void> {
     if (!this.isTeacher || !this.joined) return;
     try {
@@ -422,6 +523,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Stops the  broadcast feature.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   stopBroadcast(): void {
     if (!this.isTeacher || !this.joined) return;
     if (this.recording) {
@@ -442,6 +548,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Purpose: Handles toggling the mic in the live room UI.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   async toggleMic(): Promise<void> {
     if (!this.joined) return;
 
@@ -466,6 +577,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.micOn = !enabled;
   }
 
+  /**
+   * Purpose: Handles toggling the camera in the live room UI.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   async toggleCamera(): Promise<void> {
     if (!this.isTeacher || !this.joined) return;
     await this.ensureLocalMedia();
@@ -475,12 +591,22 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.cameraOn = !enabled;
   }
 
+  /**
+   * Purpose: Handles change mic device.
+   * Inputs: deviceId - Value passed into this function.
+   * Output: Returns Promise<void>.
+   */
   async changeMicDevice(deviceId: string): Promise<void> {
     const next = (deviceId || '').trim();
     if (!next || !this.joined) return;
     await this.switchMicrophoneDevice(next);
   }
 
+  /**
+   * Purpose: Starts the  recording feature.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   async startRecording(): Promise<void> {
     if (!this.isTeacher || this.recording || !this.joined || this.sessionPhase !== 'LIVE') return;
     this.chunks = [];
@@ -567,6 +693,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Stops the  recording feature.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   stopRecording(): void {
     if (!this.recording || !this.recorder) return;
     const recorder = this.recorder;
@@ -585,6 +716,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Handles sending the chat feature.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   sendChat(): void {
     const text = this.chatInput.trim();
     if (!text || !this.isRealtimeConnected || this.sessionPhase !== 'LIVE') return;
@@ -606,6 +742,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.chatInput = '';
   }
 
+  /**
+   * Purpose: Handles sending the reaction feature.
+   * Inputs: emoji - Value passed into this function.
+   * Output: Does not return a value.
+   */
   sendReaction(emoji: string): void {
     if (!this.isRealtimeConnected || this.sessionPhase !== 'LIVE') return;
     void this.publishRealtime({
@@ -618,12 +759,22 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Purpose: Copies the student link value.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   copyStudentLink(): void {
     if (!this.liveClass) return;
     const link = `${window.location.origin}/live/${this.liveClass.id}/student`;
     navigator.clipboard?.writeText(link);
   }
 
+  /**
+   * Purpose: Refreshes the polls data.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   refreshPolls(): void {
     this.api.getPollsByClass(this.classId).subscribe({
       next: (list) => (this.polls = list ?? []),
@@ -631,6 +782,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Purpose: Creates the  poll item.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   createPoll(): void {
     this.pollError = '';
     if (!this.isTeacher || !this.isPollsActive()) return;
@@ -664,6 +820,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Purpose: Submits a vote for the selected poll option.
+   * Inputs: pollId - Value passed into this function. option - Value passed into this function.
+   * Output: Does not return a value.
+   */
   vote(pollId: number, option: string): void {
     if (this.isTeacher) return;
     if (!this.currentUserId) return;
@@ -678,6 +839,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Purpose: Closes the selected poll.
+   * Inputs: pollId - Value passed into this function.
+   * Output: Does not return a value.
+   */
   closePoll(pollId: number): void {
     if (!this.isTeacher) return;
     this.api.closePoll(pollId).subscribe({
@@ -691,28 +857,58 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Purpose: Handles is polls active.
+   * Inputs: None.
+   * Output: Returns boolean.
+   */
   isPollsActive(): boolean {
     return this.sessionPhase === 'LIVE';
   }
 
+  /**
+   * Purpose: Handles total votes.
+   * Inputs: poll - Value passed into this function.
+   * Output: Returns number.
+   */
   totalVotes(poll: Poll): number {
     return Object.values(poll.votes || {}).reduce((sum, v) => sum + (Number(v) || 0), 0);
   }
 
+  /**
+   * Purpose: Handles option votes.
+   * Inputs: poll - Value passed into this function. option - Value passed into this function.
+   * Output: Returns number.
+   */
   optionVotes(poll: Poll, option: string): number {
     return Number(poll.votes?.[option] || 0);
   }
 
+  /**
+   * Purpose: Handles participant initial.
+   * Inputs: name - Value passed into this function.
+   * Output: Returns string.
+   */
   participantInitial(name: string): string {
     return (name || '?').charAt(0).toUpperCase();
   }
 
+  /**
+   * Purpose: Handles format chat time.
+   * Inputs: value - Value passed into this function.
+   * Output: Returns string.
+   */
   formatChatTime(value: number | string | undefined): string {
     const date = new Date(Number(value || Date.now()));
     if (Number.isNaN(date.getTime())) return '';
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
+  /**
+   * Purpose: Gets the host name shown in the live room.
+   * Inputs: None.
+   * Output: Returns string.
+   */
   get hostName(): string {
     const host = this.participants.find((participant) => participant.host);
     if (this.isTeacher && this.displayName.trim()) {
@@ -724,6 +920,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return 'Host';
   }
 
+  /**
+   * Purpose: Gets the host initial shown in the live room.
+   * Inputs: None.
+   * Output: Returns string.
+   */
   get hostInitial(): string {
     const parts = this.hostName.split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {
@@ -732,11 +933,21 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return this.participantInitial(this.hostName);
   }
 
+  /**
+   * Purpose: Navigates away from the live room page.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   goBack(): void {
     this.leaveRoom(false);
     this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
   }
 
+  /**
+   * Purpose: Handles leaving the live room and cleaning up connections.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   leaveRoom(navigate = true): void {
     if (this.joined && !this.isTeacher) {
       this.api.markAttendance({
@@ -768,6 +979,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Connects the  room feature for the live room.
+   * Inputs: url - Value passed into this function. token - Value passed into this function.
+   * Output: Returns Promise<void>.
+   */
   private async connectRoom(url: string, token: string): Promise<void> {
     this.room?.disconnect();
     const room = new Room({
@@ -865,6 +1081,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.room = room;
   }
 
+  /**
+   * Purpose: Refreshes the participants data.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private refreshParticipants(): void {
     if (!this.room || this.room.remoteParticipants.size === 0) {
       return;
@@ -892,6 +1113,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.participants = list;
   }
 
+  /**
+   * Purpose: Attaches the remote track to the live room UI.
+   * Inputs: track - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private attachRemoteTrack(track: RemoteTrack): void {
     const mediaTrack = track.mediaStreamTrack;
     if (!mediaTrack) return;
@@ -912,6 +1138,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Detaches the remote track from the live room UI.
+   * Inputs: track - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private detachRemoteTrack(track: RemoteTrack): void {
     const mediaTrack = track.mediaStreamTrack;
     if (!this.remoteStream || !mediaTrack) return;
@@ -921,6 +1152,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Handles  realtime packet for the live room.
+   * Inputs: bytes - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private handleRealtimePacket(bytes: Uint8Array): void {
     let packet: RealtimePacket | null = null;
     try {
@@ -933,10 +1169,20 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.handleRealtimeEvent(packet.type, packet.payload);
   }
 
+  /**
+   * Purpose: Publishes the  realtime to the live room.
+   * Inputs: packet - Value passed into this function.
+   * Output: Returns Promise<void>.
+   */
   private async publishRealtime(packet: RealtimePacket): Promise<void> {
     this.sendRealtimeSocketEvent(packet.type, packet.payload);
   }
 
+  /**
+   * Purpose: Connects the  realtime socket feature for the live room.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private connectRealtimeSocket(): void {
     if (!this.isBrowser || !this.roomId || this.realtimeSocket?.readyState === WebSocket.OPEN || this.realtimeSocket?.readyState === WebSocket.CONNECTING) {
       return;
@@ -1004,6 +1250,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Disconnects the  realtime socket feature.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private disconnectRealtimeSocket(): void {
     if (this.realtimeSocketReconnectTimer) {
       clearTimeout(this.realtimeSocketReconnectTimer);
@@ -1024,12 +1275,22 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Handles get realtime socket url.
+   * Inputs: None.
+   * Output: Returns string.
+   */
   private getRealtimeSocketUrl(): string {
     if (!this.isBrowser) return '';
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${protocol}//${window.location.host}/ws/live-classes`;
   }
 
+  /**
+   * Purpose: Handles sending the realtime join feature.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private sendRealtimeJoin(): void {
     const userId = this.resolveUserId();
     if (!userId) {
@@ -1045,6 +1306,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Purpose: Handles sending the realtime socket event feature.
+   * Inputs: event - Value passed into this function. payload - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private sendRealtimeSocketEvent(event: string, payload: any): void {
     if (!this.realtimeSocket || this.realtimeSocket.readyState !== WebSocket.OPEN) {
       return;
@@ -1057,6 +1323,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Loads the  subject name data.
+   * Inputs: subjectId - Value passed into this function.
+   * Output: Returns Promise<void>.
+   */
   private async loadSubjectName(subjectId: number): Promise<void> {
     try {
       const lookups = await firstValueFrom(this.api.getLiveClassLookups({ subjectIds: [subjectId] }));
@@ -1067,6 +1338,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Handles  realtime socket message for the live room.
+   * Inputs: data - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private handleRealtimeSocketMessage(data: string): void {
     try {
       const parsed = JSON.parse(data) as { event?: string; payload?: any };
@@ -1077,6 +1353,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Handles  realtime event for the live room.
+   * Inputs: event - Value passed into this function. payload - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private handleRealtimeEvent(event: string, payload: any): void {
     switch (event) {
       case 'chat-message': {
@@ -1155,6 +1436,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Makes sure the  local media is ready before continuing.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   private async ensureLocalMedia(forceRefresh = false): Promise<void> {
     if (!this.isTeacher) return;
     if (this.localStream && !forceRefresh) {
@@ -1184,6 +1470,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.renderTeacherStagePreview(this.localStream);
   }
 
+  /**
+   * Purpose: Publishes the  local tracks to the live room.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   private async publishLocalTracks(): Promise<void> {
     if (!this.room || !this.localStream) return;
 
@@ -1209,6 +1500,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Unpublishes the  local video tracks from the live room.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private unpublishLocalVideoTracks(): void {
     if (!this.room) return;
     const local = this.room.localParticipant;
@@ -1222,6 +1518,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.localAudioPublication = undefined;
   }
 
+  /**
+   * Purpose: Replaces the  recording audio track data with the latest value.
+   * Inputs: track - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private replaceRecordingAudioTrack(track: MediaStreamTrack): void {
     if (!this.recordingStream || !track) return;
 
@@ -1238,6 +1539,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Handles get recording video track.
+   * Inputs: None.
+   * Output: Returns MediaStreamTrack | undefined.
+   */
   private getRecordingVideoTrack(): MediaStreamTrack | undefined {
     // Prefer stage capture so the recording follows screen share/camera switches seamlessly.
     const stage = this.remoteVideo?.nativeElement as HTMLVideoElement | undefined;
@@ -1260,6 +1566,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return undefined;
   }
 
+  /**
+   * Purpose: Requests local camera and microphone media for the live room.
+   * Inputs: None.
+   * Output: Returns Promise<MediaStream>.
+   */
   private async acquireLocalMedia(): Promise<MediaStream> {
     const full: MediaStreamConstraints = {
       video: {
@@ -1309,6 +1620,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Cleans up the  media resources.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private cleanupMedia(): void {
     this.localStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
     this.localStream = undefined;
@@ -1322,12 +1638,22 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     if (this.isTeacher && this.remoteVideo?.nativeElement) this.remoteVideo.nativeElement.srcObject = null;
   }
 
+  /**
+   * Purpose: Cleans up the  recording resources resources.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private cleanupRecordingResources(): void {
     this.recordingStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
     this.recordingStream = undefined;
     this.recordingUsesElementCapture = false;
   }
 
+  /**
+   * Purpose: Starts the  poll auto refresh feature.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private startPollAutoRefresh(): void {
     if (this.pollRefreshTimer) return;
     this.pollRefreshTimer = setInterval(() => {
@@ -1337,6 +1663,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }, 3000);
   }
 
+  /**
+   * Purpose: Stops the  poll auto refresh feature.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private stopPollAutoRefresh(): void {
     if (this.pollRefreshTimer) {
       clearInterval(this.pollRefreshTimer);
@@ -1344,6 +1675,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Registers the  media device listener listener.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private registerMediaDeviceListener(): void {
     if (!this.isBrowser || !navigator?.mediaDevices || this.deviceChangeHandler) return;
     this.deviceChangeHandler = () => {
@@ -1352,12 +1688,22 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     navigator.mediaDevices.addEventListener('devicechange', this.deviceChangeHandler);
   }
 
+  /**
+   * Purpose: Unregisters the  media device listener listener.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private unregisterMediaDeviceListener(): void {
     if (!this.isBrowser || !navigator?.mediaDevices || !this.deviceChangeHandler) return;
     navigator.mediaDevices.removeEventListener('devicechange', this.deviceChangeHandler);
     this.deviceChangeHandler = undefined;
   }
 
+  /**
+   * Purpose: Handles  media devices changed for the live room.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   private async handleMediaDevicesChanged(): Promise<void> {
     if (!this.joined || !this.room || this.recoveringAudioDevice) return;
 
@@ -1382,6 +1728,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Refreshes the audio input devices data.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   private async refreshAudioInputDevices(): Promise<void> {
     if (!this.isBrowser || !navigator?.mediaDevices?.enumerateDevices) return;
     try {
@@ -1409,6 +1760,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Switches the  microphone device used by the live room.
+   * Inputs: deviceId - Value passed into this function.
+   * Output: Returns Promise<void>.
+   */
   private async switchMicrophoneDevice(deviceId: string): Promise<void> {
     if (!this.room || !this.joined) return;
     try {
@@ -1441,6 +1797,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Switches the  outgoing audio track used by the live room.
+   * Inputs: track - Value passed into this function.
+   * Output: Returns Promise<void>.
+   */
   private async switchOutgoingAudioTrack(track: MediaStreamTrack): Promise<void> {
     if (!this.room || !track) return;
     if (this.localAudioPublication?.track) {
@@ -1457,6 +1818,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.micOn = this.localAudioTrack.mediaStreamTrack.enabled;
   }
 
+  /**
+   * Purpose: Restores the  microphone track feature.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   private async restoreMicrophoneTrack(): Promise<void> {
     let micTrack = this.localStream?.getAudioTracks()[0];
     if (!micTrack || micTrack.readyState === 'ended') {
@@ -1496,6 +1862,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     await this.switchOutgoingAudioTrack(micTrack);
   }
 
+  /**
+   * Purpose: Builds the preferred microphone constraints for classroom audio.
+   * Inputs: None.
+   * Output: Returns MediaTrackConstraints.
+   */
   private voiceAudioConstraints(): MediaTrackConstraints {
     return {
       echoCancellation: true,
@@ -1508,6 +1879,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     };
   }
 
+  /**
+   * Purpose: Builds the publish options for the microphone track.
+   * Inputs: None.
+   * Output: Returns any.
+   */
   private microphonePublishOptions(): any {
     return {
       audioPreset: AudioPresets.speech,
@@ -1521,6 +1897,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   }
 
   // Use explicit camera encoding targets instead of SDK defaults to reduce blur at low bitrate.
+  /**
+   * Purpose: Builds the publish options for the camera track.
+   * Inputs: None.
+   * Output: Returns any.
+   */
   private cameraPublishOptions(): any {
     return {
       source: Track.Source.Camera,
@@ -1532,6 +1913,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     };
   }
 
+  /**
+   * Purpose: Cleans up the  remote video resources.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private cleanupRemoteVideo(): void {
     this.remoteStream?.getTracks().forEach((t: MediaStreamTrack) => {
       this.remoteStream?.removeTrack(t);
@@ -1542,6 +1928,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Handles render teacher stage preview.
+   * Inputs: stream - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private renderTeacherStagePreview(stream: MediaStream): void {
     if (!this.isTeacher || !this.remoteVideo?.nativeElement) return;
     const videoTrack = stream.getVideoTracks().find((t) => t.readyState === 'live');
@@ -1559,6 +1950,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     void element.play().catch(() => {});
   }
 
+  /**
+   * Purpose: Replaces the  poll data with the latest value.
+   * Inputs: updated - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private replacePoll(updated: Poll): void {
     const idx = this.polls.findIndex((p) => p.id === updated.id);
     if (idx === -1) {
@@ -1570,6 +1966,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.polls = copy;
   }
 
+  /**
+   * Purpose: Handles navigation to the next live room page.
+   * Inputs: role - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private navigateToQuizIfNeeded(role: 'teacher' | 'student'): void {
     if (this.quizRedirected || this.classId <= 0) return;
     this.quizRedirected = true;
@@ -1581,6 +1982,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.router.navigate(['/live/student/quiz', this.classId]);
   }
 
+  /**
+   * Purpose: Starts the  class timer feature.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private startClassTimer(): void {
     if (this.classTimerId) return;
     this.classTimerId = setInterval(() => {
@@ -1589,6 +1995,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }, 1000);
   }
 
+  /**
+   * Purpose: Stops the  class timer feature.
+   * Inputs: reset - Value passed into this function.
+   * Output: Does not return a value.
+   */
   private stopClassTimer(reset: boolean): void {
     if (this.classTimerId) {
       clearInterval(this.classTimerId);
@@ -1599,12 +2010,22 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Purpose: Resolves the  room id value.
+   * Inputs: rawRoomId - Value passed into this function. fallbackClassId - Value passed into this function.
+   * Output: Returns string.
+   */
   private resolveRoomId(rawRoomId: string | null | undefined, fallbackClassId: number | string): string {
     const trimmed = String(rawRoomId ?? '').trim();
     if (trimmed) return trimmed;
     return `class-${String(fallbackClassId || 'live').trim()}`;
   }
 
+  /**
+   * Purpose: Resolves the  user id value.
+   * Inputs: None.
+   * Output: Returns string | null.
+   */
   private resolveUserId(): string | null {
     const id = Number(this.currentUserId);
     if (Number.isFinite(id) && id > 0) {
@@ -1613,6 +2034,11 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  /**
+   * Purpose: Resolves the  teacher id value.
+   * Inputs: defaultValue - Value passed into this function.
+   * Output: Returns string.
+   */
   private resolveTeacherId(defaultValue: string): string {
     const id = Number(this.liveClass?.teacherId);
     if (Number.isFinite(id) && id > 0) {
@@ -1621,12 +2047,22 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return defaultValue;
   }
 
+  /**
+   * Purpose: Automatically joins the room when auto-join is enabled.
+   * Inputs: None.
+   * Output: Returns Promise<void>.
+   */
   private async autoJoinIfNeeded(): Promise<void> {
     if (!this.autoJoin || this.autoJoinTriggered || this.joined) return;
     this.autoJoinTriggered = true;
     await this.joinRoom();
   }
 
+  /**
+   * Purpose: Resolves the  room role value.
+   * Inputs: None.
+   * Output: Returns 'teacher' | 'student'.
+   */
   private resolveRoomRole(): 'teacher' | 'student' {
     const queryRole = (this.route.snapshot.queryParamMap.get('role') || '').toLowerCase();
     if (queryRole === 'teacher' || queryRole === 'student') {
@@ -1655,3 +2091,4 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return 'student';
   }
 }
+

@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains business logic for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.util.ArrayList;
@@ -27,6 +32,9 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     @Override
+    // Purpose: Handles the run operation for this feature.
+    // Inputs: String... args
+    // Output: void
     public void run(String... args) {
         seedTestTypes();
         if (questionRepository.count() > 0) {
@@ -83,6 +91,9 @@ public class DataInitializer implements CommandLineRunner {
         questionService.saveQuestions(seedQuestions);
     }
 
+    // Purpose: Handles the loadValidCatalogTriples operation for this feature.
+    // Inputs: None
+    // Output: List<CatalogTriple>
     private List<CatalogTriple> loadValidCatalogTriples() {
         return jdbcTemplate.query(
                 "SELECT s.exam_id AS exam_id, cr.id AS course_id, s.id AS subject_id, t.id AS topic_id, c.id AS chapter_id " +
@@ -102,6 +113,9 @@ public class DataInitializer implements CommandLineRunner {
         );
     }
 
+    // Purpose: Handles the seedTestTypes operation for this feature.
+    // Inputs: None
+    // Output: void
     private void seedTestTypes() {
         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM test_types", Integer.class);
         if (count != null && count > 0) {
@@ -116,6 +130,9 @@ public class DataInitializer implements CommandLineRunner {
                 "INSERT INTO test_types (id, name, display_name, description, is_active) VALUES (3, 'EXAM', 'Exam Test', 'Exam mode test', true)");
     }
 
+    // Purpose: Handles the buildQuestion operation for this feature.
+    // Inputs: Integer examId, Integer courseId, Integer subjectId, Integer chapterId, Integer topicId, Long createdBy, String text, String difficulty, String hint, List<String> options, int correctIndex
+    // Output: Question
     private Question buildQuestion(Integer examId,
                                    Integer courseId,
                                    Integer subjectId,

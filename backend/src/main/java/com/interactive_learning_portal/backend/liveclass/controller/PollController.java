@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Handles poll APIs for live classes.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.controller;
 
 import com.interactive_learning_portal.backend.liveclass.dto.poll.PollCreateRequest;
@@ -14,12 +19,20 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/polls")
 @CrossOrigin
+// Feature: Liveclass module component
 public class PollController {
+
+// Section: Fields and dependencies
 
     private final PollService pollService;
     private final TeacherAuthGuard teacherAuthGuard;
     private final StudentAuthGuard studentAuthGuard;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: PollService pollService, TeacherAuthGuard teacherAuthGuard, StudentAuthGuard studentAuthGuard
+ * Output: Instance of class
+ */
     public PollController(PollService pollService,
                           TeacherAuthGuard teacherAuthGuard,
                           StudentAuthGuard studentAuthGuard) {
@@ -28,6 +41,11 @@ public class PollController {
         this.studentAuthGuard = studentAuthGuard;
     }
 
+/**
+ * Purpose: Handles API endpoint for liveclass feature.
+ * Inputs: PollCreateRequest request, HttpServletRequest httpRequest
+ * Output: PollResponse
+ */
     @PostMapping("/teacher")
     public PollResponse create(@RequestBody PollCreateRequest request,
                                HttpServletRequest httpRequest) {
@@ -35,6 +53,11 @@ public class PollController {
         return pollService.createPoll(request);
     }
 
+/**
+ * Purpose: Handles API endpoint for liveclass feature.
+ * Inputs: Long pollId, PollVoteRequest request, HttpServletRequest httpRequest
+ * Output: PollResponse
+ */
     @PostMapping("/student/{pollId}/vote")
     public PollResponse vote(@PathVariable Long pollId,
                              @RequestBody PollVoteRequest request,
@@ -43,6 +66,11 @@ public class PollController {
         return pollService.vote(pollId, request);
     }
 
+/**
+ * Purpose: Handles API endpoint for liveclass feature.
+ * Inputs: Long pollId, HttpServletRequest httpRequest
+ * Output: PollResponse
+ */
     @PutMapping("/teacher/{pollId}/close")
     public PollResponse close(@PathVariable Long pollId,
                               HttpServletRequest httpRequest) {
@@ -50,6 +78,11 @@ public class PollController {
         return pollService.closePoll(pollId);
     }
 
+/**
+ * Purpose: Handles API endpoint for liveclass feature.
+ * Inputs: Long liveClassId, HttpServletRequest httpRequest
+ * Output: List<PollResponse>
+ */
     @GetMapping({"/teacher/live-class/{liveClassId}", "/student/live-class/{liveClassId}"})
     public List<PollResponse> getByLiveClass(@PathVariable Long liveClassId,
                                              HttpServletRequest httpRequest) {
