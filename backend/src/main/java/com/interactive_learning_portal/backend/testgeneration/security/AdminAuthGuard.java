@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains access checks for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.security;
 
 import com.interactive_learning_portal.backend.authnotes.entity.Role;
@@ -28,6 +33,9 @@ public class AdminAuthGuard {
         this.userRepository = userRepository;
     }
 
+    // Purpose: Handles the requireAdmin operation for this feature.
+    // Inputs: HttpServletRequest request
+    // Output: User
     public User requireAdmin(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {

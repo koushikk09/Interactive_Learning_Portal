@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Handles REST API endpoints for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.controller;
 
 import java.util.List;
@@ -41,6 +46,9 @@ public class TeacherTestController {
     }
 
     @PostMapping("/practice")
+    // Purpose: Handles the createPracticeTest operation for this feature.
+    // Inputs: CreatePracticeTestRequest request
+    // Output: ResponseEntity<TestViewResponse>
     public ResponseEntity<TestViewResponse> createPracticeTest(@Valid @RequestBody CreatePracticeTestRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test test = testGenerationService.createPracticeTest(
@@ -66,6 +74,9 @@ public class TeacherTestController {
     }
 
     @PostMapping("/custom")
+    // Purpose: Handles the createCustomTest operation for this feature.
+    // Inputs: CreateCustomTestRequest request
+    // Output: ResponseEntity<TestViewResponse>
     public ResponseEntity<TestViewResponse> createCustomTest(@Valid @RequestBody CreateCustomTestRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test test = testGenerationService.createCustomTest(
@@ -89,6 +100,9 @@ public class TeacherTestController {
     }
 
     @GetMapping
+    // Purpose: Handles the getAllTests operation for this feature.
+    // Inputs: None
+    // Output: ResponseEntity<List<TestViewResponse>>
     public ResponseEntity<List<TestViewResponse>> getAllTests() {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         return ResponseEntity.ok(
@@ -97,6 +111,9 @@ public class TeacherTestController {
     }
 
     @GetMapping("/number/{testNumber}")
+    // Purpose: Handles the getTestByNumber operation for this feature.
+    // Inputs: Integer testNumber
+    // Output: ResponseEntity<TestViewResponse>
     public ResponseEntity<TestViewResponse> getTestByNumber(@PathVariable Integer testNumber) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         return ResponseEntity.ok(
@@ -108,6 +125,9 @@ public class TeacherTestController {
     }
 
     @PutMapping("/number/{testNumber}")
+    // Purpose: Handles the updateTestByNumber operation for this feature.
+    // Inputs: Integer testNumber, UpdateTestRequest request
+    // Output: ResponseEntity<TestViewResponse>
     public ResponseEntity<TestViewResponse> updateTestByNumber(@PathVariable Integer testNumber,
                                                                @RequestBody UpdateTestRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
@@ -122,6 +142,9 @@ public class TeacherTestController {
     }
 
     @DeleteMapping("/number/{testNumber}")
+    // Purpose: Handles the deleteTestByNumber operation for this feature.
+    // Inputs: Integer testNumber
+    // Output: ResponseEntity<Void>
     public ResponseEntity<Void> deleteTestByNumber(@PathVariable Integer testNumber) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         testGenerationService.deleteTestByNumber(resolvedTeacherId, testNumber);
@@ -129,6 +152,9 @@ public class TeacherTestController {
     }
 
     @PostMapping("/number/{testNumber}/questions")
+    // Purpose: Handles the addQuestionsById operation for this feature.
+    // Inputs: Integer testNumber, AddQuestionsByIdRequest request
+    // Output: ResponseEntity<TestViewResponse>
     public ResponseEntity<TestViewResponse> addQuestionsById(@PathVariable Integer testNumber,
                                                              @RequestBody AddQuestionsByIdRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
@@ -140,6 +166,9 @@ public class TeacherTestController {
         return ResponseEntity.ok(testGenerationService.toTestResponse(updated, true));
     }
 
+    // Purpose: Handles the resolveTeacherIdOrThrow operation for this feature.
+    // Inputs: None
+    // Output: Long
     private Long resolveTeacherIdOrThrow() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {

@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Handles REST API endpoints for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.controller;
  
 import java.util.List;
@@ -68,6 +73,9 @@ public class QuestionController {
     }
  
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    // Purpose: Handles the createQuestion operation for this feature.
+    // Inputs: CreateQuestionRequest request
+    // Output: ResponseEntity<CreateQuestionResponse>
     public ResponseEntity<CreateQuestionResponse> createQuestion(
             @Valid @RequestBody CreateQuestionRequest request) {
         applyTeacherIdFromJwt(request);
@@ -77,6 +85,9 @@ public class QuestionController {
     }
  
     @PostMapping(value = "/bulk", consumes = MediaType.APPLICATION_JSON_VALUE)
+    // Purpose: Handles the createQuestions operation for this feature.
+    // Inputs: List<CreateQuestionRequest> questions
+    // Output: ResponseEntity<List<Question>>
     public ResponseEntity<List<Question>> createQuestions(
             @RequestBody List<@Valid CreateQuestionRequest> questions) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
@@ -97,6 +108,9 @@ public class QuestionController {
     }
  
     @PostMapping(value = "/upload-pdf", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    // Purpose: Handles the uploadQuestionsPdf operation for this feature.
+    // Inputs: MultipartFile file, String subjectName, String topicName, String chapterName, Long teacherId, Difficulty difficulty, Integer marks, boolean persist
+    // Output: ResponseEntity<PdfImportResponse>
     public ResponseEntity<PdfImportResponse> uploadQuestionsPdf(
             @RequestParam("file") MultipartFile file,
             @RequestParam String subjectName,
@@ -151,6 +165,9 @@ public class QuestionController {
     }
  
     @GetMapping
+    // Purpose: Handles the getAllQuestions operation for this feature.
+    // Inputs: Long subjectId, Long topicId, Long chapterId, boolean includeOptions, int page, int size
+    // Output: ResponseEntity<QuestionPageResponse>
     public ResponseEntity<QuestionPageResponse> getAllQuestions(
             @RequestParam(required = false) Long subjectId,
             @RequestParam(required = false) Long topicId,
@@ -180,16 +197,25 @@ public class QuestionController {
     }
  
     @GetMapping({"/symbols", "/math-symbols"})
+    // Purpose: Handles the getMathSymbols operation for this feature.
+    // Inputs: None
+    // Output: ResponseEntity<List<MathSymbolCategoryDto>>
     public ResponseEntity<List<MathSymbolCategoryDto>> getMathSymbols() {
         return ResponseEntity.ok(mathSymbolCatalogService.getMathSymbols());
     }
  
     @GetMapping({"/latex-snippets", "/latexSnippets", "/snippets/latex"})
+    // Purpose: Handles the getLatexSnippets operation for this feature.
+    // Inputs: None
+    // Output: ResponseEntity<List<LatexSnippetCategoryDto>>
     public ResponseEntity<List<LatexSnippetCategoryDto>> getLatexSnippets() {
         return ResponseEntity.ok(mathSymbolCatalogService.getLatexSnippets());
     }
  
     @PostMapping(value = "/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    // Purpose: Handles the uploadQuestionImage operation for this feature.
+    // Inputs: MultipartFile file
+    // Output: ResponseEntity<ImageUploadResponse>
     public ResponseEntity<ImageUploadResponse> uploadQuestionImage(@RequestParam("file") MultipartFile file) {
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest().build();
@@ -208,6 +234,9 @@ public class QuestionController {
     }
  
     @GetMapping("/{questionId:\\d+}")
+    // Purpose: Handles the getQuestionById operation for this feature.
+    // Inputs: Long questionId
+    // Output: ResponseEntity<TeacherQuestionView>
     public ResponseEntity<TeacherQuestionView> getQuestionById(
             @PathVariable Long questionId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
@@ -219,6 +248,9 @@ public class QuestionController {
     }
 
     @GetMapping("/{questionId:\\d+}/options")
+    // Purpose: Handles the getQuestionOptionsById operation for this feature.
+    // Inputs: Long questionId
+    // Output: ResponseEntity<List<QuestionOptionResponse>>
     public ResponseEntity<List<QuestionOptionResponse>> getQuestionOptionsById(
             @PathVariable Long questionId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
@@ -228,24 +260,36 @@ public class QuestionController {
     }
 
     @GetMapping("/summary")
+    // Purpose: Handles the getQuestionBankSummary operation for this feature.
+    // Inputs: None
+    // Output: ResponseEntity<QuestionBankSummaryResponse>
     public ResponseEntity<QuestionBankSummaryResponse> getQuestionBankSummary() {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         return ResponseEntity.ok(questionService.getQuestionBankSummary(resolvedTeacherId));
     }
 
     @GetMapping("/banks")
+    // Purpose: Handles the getQuestionBanks operation for this feature.
+    // Inputs: None
+    // Output: ResponseEntity<List<QuestionBankCardView>>
     public ResponseEntity<List<QuestionBankCardView>> getQuestionBanks() {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         return ResponseEntity.ok(questionService.getTeacherQuestionBanks(resolvedTeacherId));
     }
 
     @GetMapping("/grouped-by-subject")
+    // Purpose: Handles the getQuestionsGroupedBySubject operation for this feature.
+    // Inputs: None
+    // Output: ResponseEntity<List<TeacherQuestionGroupView>>
     public ResponseEntity<List<TeacherQuestionGroupView>> getQuestionsGroupedBySubject() {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         return ResponseEntity.ok(questionService.getTeacherQuestionsGroupedBySubject(resolvedTeacherId));
     }
 
     @PutMapping("/{questionId:\\d+}")
+    // Purpose: Handles the updateQuestionById operation for this feature.
+    // Inputs: Long questionId, CreateQuestionRequest request
+    // Output: ResponseEntity<CreateQuestionResponse>
     public ResponseEntity<CreateQuestionResponse> updateQuestionById(
             @PathVariable Long questionId,
             @Valid @RequestBody CreateQuestionRequest request) {
@@ -255,12 +299,18 @@ public class QuestionController {
     }
 
     @DeleteMapping("/{questionId:\\d+}")
+    // Purpose: Handles the deleteQuestionById operation for this feature.
+    // Inputs: Long questionId
+    // Output: ResponseEntity<Void>
     public ResponseEntity<Void> deleteQuestionById(@PathVariable Long questionId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         questionService.deleteQuestionById(resolvedTeacherId, questionId);
         return ResponseEntity.noContent().build();
     }
 
+    // Purpose: Handles the applyTeacherIdFromJwt operation for this feature.
+    // Inputs: CreateQuestionRequest request
+    // Output: Long
     private Long applyTeacherIdFromJwt(CreateQuestionRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         if (request.getTeacherId() != null && !request.getTeacherId().equals(resolvedTeacherId)) {
@@ -270,6 +320,9 @@ public class QuestionController {
         return resolvedTeacherId;
     }
 
+    // Purpose: Handles the resolveTeacherIdOrThrow operation for this feature.
+    // Inputs: None
+    // Output: Long
     private Long resolveTeacherIdOrThrow() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -290,6 +343,9 @@ public class QuestionController {
         return teacherRepository.findUserIdByUserId(userId).orElse(userId);
     }
 
+    // Purpose: Handles the normalizeFileUrl operation for this feature.
+    // Inputs: String value
+    // Output: String
     private String normalizeFileUrl(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -307,6 +363,9 @@ public class QuestionController {
         return prefix + trimmed;
     }
 
+    // Purpose: Handles the extractFileName operation for this feature.
+    // Inputs: String value
+    // Output: String
     private String extractFileName(String value) {
         if (value == null || value.isBlank()) {
             return null;
