@@ -1,6 +1,7 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
 import com.interactive_learning_portal.backend.coursemanagement.dto.ComboRequestDTO;
+import com.interactive_learning_portal.backend.coursemanagement.dto.ComboCreateRequestDTO;
 import com.interactive_learning_portal.backend.coursemanagement.dto.CourseResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.service.ComboService;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +17,10 @@ public class ComboController {
     public ComboController(ComboService comboService) {
         this.comboService = comboService;
     }
-
+    @PostMapping
+    public Long createCombo(@RequestBody ComboCreateRequestDTO request) {
+        return comboService.createCombo(request);
+    }
     @PostMapping("/{comboId}/courses")
     public void addCourseToCombo(
             @PathVariable Long comboId,
