@@ -51,7 +51,7 @@ public class LiveKitTokenService {
     private String apiSecret;
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets live kit url.
  * Inputs: None
  * Output: String
  */
@@ -60,7 +60,7 @@ public class LiveKitTokenService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: None
  * Output: Map<String, Object>
  */
@@ -103,7 +103,7 @@ public class LiveKitTokenService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Issues token.
  * Inputs: Long classId, String roomId, String userId, String userName, String role, Long actorUserId, String actorRole
  * Output: String
  */
@@ -171,7 +171,7 @@ public class LiveKitTokenService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Builds identity.
  * Inputs: String userId, String role
  * Output: String
  */
@@ -181,7 +181,7 @@ public class LiveKitTokenService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles user id.
  * Inputs: String userId
  * Output: Long
  */
@@ -197,7 +197,7 @@ public class LiveKitTokenService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles user id.
  * Inputs: String userId
  * Output: String
  */
@@ -210,7 +210,7 @@ public class LiveKitTokenService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles sha256.
  * Inputs: String data, String secret
  * Output: String
  */
@@ -226,7 +226,7 @@ public class LiveKitTokenService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles url.
  * Inputs: byte[] value
  * Output: String
  */
@@ -235,7 +235,7 @@ public class LiveKitTokenService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles json.
  * Inputs: String value
  * Output: String
  */

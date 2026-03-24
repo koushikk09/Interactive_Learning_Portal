@@ -19,49 +19,49 @@ public interface QuizService {
 // Section: Fields and dependencies
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Creates quiz.
  * Inputs: Long classId, Long teacherId, CreateQuizRequest request
  * Output: Quiz
  */
     Quiz createQuiz(Long classId, Long teacherId, CreateQuizRequest request);
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Adds question.
  * Inputs: Long quizId, AddQuestionRequest request
  * Output: QuizQuestion
  */
     QuizQuestion addQuestion(Long quizId, AddQuestionRequest request);
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Activates quiz.
  * Inputs: Long quizId
  * Output: void
  */
     void activateQuiz(Long quizId);
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Marks live class ended.
  * Inputs: Long quizId
  * Output: void
  */
     void markLiveClassEnded(Long quizId);
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets quiz questions for teacher.
  * Inputs: Long quizId
  * Output: List<QuestionResponse>
  */
     List<QuestionResponse> getQuizQuestionsForTeacher(Long quizId);
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets active quizzes by class.
  * Inputs: Long classId
  * Output: List<QuizResponse>
  */
     List<QuizResponse> getActiveQuizzesByClass(Long classId);
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets quiz questions for student.
  * Inputs: Long quizId
  * Output: List<QuestionResponse>
  */

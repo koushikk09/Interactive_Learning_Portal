@@ -17,7 +17,7 @@ public interface QuizOptionRepository extends JpaRepository<QuizOption, Long> {
 
     // Fetch all options for a question
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by question id.
  * Inputs: Long questionId
  * Output: List<QuizOption>
  */
@@ -25,7 +25,7 @@ public interface QuizOptionRepository extends JpaRepository<QuizOption, Long> {
 
     // Fetch correct option for a question
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by question id and is correct true.
  * Inputs: Long questionId
  * Output: QuizOption
  */

@@ -16,14 +16,14 @@ public interface PollVoteRepository extends JpaRepository<PollVote, Long> {
 
 // Section: Fields and dependencies
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by poll id and student id.
  * Inputs: Long pollId, Long studentId
  * Output: Optional<PollVote>
  */
     Optional<PollVote> findByPoll_IdAndStudent_Id(Long pollId, Long studentId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by poll id.
  * Inputs: Long pollId
  * Output: List<PollVote>
  */

@@ -28,7 +28,7 @@ public class LiveClassSummaryResponse {
     private Long startedMinutesAgo;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class id.
  * Inputs: None
  * Output: Long
  */
@@ -37,7 +37,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class id.
  * Inputs: Long liveClassId
  * Output: void
  */
@@ -46,7 +46,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets title.
  * Inputs: None
  * Output: String
  */
@@ -55,7 +55,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets title.
  * Inputs: String title
  * Output: void
  */
@@ -64,7 +64,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets course id.
  * Inputs: None
  * Output: Long
  */
@@ -73,7 +73,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets course id.
  * Inputs: Long courseId
  * Output: void
  */
@@ -82,7 +82,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets subject id.
  * Inputs: None
  * Output: Long
  */
@@ -91,7 +91,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets subject id.
  * Inputs: Long subjectId
  * Output: void
  */
@@ -100,7 +100,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets teacher id.
  * Inputs: None
  * Output: Long
  */
@@ -109,7 +109,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets teacher id.
  * Inputs: Long teacherId
  * Output: void
  */
@@ -118,7 +118,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets status.
  * Inputs: None
  * Output: LiveClassStatus
  */
@@ -127,7 +127,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets status.
  * Inputs: LiveClassStatus status
  * Output: void
  */
@@ -136,7 +136,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets scheduled time.
  * Inputs: None
  * Output: LocalDateTime
  */
@@ -145,7 +145,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets scheduled time.
  * Inputs: LocalDateTime scheduledTime
  * Output: void
  */
@@ -154,7 +154,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets duration minutes.
  * Inputs: None
  * Output: Integer
  */
@@ -163,7 +163,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets duration minutes.
  * Inputs: Integer durationMinutes
  * Output: void
  */
@@ -172,7 +172,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets is live.
  * Inputs: None
  * Output: Boolean
  */
@@ -181,7 +181,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is live.
  * Inputs: Boolean live
  * Output: void
  */
@@ -190,7 +190,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets poll count.
  * Inputs: None
  * Output: long
  */
@@ -199,7 +199,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets poll count.
  * Inputs: long pollCount
  * Output: void
  */
@@ -208,7 +208,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets quiz count.
  * Inputs: None
  * Output: long
  */
@@ -217,7 +217,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets quiz count.
  * Inputs: long quizCount
  * Output: void
  */
@@ -226,7 +226,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets active quiz count.
  * Inputs: None
  * Output: long
  */
@@ -235,7 +235,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets active quiz count.
  * Inputs: long activeQuizCount
  * Output: void
  */
@@ -244,7 +244,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets started minutes ago.
  * Inputs: None
  * Output: Long
  */
@@ -253,7 +253,7 @@ public class LiveClassSummaryResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets started minutes ago.
  * Inputs: Long startedMinutesAgo
  * Output: void
  */

@@ -90,7 +90,7 @@ public class LiveClass {
     private BigDecimal attendancePercentage;
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets course id.
  * Inputs: ) { return id; } public void setId(Long id) { this.id = id; } public Course getCourse() { return course; } public void setCourse(Course course) { this.course = course; } public Subject getSubject() { return subject; } public void setSubject(Subject subject) { this.subject = subject; } public Teacher getTeacher() { return teacher; } public void setTeacher(Teacher teacher) { this.teacher = teacher; } public Long getCourseId() { return course != null ? course.getId() : null; } public void setCourseId(Long courseId
  * Output: Long getId() { return id; } public void setId(Long id) { this.id = id; } public Course getCourse() { return course; } public void setCourse(Course course) { this.course = course; } public Subject getSubject() { return subject; } public void setSubject(Subject subject) { this.subject = subject; } public Teacher getTeacher() { return teacher; } public void setTeacher(Teacher teacher) { this.teacher = teacher; } public Long getCourseId() { return course != null ? course.getId() : null; } public void
  */
@@ -120,7 +120,7 @@ public class LiveClass {
 
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets subject id.
  * Inputs: ) { return subject != null ? subject.getId() : null; } public void setSubjectId(Long subjectId
  * Output: Long getSubjectId() { return subject != null ? subject.getId() : null; } public void
  */
@@ -138,7 +138,7 @@ public class LiveClass {
 
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets teacher id.
  * Inputs: ) { return teacher != null ? teacher.getId() : null; } public void setTeacherId(Long teacherId
  * Output: Long getTeacherId() { return teacher != null ? teacher.getId() : null; } public void
  */
@@ -156,7 +156,7 @@ public class LiveClass {
 
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets is live.
  * Inputs: ) { return title; } public void setTitle(String title) { this.title = title; } public LocalDateTime getScheduledTime() { return scheduledTime; } public void setScheduledTime(LocalDateTime scheduledTime) { this.scheduledTime = scheduledTime; } public Integer getDurationMinutes() { return durationMinutes; } public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; } public String getMeetingLink() { return meetingLink; } public void setMeetingLink(String meetingLink) { this.meetingLink = meetingLink; } public Boolean getAllowRecording() { return allowRecording; } public void setAllowRecording(Boolean allowRecording) { this.allowRecording = allowRecording; } public LiveClassStatus getStatus() { return status; } public void setStatus(LiveClassStatus status) { this.status = status; } public Boolean getIsLive(
  * Output: String getTitle() { return title; } public void setTitle(String title) { this.title = title; } public LocalDateTime getScheduledTime() { return scheduledTime; } public void setScheduledTime(LocalDateTime scheduledTime) { this.scheduledTime = scheduledTime; } public Integer getDurationMinutes() { return durationMinutes; } public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; } public String getMeetingLink() { return meetingLink; } public void setMeetingLink(String meetingLink) { this.meetingLink = meetingLink; } public Boolean getAllowRecording() { return allowRecording; } public void setAllowRecording(Boolean allowRecording) { this.allowRecording = allowRecording; } public LiveClassStatus getStatus() { return status; } public void setStatus(LiveClassStatus status) { this.status = status; } public Boolean
  */
@@ -186,7 +186,7 @@ public class LiveClass {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets recording duration minutes.
  * Inputs: Boolean live) { isLive = live; } public String getRecordingUrl() { return recordingUrl; } public void setRecordingUrl(String recordingUrl) { this.recordingUrl = recordingUrl; } public Integer getRecordingDurationMinutes() { return recordingDurationMinutes; } public void setRecordingDurationMinutes(Integer recordingDurationMinutes
  * Output: void setIsLive(Boolean live) { isLive = live; } public String getRecordingUrl() { return recordingUrl; } public void setRecordingUrl(String recordingUrl) { this.recordingUrl = recordingUrl; } public Integer getRecordingDurationMinutes() { return recordingDurationMinutes; } public void
  */
@@ -201,7 +201,7 @@ public class LiveClass {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets attendance percentage.
  * Inputs: ) { return totalAttended; } public void setTotalAttended(Integer totalAttended) { this.totalAttended = totalAttended; } public BigDecimal getAttendancePercentage() { return attendancePercentage; } public void setAttendancePercentage(BigDecimal attendancePercentage
  * Output: Integer getTotalAttended() { return totalAttended; } public void setTotalAttended(Integer totalAttended) { this.totalAttended = totalAttended; } public BigDecimal getAttendancePercentage() { return attendancePercentage; } public void
  */

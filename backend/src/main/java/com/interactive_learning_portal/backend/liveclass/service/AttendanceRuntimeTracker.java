@@ -27,7 +27,7 @@ public class AttendanceRuntimeTracker {
     private final ConcurrentMap<StudentClassKey, SessionState> states = new ConcurrentHashMap<>();
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Joins session.
  * Inputs: Long liveClassId, Long studentId, LocalDateTime now
  * Output: void
  */
@@ -42,7 +42,7 @@ public class AttendanceRuntimeTracker {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Leaves session.
  * Inputs: Long liveClassId, Long studentId, LocalDateTime now
  * Output: void
  */
@@ -58,7 +58,7 @@ public class AttendanceRuntimeTracker {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles seconds.
  * Inputs: Long liveClassId, Long studentId, LocalDateTime now
  * Output: long
  */
@@ -78,7 +78,7 @@ public class AttendanceRuntimeTracker {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Checks active.
  * Inputs: Long liveClassId, Long studentId
  * Output: boolean
  */
@@ -94,7 +94,7 @@ public class AttendanceRuntimeTracker {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles between.
  * Inputs: LocalDateTime start, LocalDateTime end
  * Output: long
  */
@@ -115,7 +115,7 @@ public class AttendanceRuntimeTracker {
         private final Long studentId;
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles class key.
  * Inputs: Long liveClassId, Long studentId
  * Output: private
  */
@@ -125,7 +125,7 @@ public class AttendanceRuntimeTracker {
         }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: Object o
  * Output: boolean
  */
@@ -142,7 +142,7 @@ public class AttendanceRuntimeTracker {
         }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles code.
  * Inputs: None
  * Output: int
  */

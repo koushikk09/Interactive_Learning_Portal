@@ -20,13 +20,13 @@ public class SubmitQuizRequest {
     private List<Answer> answers;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets selected option id.
  * Inputs: None
  * Output: List<Answer>
  */
     public List<Answer> getAnswers() { return answers; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets selected option id.
  * Inputs: List<Answer> answers
  * Output: void
  */
@@ -42,25 +42,25 @@ public class SubmitQuizRequest {
         private Long selectedOptionId;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets selected option id.
  * Inputs: None
  * Output: Long
  */
         public Long getQuestionId() { return questionId; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets selected option id.
  * Inputs: Long questionId
  * Output: void
  */
         public void setQuestionId(Long questionId) { this.questionId = questionId; }
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets selected option id.
  * Inputs: None
  * Output: Long
  */
         public Long getSelectedOptionId() { return selectedOptionId; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets selected option id.
  * Inputs: Long selectedOptionId
  * Output: void
  */

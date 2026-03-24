@@ -28,7 +28,7 @@ public class LiveClassStatusService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Checks completed.
  * Inputs: Long classId
  * Output: boolean
  */
@@ -38,7 +38,7 @@ public class LiveClassStatusService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Resolves status.
  * Inputs: Long classId
  * Output: String
  */
@@ -52,7 +52,7 @@ public class LiveClassStatusService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles status.
  * Inputs: String sql, Long classId
  * Output: String
  */

@@ -31,49 +31,49 @@ public class AddQuestionRequest {
     private List<OptionRequest> options;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets is correct.
  * Inputs: None
  * Output: String
  */
     public String getQuestionText() { return questionText; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is correct.
  * Inputs: String questionText
  * Output: void
  */
     public void setQuestionText(String questionText) { this.questionText = questionText; }
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets is correct.
  * Inputs: None
  * Output: String
  */
     public String getQuestionType() { return questionType; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is correct.
  * Inputs: String questionType
  * Output: void
  */
     public void setQuestionType(String questionType) { this.questionType = questionType; }
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets is correct.
  * Inputs: None
  * Output: Integer
  */
     public Integer getMarks() { return marks; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is correct.
  * Inputs: Integer marks
  * Output: void
  */
     public void setMarks(Integer marks) { this.marks = marks; }
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets is correct.
  * Inputs: None
  * Output: List<OptionRequest>
  */
     public List<OptionRequest> getOptions() { return options; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is correct.
  * Inputs: List<OptionRequest> options
  * Output: void
  */
@@ -87,25 +87,25 @@ public class AddQuestionRequest {
         private Boolean isCorrect;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets is correct.
  * Inputs: None
  * Output: String
  */
         public String getOptionText() { return optionText; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is correct.
  * Inputs: String optionText
  * Output: void
  */
         public void setOptionText(String optionText) { this.optionText = optionText; }
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets is correct.
  * Inputs: None
  * Output: Boolean
  */
         public Boolean getIsCorrect() { return isCorrect; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is correct.
  * Inputs: Boolean isCorrect
  * Output: void
  */

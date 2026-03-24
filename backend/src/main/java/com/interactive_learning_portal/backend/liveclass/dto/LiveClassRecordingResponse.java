@@ -21,7 +21,7 @@ public class LiveClassRecordingResponse {
     private String downloadUrl;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -30,7 +30,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets id.
  * Inputs: Long id
  * Output: void
  */
@@ -39,7 +39,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets class id.
  * Inputs: None
  * Output: Long
  */
@@ -48,7 +48,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets class id.
  * Inputs: Long classId
  * Output: void
  */
@@ -57,7 +57,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets file name.
  * Inputs: None
  * Output: String
  */
@@ -66,7 +66,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets file name.
  * Inputs: String fileName
  * Output: void
  */
@@ -75,7 +75,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets content type.
  * Inputs: None
  * Output: String
  */
@@ -84,7 +84,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets content type.
  * Inputs: String contentType
  * Output: void
  */
@@ -93,7 +93,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets size bytes.
  * Inputs: None
  * Output: Long
  */
@@ -102,7 +102,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets size bytes.
  * Inputs: Long sizeBytes
  * Output: void
  */
@@ -111,7 +111,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets duration seconds.
  * Inputs: None
  * Output: Integer
  */
@@ -120,7 +120,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets duration seconds.
  * Inputs: Integer durationSeconds
  * Output: void
  */
@@ -129,7 +129,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets created at.
  * Inputs: None
  * Output: LocalDateTime
  */
@@ -138,7 +138,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets created at.
  * Inputs: LocalDateTime createdAt
  * Output: void
  */
@@ -147,7 +147,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets download url.
  * Inputs: None
  * Output: String
  */
@@ -156,7 +156,7 @@ public class LiveClassRecordingResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets download url.
  * Inputs: String downloadUrl
  * Output: void
  */

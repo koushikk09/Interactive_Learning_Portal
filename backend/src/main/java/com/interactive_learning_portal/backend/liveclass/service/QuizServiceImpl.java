@@ -56,7 +56,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Creates quiz.
  * Inputs: Long classId, Long teacherId, CreateQuizRequest request
  * Output: Quiz
  */
@@ -88,7 +88,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Adds question.
  * Inputs: Long quizId, AddQuestionRequest request
  * Output: QuizQuestion
  */
@@ -135,7 +135,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Activates quiz.
  * Inputs: Long quizId
  * Output: void
  */
@@ -162,7 +162,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Marks live class ended.
  * Inputs: Long quizId
  * Output: void
  */
@@ -176,7 +176,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets quiz questions for teacher.
  * Inputs: Long quizId
  * Output: List<QuestionResponse>
  */
@@ -189,7 +189,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets active quizzes by class.
  * Inputs: Long classId
  * Output: List<QuizResponse>
  */
@@ -203,7 +203,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets quiz questions for student.
  * Inputs: Long quizId
  * Output: List<QuestionResponse>
  */
@@ -216,7 +216,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Builds question responses.
  * Inputs: Long quizId
  * Output: List<QuestionResponse>
  */
@@ -253,7 +253,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Converts to quiz response.
  * Inputs: Quiz quiz
  * Output: QuizResponse
  */
@@ -268,7 +268,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles live class.
  * Inputs: Long classId
  * Output: void
  */

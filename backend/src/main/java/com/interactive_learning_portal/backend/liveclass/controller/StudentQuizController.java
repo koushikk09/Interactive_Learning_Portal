@@ -50,7 +50,7 @@ public class StudentQuizController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets active quizzes by class.
  * Inputs: Long classId, HttpServletRequest httpRequest
  * Output: ResponseEntity<List<QuizResponse>>
  */
@@ -64,7 +64,7 @@ public class StudentQuizController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets questions for quiz.
  * Inputs: Long quizId, HttpServletRequest httpRequest
  * Output: ResponseEntity<List<QuestionResponse>>
  */
@@ -81,7 +81,7 @@ public class StudentQuizController {
      * Start quiz attempt
      */
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Starts quiz.
  * Inputs: Long quizId, Long studentId, HttpServletRequest httpRequest
  * Output: ResponseEntity<QuizAttempt>
  */
@@ -100,7 +100,7 @@ public class StudentQuizController {
      * Submit quiz answers
      */
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Submits quiz.
  * Inputs: Long attemptId, SubmitQuizRequest request, HttpServletRequest httpRequest
  * Output: ResponseEntity<QuizResultResponse>
  */

@@ -42,7 +42,7 @@ public class PollController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Creates item.
  * Inputs: PollCreateRequest request, HttpServletRequest httpRequest
  * Output: PollResponse
  */
@@ -54,7 +54,7 @@ public class PollController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: Long pollId, PollVoteRequest request, HttpServletRequest httpRequest
  * Output: PollResponse
  */
@@ -67,7 +67,7 @@ public class PollController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Closes item.
  * Inputs: Long pollId, HttpServletRequest httpRequest
  * Output: PollResponse
  */
@@ -79,7 +79,7 @@ public class PollController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets by live class.
  * Inputs: Long liveClassId, HttpServletRequest httpRequest
  * Output: List<PollResponse>
  */

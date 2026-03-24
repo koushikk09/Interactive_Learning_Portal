@@ -58,7 +58,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Creates poll.
  * Inputs: PollCreateRequest request
  * Output: PollResponse
  */
@@ -86,7 +86,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: Long pollId, PollVoteRequest request
  * Output: PollResponse
  */
@@ -122,7 +122,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Closes poll.
  * Inputs: Long pollId
  * Output: PollResponse
  */
@@ -133,7 +133,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets by id.
  * Inputs: Long pollId
  * Output: PollResponse
  */
@@ -142,7 +142,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets by live class.
  * Inputs: Long liveClassId
  * Output: List<PollResponse>
  */
@@ -154,7 +154,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets poll entity.
  * Inputs: Long pollId
  * Output: Poll
  */
@@ -164,7 +164,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Validates create request.
  * Inputs: PollCreateRequest request
  * Output: void
  */
@@ -188,7 +188,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Ensures live class is ongoing.
  * Inputs: LiveClass liveClass
  * Output: void
  */
@@ -199,7 +199,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Ensures student joined.
  * Inputs: Long liveClassId, Long studentId
  * Output: void
  */
@@ -213,7 +213,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Converts to response.
  * Inputs: Poll poll
  * Output: PollResponse
  */
@@ -239,7 +239,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles options.
  * Inputs: Poll poll
  * Output: List<String>
  */
@@ -262,7 +262,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles legacy columns.
  * Inputs: Poll poll
  * Output: List<String>
  */
@@ -273,7 +273,7 @@ public class PollService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles options.
  * Inputs: List<String> options
  * Output: String
  */

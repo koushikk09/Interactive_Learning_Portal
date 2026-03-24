@@ -18,35 +18,35 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
 // Section: Fields and dependencies
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by live class id and is active true.
  * Inputs: Long classId
  * Output: List<Quiz>
  */
     List<Quiz> findByLiveClass_IdAndIsActiveTrue(Long classId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by live class id order by created at desc.
  * Inputs: Long classId
  * Output: List<Quiz>
  */
     List<Quiz> findByLiveClass_IdOrderByCreatedAtDesc(Long classId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds first by live class id order by created at desc.
  * Inputs: Long classId
  * Output: Optional<Quiz>
  */
     Optional<Quiz> findFirstByLiveClass_IdOrderByCreatedAtDesc(Long classId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds top by live class id order by id desc.
  * Inputs: Long classId
  * Output: Optional<Quiz>
  */
     Optional<Quiz> findTopByLiveClass_IdOrderByIdDesc(Long classId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds top by class id native.
  * Inputs: Long classId
  * Output: Optional<Quiz>
  */
@@ -54,14 +54,14 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
     Optional<Quiz> findTopByClassIdNative(@Param("classId") Long classId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Counts by live class id.
  * Inputs: Long classId
  * Output: long
  */
     long countByLiveClass_Id(Long classId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Counts by live class id and is active true.
  * Inputs: Long classId
  * Output: long
  */

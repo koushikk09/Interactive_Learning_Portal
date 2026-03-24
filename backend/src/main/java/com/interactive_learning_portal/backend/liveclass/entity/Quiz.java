@@ -72,7 +72,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -81,7 +81,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets id.
  * Inputs: Long id
  * Output: void
  */
@@ -90,7 +90,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets quiz id.
  * Inputs: None
  * Output: Long
  */
@@ -99,7 +99,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets quiz id.
  * Inputs: Long quizId
  * Output: void
  */
@@ -108,7 +108,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class.
  * Inputs: None
  * Output: LiveClass
  */
@@ -117,7 +117,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class.
  * Inputs: LiveClass liveClass
  * Output: void
  */
@@ -127,7 +127,7 @@ public class Quiz {
 
     // Kept for compatibility with existing request field name classId.
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets class id.
  * Inputs: None
  * Output: Long
  */
@@ -136,7 +136,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets class id.
  * Inputs: Long classId
  * Output: void
  */
@@ -152,7 +152,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets teacher.
  * Inputs: None
  * Output: Teacher
  */
@@ -161,7 +161,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets teacher.
  * Inputs: Teacher teacher
  * Output: void
  */
@@ -170,7 +170,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets teacher id.
  * Inputs: None
  * Output: Long
  */
@@ -179,7 +179,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets teacher id.
  * Inputs: Long teacherId
  * Output: void
  */
@@ -195,7 +195,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets title.
  * Inputs: None
  * Output: String
  */
@@ -204,7 +204,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets title.
  * Inputs: String title
  * Output: void
  */
@@ -213,7 +213,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets total marks.
  * Inputs: None
  * Output: Integer
  */
@@ -222,7 +222,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets total marks.
  * Inputs: Integer totalMarks
  * Output: void
  */
@@ -231,7 +231,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets duration minutes.
  * Inputs: None
  * Output: Integer
  */
@@ -240,7 +240,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets duration minutes.
  * Inputs: Integer durationMinutes
  * Output: void
  */
@@ -249,7 +249,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets is active.
  * Inputs: None
  * Output: Boolean
  */
@@ -258,7 +258,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is active.
  * Inputs: Boolean active
  * Output: void
  */
@@ -267,7 +267,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class ended.
  * Inputs: None
  * Output: Boolean
  */
@@ -276,7 +276,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class ended.
  * Inputs: Boolean liveClassEnded
  * Output: void
  */
@@ -285,7 +285,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets created at.
  * Inputs: None
  * Output: LocalDateTime
  */
@@ -294,7 +294,7 @@ public class Quiz {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets created at.
  * Inputs: LocalDateTime createdAt
  * Output: void
  */
