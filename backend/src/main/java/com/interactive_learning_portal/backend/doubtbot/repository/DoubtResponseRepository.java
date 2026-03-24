@@ -1,10 +1,5 @@
-/**
+/** Author name: Emireddy Roshini
  * Repository interface for managing `DoubtResponse` entities.
- *
- * Extends `JpaRepository` to provide standard CRUD operations and
- * custom queries for fetching responses, counting them, and
- * updating read status.
- *
  * Key query methods:
  *
  * 1. `findByDoubtIdWithAttachments(Long doubtId)`:
@@ -19,10 +14,6 @@
  *    - Marks all unread teacher responses for a given doubt as read.
  *    - This is called when a student opens the doubt to view responses.
  *    - Uses a `@Modifying` query to perform bulk update efficiently.
- *
- * Usage:
- * - Supports fetching full-detail doubt views, counting responses,
- *   and updating read-status for notifications.
  */
 package com.interactive_learning_portal.backend.doubtbot.repository;
 

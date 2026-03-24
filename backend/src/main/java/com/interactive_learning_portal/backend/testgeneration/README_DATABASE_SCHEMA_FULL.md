@@ -1,3 +1,6 @@
+﻿<!-- Author: M. Chandrika Sruthi-Intern Batch 3 -->
+<!-- Description: Documents the consolidated database schema used by the test generation module. -->
+
 # Full Database Schema (Raw SQL)
 
 Below is the consolidated SQL schema you provided, with spacing normalized and obvious syntax issues fixed (missing `);`, `\REFERENCES` typo, and duplicate `notes` table removed).

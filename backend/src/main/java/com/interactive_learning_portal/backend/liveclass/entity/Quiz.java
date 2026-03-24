@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: JPA entity mapping for liveclass data.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -15,7 +20,10 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "quizzes")
+// Feature: Liveclass module component
 public class Quiz {
+
+// Section: Fields and dependencies
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,35 +71,75 @@ public class Quiz {
         }
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getId() {
         return id;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long id
+ * Output: void
+ */
     public void setId(Long id) {
         this.id = id;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getQuizId() {
         return id;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long quizId
+ * Output: void
+ */
     public void setQuizId(Long quizId) {
         this.id = quizId;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: LiveClass
+ */
     public LiveClass getLiveClass() {
         return liveClass;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: LiveClass liveClass
+ * Output: void
+ */
     public void setLiveClass(LiveClass liveClass) {
         this.liveClass = liveClass;
     }
 
     // Kept for compatibility with existing request field name classId.
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getClassId() {
         return liveClass != null ? liveClass.getId() : null;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long classId
+ * Output: void
+ */
     public void setClassId(Long classId) {
         if (classId == null) {
             this.liveClass = null;
@@ -103,18 +151,38 @@ public class Quiz {
         this.liveClass.setId(classId);
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Teacher
+ */
     public Teacher getTeacher() {
         return teacher;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Teacher teacher
+ * Output: void
+ */
     public void setTeacher(Teacher teacher) {
         this.teacher = teacher;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getTeacherId() {
         return teacher != null ? teacher.getId() : null;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long teacherId
+ * Output: void
+ */
     public void setTeacherId(Long teacherId) {
         if (teacherId == null) {
             this.teacher = null;
@@ -126,50 +194,110 @@ public class Quiz {
         this.teacher.setId(teacherId);
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: String
+ */
     public String getTitle() {
         return title;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: String title
+ * Output: void
+ */
     public void setTitle(String title) {
         this.title = title;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Integer
+ */
     public Integer getTotalMarks() {
         return totalMarks;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Integer totalMarks
+ * Output: void
+ */
     public void setTotalMarks(Integer totalMarks) {
         this.totalMarks = totalMarks;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Integer
+ */
     public Integer getDurationMinutes() {
         return durationMinutes;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Integer durationMinutes
+ * Output: void
+ */
     public void setDurationMinutes(Integer durationMinutes) {
         this.durationMinutes = durationMinutes;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Boolean
+ */
     public Boolean getIsActive() {
         return isActive;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Boolean active
+ * Output: void
+ */
     public void setIsActive(Boolean active) {
         isActive = active;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Boolean
+ */
     public Boolean getLiveClassEnded() {
         return liveClassEnded;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Boolean liveClassEnded
+ * Output: void
+ */
     public void setLiveClassEnded(Boolean liveClassEnded) {
         this.liveClassEnded = liveClassEnded;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: LocalDateTime
+ */
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: LocalDateTime createdAt
+ * Output: void
+ */
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }

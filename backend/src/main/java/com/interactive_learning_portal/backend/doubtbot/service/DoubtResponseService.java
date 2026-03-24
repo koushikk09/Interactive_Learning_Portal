@@ -1,4 +1,4 @@
-/**
+/** Author name: Emireddy Roshini
  * Service layer for managing responses to doubts/questions.
  *
  * Responsibilities:
@@ -7,36 +7,6 @@
  * - Mark responses as helpful (student feedback on teacher responses).
  * - Retrieve all responses for a given doubt with associated attachments.
  * - Convert `DoubtResponse` entities to `DoubtResponseDTO`s for API responses.
- *
- * Key operations:
- *
- * 1. `createResponse(CreateDoubtResponseRequest req)`:
- *    - Creates a new response for a given doubt.
- *    - Updates the parent doubt status to RESPONDED if the responder is a teacher.
- *    - Saves the response and returns a fully populated `DoubtResponseDTO`.
- *
- * 2. `addAttachmentToResponse(Long responseId, MultipartFile file)`:
- *    - Attaches a file to a specific response.
- *    - Stores the file using `FileStorageService`.
- *    - Saves a `DoubtAttachment` with both `doubtId` and `responseId` set.
- *    - Returns the saved attachment as `AttachmentDTO`.
- *
- * 3. `markHelpful(Long responseId, boolean isHelpful)`:
- *    - Updates the `isHelpful` flag on a response to track student feedback.
- *
- * 4. `getResponsesByDoubt(Long doubtId)`:
- *    - Fetches all responses for a doubt, including attachments.
- *    - Returns a list of `DoubtResponseDTO`s.
- *
- * 5. `toDTO(DoubtResponse r)` (private):
- *    - Converts a `DoubtResponse` entity into a `DoubtResponseDTO`.
- *    - Resolves responder name and image if the responder is a teacher.
- *    - Fetches all attachments associated with the response.
- *
- * Notes:
- * - Uses a unified attachment table; `response_id` distinguishes between question vs response attachments.
- * - Methods are transactional where necessary to maintain data integrity.
- * - Logs creation events for auditing/debugging.
  */
 package com.interactive_learning_portal.backend.doubtbot.service;
 

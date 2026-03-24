@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Contains business logic for liveclass features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.liveclass.dto.AttendanceSummaryResponse;
@@ -18,7 +23,10 @@ import java.util.List;
 import java.util.Map;
 
 @Service
+// Feature: Liveclass module component
 public class AttendanceService {
+
+// Section: Fields and dependencies
 
     private final AttendanceRepository attendanceRepo;
     private final LiveClassRepository liveClassRepo;
@@ -26,6 +34,11 @@ public class AttendanceService {
     private final QuizRepository quizRepository;
     private final QuizAttemptRepository quizAttemptRepository;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: AttendanceRepository attendanceRepo, LiveClassRepository liveClassRepo, AttendanceRuntimeTracker runtimeTracker, QuizRepository quizRepository, QuizAttemptRepository quizAttemptRepository
+ * Output: Instance of class
+ */
     public AttendanceService(AttendanceRepository attendanceRepo,
                              LiveClassRepository liveClassRepo,
                              AttendanceRuntimeTracker runtimeTracker,
@@ -38,6 +51,11 @@ public class AttendanceService {
         this.quizAttemptRepository = quizAttemptRepository;
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId
+ * Output: Attendance
+ */
     public Attendance trackJoin(Long liveClassId, Long studentId) {
         LiveClass liveClass = liveClassRepo.findById(liveClassId)
                 .orElseThrow(() -> new RuntimeException("Live class not found"));
@@ -53,6 +71,11 @@ public class AttendanceService {
         return attendanceRepo.save(attendance);
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId
+ * Output: Attendance
+ */
     public Attendance trackLeave(Long liveClassId, Long studentId) {
         LiveClass liveClass = liveClassRepo.findById(liveClassId)
                 .orElseThrow(() -> new RuntimeException("Live class not found"));
@@ -82,6 +105,11 @@ public class AttendanceService {
         return attendanceRepo.save(attendance);
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId
+ * Output: Attendance
+ */
     public Attendance getStudentAttendance(Long liveClassId,
                                            Long studentId) {
 
@@ -92,6 +120,11 @@ public class AttendanceService {
         return attendanceRepo.save(attendance);
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId
+ * Output: Map<String, Object>
+ */
     public Map<String, Object> getAttendanceReport(Long liveClassId) {
 
         List<Attendance> list = refreshStatuses(liveClassId);
@@ -118,6 +151,11 @@ public class AttendanceService {
         return report;
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId
+ * Output: List<Attendance>
+ */
     public List<Attendance> refreshStatuses(Long liveClassId) {
         List<Attendance> list = attendanceRepo.findByLiveClass_Id(liveClassId);
         for (Attendance attendance : list) {
@@ -126,6 +164,11 @@ public class AttendanceService {
         return attendanceRepo.saveAll(list);
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long studentId
+ * Output: AttendanceSummaryResponse
+ */
     public AttendanceSummaryResponse getCompletedAttendanceSummary(Long studentId) {
         List<LiveClass> completedClasses = liveClassRepo.findByStatus(LiveClassStatus.COMPLETED);
         List<Attendance> list = attendanceRepo.findByStudent_IdAndLiveClass_Status(studentId, LiveClassStatus.COMPLETED);
@@ -164,6 +207,11 @@ public class AttendanceService {
         return response;
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId
+ * Output: boolean
+ */
     public boolean isEligibleForQuiz(Long liveClassId, Long studentId) {
         LiveClass liveClass = liveClassRepo.findById(liveClassId)
                 .orElseThrow(() -> new RuntimeException("Live class not found"));
@@ -184,6 +232,11 @@ public class AttendanceService {
         return status == AttendanceStatus.PRESENT;
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: LiveClass liveClass, Long studentId
+ * Output: AttendanceStatus
+ */
     private AttendanceStatus resolveStatus(LiveClass liveClass, Long studentId) {
         if (liveClass == null || studentId == null) {
             return AttendanceStatus.ABSENT;
@@ -208,6 +261,11 @@ public class AttendanceService {
         return attendedSeconds >= halfDurationSeconds ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT;
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId
+ * Output: boolean
+ */
     private boolean hasQuizAttempt(Long liveClassId, Long studentId) {
         if (liveClassId == null || studentId == null) {
             return false;

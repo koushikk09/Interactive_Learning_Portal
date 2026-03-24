@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains business logic for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.io.IOException;
@@ -35,6 +40,9 @@ public class PdfQuestionImportService {
         this.questionService = questionService;
     }
 
+    // Purpose: Handles the extractText operation for this feature.
+    // Inputs: MultipartFile file
+    // Output: String
     public String extractText(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PDF file is required");
@@ -51,6 +59,9 @@ public class PdfQuestionImportService {
         }
     }
 
+    // Purpose: Handles the parseQuestions operation for this feature.
+    // Inputs: String rawText, Integer subjectId, Integer topicId, Integer chapterId, String difficulty, Integer marks, Long createdBy
+    // Output: List<Question>
     public List<Question> parseQuestions(String rawText,
                                          Integer subjectId,
                                          Integer topicId,
@@ -113,6 +124,9 @@ public class PdfQuestionImportService {
         return questions;
     }
 
+    // Purpose: Handles the importFromPdf operation for this feature.
+    // Inputs: MultipartFile file, Integer subjectId, Integer topicId, Integer chapterId, String difficulty, Integer marks, Long createdBy, boolean persist
+    // Output: List<Question>
     public List<Question> importFromPdf(MultipartFile file,
                                         Integer subjectId,
                                         Integer topicId,
@@ -148,10 +162,16 @@ public class PdfQuestionImportService {
             this.questionText = questionText;
         }
 
+    // Purpose: Handles the isValid operation for this feature.
+    // Inputs: None
+    // Output: boolean
         private boolean isValid() {
             return questionText != null && !questionText.isBlank() && options.size() >= 2;
         }
 
+    // Purpose: Handles the build operation for this feature.
+    // Inputs: Integer subjectId, Integer topicId, Integer chapterId, String difficulty, Integer marks, Long createdBy
+    // Output: Question
         private Question build(Integer subjectId,
                                Integer topicId,
                                Integer chapterId,
@@ -191,6 +211,9 @@ public class PdfQuestionImportService {
             return q;
         }
 
+    // Purpose: Handles the parseCorrectIndex operation for this feature.
+    // Inputs: String key
+    // Output: int
         private int parseCorrectIndex(String key) {
             if (key == null || key.isBlank()) {
                 return -1;
@@ -206,6 +229,9 @@ public class PdfQuestionImportService {
         }
     }
 
+    // Purpose: Handles the extractOptionsFromLine operation for this feature.
+    // Inputs: String line
+    // Output: List<String>
     private List<String> extractOptionsFromLine(String line) {
         if (line == null || line.isBlank()) {
             return List.of();

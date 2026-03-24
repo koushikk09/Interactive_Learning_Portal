@@ -1,3 +1,9 @@
+/** Author name : Roshini Emireddy
+ * Endpoints used by students and parents to submit feedback.
+ *
+ * All routes are under /api/feedback and require a valid JWT.
+ * The userId is always extracted from the JWT — never trusted from the request body.
+ */
 package com.interactive_learning_portal.backend.feedback.controller;
 
 import com.interactive_learning_portal.backend.config.JwtUtil;
@@ -12,12 +18,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-/**
- * Endpoints used by students and parents to submit feedback.
- *
- * All routes are under /api/feedback and require a valid JWT.
- * The userId is always extracted from the JWT — never trusted from the request body.
- */
 @RestController
 @RequestMapping("/api/feedback")
 public class FeedbackController {

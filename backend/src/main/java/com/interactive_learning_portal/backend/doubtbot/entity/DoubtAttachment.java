@@ -1,34 +1,5 @@
-/**
+/**  Author name: Emireddy Roshini
  * Entity representing a single attachment for both doubt questions and doubt responses.
- *
- * Table: "doubt_attachments"
- *
- * Key concepts:
- * - A single table is used for both question and response attachments.
- *   - `response` is NULL → attachment belongs to the doubt question (uploaded by student).
- *   - `response` is NOT NULL → attachment belongs to a specific doubt response (uploaded by teacher or student).
- *
- * Fields:
- * 1. `id`: primary key of the attachment.
- * 2. `doubt`: many-to-one relationship linking the attachment to its parent doubt.
- * 3. `response`: optional many-to-one relationship linking to a specific doubt response.
- * 4. `fileName`: original name of the uploaded file.
- * 5. `fileUrl`: URL/path where the file is stored (required).
- * 6. `fileType`: MIME type or file format (e.g., "image/png", "pdf").
- * 7. `fileSizeKb`: size of the file in kilobytes.
- * 8. `createdAt`: automatically generated timestamp when the attachment was created.
- *
- * Convenience helpers:
- * - `isQuestionAttachment()`: returns true if this file belongs to the main doubt question.
- * - `isResponseAttachment()`: returns true if this file belongs to a doubt response.
- *
- * Indexes:
- * - `idx_da_doubt_id`: improves queries by doubt_id.
- * - `idx_da_response_id`: improves queries by response_id.
- *
- * Usage:
- * - Supports file attachments for doubts in a unified way, enabling the frontend
- *   to display question and response files consistently.
  */
 package com.interactive_learning_portal.backend.doubtbot.entity;
 

@@ -1,3 +1,9 @@
+/** Author name: Emireddy roshini. This file has admin filtering api's
+ * Admin-only endpoints for viewing and managing feedback.
+ *
+ * Routes: /api/admin/feedback/**
+ * Admin does NOT create feedback — only reads, filters, and updates status.
+ */
 package com.interactive_learning_portal.backend.feedback.controller;
 
 import com.interactive_learning_portal.backend.feedback.dto.FeedbackRequest;
@@ -9,13 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-
-/**
- * Admin-only endpoints for viewing and managing feedback.
- *
- * Routes: /api/admin/feedback/**
- * Admin does NOT create feedback — only reads, filters, and updates status.
- */
 @RestController
 @RequestMapping("/api/admin/feedback")
 public class AdminFeedbackController {

@@ -1,3 +1,7 @@
+// Author name: Roshini Emireddy
+// This service handles all feedback operations in the application
+// It allows users (students, parents, etc.) to submit feedback with optional attachments
+// It also lets admins view, filter, and update feedback for management and analytics
 package com.interactive_learning_portal.backend.feedback.service;
 
 import com.interactive_learning_portal.backend.authnotes.entity.Student;
@@ -56,7 +60,7 @@ public class FeedbackService {
             CourseRepository courseRepo,
             StudentPurchaseRepository purchaseRepo,
             FileStorageService fileStorageService,
-            ParentStudentMappingRepository mappingRepo   // ✅ ADD THIS
+            ParentStudentMappingRepository mappingRepo
     ) {
         this.feedbackRepo       = feedbackRepo;
         this.attachmentRepo     = attachmentRepo;
@@ -67,7 +71,7 @@ public class FeedbackService {
         this.courseRepo         = courseRepo;
         this.purchaseRepo       = purchaseRepo;
         this.fileStorageService = fileStorageService;
-        this.mappingRepo        = mappingRepo;          // ✅ ADD THIS
+        this.mappingRepo        = mappingRepo;
     }
 
     // ─────────────────────────────────────────────────────────────────────────

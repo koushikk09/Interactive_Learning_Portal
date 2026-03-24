@@ -1,6 +1,6 @@
 package com.interactive_learning_portal.backend.authnotes.entity;
 
-import com.interactive_learning_portal.backend.authnotes.enums.OtpPurpose;
+import com.interactive_learning_portal.backend.authnotes.enums.VerificationPurpose;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -23,7 +23,8 @@ public class VerificationToken {
     private String token;
 
     @Enumerated(EnumType.STRING)
-    private OtpPurpose purpose;
+    @Column(name = "purpose")
+    private VerificationPurpose purpose;
 
     private LocalDateTime expiresAt;
 

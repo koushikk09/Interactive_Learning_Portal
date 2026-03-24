@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Handles REST API endpoints for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.controller;
 
 import java.util.List;
@@ -33,27 +38,42 @@ public class TestAttemptController {
     }
 
     @GetMapping("/{attemptId}")
+    // Purpose: Handles the getAttempt operation for this feature.
+    // Inputs: Long attemptId
+    // Output: ResponseEntity<TestAttempt>
     public ResponseEntity<TestAttempt> getAttempt(@PathVariable Long attemptId) {
         return ResponseEntity.ok(attemptService.getAttemptById(attemptId));
     }
 
     @PostMapping("/start/{testId}")
+    // Purpose: Handles the startTest operation for this feature.
+    // Inputs: Long testId
+    // Output: ResponseEntity<TestAttempt>
     public ResponseEntity<TestAttempt> startTest(@PathVariable Long testId) {
         return ResponseEntity.ok(attemptService.startTestAttempt(testId));
     }
 
     @PostMapping("/start")
+    // Purpose: Handles the startTestByNumber operation for this feature.
+    // Inputs: Integer testNumber
+    // Output: ResponseEntity<TestAttempt>
     public ResponseEntity<TestAttempt> startTestByNumber(@RequestParam Integer testNumber) {
         Test test = testGenerationService.getTestByNumber(testNumber);
         return ResponseEntity.ok(attemptService.startTestAttempt(test.getId()));
     }
 
     @GetMapping("/{attemptId}/questions")
+    // Purpose: Handles the getQuestions operation for this feature.
+    // Inputs: Long attemptId
+    // Output: ResponseEntity<List<TestAttemptQuestion>>
     public ResponseEntity<List<TestAttemptQuestion>> getQuestions(@PathVariable Long attemptId) {
         return ResponseEntity.ok(attemptService.getQuestionsForAttempt(attemptId));
     }
 
     @GetMapping({"/question/{attemptQuestionId}/hint", "/questions/{attemptQuestionId}/hint"})
+    // Purpose: Handles the getHint operation for this feature.
+    // Inputs: Long attemptQuestionId
+    // Output: ResponseEntity<String>
     public ResponseEntity<String> getHint(@PathVariable Long attemptQuestionId) {
         return ResponseEntity.ok(attemptService.getHint(attemptQuestionId));
     }
@@ -62,6 +82,9 @@ public class TestAttemptController {
             "/{attemptId}/question/{attemptQuestionId}/hint",
             "/{attemptId}/questions/{attemptQuestionId}/hint"
     })
+    // Purpose: Handles the getHintByAttempt operation for this feature.
+    // Inputs: Long attemptId, Long attemptQuestionId
+    // Output: ResponseEntity<String>
     public ResponseEntity<String> getHintByAttempt(
             @PathVariable Long attemptId,
             @PathVariable Long attemptQuestionId) {
@@ -69,6 +92,9 @@ public class TestAttemptController {
     }
 
     @PostMapping("/{attemptId}/answer")
+    // Purpose: Handles the submitAnswer operation for this feature.
+    // Inputs: Long attemptId, SubmitAnswerRequest request
+    // Output: ResponseEntity<TestAttemptQuestion>
     public ResponseEntity<TestAttemptQuestion> submitAnswer(
             @PathVariable Long attemptId,
             @Valid @RequestBody SubmitAnswerRequest request) {
@@ -83,6 +109,9 @@ public class TestAttemptController {
     }
 
     @PostMapping("/{attemptId}/submit")
+    // Purpose: Handles the submitTest operation for this feature.
+    // Inputs: Long attemptId
+    // Output: ResponseEntity<TestAttempt>
     public ResponseEntity<TestAttempt> submitTest(@PathVariable Long attemptId) {
         return ResponseEntity.ok(attemptService.submitTest(attemptId));
     }

@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Contains business logic for liveclass features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassRecordingResponse;
@@ -16,17 +21,30 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+// Feature: Liveclass module component
 public class LiveClassRecordingService {
+
+// Section: Fields and dependencies
 
     private final LiveClassRecordingRepository recordingRepository;
     private final LiveClassRepository liveClassRepository;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: LiveClassRecordingRepository recordingRepository, LiveClassRepository liveClassRepository
+ * Output: Instance of class
+ */
     public LiveClassRecordingService(LiveClassRecordingRepository recordingRepository,
                                      LiveClassRepository liveClassRepository) {
         this.recordingRepository = recordingRepository;
         this.liveClassRepository = liveClassRepository;
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, MultipartFile file, Integer durationSeconds
+ * Output: LiveClassRecordingResponse
+ */
     public LiveClassRecordingResponse upload(Long liveClassId, MultipartFile file, Integer durationSeconds) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Recording file is required");
@@ -59,6 +77,11 @@ public class LiveClassRecordingService {
         return toResponse(saved);
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId
+ * Output: List<LiveClassRecordingResponse>
+ */
     public List<LiveClassRecordingResponse> listByClass(Long liveClassId) {
         return recordingRepository.findByLiveClass_IdOrderByCreatedAtDesc(liveClassId)
                 .stream()
@@ -66,11 +89,21 @@ public class LiveClassRecordingService {
                 .collect(Collectors.toList());
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long recordingId
+ * Output: LiveClassRecording
+ */
     public LiveClassRecording getRecordingEntity(Long recordingId) {
         return recordingRepository.findById(recordingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recording not found"));
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: LiveClassRecording recording
+ * Output: LiveClassRecordingResponse
+ */
     private LiveClassRecordingResponse toResponse(LiveClassRecording recording) {
         LiveClassRecordingResponse response = new LiveClassRecordingResponse();
         response.setId(recording.getId());

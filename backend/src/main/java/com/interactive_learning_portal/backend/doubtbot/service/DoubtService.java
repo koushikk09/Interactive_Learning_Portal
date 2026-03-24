@@ -1,4 +1,4 @@
-/**
+/** Author name: Emireddy Roshini
  * Service layer for managing doubts/questions submitted by students and
  * their associated operations.
  *
@@ -12,62 +12,6 @@
  * - Fetching distinct student lists and subject lists for teachers.
  * - Counting unread teacher responses for notification badges.
  * - Scheduled cleanup of resolved doubts older than a specified period.
- *
- * Key operations:
- *
- * 1. Student-specific operations:
- *    - `createDoubt(CreateDoubtRequest req)`:
- *        Creates a new doubt for a student if they have access to the subject.
- *
- *    - `addAttachmentToDoubt(Long doubtId, MultipartFile file)`:
- *        Attaches a file to a student's doubt. Ownership is verified in controller.
- *
- *    - `getDoubtsByStudent(...)` / `getDoubtsByStudentAndSubject(...)` / `getDoubtsByStudentAndSubjectName(...)`:
- *        Fetch all doubts for a student optionally filtered by subject or subject name.
- *
- *    - `getStudentAccessibleSubjectsWithUnread(Long studentId)`:
- *        Returns all subjects accessible to a student with counts of unread teacher responses.
- *
- *    - `getStudentSubjectDropdown(Long studentId)`:
- *        Returns grouped subjects for dropdown display along with unread counts.
- *
- * 2. Teacher-specific operations:
- *    - `getDistinctSubjectNamesForTeacher()`:
- *        Returns all distinct subject names for teacher dashboards.
- *
- *    - `getDoubtsBySubjectName(...)` / `getDoubtsBySubjectId(...)`:
- *        Fetch doubts for a subject, optionally filtered by status.
- *
- *    - `getStudentsBySubjectName(String subjectName)`:
- *        Returns the list of students who have doubts in the given subject.
- *
- * 3. Single doubt operations:
- *    - `getDoubtById(Long doubtId)`:
- *        Fetch a doubt with attachments and mark unread teacher responses as read.
- *
- *    - `resolveDoubt(Long doubtId)`:
- *        Marks a doubt as resolved with timestamp and updates status.
- *
- * 4. Scheduler operations:
- *    - `deleteOldResolvedDoubts()`:
- *        Runs daily at 2 AM to delete resolved doubts older than 7 days.
- *
- * 5. Private helpers:
- *    - Access control:
- *        `getAccessibleSubjectIds`, `hasAccessToSubject` verify student access.
- *
- *    - Ownership check:
- *        `verifyDoubtOwnership` ensures students can only modify their own doubts.
- *
- *    - Converters:
- *        `toDTO(Doubt)`, `toResponseDTO(DoubtResponse)`, `toAttachmentDTO(DoubtAttachment)`
- *        transform entities into their respective DTOs for API responses, including
- *        resolving student/teacher names and fetching attachments.
- *
- * Notes:
- * - Uses a unified attachment table where `response_id` distinguishes between question and response attachments.
- * - Uses `@Transactional` for create/update operations and `@Transactional(readOnly = true)` for read-only operations.
- * - Logging included for key creation and scheduled cleanup events.
  */
 package com.interactive_learning_portal.backend.doubtbot.service;
 

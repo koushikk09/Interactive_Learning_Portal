@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Defines the persistence model for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.entity;
 
 import java.math.BigDecimal;

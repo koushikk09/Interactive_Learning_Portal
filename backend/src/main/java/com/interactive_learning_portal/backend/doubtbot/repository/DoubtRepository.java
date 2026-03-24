@@ -1,4 +1,4 @@
-/**
+/** Author name: Emireddy Roshini
  * Repository interface for managing `Doubt` entities.
  *
  * Extends `JpaRepository` to provide standard CRUD operations, plus
@@ -33,7 +33,7 @@
  *
  * 3. Fetch with attachments:
  *    - `findByIdWithAttachments(Long id)`:
- *      Fetch a doubt with all attachments using LEFT JOIN FETCH to avoid N+1 problem.
+ *      Fetch a doubt with all attachments.
  *
  * 4. Teacher student-list panel:
  *    - `findDistinctStudentIdsBySubjectIds(List<Long> subjectIds)`:
@@ -46,10 +46,6 @@
  * 6. Unread notification counts:
  *    - `countUnreadTeacherResponsesByStudentAndSubjects(Long studentId, List<Long> subjectIds)`:
  *      Counts unread teacher responses for a student across specified subjects.
- *
- * Usage:
- * - Supports student and teacher dashboards, notifications, grouping by subject,
- *   attachment loading optimization, and scheduled cleanup of old doubts.
  */
 
 package com.interactive_learning_portal.backend.doubtbot.repository;

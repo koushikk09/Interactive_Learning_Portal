@@ -1,3 +1,7 @@
+// Author name : Emireddy Roshini
+// This entity represents attachments linked to a feedback
+// It stores file details like URL, name, and type for each uploaded file
+// Each attachment is linked to a Feedback using a many-to-one relationship
 package com.interactive_learning_portal.backend.feedback.entity;
 
 import jakarta.persistence.*;
