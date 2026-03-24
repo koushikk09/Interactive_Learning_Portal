@@ -23,11 +23,6 @@
  *    - Ensures that students can only modify or upload attachments to their own doubts.
  *    - Ownership validation is enforced before allowing attachment uploads.
  *
- * DESIGN NOTES:
- *    - Delegates business logic to DoubtService.
- *    - Uses StudentService to map authenticated users to student records.
- *    - Wraps all responses in a standard ApiResponse format for consistency.
- *
  * ENDPOINT BASE PATH:
  *    /api/doubts
  */

@@ -1,9 +1,5 @@
-/**
+/** Author name: Emireddy Roshini
  * Repository interface for managing `DoubtAttachment` entities.
- *
- * Extends `JpaRepository` to provide standard CRUD operations and custom queries
- * for retrieving attachments associated with doubts and responses.
- *
  * Custom query methods:
  * 1. `findByDoubtIdAndResponseIsNull(Long doubtId)`:
  *    - Returns all attachments that belong to the main doubt question (i.e., response_id IS NULL).

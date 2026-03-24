@@ -29,12 +29,6 @@
  *    - Uses Spring Security (@AuthenticationPrincipal) to identify the logged-in user.
  *    - Dynamically determines whether the user is a STUDENT or TEACHER.
  *    - Maps authenticated user to respective Student or Teacher entity.
- *
- * DESIGN NOTES:
- *    - Business logic is delegated to DoubtResponseService.
- *    - StudentService and TeacherService are used to resolve domain-specific IDs.
- *    - All responses are wrapped in a standard ApiResponse format for consistency.
- *
  * ENDPOINT BASE PATH:
  *    /api/doubts/responses
  */

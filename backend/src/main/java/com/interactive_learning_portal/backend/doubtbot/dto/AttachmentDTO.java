@@ -1,4 +1,4 @@
-/**
+/** Author name: Emireddy Roshini
  * AttachmentDTO is a unified Data Transfer Object used to represent file attachments
  * associated with doubts and doubt responses.
  *
@@ -8,25 +8,6 @@
  * USAGE LOGIC:
  *    - If responseId is NULL  → the attachment belongs to a doubt (question).
  *    - If responseId is NOT NULL → the attachment belongs to a doubt response (answer).
- *
- * FIELDS:
- *    - id          : Unique identifier of the attachment.
- *    - doubtId     : ID of the associated doubt.
- *    - responseId  : ID of the associated response (nullable).
- *    - fileName    : Original name of the uploaded file.
- *    - fileUrl     : Accessible URL to retrieve/view the file.
- *    - fileType    : MIME type of the file (e.g., image/png, application/pdf).
- *    - fileSizeKb  : File size in kilobytes.
- *    - createdAt   : Timestamp when the file was uploaded.
- *
- * CORE FEATURES:
- *    - Supports both question and response attachments using a single DTO.
- *    - Enables easy rendering of attachments in UI (images, PDFs, etc.).
- *    - Designed for efficient data transfer between backend and frontend.
- *
- * DESIGN NOTES:
- *    - Uses Builder pattern for flexible and readable object creation.
- *    - Keeps attachment handling consistent across the application.
  */
 package com.interactive_learning_portal.backend.doubtbot.dto;
 

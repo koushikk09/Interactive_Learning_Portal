@@ -1,4 +1,4 @@
-/**
+/** Author name: Emireddy Roshini
  * DTO (Data Transfer Object) for creating a response to an existing doubt/question in the system.
  *
  * Key points:
@@ -9,9 +9,6 @@
  * 3. `responseText` contains the content of the response and must not be blank.
  * 4. `relatedVideoId` and `relatedTopicId` are optional and can be used to link the response
  *    to a specific video or topic for additional context or reference.
- *
- * This DTO is typically used in controller request mappings when submitting a new response
- * to a doubt and can be validated with standard javax/jakarta validation annotations.
  */
 package com.interactive_learning_portal.backend.doubtbot.dto;
 
