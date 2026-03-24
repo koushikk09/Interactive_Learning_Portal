@@ -59,12 +59,26 @@ public class AttendanceService {
 
         Attendance attendance = attendanceRepo
                 .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
-                .orElse(new Attendance());
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.BAD_REQUEST,
+                        "Student has not joined this class"));
+
+        if (attendance.getStatus() == AttendanceStatus.LEFT) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Student already left the class");
+        }
+
+        if (!runtimeTracker.isActive(liveClassId, studentId) && attendance.getStatus() != AttendanceStatus.PRESENT) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Student is not present in the class");
+        }
 
         attendance.setLiveClass(liveClass);
         attendance.setStudentId(studentId);
         runtimeTracker.leave(liveClassId, studentId, LocalDateTime.now());
-        attendance.setStatus(resolveStatus(liveClass, studentId));
+        attendance.setStatus(AttendanceStatus.LEFT);
         return attendanceRepo.save(attendance);
     }
 

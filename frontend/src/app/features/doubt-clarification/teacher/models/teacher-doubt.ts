@@ -1,5 +1,6 @@
 // src/app/features/doubt-clarification/teacher/models/teacher-doubt.ts
-
+//author : Pavan Kuamr Jonnada
+// This file defines the TypeScript interfaces for the teacher's doubt clarification feature. It includes the structure of doubts, responses, and attachments as returned by the backend API. These models are used throughout the teacher doubt components and services to ensure type safety and consistency with the API contract.
 export type DoubtStatus = 'OPEN' | 'RESPONDED' | 'RESOLVED';
 
 export interface DoubtAttachment {

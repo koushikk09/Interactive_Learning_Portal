@@ -1,3 +1,57 @@
+/**
+ * Repository interface for managing `Doubt` entities.
+ *
+ * Extends `JpaRepository` to provide standard CRUD operations, plus
+ * custom queries for student and teacher views, notifications, and
+ * scheduler tasks.
+ *
+ * Key query categories:
+ *
+ * 1. Student-specific queries:
+ *    - `findByStudentIdOrderByCreatedAtDesc(Long studentId)`:
+ *      Returns all doubts created by a student, most recent first.
+ *
+ *    - `findByStudentIdAndSubjectIdOrderByCreatedAtDesc(Long studentId, Long subjectId)`:
+ *      Returns doubts for one exact subject for a student.
+ *
+ *    - `findByStudentIdAndSubjectIdIn(Long studentId, List<Long> subjectIds)`:
+ *      Groups multiple subject IDs under one name (e.g., "Mathematics" → JEE + EAMCET Maths)
+ *      and fetches all related doubts for the student.
+ *
+ * 2. Teacher-specific queries:
+ *    - `findBySubjectIdAndStatusOrderByCreatedAtDesc(Long subjectId, Doubt.DoubtStatus status)`:
+ *      Fetch doubts by subject and status (OPEN/RESPONDED/RESOLVED).
+ *
+ *    - `findBySubjectIdOrderByCreatedAtDesc(Long subjectId)`:
+ *      Fetch all doubts for a subject.
+ *
+ *    - `findBySubjectIdInOrderByCreatedAtDesc(List<Long> subjectIds)`:
+ *      Fetch doubts across multiple subject IDs (e.g., grouped subjects).
+ *
+ *    - `findBySubjectIdInAndStatusOrderByCreatedAtDesc(List<Long> subjectIds, Doubt.DoubtStatus status)`:
+ *      Same as above but filtered by status.
+ *
+ * 3. Fetch with attachments:
+ *    - `findByIdWithAttachments(Long id)`:
+ *      Fetch a doubt with all attachments using LEFT JOIN FETCH to avoid N+1 problem.
+ *
+ * 4. Teacher student-list panel:
+ *    - `findDistinctStudentIdsBySubjectIds(List<Long> subjectIds)`:
+ *      Returns distinct student IDs who have doubts in the given subjects.
+ *
+ * 5. Scheduler tasks:
+ *    - `findResolvedBefore(LocalDateTime cutoff)`:
+ *      Fetch resolved doubts older than cutoff date for auto-deletion.
+ *
+ * 6. Unread notification counts:
+ *    - `countUnreadTeacherResponsesByStudentAndSubjects(Long studentId, List<Long> subjectIds)`:
+ *      Counts unread teacher responses for a student across specified subjects.
+ *
+ * Usage:
+ * - Supports student and teacher dashboards, notifications, grouping by subject,
+ *   attachment loading optimization, and scheduled cleanup of old doubts.
+ */
+
 package com.interactive_learning_portal.backend.doubtbot.repository;
 
 import com.interactive_learning_portal.backend.doubtbot.entity.Doubt;

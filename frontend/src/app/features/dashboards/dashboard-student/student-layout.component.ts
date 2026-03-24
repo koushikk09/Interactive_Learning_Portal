@@ -6,8 +6,9 @@ import { filter, Subscription } from 'rxjs';
 import { ThemeService } from './theme.service';
 import { NotesPanelService } from '../notes-panel.service';
 import { NotesService, NoteType } from '../../notes/notes.service';
-
-
+import { ProfileService } from '../profile/profile.service'; // adjust path
+import { HttpClient } from '@angular/common/http';
+imports: [CommonModule, FormsModule, RouterOutlet, RouterModule]
 @Component({
   selector: 'app-student-layout',
   standalone: true,
@@ -32,7 +33,9 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
 
   constructor(
     public theme: ThemeService, private router: Router,
-    public panelService: NotesPanelService, private notesService: NotesService
+    public panelService: NotesPanelService, private notesService: NotesService,
+    public profileService: ProfileService,  
+    private http: HttpClient  
   ) {}
 
   get showPanel() { return this.panelService.isOpen(); }
@@ -63,7 +66,19 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.routerSub = this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {});
     this.initPanelPosition();
+    this.restoreProfile();
   }
+
+  private restoreProfile() {
+  if (!this.profileService.getProfile()) {
+    const token = localStorage.getItem('token');
+    if (token) {
+      this.http.get<any>('http://localhost:8080/api/auth/me', {
+        headers: { Authorization: `Bearer ${token}` }
+      }).subscribe(profile => this.profileService.setProfile(profile));
+    }
+  }
+}
   ngOnDestroy() { this.routerSub?.unsubscribe(); }
 
   private initPanelPosition() {
@@ -77,18 +92,34 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
   selectColor(c: { value: string; accent: string }) { this.panelForm.color = c.value; this.panelForm.accent = c.accent; }
   onTypeChange() { const c = this.typeColors[this.panelForm.type]; if (c) { this.panelForm.color = c.color; this.panelForm.accent = c.accent; } }
 
-  saveNote() {
-    if (!this.panelForm.title.trim() || this.isSaving) return;
-    this.isSaving = true;
-    const req = { title: this.panelForm.title.trim(), content: this.panelForm.content, type: this.panelForm.type,
-      videoId: this.panelForm.videoId, topicId: this.panelForm.topicId,
-      videoTimestamp: this.panelForm.videoTimestamp, sessionId: this.panelForm.sessionId };
-    if (this.panelForm.id) {
-      this.notesService.updateNote(this.panelForm.id, req).subscribe({ next: () => this.closePanel(), error: () => { this.isSaving = false; } });
-    } else {
-      this.notesService.createNote(req).subscribe({ next: () => this.closePanel(), error: () => { this.isSaving = false; } });
-    }
+ // student-layout.component.ts
+saveNote() {
+  if (!this.panelForm.title.trim() || this.isSaving) return;
+  this.isSaving = true;
+  const req = { 
+    title: this.panelForm.title.trim(), content: this.panelForm.content, 
+    type: this.panelForm.type, videoId: this.panelForm.videoId, 
+    topicId: this.panelForm.topicId, videoTimestamp: this.panelForm.videoTimestamp, 
+    sessionId: this.panelForm.sessionId 
+  };
+  if (this.panelForm.id) {
+    this.notesService.updateNote(this.panelForm.id, req).subscribe({ 
+      next: () => { 
+        this.panelService.notesSaved$.next(); 
+        this.closePanel(); 
+      }, 
+      error: () => { this.isSaving = false; } 
+    });
+  } else {
+    this.notesService.createNote(req).subscribe({ 
+      next: () => { 
+        this.panelService.notesSaved$.next(); 
+        this.closePanel(); 
+      }, 
+      error: () => { this.isSaving = false; } 
+    });
   }
+}
 
   startDrag(e: MouseEvent) {
     if ((e.target as HTMLElement).closest('select,button,input,textarea')) return;
@@ -125,7 +156,12 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
   toggleDarkMode() { this.theme.toggle(); }
   toggleDropdown() { this.dropdownOpen = !this.dropdownOpen; }
   goProfile() { this.dropdownOpen = false; this.router.navigate(['/student/profile']); }
-  logout()    { this.dropdownOpen = false; this.router.navigate(['/login']); }
+  logout() {
+    this.dropdownOpen = false;
+    this.profileService.clearProfile(); 
+    localStorage.removeItem('role');     
+    this.router.navigate(['/login']); 
+  }
 
   @HostListener('document:click', ['$event'])
   onDocClick(e: MouseEvent) {

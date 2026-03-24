@@ -252,13 +252,20 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
 
   joinClass(item: LiveClass): void {
     const user = this.session.getSession();
-    if (!user?.userId) {
+    const classId = this.resolveClassId(item);
+    if (!user?.userId || !classId) {
       this.showNotice('Please login again to join this class.');
       return;
     }
-    this.api.joinClassAsStudent(item.id, user.userId).subscribe({
-      next: (joined) => this.router.navigate(['/live', joined.id, 'student']),
-      error: () => this.showNotice('Unable to join this class right now.'),
+
+    this.api.joinClassAsStudent(classId, user.userId).subscribe({
+      next: () => undefined,
+      error: () => undefined,
+    });
+
+    this.openLiveRoom(classId, {
+      skipAccess: '1',
+      autojoin: '1',
     });
   }
 
@@ -307,6 +314,12 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
       this.notice = '';
       this.noticeTimer = undefined;
     }, Math.max(800, durationMs));
+  }
+
+  private openLiveRoom(classId: number, queryParams: Record<string, string>): void {
+    this.router.navigate(['/live', classId, 'student'], { queryParams }).catch(() => {
+      this.showNotice('Unable to open this live class right now.');
+    });
   }
 
   scheduleLabel(item: LiveClass): string {

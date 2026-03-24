@@ -14,8 +14,19 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
+  BarChart3,
+  Clock,
+  Hand,
+  LucideAngularModule,
+  MessageCircle,
+  PhoneOff,
+  Send,
+  Smile,
+  Users,
+  X,
+} from 'lucide-angular';
+import {
   AudioPresets,
-  DataPacket_Kind,
   LocalAudioTrack,
   LocalTrackPublication,
   LocalVideoTrack,
@@ -42,6 +53,7 @@ interface ChatItem {
   id: string;
   userName: string;
   text: string;
+  at: number;
 }
 
 interface ReactionItem {
@@ -55,14 +67,25 @@ interface RealtimePacket {
   payload: any;
 }
 
+type RoomPanel = 'poll' | 'chat' | 'participants' | 'none';
+
 @Component({
   selector: 'app-live-room',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './live-room.component.html',
-  styleUrl: './live-room.component.css',
 })
 export class LiveRoomComponent implements OnInit, OnDestroy {
+  readonly ClockIcon = Clock;
+  readonly PollIcon = BarChart3;
+  readonly MessageIcon = MessageCircle;
+  readonly PeopleIcon = Users;
+  readonly HandIcon = Hand;
+  readonly SmileIcon = Smile;
+  readonly LeaveIcon = PhoneOff;
+  readonly SendIcon = Send;
+  readonly CloseIcon = X;
+
   @ViewChild('localVideo') localVideo?: ElementRef<HTMLVideoElement>;
   @ViewChild('remoteVideo') remoteVideo?: ElementRef<HTMLVideoElement>;
 
@@ -73,10 +96,12 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   liveKitStatus = 'Checking media server...';
   recordingStatus = '';
   classTimerSeconds = 0;
+  subjectName = '';
 
   isTeacher = false;
   joined = false;
   sessionPhase: SessionPhase = 'CREATED';
+  activePanel: RoomPanel = 'none';
 
   displayName = '';
   roomId = '';
@@ -125,6 +150,8 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   private pollRefreshTimer?: ReturnType<typeof setInterval>;
 
   private room?: Room;
+  private realtimeSocket?: WebSocket;
+  private realtimeSocketReconnectTimer?: ReturnType<typeof setTimeout>;
   private localStream?: MediaStream;
   private remoteStream?: MediaStream;
   private localAudioTrack?: LocalAudioTrack;
@@ -152,8 +179,9 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
 
     this.classId = Number(this.route.snapshot.paramMap.get('id') || 0);
-    const role = this.route.snapshot.paramMap.get('role') || 'student';
+    const role = this.resolveRoomRole();
     this.isTeacher = role === 'teacher';
+    this.activePanel = this.isTeacher ? 'poll' : 'none';
     const query = this.route.snapshot.queryParamMap;
     const autoJoin = (query.get('autojoin') || '').toLowerCase();
     this.autoJoin = autoJoin === '1' || autoJoin === 'true' || autoJoin === 'yes';
@@ -166,6 +194,10 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         this.roomId = this.resolveRoomId(cls.meetingLink, cls.id);
         const teacherId = this.resolveTeacherId(String(this.currentUserId || 'teacher'));
         this.teacherIdentity = `teacher-${teacherId}`;
+        this.subjectName = '';
+        if (Number(cls.subjectId) > 0) {
+          this.loadSubjectName(Number(cls.subjectId));
+        }
 
         const isLive = cls.status === 'ONGOING' || !!cls.isLive;
         this.sessionPhase = isLive ? 'LIVE' : 'LOBBY';
@@ -176,6 +208,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
           this.stopClassTimer(true);
         }
         this.loadingRoom = false;
+        this.connectRealtimeSocket();
         void this.checkLiveKitReadiness().then(() => this.autoJoinIfNeeded());
         this.refreshPolls();
         this.startPollAutoRefresh();
@@ -198,16 +231,72 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return `${hours}:${minutes}:${seconds}`;
   }
 
+  get roomSubtitle(): string {
+    return this.subjectName || (this.isTeacher ? 'Teacher room' : 'Student room');
+  }
+
+  get activePanelTitle(): string {
+    switch (this.activePanel) {
+      case 'poll':
+        return 'Live Poll';
+      case 'chat':
+        return 'Live Chat';
+      case 'participants':
+        return `Participants (${this.participants.length})`;
+      default:
+        return 'Live Room';
+    }
+  }
+
+  get activePanelSubtitle(): string {
+    switch (this.activePanel) {
+      case 'poll':
+        return this.currentPoll?.question || 'Poll results';
+      case 'chat':
+        return 'Recent classroom messages';
+      case 'participants':
+        return 'Who is in the room now';
+      default:
+        return '';
+    }
+  }
+
+  get currentPoll(): Poll | undefined {
+    return this.polls.find((poll) => poll.active) ?? this.polls[0];
+  }
+
+  get isSidePanelActive(): boolean {
+    return this.activePanel === 'chat' || this.activePanel === 'participants';
+  }
+
+  get showFloatingPoll(): boolean {
+    if (!this.currentPoll && !this.isTeacher) {
+      return false;
+    }
+    if (this.isTeacher) {
+      return this.activePanel === 'poll';
+    }
+    return !this.isSidePanelActive;
+  }
+
+  get isRealtimeConnected(): boolean {
+    return this.realtimeSocket?.readyState === WebSocket.OPEN;
+  }
+
   togglePollPanel(): void {
-    this.showPollPanel = !this.showPollPanel;
+    this.activePanel = 'poll';
   }
 
   toggleParticipantsPanel(): void {
-    this.showParticipantsPanel = !this.showParticipantsPanel;
+    this.activePanel = this.activePanel === 'participants' ? (this.isTeacher ? 'poll' : 'none') : 'participants';
   }
 
   toggleChatPanel(): void {
-    this.showChatPanel = !this.showChatPanel;
+    this.activePanel = this.activePanel === 'chat' ? (this.isTeacher ? 'poll' : 'none') : 'chat';
+  }
+
+  resetPanel(): void {
+    this.activePanel = this.isTeacher ? 'poll' : 'none';
   }
 
   async joinRoom(): Promise<void> {
@@ -215,20 +304,36 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       this.roomError = 'Browser runtime is required for SFU room connection.';
       return;
     }
+    this.connectRealtimeSocket();
     if (!this.liveKitReady) {
       await this.checkLiveKitReadiness();
-      if (!this.liveKitReady) {
-        this.roomError = this.liveKitStatus || 'LiveKit server is unavailable.';
-        return;
-      }
     }
 
     const userName = (this.displayName || '').trim() || (this.isTeacher ? 'Teacher' : 'Student');
     const roomId = this.resolveRoomId(this.roomId || this.liveClass?.meetingLink, this.classId);
     const userId = this.resolveUserId();
+    if (!userId) {
+      this.roomError = 'Authenticated user details are missing. Please login again.';
+      return;
+    }
 
     this.displayName = userName;
     this.roomId = roomId;
+
+    if (!this.liveKitReady) {
+      this.joined = true;
+      this.roomError = '';
+      if (!this.isTeacher) {
+        this.api.markAttendance({
+          liveClassId: this.classId,
+          studentId: this.currentUserId || 0,
+          status: 'PRESENT',
+        }).subscribe();
+      }
+      this.refreshParticipants();
+      this.cdr.detectChanges();
+      return;
+    }
 
     try {
       const token = await firstValueFrom(
@@ -267,9 +372,17 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     } catch (error: any) {
       const raw = String(error?.message || '');
       if (/failed to fetch|could not establish signal connection/i.test(raw)) {
-        this.roomError = 'LiveKit server is not reachable at ws://localhost:7880. Start LiveKit server, then try Join again.';
+        if (!this.joined) {
+          this.roomError = 'LiveKit server is not reachable at ws://localhost:7880. Start LiveKit server, then try Join again.';
+        } else {
+          this.liveKitStatus = 'Media server not reachable';
+        }
       } else {
-        this.roomError = raw || 'Unable to join SFU room.';
+        if (!this.joined) {
+          this.roomError = raw || 'Unable to join SFU room.';
+        } else {
+          this.liveKitStatus = raw || 'Unable to join SFU room.';
+        }
       }
     }
   }
@@ -279,15 +392,12 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       const status = await firstValueFrom(this.api.getLiveKitHealth());
       this.liveKitReady = !!status?.reachable;
       this.liveKitStatus = status?.message || (this.liveKitReady ? 'LiveKit ready' : 'LiveKit unavailable');
-      if (!this.liveKitReady) {
-        this.roomError = `${this.liveKitStatus}. Server: ${status?.url || 'ws://localhost:7880'}`;
-      } else if (this.roomError.toLowerCase().includes('livekit')) {
+      if (this.liveKitReady && this.roomError.toLowerCase().includes('livekit')) {
         this.roomError = '';
       }
     } catch {
       this.liveKitReady = false;
-      this.liveKitStatus = 'LiveKit health check failed';
-      this.roomError = 'LiveKit health check failed. Ensure backend and LiveKit server are running.';
+      this.liveKitStatus = 'Media server unavailable';
     }
   }
 
@@ -477,10 +587,13 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
 
   sendChat(): void {
     const text = this.chatInput.trim();
-    if (!text || !this.joined || this.sessionPhase !== 'LIVE') return;
+    if (!text || !this.isRealtimeConnected || this.sessionPhase !== 'LIVE') return;
 
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    this.chatMessages = [...this.chatMessages, { id, userName: this.displayName, text }].slice(-200);
+    this.chatMessages = [
+      ...this.chatMessages,
+      { id, userName: this.displayName, text, at: Date.now() },
+    ].slice(-200);
     void this.publishRealtime({
       type: 'chat-message',
       payload: {
@@ -494,7 +607,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   }
 
   sendReaction(emoji: string): void {
-    if (!this.joined || this.sessionPhase !== 'LIVE') return;
+    if (!this.isRealtimeConnected || this.sessionPhase !== 'LIVE') return;
     void this.publishRealtime({
       type: 'reaction',
       payload: {
@@ -594,8 +707,17 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return (name || '?').charAt(0).toUpperCase();
   }
 
+  formatChatTime(value: number | string | undefined): string {
+    const date = new Date(Number(value || Date.now()));
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
   get hostName(): string {
     const host = this.participants.find((participant) => participant.host);
+    if (this.isTeacher && this.displayName.trim()) {
+      return this.displayName.trim();
+    }
     if (host?.userName?.trim()) {
       return host.userName.trim();
     }
@@ -612,7 +734,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
 
   goBack(): void {
     this.leaveRoom(false);
-    this.router.navigate([this.isTeacher ? '/live/teacher' : '/live/student']);
+    this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
   }
 
   leaveRoom(navigate = true): void {
@@ -636,12 +758,13 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.unregisterMediaDeviceListener();
     this.cleanupMedia();
     this.cleanupRemoteVideo();
+    this.disconnectRealtimeSocket();
     this.room?.disconnect();
     this.room = undefined;
     this.participants = [];
 
     if (navigate) {
-      this.router.navigate([this.isTeacher ? '/live/teacher' : '/live/student']);
+      this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
     }
   }
 
@@ -743,25 +866,27 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   }
 
   private refreshParticipants(): void {
+    if (!this.room || this.room.remoteParticipants.size === 0) {
+      return;
+    }
+
     const list: Participant[] = [];
 
-    if (this.room) {
-      const local = this.room.localParticipant;
-      list.push({
-        socketId: local.sid,
-        userID: local.identity,
-        userName: this.displayName || local.identity,
-        host: local.identity.startsWith('teacher-'),
-      });
+    const local = this.room.localParticipant;
+    list.push({
+      socketId: local.sid,
+      userID: local.identity,
+      userName: this.displayName || local.identity,
+      host: local.identity.startsWith('teacher-'),
+    });
 
-      for (const participant of this.room.remoteParticipants.values()) {
-        list.push({
-          socketId: participant.sid,
-          userID: participant.identity,
-          userName: participant.name || participant.identity,
-          host: participant.identity.startsWith('teacher-'),
-        });
-      }
+    for (const participant of this.room.remoteParticipants.values()) {
+      list.push({
+        socketId: participant.sid,
+        userID: participant.identity,
+        userName: participant.name || participant.identity,
+        host: participant.identity.startsWith('teacher-'),
+      });
     }
 
     this.participants = list;
@@ -805,34 +930,187 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
     if (!packet) return;
 
-    switch (packet.type) {
+    this.handleRealtimeEvent(packet.type, packet.payload);
+  }
+
+  private async publishRealtime(packet: RealtimePacket): Promise<void> {
+    this.sendRealtimeSocketEvent(packet.type, packet.payload);
+  }
+
+  private connectRealtimeSocket(): void {
+    if (!this.isBrowser || !this.roomId || this.realtimeSocket?.readyState === WebSocket.OPEN || this.realtimeSocket?.readyState === WebSocket.CONNECTING) {
+      return;
+    }
+
+    if (this.realtimeSocketReconnectTimer) {
+      clearTimeout(this.realtimeSocketReconnectTimer);
+      this.realtimeSocketReconnectTimer = undefined;
+    }
+
+    const socketUrl = this.getRealtimeSocketUrl();
+    try {
+      const socket = new WebSocket(socketUrl);
+      this.realtimeSocket = socket;
+
+      socket.onopen = () => {
+        this.ngZone.run(() => {
+          this.roomError = '';
+          this.sendRealtimeJoin();
+          this.cdr.detectChanges();
+        });
+      };
+
+      socket.onmessage = (event) => {
+        this.ngZone.run(() => {
+          if (typeof event.data === 'string') {
+            this.handleRealtimeSocketMessage(event.data);
+          } else if (event.data instanceof Blob) {
+            event.data
+              .text()
+              .then((text) => this.ngZone.run(() => {
+                this.handleRealtimeSocketMessage(text);
+                this.cdr.detectChanges();
+              }))
+              .catch(() => {});
+          } else {
+            this.handleRealtimeSocketMessage(String(event.data || ''));
+          }
+          this.cdr.detectChanges();
+        });
+      };
+
+      socket.onerror = () => {
+        this.ngZone.run(() => {
+          if (!this.roomError) {
+            this.roomError = 'Live room chat connection failed.';
+          }
+          this.cdr.detectChanges();
+        });
+      };
+
+      socket.onclose = () => {
+        this.ngZone.run(() => {
+          const shouldReconnect = this.sessionPhase !== 'ENDED' && !!this.roomId;
+          if (shouldReconnect) {
+            this.realtimeSocketReconnectTimer = setTimeout(() => {
+              this.realtimeSocketReconnectTimer = undefined;
+              this.connectRealtimeSocket();
+            }, 1500);
+          }
+        });
+      };
+    } catch {
+      this.roomError = 'Unable to open the live room websocket.';
+    }
+  }
+
+  private disconnectRealtimeSocket(): void {
+    if (this.realtimeSocketReconnectTimer) {
+      clearTimeout(this.realtimeSocketReconnectTimer);
+      this.realtimeSocketReconnectTimer = undefined;
+    }
+    if (this.realtimeSocket) {
+      const socket = this.realtimeSocket;
+      this.realtimeSocket = undefined;
+      try {
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+        socket.close();
+      } catch {
+        // Ignore disconnect errors.
+      }
+    }
+  }
+
+  private getRealtimeSocketUrl(): string {
+    if (!this.isBrowser) return '';
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${protocol}//${window.location.host}/ws/live-classes`;
+  }
+
+  private sendRealtimeJoin(): void {
+    const userId = this.resolveUserId();
+    if (!userId) {
+      return;
+    }
+
+    this.sendRealtimeSocketEvent('join-room', {
+      roomId: this.roomId || this.resolveRoomId(this.liveClass?.meetingLink, this.classId),
+      userId,
+      userName: this.displayName || (this.isTeacher ? 'Teacher' : 'Student'),
+      role: this.isTeacher ? 'teacher' : 'student',
+      teacherId: this.teacherIdentity || undefined,
+    });
+  }
+
+  private sendRealtimeSocketEvent(event: string, payload: any): void {
+    if (!this.realtimeSocket || this.realtimeSocket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    try {
+      this.realtimeSocket.send(JSON.stringify({ event, payload }));
+    } catch {
+      // Ignore transient send errors; reconnect logic will recover.
+    }
+  }
+
+  private async loadSubjectName(subjectId: number): Promise<void> {
+    try {
+      const lookups = await firstValueFrom(this.api.getLiveClassLookups({ subjectIds: [subjectId] }));
+      const subject = (lookups.subjects ?? []).find((item) => item.id === subjectId);
+      this.subjectName = subject?.name || `Subject ${subjectId}`;
+    } catch {
+      this.subjectName = `Subject ${subjectId}`;
+    }
+  }
+
+  private handleRealtimeSocketMessage(data: string): void {
+    try {
+      const parsed = JSON.parse(data) as { event?: string; payload?: any };
+      if (!parsed?.event) return;
+      this.handleRealtimeEvent(parsed.event, parsed.payload);
+    } catch {
+      // Ignore malformed websocket messages.
+    }
+  }
+
+  private handleRealtimeEvent(event: string, payload: any): void {
+    switch (event) {
       case 'chat-message': {
-        const id = packet.payload?.id || `${Date.now()}`;
+        const id = payload?.id || `${Date.now()}`;
         this.chatMessages = [
           ...this.chatMessages,
-          { id, userName: packet.payload?.userName || 'User', text: packet.payload?.text || '' },
+          {
+            id,
+            userName: payload?.userName || 'User',
+            text: payload?.text || '',
+            at: Number(payload?.at || Date.now()),
+          },
         ].slice(-200);
         break;
       }
       case 'reaction': {
         this.reactionFeed = [
           {
-            at: String(packet.payload?.at || Date.now()),
-            userName: packet.payload?.userName || 'User',
-            emoji: packet.payload?.emoji || '',
+            at: String(payload?.at || Date.now()),
+            userName: payload?.userName || 'User',
+            emoji: payload?.emoji || '',
           },
           ...this.reactionFeed,
         ].slice(0, 20);
         break;
       }
       case 'poll-updated': {
-        if (packet.payload?.poll) {
-          this.replacePoll(packet.payload.poll as Poll);
+        if (payload?.poll) {
+          this.replacePoll(payload.poll as Poll);
         }
         break;
       }
       case 'broadcast-status': {
-        const started = !!packet.payload?.started;
+        const started = !!payload?.started;
         this.sessionPhase = started ? 'LIVE' : 'LOBBY';
         if (started) {
           this.wasLiveDuringSession = true;
@@ -845,15 +1123,36 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         }
         break;
       }
+      case 'participants-update': {
+        const next = Array.isArray(payload?.participants) ? payload.participants : [];
+        this.participants = next
+          .map((item: any) => ({
+            socketId: String(item?.socketId || ''),
+            userID: String(item?.userID || item?.userId || ''),
+            userName: String(item?.userName || item?.name || 'User'),
+            host: !!item?.host,
+          }))
+          .sort((a: Participant, b: Participant) => Number(b.host) - Number(a.host));
+        break;
+      }
+      case 'room-error': {
+        this.roomError = String(payload?.message || 'Unable to join the room.');
+        break;
+      }
+      case 'room-joined': {
+        this.joined = true;
+        this.roomError = '';
+        break;
+      }
+      case 'peer-left': {
+        const socketId = String(payload?.socketId || '');
+        if (!socketId) break;
+        this.participants = this.participants.filter((item) => item.socketId !== socketId);
+        break;
+      }
       default:
         break;
     }
-  }
-
-  private async publishRealtime(packet: RealtimePacket): Promise<void> {
-    if (!this.room || !this.joined) return;
-    const data = new TextEncoder().encode(JSON.stringify(packet));
-    await (this.room.localParticipant as any).publishData(data, DataPacket_Kind.RELIABLE);
   }
 
   private async ensureLocalMedia(forceRefresh = false): Promise<void> {
@@ -1306,12 +1605,12 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     return `class-${String(fallbackClassId || 'live').trim()}`;
   }
 
-  private resolveUserId(): string {
+  private resolveUserId(): string | null {
     const id = Number(this.currentUserId);
     if (Number.isFinite(id) && id > 0) {
       return String(id);
     }
-    return `guest-${Date.now()}`;
+    return null;
   }
 
   private resolveTeacherId(defaultValue: string): string {
@@ -1323,12 +1622,36 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   }
 
   private async autoJoinIfNeeded(): Promise<void> {
-    if (!this.autoJoin || this.autoJoinTriggered || !this.isTeacher || this.joined) return;
+    if (!this.autoJoin || this.autoJoinTriggered || this.joined) return;
     this.autoJoinTriggered = true;
-    if (!this.liveKitReady) {
-      await this.checkLiveKitReadiness();
-    }
-    if (!this.liveKitReady) return;
     await this.joinRoom();
+  }
+
+  private resolveRoomRole(): 'teacher' | 'student' {
+    const queryRole = (this.route.snapshot.queryParamMap.get('role') || '').toLowerCase();
+    if (queryRole === 'teacher' || queryRole === 'student') {
+      return queryRole;
+    }
+
+    const dataRole = String(this.route.snapshot.data?.['expectedRole'] || '').toLowerCase();
+    if (dataRole === 'teacher' || dataRole === 'student') {
+      return dataRole as 'teacher' | 'student';
+    }
+
+    const paramRole = (this.route.snapshot.paramMap.get('role') || '').toLowerCase();
+    if (paramRole === 'teacher' || paramRole === 'student') {
+      return paramRole;
+    }
+
+    const routePath = (this.route.snapshot.routeConfig?.path || '').toLowerCase();
+    if (routePath.includes('/teacher')) return 'teacher';
+    if (routePath.includes('/student')) return 'student';
+
+    const lastUrlSegment = this.route.snapshot.url.at(-1)?.path?.toLowerCase();
+    if (lastUrlSegment === 'teacher' || lastUrlSegment === 'student') {
+      return lastUrlSegment;
+    }
+
+    return 'student';
   }
 }

@@ -164,28 +164,30 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
 
     @Override
     public QuizScoreResponse getScoreForStudent(Long liveClassId, Long studentId) {
-        QuizScoreResponse response = new QuizScoreResponse();
-        response.setLiveClassId(liveClassId);
-        response.setStudentId(studentId);
-
         Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(liveClassId)
                 .orElseGet(() -> quizRepository.findTopByClassIdNative(liveClassId).orElse(null));
         if (quiz == null) {
-            response.setScore(0);
-            response.setTotalMarks(0);
-            response.setPercentage(0.0);
-            return response;
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND,
+                    "Quiz not found for live class");
         }
 
         List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quiz.getId());
         int totalMarks = resolveTotalMarks(quiz, questions);
 
-        int score = quizAttemptRepository.findByQuiz_IdAndStudent_Id(quiz.getId(), studentId)
-                .map(attempt -> attempt.getScore() == null ? 0 : attempt.getScore())
-                .orElse(0);
+        var attemptOpt = quizAttemptRepository.findByQuiz_IdAndStudent_Id(quiz.getId(), studentId);
+        if (attemptOpt.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND,
+                    "Quiz attempt not found for student");
+        }
+        int score = attemptOpt.get().getScore() == null ? 0 : attemptOpt.get().getScore();
 
         double percentage = totalMarks > 0 ? (score * 100.0) / totalMarks : 0.0;
 
+        QuizScoreResponse response = new QuizScoreResponse();
+        response.setLiveClassId(liveClassId);
+        response.setStudentId(studentId);
         response.setQuizId(quiz.getId());
         response.setScore(score);
         response.setTotalMarks(totalMarks);
