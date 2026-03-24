@@ -1,4 +1,8 @@
-﻿<style>
+﻿<!--
+  Author: Renikunta Shivani
+  Description: Provides the schedule live class form layout for creating a future session.
+-->
+<style>
 :host { display:block; }
 .page { min-height:100vh; background:#e8edf1; padding:24px; display:grid; place-items:start center; }
 .form-card { width:min(840px, 92vw); background:#fff; border:1px solid #d6dfe7; border-radius:14px; padding:20px; display:grid; gap:8px; }
@@ -15,10 +19,12 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
 
 </style>
 
+<!-- Main schedule live class form container. -->
 <section class="page">
   <div class="form-card">
     <h1>Schedule Live Class</h1>
 
+    <!-- Teacher, course, subject, and title fields for the scheduling feature. -->
     <label>Teacher Name</label>
     <input [(ngModel)]="teacherName" placeholder="Enter teacher name" />
 
@@ -43,6 +49,7 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
     <label>Duration (minutes)</label>
     <input [(ngModel)]="durationMinutes" type="number" min="1" />
 
+    <!-- Date and time block for choosing when the class should start. -->
     <div class="date-time">
       <div>
         <label>Date</label>
@@ -54,6 +61,7 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
       </div>
     </div>
 
+    <!-- Validation message and form action buttons. -->
     <p class="err" *ngIf="error">{{ error }}</p>
 
     <div class="actions">
@@ -62,4 +70,5 @@ button.ghost { background:#d9e6ee; color:#1a4050; }
     </div>
   </div>
 </section>
+
 
