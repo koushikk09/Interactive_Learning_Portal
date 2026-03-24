@@ -1,6 +1,7 @@
 package com.interactive_learning_portal.backend.coursemanagement.repository;
 
 import com.interactive_learning_portal.backend.coursemanagement.entity.CourseBundle;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,4 +17,6 @@ public interface CourseBundleRepository extends JpaRepository<CourseBundle, Long
 """)
     List<CourseBundle> findByBundleCourseIdWithCourse(@Param("bundleCourseId") Long bundleCourseId);
     List<CourseBundle> findByBundleCourse_Id(Long bundleCourseId);
+    List<CourseBundle> findByBundleCourse(Course course);
+    void deleteByBundleCourse(Course course);
 }
