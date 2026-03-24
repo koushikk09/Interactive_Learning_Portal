@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Student dashboard main page component
+ * This component renders the main student dashboard with all performance analytics widgets and charts
+ */
 import { Component, OnInit } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { AnalyticsChartCard } from '../../../../shared/charts/analytics-chart-card/analytics-chart-card/analytics-chart-card'

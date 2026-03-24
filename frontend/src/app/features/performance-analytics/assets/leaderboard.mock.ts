@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Mock service providing leaderboard data for performance analytics feature
+ * This service returns mock leaderboard entries with rankings and user information
+ */
 import { Injectable } from '@angular/core'
 import { Observable, of } from 'rxjs'
 import { LeaderboardResponse } from '../models/ui/leaderboard.model'
