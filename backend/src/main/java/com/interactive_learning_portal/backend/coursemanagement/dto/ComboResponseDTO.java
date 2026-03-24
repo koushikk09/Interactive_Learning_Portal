@@ -1,21 +1,23 @@
 package com.interactive_learning_portal.backend.coursemanagement.dto;
 
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Data
 public class ComboResponseDTO {
 
-    private Long comboId;
-    private Long includedCourseId;
-    private String includedCourseTitle;
+    private Long id;
+    private String title;
+    private String description;
+    private String thumbnailUrl;
+    private BigDecimal price;
+    private Integer validityDays;
 
-    public ComboResponseDTO() {}
+    private String examName;
+    private String courseTypeName;
+    private String teacherName;
 
-    public ComboResponseDTO(Long comboId, Long includedCourseId, String includedCourseTitle) {
-        this.comboId = comboId;
-        this.includedCourseId = includedCourseId;
-        this.includedCourseTitle = includedCourseTitle;
-    }
-
-    public Long getComboId() { return comboId; }
-    public Long getIncludedCourseId() { return includedCourseId; }
-
-    public void setComboId(Long comboId) { this.comboId = comboId; }
+    private List<String> includedCourses;
 }

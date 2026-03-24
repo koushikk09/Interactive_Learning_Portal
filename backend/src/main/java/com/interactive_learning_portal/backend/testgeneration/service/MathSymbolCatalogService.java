@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains business logic for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.util.List;
@@ -12,6 +17,9 @@ import com.interactive_learning_portal.backend.testgeneration.dto.MathSymbolItem
 @Service
 public class MathSymbolCatalogService {
 
+    // Purpose: Handles the getMathSymbols operation for this feature.
+    // Inputs: None
+    // Output: List<MathSymbolCategoryDto>
     public List<MathSymbolCategoryDto> getMathSymbols() {
         return List.of(
                 new MathSymbolCategoryDto("Calculus", List.of(
@@ -82,6 +90,9 @@ public class MathSymbolCatalogService {
         );
     }
 
+    // Purpose: Handles the getLatexSnippets operation for this feature.
+    // Inputs: None
+    // Output: List<LatexSnippetCategoryDto>
     public List<LatexSnippetCategoryDto> getLatexSnippets() {
         return List.of(
                 new LatexSnippetCategoryDto("Calculus", List.of(

@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import java.math.BigDecimal;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Data
 @NoArgsConstructor
@@ -18,6 +19,8 @@ public class SubjectBreakdownDTO {
     private Integer questions;
     private Integer attempted;
     private Integer correct;
+    @JsonProperty("wrong")
+
     private Integer incorrect;
     private Integer unattempted;
 

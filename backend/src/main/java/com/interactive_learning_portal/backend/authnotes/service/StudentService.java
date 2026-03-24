@@ -28,7 +28,7 @@ public class StudentService {
         return convertToDTO(student);
     }
 
-    // Get student by user ID  ← ADD THIS (same pattern as TeacherService / ParentService)
+    // Get student by user ID
     public StudentDTO getStudentByUserId(Long userId) {
 
         log.debug("Fetching student by user id: {}", userId);

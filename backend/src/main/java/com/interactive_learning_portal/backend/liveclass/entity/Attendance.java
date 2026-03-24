@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: JPA entity mapping for liveclass data.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -10,7 +15,10 @@ import jakarta.persistence.*;
         name = "attendance",
         uniqueConstraints = @UniqueConstraint(columnNames = {"live_class_id", "student_id"})
 )
+// Feature: Liveclass module component
 public class Attendance {
+
+// Section: Fields and dependencies
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -31,9 +39,19 @@ public class Attendance {
     private AttendanceStatus status;
 
     // ðŸ”¹ Constructors
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: None
+ * Output: Instance of class
+ */
     public Attendance() {
     }
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: LiveClass liveClass, Student student, AttendanceStatus status
+ * Output: Instance of class
+ */
     public Attendance(LiveClass liveClass, Student student, AttendanceStatus status) {
         this.liveClass = liveClass;
         this.student = student;
@@ -41,30 +59,65 @@ public class Attendance {
     }
 
     // ðŸ”¹ Getters and Setters
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getId() {
         return id;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: LiveClass
+ */
     public LiveClass getLiveClass() {
         return liveClass;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: LiveClass liveClass
+ * Output: void
+ */
     public void setLiveClass(LiveClass liveClass) {
         this.liveClass = liveClass;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Student
+ */
     public Student getStudent() {
         return student;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Student student
+ * Output: void
+ */
     public void setStudent(Student student) {
         this.student = student;
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getStudentId() {
         return student != null ? student.getId() : null;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: Long studentId
+ * Output: void
+ */
     public void setStudentId(Long studentId) {
         if (studentId == null) {
             this.student = null;
@@ -76,10 +129,20 @@ public class Attendance {
         this.student.setId(studentId);
     }
 
+/**
+ * Purpose: Gets the requested value.
+ * Inputs: None
+ * Output: AttendanceStatus
+ */
     public AttendanceStatus getStatus() {
         return status;
     }
 
+/**
+ * Purpose: Sets the provided value.
+ * Inputs: AttendanceStatus status
+ * Output: void
+ */
     public void setStatus(AttendanceStatus status) {
         this.status = status;
     }

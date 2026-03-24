@@ -1,5 +1,10 @@
-﻿:host { display: block; }
+/*
+ * Author: Renikunta Shivani
+ * Description: Contains reusable icon and input helper styles for the teacher live classes dashboard.
+ */
+:host { display: block; }
 
+/* Shared SVG icon styles used across dashboard action buttons and info rows. */
 .icon {
   fill: none;
   stroke: currentColor;
@@ -15,11 +20,13 @@
 .icon-20 { width: 20px; height: 20px; }
 .icon-22 { width: 22px; height: 22px; }
 
+/* Filled icon variant used for the edit menu action button. */
 .icon-fill {
   fill: currentColor;
   stroke: none;
 }
 
+/* Date and time input helpers used by the schedule and edit modals. */
 .schedule-input {
   -webkit-appearance: none;
   appearance: none;

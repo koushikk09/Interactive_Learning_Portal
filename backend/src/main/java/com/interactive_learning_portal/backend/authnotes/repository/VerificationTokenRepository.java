@@ -2,7 +2,6 @@ package com.interactive_learning_portal.backend.authnotes.repository;
 
 import com.interactive_learning_portal.backend.authnotes.entity.VerificationToken;
 import com.interactive_learning_portal.backend.authnotes.entity.User;
-import com.interactive_learning_portal.backend.authnotes.enums.OtpPurpose;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

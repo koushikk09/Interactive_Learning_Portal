@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Contains business logic for liveclass features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.service;
 
 import org.springframework.stereotype.Component;
@@ -9,10 +14,23 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 @Component
+// Feature: Liveclass module component
 public class AttendanceRuntimeTracker {
 
+// Section: Fields and dependencies
+
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: None
+ * Output: ConcurrentMap<StudentClassKey, SessionState> states = new ConcurrentHashMap<>();
+ */
     private final ConcurrentMap<StudentClassKey, SessionState> states = new ConcurrentHashMap<>();
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId, LocalDateTime now
+ * Output: void
+ */
     public void join(Long liveClassId, Long studentId, LocalDateTime now) {
         StudentClassKey key = new StudentClassKey(liveClassId, studentId);
         SessionState state = states.computeIfAbsent(key, ignored -> new SessionState());
@@ -23,6 +41,11 @@ public class AttendanceRuntimeTracker {
         }
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId, LocalDateTime now
+ * Output: void
+ */
     public void leave(Long liveClassId, Long studentId, LocalDateTime now) {
         StudentClassKey key = new StudentClassKey(liveClassId, studentId);
         SessionState state = states.computeIfAbsent(key, ignored -> new SessionState());
@@ -34,6 +57,11 @@ public class AttendanceRuntimeTracker {
         }
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId, LocalDateTime now
+ * Output: long
+ */
     public long totalSeconds(Long liveClassId, Long studentId, LocalDateTime now) {
         StudentClassKey key = new StudentClassKey(liveClassId, studentId);
         SessionState state = states.get(key);
@@ -49,6 +77,11 @@ public class AttendanceRuntimeTracker {
         }
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId
+ * Output: boolean
+ */
     public boolean isActive(Long liveClassId, Long studentId) {
         StudentClassKey key = new StudentClassKey(liveClassId, studentId);
         SessionState state = states.get(key);
@@ -60,6 +93,11 @@ public class AttendanceRuntimeTracker {
         }
     }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: LocalDateTime start, LocalDateTime end
+ * Output: long
+ */
     private static long secondsBetween(LocalDateTime start, LocalDateTime end) {
         if (start == null || end == null || end.isBefore(start)) {
             return 0L;
@@ -76,11 +114,21 @@ public class AttendanceRuntimeTracker {
         private final Long liveClassId;
         private final Long studentId;
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Long liveClassId, Long studentId
+ * Output: private
+ */
         private StudentClassKey(Long liveClassId, Long studentId) {
             this.liveClassId = liveClassId;
             this.studentId = studentId;
         }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: Object o
+ * Output: boolean
+ */
         @Override
         public boolean equals(Object o) {
             if (this == o) {
@@ -93,6 +141,11 @@ public class AttendanceRuntimeTracker {
                     && Objects.equals(studentId, that.studentId);
         }
 
+/**
+ * Purpose: Processes business logic for liveclass feature.
+ * Inputs: None
+ * Output: int
+ */
         @Override
         public int hashCode() {
             return Objects.hash(liveClassId, studentId);

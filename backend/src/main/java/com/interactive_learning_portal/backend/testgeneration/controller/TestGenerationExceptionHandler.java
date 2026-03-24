@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Handles REST API endpoints for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.controller;
 
 import java.time.OffsetDateTime;
@@ -19,6 +24,9 @@ import jakarta.servlet.http.HttpServletRequest;
 public class TestGenerationExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
+    // Purpose: Handles the handleValidation operation for this feature.
+    // Inputs: MethodArgumentNotValidException ex, HttpServletRequest request
+    // Output: ResponseEntity<Map<String, Object>>
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex,
                                                                 HttpServletRequest request) {
         Map<String, String> fieldErrors = new LinkedHashMap<>();
@@ -37,6 +45,9 @@ public class TestGenerationExceptionHandler {
     }
 
     @ExceptionHandler(ResponseStatusException.class)
+    // Purpose: Handles the handleResponseStatus operation for this feature.
+    // Inputs: ResponseStatusException ex, HttpServletRequest request
+    // Output: ResponseEntity<Map<String, Object>>
     public ResponseEntity<Map<String, Object>> handleResponseStatus(ResponseStatusException ex,
                                                                      HttpServletRequest request) {
         HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
@@ -52,6 +63,9 @@ public class TestGenerationExceptionHandler {
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
+    // Purpose: Handles the handleMissingRequestParam operation for this feature.
+    // Inputs: MissingServletRequestParameterException ex, HttpServletRequest request
+    // Output: ResponseEntity<Map<String, Object>>
     public ResponseEntity<Map<String, Object>> handleMissingRequestParam(
             MissingServletRequestParameterException ex,
             HttpServletRequest request) {
@@ -65,6 +79,9 @@ public class TestGenerationExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
+    // Purpose: Handles the handleGeneric operation for this feature.
+    // Inputs: Exception ex, HttpServletRequest request
+    // Output: ResponseEntity<Map<String, Object>>
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex,
                                                              HttpServletRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();

@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains business logic for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.time.LocalDateTime;
@@ -40,12 +45,18 @@ public class TestAttemptService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    // Purpose: Handles the getAttemptById operation for this feature.
+    // Inputs: Long attemptId
+    // Output: TestAttempt
     public TestAttempt getAttemptById(Long attemptId) {
         return testAttemptRepository.findById(attemptId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
     }
 
     @Transactional
+    // Purpose: Handles the startTestAttempt operation for this feature.
+    // Inputs: Long testId
+    // Output: TestAttempt
     public TestAttempt startTestAttempt(Long testId) {
         Test test = testRepository.findById(testId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
@@ -87,6 +98,9 @@ public class TestAttemptService {
         return testAttemptRepository.save(savedAttempt);
     }
 
+    // Purpose: Handles the submitAnswer operation for this feature.
+    // Inputs: Long attemptId, Long attemptQuestionId, Long selectedOptionId
+    // Output: TestAttemptQuestion
     public TestAttemptQuestion submitAnswer(
             Long attemptId,
             Long attemptQuestionId,
@@ -132,6 +146,9 @@ public class TestAttemptService {
         return attemptQuestionRepository.save(attemptQuestion);
     }
 
+    // Purpose: Handles the submitTest operation for this feature.
+    // Inputs: Long attemptId
+    // Output: TestAttempt
     public TestAttempt submitTest(Long attemptId) {
         TestAttempt attempt = testAttemptRepository.findById(attemptId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
@@ -167,11 +184,17 @@ public class TestAttemptService {
     }
 
     @Transactional(readOnly = true)
+    // Purpose: Handles the getAttemptHistory operation for this feature.
+    // Inputs: None
+    // Output: List<TestAttempt>
     public List<TestAttempt> getAttemptHistory() {
         return testAttemptRepository.findAllWithQuestions();
     }
 
     @Transactional(readOnly = true)
+    // Purpose: Handles the getQuestionsForAttempt operation for this feature.
+    // Inputs: Long attemptId
+    // Output: List<TestAttemptQuestion>
     public List<TestAttemptQuestion> getQuestionsForAttempt(Long attemptId) {
         List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
         TestAttempt attempt = testAttemptRepository.findById(attemptId)
@@ -185,6 +208,9 @@ public class TestAttemptService {
         return questions;
     }
 
+    // Purpose: Handles the getHint operation for this feature.
+    // Inputs: Long attemptQuestionId
+    // Output: String
     public String getHint(Long attemptQuestionId) {
         TestAttemptQuestion question = attemptQuestionRepository.findById(attemptQuestionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt question not found"));
@@ -192,6 +218,9 @@ public class TestAttemptService {
         return question.getHint();
     }
 
+    // Purpose: Handles the getHint operation for this feature.
+    // Inputs: Long attemptId, Long attemptQuestionId
+    // Output: String
     public String getHint(Long attemptId, Long attemptQuestionId) {
         TestAttemptQuestion question = attemptQuestionRepository.findById(attemptQuestionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt question not found"));
@@ -204,6 +233,9 @@ public class TestAttemptService {
         return question.getHint();
     }
 
+    // Purpose: Handles the validateDurationForAnswer operation for this feature.
+    // Inputs: TestAttempt attempt, Test test
+    // Output: void
     private void validateDurationForAnswer(TestAttempt attempt, Test test) {
         Integer durationMinutes = test.getDurationMinutes();
         if (durationMinutes == null || attempt.getStartedAt() == null) {
@@ -215,6 +247,9 @@ public class TestAttemptService {
         }
     }
 
+    // Purpose: Handles the validateDurationForSubmission operation for this feature.
+    // Inputs: TestAttempt attempt, Test test
+    // Output: void
     private void validateDurationForSubmission(TestAttempt attempt, Test test) {
         Integer durationMinutes = test.getDurationMinutes();
         if (durationMinutes == null || attempt.getStartedAt() == null) {
@@ -226,6 +261,9 @@ public class TestAttemptService {
         }
     }
 
+    // Purpose: Handles the updatePracticeRunningScore operation for this feature.
+    // Inputs: Long attemptId
+    // Output: void
     private void updatePracticeRunningScore(Long attemptId) {
         List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
         int runningScore = questions.stream()
@@ -242,6 +280,9 @@ public class TestAttemptService {
         testAttemptRepository.save(attempt);
     }
 
+    // Purpose: Handles the isAnswerCorrect operation for this feature.
+    // Inputs: TestAttemptQuestion attemptQuestion
+    // Output: boolean
     private boolean isAnswerCorrect(TestAttemptQuestion attemptQuestion) {
         if (attemptQuestion.getSelectedOptionId() == null
                 || attemptQuestion.getQuestion() == null
@@ -258,6 +299,9 @@ public class TestAttemptService {
         return false;
     }
 
+    // Purpose: Handles the rejectHintForCustom operation for this feature.
+    // Inputs: TestAttemptQuestion question
+    // Output: void
     private void rejectHintForCustom(TestAttemptQuestion question) {
         if (question.getTestAttempt() == null) {
             return;
@@ -273,6 +317,9 @@ public class TestAttemptService {
         }
     }
 
+    // Purpose: Handles the resolveActiveStudentId operation for this feature.
+    // Inputs: None
+    // Output: Long
     private Long resolveActiveStudentId() {
         List<Long> studentIds = jdbcTemplate.query(
                 "SELECT id FROM students ORDER BY id LIMIT 1",

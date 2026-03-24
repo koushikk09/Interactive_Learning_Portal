@@ -75,8 +75,11 @@ public class TestReportService {
         int attempted = summary.getAttempted() != null ? summary.getAttempted() : 0;
         int correct = summary.getCorrect() != null ? summary.getCorrect() : 0;
         if (attempted > 0) {
-            summary.setAccuracy(BigDecimal.valueOf(correct)
-                    .divide(BigDecimal.valueOf(attempted), 3, RoundingMode.HALF_UP));
+            BigDecimal accuracy = BigDecimal.valueOf(correct)
+                    .divide(BigDecimal.valueOf(attempted), 3, RoundingMode.HALF_UP)
+                    .multiply(BigDecimal.valueOf(100))
+                    .setScale(1, RoundingMode.HALF_UP);
+            summary.setAccuracy(accuracy);
         } else {
             summary.setAccuracy(BigDecimal.ZERO);
         }
@@ -198,7 +201,11 @@ public class TestReportService {
         }
 
         // Build flat difficultyDistribution object {easy, medium, hard}
+        // Always send all 3 keys — send 0 if no questions of that difficulty
         DifficultyDistributionDTO diffDist = new DifficultyDistributionDTO();
+        diffDist.setEasy(0);
+        diffDist.setMedium(0);
+        diffDist.setHard(0);
         for (DifficultyBreakdownDTO d : diffMap.values()) {
             if ("EASY".equals(d.getDifficulty()))   diffDist.setEasy(d.getQuestions());
             if ("MEDIUM".equals(d.getDifficulty())) diffDist.setMedium(d.getQuestions());
