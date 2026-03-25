@@ -21,7 +21,7 @@ import { TestFeedbackComponent } from '../../pages/test-feedback/test-feedback';
 @Component({
   selector: 'app-test-feedback-page',
   standalone: true,
-  imports: [TestFeedbackComponent],
+  imports: [],
   template: `
     @if (testId) {
      

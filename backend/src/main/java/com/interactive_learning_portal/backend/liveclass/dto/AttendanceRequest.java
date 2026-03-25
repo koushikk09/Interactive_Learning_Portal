@@ -17,7 +17,7 @@ public class AttendanceRequest {
     private AttendanceStatus status;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class id.
  * Inputs: None
  * Output: Long
  */
@@ -26,7 +26,7 @@ public class AttendanceRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class id.
  * Inputs: Long liveClassId
  * Output: void
  */
@@ -35,7 +35,7 @@ public class AttendanceRequest {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets student id.
  * Inputs: None
  * Output: Long
  */
@@ -44,7 +44,7 @@ public class AttendanceRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets student id.
  * Inputs: Long studentId
  * Output: void
  */
@@ -53,7 +53,7 @@ public class AttendanceRequest {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets status.
  * Inputs: None
  * Output: AttendanceStatus
  */
@@ -62,7 +62,7 @@ public class AttendanceRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets status.
  * Inputs: AttendanceStatus status
  * Output: void
  */

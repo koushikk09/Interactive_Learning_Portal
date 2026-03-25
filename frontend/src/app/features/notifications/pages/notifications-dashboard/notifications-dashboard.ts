@@ -1,3 +1,14 @@
+/**
+ * Author: Srujana
+ *
+ * Purpose: Notifications Dashboard Component (Full Page Logic)
+ * Description:
+ * - Manages notification display and filtering (All / Unread)
+ * - Handles user actions (mark as read, delete, mark all as read)
+ * - Supports navigation based on notification data
+ * - Uses Angular Signals for reactive state management
+ */
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,33 +22,57 @@ import { Router } from '@angular/router';
 import { UserRole } from '../../models/notification.model';
 import { NotificationService } from '../../services/notification.service';
 import { NotificationType } from '../../models/notification.model';
+
 @Component({
   selector: 'app-notifications-dashboard',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './notifications-dashboard.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush // Purpose: Improves performance using OnPush strategy
 })
 export class NotificationsDashboard {
 
+  // Purpose: Inject notification service for data operations
   private notificationService = inject(NotificationService);
+
+  // Purpose: Inject router for navigation
   private router = inject(Router);
-  //mock auth to switch roles and see different notifications
+
+  // Purpose: Mock auth service to simulate role switching (for testing/demo)
   private authService = inject(MockAuthService);
 
-  //to switch role and see different notifications
-  switchRole(role: any) {
+  /**
+   * Purpose: Switch user role (used for testing different notification views)
+   */
+  switchRole(role: UserRole) {
     this.authService.setRole(role);
   }
 
+  /**
+   * Purpose: Stores currently selected tab (All / Unread)
+   * Type: Signal
+   */
   activeTab = signal<'all' | 'unread'>('all');
 
+  /**
+   * Purpose: Reactive notifications list from service
+   */
   notifications = this.notificationService.notifications;
 
+  /**
+   * Purpose: Count of unread notifications
+   * Type: Computed Signal
+   */
   unreadCount = computed(() =>
     this.notifications().filter(n => !n.read).length
   );
 
+  /**
+   * Purpose: Filter notifications based on selected tab
+   * Logic:
+   * - 'all' → return all notifications
+   * - 'unread' → return only unread notifications
+   */
   filteredNotifications = computed(() => {
     if (this.activeTab() === 'all') {
       return this.notifications();
@@ -45,20 +80,38 @@ export class NotificationsDashboard {
     return this.notifications().filter(n => !n.read);
   });
 
+  /**
+   * Purpose: Update active tab
+   */
   setTab(tab: 'all' | 'unread') {
     this.activeTab.set(tab);
   }
 
+  /**
+   * Purpose: Mark a notification as read
+   * Logic:
+   * - Prevents parent click event (navigation)
+   */
   markAsRead(id: string, event?: Event) {
     event?.stopPropagation();
     this.notificationService.markAsRead(id);
   }
 
+  /**
+   * Purpose: Delete a notification
+   * Logic:
+   * - Prevents parent click event
+   */
   deleteNotification(id: string, event?: Event) {
     event?.stopPropagation();
     this.notificationService.deleteNotification(id);
   }
 
+  /**
+   * Purpose: Mark all notifications as read
+   * Logic:
+   * - Iterates through notifications and updates unread ones
+   */
   markAllAsRead() {
     this.notifications().forEach(n => {
       if (!n.read) {
@@ -67,12 +120,18 @@ export class NotificationsDashboard {
     });
   }
 
+  /**
+   * Purpose: Navigate based on notification redirect URL
+   */
   navigate(notification: any) {
     if (notification.redirectUrl) {
       this.router.navigateByUrl(notification.redirectUrl);
     }
   }
 
+  /**
+   * Purpose: Convert timestamp into relative time (e.g., "5m ago")
+   */
   getTimeAgo(date: string) {
     const now = new Date().getTime();
     const past = new Date(date).getTime();
@@ -84,6 +143,9 @@ export class NotificationsDashboard {
     return `${Math.floor(diff / 86400)}d ago`;
   }
 
+  /**
+   * Purpose: Get icon type based on notification type
+   */
   getIcon(type: NotificationType): string {
     switch (type) {
       case 'LIVE_CLASS_SCHEDULED':
@@ -108,6 +170,9 @@ export class NotificationsDashboard {
     }
   }
 
+  /**
+   * Purpose: Get icon styling based on notification type
+   */
   getIconColor(type: NotificationType): string {
     switch (type) {
       case 'PAYMENT_SUCCESSFUL':

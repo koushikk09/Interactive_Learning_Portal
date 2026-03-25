@@ -16,7 +16,7 @@ public class AccessControlService {
 // Section: Fields and dependencies
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles role.
  * Inputs: String role
  * Output: String
  */
@@ -32,7 +32,7 @@ public class AccessControlService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles actor user id.
  * Inputs: Long actorUserId
  * Output: long
  */
@@ -44,7 +44,7 @@ public class AccessControlService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles self.
  * Inputs: long actorUserId, long requestedUserId, String subject
  * Output: void
  */

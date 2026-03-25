@@ -42,7 +42,7 @@ public class StudentAuthGuard {
     }
 
 /**
- * Purpose: Validates authorization for liveclass access.
+ * Purpose: Handles student.
  * Inputs: HttpServletRequest request
  * Output: User
  */

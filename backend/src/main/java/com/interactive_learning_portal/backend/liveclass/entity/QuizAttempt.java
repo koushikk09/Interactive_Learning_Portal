@@ -64,7 +64,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -73,7 +73,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets id.
  * Inputs: Long id
  * Output: void
  */
@@ -82,7 +82,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets attempt id.
  * Inputs: None
  * Output: Long
  */
@@ -91,7 +91,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets attempt id.
  * Inputs: Long attemptId
  * Output: void
  */
@@ -100,7 +100,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets quiz.
  * Inputs: None
  * Output: Quiz
  */
@@ -109,7 +109,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets quiz.
  * Inputs: Quiz quiz
  * Output: void
  */
@@ -118,7 +118,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets quiz id.
  * Inputs: None
  * Output: Long
  */
@@ -127,7 +127,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets quiz id.
  * Inputs: Long quizId
  * Output: void
  */
@@ -143,7 +143,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets student.
  * Inputs: None
  * Output: Student
  */
@@ -152,7 +152,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets student.
  * Inputs: Student student
  * Output: void
  */
@@ -161,7 +161,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets student id.
  * Inputs: None
  * Output: Long
  */
@@ -170,7 +170,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets student id.
  * Inputs: Long studentId
  * Output: void
  */
@@ -186,7 +186,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets score.
  * Inputs: None
  * Output: Integer
  */
@@ -195,7 +195,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets score.
  * Inputs: Integer score
  * Output: void
  */
@@ -204,7 +204,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets submitted at.
  * Inputs: None
  * Output: LocalDateTime
  */
@@ -213,7 +213,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets submitted at.
  * Inputs: LocalDateTime submittedAt
  * Output: void
  */
@@ -222,7 +222,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets started at.
  * Inputs: None
  * Output: LocalDateTime
  */
@@ -231,7 +231,7 @@ public class QuizAttempt {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets started at.
  * Inputs: LocalDateTime startedAt
  * Output: void
  */

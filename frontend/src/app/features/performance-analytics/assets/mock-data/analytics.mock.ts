@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Mock data for test analytics reports
+ * This file provides mock data structures for individual test performance reports including scores, subjects, and chapter insights
+ */
 export const ANALYTICS_REPORT_MOCK = {
 
   test: {

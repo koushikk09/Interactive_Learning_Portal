@@ -16,7 +16,7 @@ public class PollCreateRequest {
     private List<String> options;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class id.
  * Inputs: None
  * Output: Long
  */
@@ -25,7 +25,7 @@ public class PollCreateRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class id.
  * Inputs: Long liveClassId
  * Output: void
  */
@@ -34,7 +34,7 @@ public class PollCreateRequest {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question.
  * Inputs: None
  * Output: String
  */
@@ -43,7 +43,7 @@ public class PollCreateRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question.
  * Inputs: String question
  * Output: void
  */
@@ -52,7 +52,7 @@ public class PollCreateRequest {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets options.
  * Inputs: None
  * Output: List<String>
  */
@@ -61,7 +61,7 @@ public class PollCreateRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets options.
  * Inputs: List<String> options
  * Output: void
  */

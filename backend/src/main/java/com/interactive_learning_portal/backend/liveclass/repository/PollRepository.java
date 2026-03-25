@@ -15,13 +15,13 @@ public interface PollRepository extends JpaRepository<Poll, Long> {
 
 // Section: Fields and dependencies
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by live class id order by created at desc.
  * Inputs: Long liveClassId
  * Output: List<Poll>
  */
     List<Poll> findByLiveClass_IdOrderByCreatedAtDesc(Long liveClassId);
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Counts by live class id.
  * Inputs: Long liveClassId
  * Output: long
  */

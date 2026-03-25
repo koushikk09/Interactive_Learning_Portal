@@ -69,7 +69,7 @@ public class RoleBasedLiveClassController {
 
     // Teacher create/update/delete aliases
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles create instant.
  * Inputs: LiveClass liveClass, HttpServletRequest request
  * Output: LiveClass
  */
@@ -81,7 +81,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles schedule.
  * Inputs: LiveClass liveClass, HttpServletRequest request
  * Output: LiveClass
  */
@@ -93,7 +93,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles start.
  * Inputs: Long id, HttpServletRequest request
  * Output: LiveClass
  */
@@ -105,7 +105,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles end.
  * Inputs: Long id, HttpServletRequest request
  * Output: LiveClass
  */
@@ -117,7 +117,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles edit.
  * Inputs: Long id, LiveClass liveClass, HttpServletRequest request
  * Output: ResponseEntity<?>
  */
@@ -130,7 +130,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles delete.
  * Inputs: Long id, HttpServletRequest request
  * Output: ResponseEntity<String>
  */
@@ -144,7 +144,7 @@ public class RoleBasedLiveClassController {
 
     // Student join alias
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles join.
  * Inputs: Long id, Long studentId, HttpServletRequest request
  * Output: LiveClass
  */
@@ -157,7 +157,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles leave.
  * Inputs: Long id, Long studentId, HttpServletRequest request
  * Output: LiveClass
  */
@@ -172,7 +172,7 @@ public class RoleBasedLiveClassController {
 
     // Generic read endpoints
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets all.
  * Inputs: int page, int size
  * Output: List<LiveClass>
  */
@@ -185,7 +185,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets by id.
  * Inputs: Long id
  * Output: LiveClass
  */
@@ -195,7 +195,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets upcoming generic.
  * Inputs: int page, int size
  * Output: List<LiveClass>
  */
@@ -208,7 +208,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets ongoing generic.
  * Inputs: int page, int size
  * Output: List<LiveClass>
  */
@@ -221,7 +221,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets completed generic.
  * Inputs: int page, int size
  * Output: List<LiveClass>
  */
@@ -234,7 +234,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets session details.
  * Inputs: Long id
  * Output: LiveClassDetailsResponse
  */
@@ -244,7 +244,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets session summaries.
  * Inputs: LiveClassStatus status, HttpServletRequest request
  * Output: List<LiveClassSummaryResponse>
  */
@@ -263,7 +263,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets lookups.
  * Inputs: List<Long> teacherIds, List<Long> courseIds, List<Long> subjectIds, HttpServletRequest request
  * Output: LiveClassLookupResponse
  */
@@ -284,7 +284,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles quiz scores disabled.
  * Inputs: Long id, HttpServletRequest request
  * Output: ResponseEntity<String>
  */
@@ -297,7 +297,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets student quiz score.
  * Inputs: Long id, Long studentId, HttpServletRequest request
  * Output: QuizScoreResponse
  */
@@ -337,7 +337,7 @@ public class RoleBasedLiveClassController {
 
     // Recordings role split
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles upload recording.
  * Inputs: Long id, MultipartFile file, Integer durationSeconds, HttpServletRequest request
  * Output: LiveClassRecordingResponse
  */
@@ -351,7 +351,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles list recordings.
  * Inputs: Long id, HttpServletRequest request
  * Output: List<LiveClassRecordingResponse>
  */
@@ -363,7 +363,7 @@ public class RoleBasedLiveClassController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles stream recording.
  * Inputs: Long recordingId, HttpServletRequest request
  * Output: ResponseEntity<byte[]>
  */

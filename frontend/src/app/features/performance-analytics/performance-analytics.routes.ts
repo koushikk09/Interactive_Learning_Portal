@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Route definitions for performance analytics module
+ * This file contains routing configuration for all performance analytics features and pages
+ */
 import { Routes } from '@angular/router';
 
 /**

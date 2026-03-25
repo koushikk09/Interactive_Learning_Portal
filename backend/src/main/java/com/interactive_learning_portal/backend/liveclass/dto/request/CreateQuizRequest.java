@@ -34,7 +34,7 @@ public class CreateQuizRequest {
     private Integer durationMinutes;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets class id.
  * Inputs: None
  * Output: Long
  */
@@ -43,7 +43,7 @@ public class CreateQuizRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets class id.
  * Inputs: Long classId
  * Output: void
  */
@@ -52,7 +52,7 @@ public class CreateQuizRequest {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets teacher id.
  * Inputs: None
  * Output: Long
  */
@@ -61,7 +61,7 @@ public class CreateQuizRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets teacher id.
  * Inputs: Long teacherId
  * Output: void
  */
@@ -70,7 +70,7 @@ public class CreateQuizRequest {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets title.
  * Inputs: None
  * Output: String
  */
@@ -79,7 +79,7 @@ public class CreateQuizRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets title.
  * Inputs: String title
  * Output: void
  */
@@ -88,7 +88,7 @@ public class CreateQuizRequest {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets total marks.
  * Inputs: None
  * Output: Integer
  */
@@ -97,7 +97,7 @@ public class CreateQuizRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets total marks.
  * Inputs: Integer totalMarks
  * Output: void
  */
@@ -106,7 +106,7 @@ public class CreateQuizRequest {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets duration minutes.
  * Inputs: None
  * Output: Integer
  */
@@ -115,7 +115,7 @@ public class CreateQuizRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets duration minutes.
  * Inputs: Integer durationMinutes
  * Output: void
  */

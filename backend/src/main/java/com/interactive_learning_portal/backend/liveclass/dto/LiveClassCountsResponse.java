@@ -30,7 +30,7 @@ public class LiveClassCountsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class id.
  * Inputs: None
  * Output: Long
  */
@@ -39,7 +39,7 @@ public class LiveClassCountsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class id.
  * Inputs: Long liveClassId
  * Output: void
  */
@@ -48,7 +48,7 @@ public class LiveClassCountsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets poll count.
  * Inputs: None
  * Output: long
  */
@@ -57,7 +57,7 @@ public class LiveClassCountsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets poll count.
  * Inputs: long pollCount
  * Output: void
  */
@@ -66,7 +66,7 @@ public class LiveClassCountsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets quiz count.
  * Inputs: None
  * Output: long
  */
@@ -75,7 +75,7 @@ public class LiveClassCountsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets quiz count.
  * Inputs: long quizCount
  * Output: void
  */
@@ -84,7 +84,7 @@ public class LiveClassCountsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets active quiz count.
  * Inputs: None
  * Output: long
  */
@@ -93,7 +93,7 @@ public class LiveClassCountsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets active quiz count.
  * Inputs: long activeQuizCount
  * Output: void
  */

@@ -46,7 +46,7 @@ public class QuizAnswer {
     private Boolean isCorrect;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -55,7 +55,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets id.
  * Inputs: Long id
  * Output: void
  */
@@ -64,7 +64,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets answer id.
  * Inputs: None
  * Output: Long
  */
@@ -73,7 +73,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets answer id.
  * Inputs: Long answerId
  * Output: void
  */
@@ -82,7 +82,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets attempt.
  * Inputs: None
  * Output: QuizAttempt
  */
@@ -91,7 +91,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets attempt.
  * Inputs: QuizAttempt attempt
  * Output: void
  */
@@ -100,7 +100,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets attempt id.
  * Inputs: None
  * Output: Long
  */
@@ -109,7 +109,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets attempt id.
  * Inputs: Long attemptId
  * Output: void
  */
@@ -125,7 +125,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question.
  * Inputs: None
  * Output: QuizQuestion
  */
@@ -134,7 +134,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question.
  * Inputs: QuizQuestion question
  * Output: void
  */
@@ -143,7 +143,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question id.
  * Inputs: None
  * Output: Long
  */
@@ -152,7 +152,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question id.
  * Inputs: Long questionId
  * Output: void
  */
@@ -168,7 +168,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets selected option.
  * Inputs: None
  * Output: QuizOption
  */
@@ -177,7 +177,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets selected option.
  * Inputs: QuizOption selectedOption
  * Output: void
  */
@@ -186,7 +186,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets selected option id.
  * Inputs: None
  * Output: Long
  */
@@ -195,7 +195,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets selected option id.
  * Inputs: Long selectedOptionId
  * Output: void
  */
@@ -211,7 +211,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets is correct.
  * Inputs: None
  * Output: Boolean
  */
@@ -220,7 +220,7 @@ public class QuizAnswer {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is correct.
  * Inputs: Boolean correct
  * Output: void
  */

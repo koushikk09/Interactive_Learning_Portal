@@ -52,7 +52,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles connection established.
  * Inputs: WebSocketSession session
  * Output: void
  */
@@ -62,7 +62,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles connection closed.
  * Inputs: WebSocketSession session, CloseStatus status
  * Output: void
  */
@@ -98,7 +98,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles text message.
  * Inputs: WebSocketSession session, TextMessage message
  * Output: void
  */
@@ -135,7 +135,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: String message
  * Output: void
  */
@@ -148,7 +148,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles join room.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -204,7 +204,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles student joined.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -228,7 +228,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles start broadcast.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -260,7 +260,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles stop broadcast.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -286,7 +286,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles webrtc offer.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -304,7 +304,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles webrtc answer.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -322,7 +322,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles ice candidate.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -340,7 +340,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles chat message.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -370,7 +370,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles poll updated.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -388,7 +388,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles reaction.
  * Inputs: WebSocketSession session, JsonNode payload
  * Output: void
  */
@@ -412,7 +412,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Emits participants.
  * Inputs: String roomId, RoomState room
  * Output: void
  */
@@ -434,7 +434,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Emits to room.
  * Inputs: String roomId, String event, Map<String, Object> payload
  * Output: void
  */
@@ -449,7 +449,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Emits to socket id.
  * Inputs: String socketId, String event, Map<String, Object> payload
  * Output: void
  */
@@ -462,7 +462,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Emits to session.
  * Inputs: WebSocketSession session, String event, Map<String, Object> payload
  * Output: void
  */
@@ -475,7 +475,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Sends raw.
  * Inputs: WebSocketSession session, TextMessage payload
  * Output: void
  */
@@ -490,7 +490,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: JsonNode node, String field
  * Output: String
  */
@@ -506,7 +506,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: String value
  * Output: String
  */
@@ -515,7 +515,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles text.
  * Inputs: Object value
  * Output: String
  */
@@ -524,7 +524,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles of.
  * Inputs: Object... kv
  * Output: Map<String, Object>
  */
@@ -549,7 +549,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles info.
  * Inputs: String socketId, String userId, String userName, String role
  * Output: record
  */

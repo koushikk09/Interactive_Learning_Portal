@@ -17,7 +17,7 @@ public class QuizResponse {
     private boolean active;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets quiz id.
  * Inputs: None
  * Output: Long
  */
@@ -26,7 +26,7 @@ public class QuizResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets quiz id.
  * Inputs: Long quizId
  * Output: void
  */
@@ -35,7 +35,7 @@ public class QuizResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets title.
  * Inputs: None
  * Output: String
  */
@@ -44,7 +44,7 @@ public class QuizResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets title.
  * Inputs: String title
  * Output: void
  */
@@ -53,7 +53,7 @@ public class QuizResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets total marks.
  * Inputs: None
  * Output: Integer
  */
@@ -62,7 +62,7 @@ public class QuizResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets total marks.
  * Inputs: Integer totalMarks
  * Output: void
  */
@@ -71,7 +71,7 @@ public class QuizResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets duration minutes.
  * Inputs: None
  * Output: Integer
  */
@@ -80,7 +80,7 @@ public class QuizResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets duration minutes.
  * Inputs: Integer durationMinutes
  * Output: void
  */
@@ -89,7 +89,7 @@ public class QuizResponse {
     }
 
 /**
- * Purpose: Checks the current state.
+ * Purpose: Checks active.
  * Inputs: None
  * Output: boolean
  */
@@ -98,7 +98,7 @@ public class QuizResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets active.
  * Inputs: boolean active
  * Output: void
  */

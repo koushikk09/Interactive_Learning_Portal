@@ -22,7 +22,7 @@ public class MultiFormatLocalDateTimeDeserializer extends JsonDeserializer<Local
 // Section: Fields and dependencies
 
 /**
- * Purpose: Performs utility operation for liveclass feature.
+ * Purpose: Handles pattern.
  * Inputs: DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"), DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"), DateTimeFormatter.ofPattern("dd-MM-yyyy'T'HH:mm:ss"), DateTimeFormatter.ofPattern("dd-MM-yyyy'T'HH:mm"), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"), DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
  * Output: List<DateTimeFormatter> SUPPORTED_PATTERNS = List.of( DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"), DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"), DateTimeFormatter.ofPattern("dd-MM-yyyy'T'HH:mm:ss"), DateTimeFormatter.ofPattern("dd-MM-yyyy'T'HH:mm"), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"), DateTimeFormatter.
  */
@@ -36,7 +36,7 @@ public class MultiFormatLocalDateTimeDeserializer extends JsonDeserializer<Local
     );
 
 /**
- * Purpose: Performs utility operation for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: JsonParser parser, DeserializationContext context
  * Output: LocalDateTime
  */

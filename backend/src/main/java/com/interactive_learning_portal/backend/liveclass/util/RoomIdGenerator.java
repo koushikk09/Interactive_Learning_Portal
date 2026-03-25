@@ -15,7 +15,7 @@ public final class RoomIdGenerator {
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int DEFAULT_LENGTH = 10;
 /**
- * Purpose: Performs utility operation for liveclass feature.
+ * Purpose: Handles random.
  * Inputs: None
  * Output: SecureRandom RANDOM = new
  */
@@ -30,7 +30,7 @@ public final class RoomIdGenerator {
     }
 
 /**
- * Purpose: Performs utility operation for liveclass feature.
+ * Purpose: Generates value.
  * Inputs: None
  * Output: String
  */
@@ -39,7 +39,7 @@ public final class RoomIdGenerator {
     }
 
 /**
- * Purpose: Performs utility operation for liveclass feature.
+ * Purpose: Generates value.
  * Inputs: int length
  * Output: String
  */
