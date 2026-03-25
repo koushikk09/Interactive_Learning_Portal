@@ -946,7 +946,6 @@ public class SmeTestService {
     private SmeTestView toView(SmeTest test, SmeExamPatternResponse pattern) {
         SmeTestView view = new SmeTestView();
         view.setTestId(test.getId());
-        view.setTestNumber(test.getTestNumber());
         view.setTestName(test.getTitle());
         view.setExamCode(test.getExamCode());
         view.setStatus(test.getStatus() == null ? null : test.getStatus().name());

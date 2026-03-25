@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -44,18 +45,28 @@ public class SmeExamPatternService {
     // Inputs: None
     // Output: List<SmeExamSummaryDto>
     public List<SmeExamSummaryDto> listExamSummaries() {
+        Map<String, SmeExamSummaryDto> results = new LinkedHashMap<>();
+        for (String examName : supportedExamNames()) {
+            SmeExamSummaryDto dto = new SmeExamSummaryDto();
+            dto.setExamName(examName);
+            dto.setExamCode(toExamCode(examName));
+            results.put(dto.getExamCode(), dto);
+        }
+
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 "SELECT id, name FROM exams ORDER BY name"
         );
-        List<SmeExamSummaryDto> results = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             String name = row.get("name") == null ? null : row.get("name").toString();
+            if (name == null || isHiddenLegacyExam(name)) {
+                continue;
+            }
             SmeExamSummaryDto dto = new SmeExamSummaryDto();
             dto.setExamName(name);
             dto.setExamCode(toExamCode(name));
-            results.add(dto);
+            results.putIfAbsent(dto.getExamCode(), dto);
         }
-        return results;
+        return new ArrayList<>(results.values());
     }
 
     // Purpose: Handles the getPatternByExamCode operation for this feature.
@@ -173,7 +184,7 @@ public class SmeExamPatternService {
             // Keep a section entry even when no legacy limit row exists yet, so the API
             // still exposes the subject structure instead of returning an empty sections list.
             SmeExamPatternResponse.SectionPattern section = new SmeExamPatternResponse.SectionPattern();
-            section.setSectionName(null);
+            section.setSectionName("Section 1");
             section.setQuestionType("MCQ");
             section.setQuestionCount(count != null && count > 0 ? count : 0);
             section.setMarksPerQuestion(1);
@@ -189,7 +200,7 @@ public class SmeExamPatternService {
     // Inputs: String examCode
     // Output: SmeExamPatternResponse
     private SmeExamPatternResponse buildFixedPattern(String examCode) {
-        FixedExamPatternSpec spec = FIXED_EXAM_PATTERNS.get(normalizeExamToken(examCode));
+        FixedExamPatternSpec spec = resolveFixedPatternSpec(examCode);
         if (spec == null) {
             return null;
         }
@@ -348,20 +359,71 @@ public class SmeExamPatternService {
         if (subjectIds == null || subjectIds.isEmpty() || aliases == null) {
             return null;
         }
+        List<Map.Entry<String, Long>> entries = new ArrayList<>(subjectIds.entrySet());
         for (String alias : aliases) {
-            Long subjectId = subjectIds.get(normalizeExamToken(alias));
+            String normalizedAlias = normalizeExamToken(alias);
+            Long subjectId = subjectIds.get(normalizedAlias);
             if (subjectId != null) {
                 return subjectId;
             }
+            for (Map.Entry<String, Long> entry : entries) {
+                String key = entry.getKey();
+                if (key == null) {
+                    continue;
+                }
+                if (key.contains(normalizedAlias) || normalizedAlias.contains(key)) {
+                    return entry.getValue();
+                }
+            }
         }
         return null;
+    }
+
+    // Purpose: Resolves fixed-pattern aliases for exam codes entered in different formats.
+    // Inputs: String examCode
+    // Output: FixedExamPatternSpec
+    private FixedExamPatternSpec resolveFixedPatternSpec(String examCode) {
+        if (examCode == null || examCode.isBlank()) {
+            return null;
+        }
+        String normalized = normalizeExamToken(examCode);
+        FixedExamPatternSpec spec = FIXED_EXAM_PATTERNS.get(normalized);
+        if (spec != null) {
+            return spec;
+        }
+        if (normalized.equals("JEEMAIN")) {
+            return FIXED_EXAM_PATTERNS.get("JEEMAINS");
+        }
+        if (normalized.equals("MET") || normalized.equals("MANIPAL")) {
+            return FIXED_EXAM_PATTERNS.get("MANIPALMET");
+        }
+        return null;
+    }
+
+    // Purpose: Returns the exams that should always be shown in the SME exam list.
+    // Inputs: None
+    // Output: List<String>
+    private List<String> supportedExamNames() {
+        return List.of(
+                "TS/AP EAPCET",
+                "AEEE",
+                "CPGET"
+        );
+    }
+
+    // Purpose: Filters out legacy exam labels that should not be shown anymore.
+    // Inputs: String examName
+    // Output: boolean
+    private boolean isHiddenLegacyExam(String examName) {
+        String normalized = normalizeExamToken(examName);
+        return normalized.contains("EAMCET") || normalized.contains("CUET");
     }
 
     private static Map<String, FixedExamPatternSpec> createFixedExamPatterns() {
         Map<String, FixedExamPatternSpec> patterns = new HashMap<>();
 
         patterns.put("JEEMAINS", fixedExam("JEE MAINS", 180,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
                         fixedSection("Sec-A", "MCQ", 20, 4, BigDecimal.ONE),
                         fixedSection("Sec-B", "NAT", 5, 4, BigDecimal.ZERO)),
                 fixedSubject("Physics", List.of("Physics"),
@@ -370,70 +432,71 @@ public class SmeExamPatternService {
                 fixedSubject("Chemistry", List.of("Chemistry"),
                         fixedSection("Sec-A", "MCQ", 20, 4, BigDecimal.ONE),
                         fixedSection("Sec-B", "NAT", 5, 4, BigDecimal.ZERO))));
+        patterns.put("JEEMAIN", patterns.get("JEEMAINS"));
 
         patterns.put("NEETUG", fixedExam("NEET (UG)", 180,
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 45, 4, BigDecimal.ONE)),
+                        fixedSection("Section 1", "MCQ", 45, 4, BigDecimal.ONE)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 45, 4, BigDecimal.ONE)),
-                fixedSubject("Biology", List.of("Biology"),
-                        fixedSection(null, "MCQ", 90, 4, BigDecimal.ONE))));
+                        fixedSection("Section 1", "MCQ", 45, 4, BigDecimal.ONE)),
+                fixedSubject("Biology", List.of("Biology", "Bio", "Botany", "Zoology"),
+                        fixedSection("Section 1", "MCQ", 90, 4, BigDecimal.ONE))));
         patterns.put("NEET", patterns.get("NEETUG"));
 
         patterns.put("BITSAT", fixedExam("BITSAT", 180,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
-                        fixedSection(null, "MCQ", 40, 3, BigDecimal.ONE)),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
+                        fixedSection("Section 1", "MCQ", 40, 3, BigDecimal.ONE)),
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 30, 3, BigDecimal.ONE)),
+                        fixedSection("Section 1", "MCQ", 30, 3, BigDecimal.ONE)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 30, 3, BigDecimal.ONE)),
-                fixedSubject("English & LR", List.of("English & LR", "English", "LR", "Logical Reasoning"),
-                        fixedSection(null, "MCQ", 30, 3, BigDecimal.ONE))));
+                        fixedSection("Section 1", "MCQ", 30, 3, BigDecimal.ONE)),
+                fixedSubject("English & LR", List.of("English & LR", "English and LR", "English and Logical Reasoning", "English", "LR", "Logical Reasoning"),
+                        fixedSection("Section 1", "MCQ", 30, 3, BigDecimal.ONE))));
 
         patterns.put("TSAPEAPCET", fixedExam("TS/AP EAPCET", 180,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
-                        fixedSection(null, "MCQ", 80, 1, BigDecimal.ZERO)),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
+                        fixedSection("Section 1", "MCQ", 80, 1, BigDecimal.ZERO)),
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 40, 1, BigDecimal.ZERO)),
+                        fixedSection("Section 1", "MCQ", 40, 1, BigDecimal.ZERO)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 40, 1, BigDecimal.ZERO))));
+                        fixedSection("Section 1", "MCQ", 40, 1, BigDecimal.ZERO))));
 
         patterns.put("VITEEE", fixedExam("VITEEE", 150,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
-                        fixedSection(null, "MCQ", 40, 4, BigDecimal.ONE)),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
+                        fixedSection("Section 1", "MCQ", 40, 4, BigDecimal.ONE)),
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 35, 4, BigDecimal.ONE)),
+                        fixedSection("Section 1", "MCQ", 35, 4, BigDecimal.ONE)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 35, 4, BigDecimal.ONE)),
+                        fixedSection("Section 1", "MCQ", 35, 4, BigDecimal.ONE)),
                 fixedSubject("Aptitude", List.of("Aptitude"),
-                        fixedSection(null, "MCQ", 10, 4, BigDecimal.ONE)),
+                        fixedSection("Section 1", "MCQ", 10, 4, BigDecimal.ONE)),
                 fixedSubject("English", List.of("English"),
-                        fixedSection(null, "MCQ", 5, 4, BigDecimal.ONE))));
+                        fixedSection("Section 1", "MCQ", 5, 4, BigDecimal.ONE))));
 
         patterns.put("AEEE", fixedExam("AEEE", 150,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
-                        fixedSection(null, "MCQ", 40, 3, BigDecimal.ONE)),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
+                        fixedSection("Section 1", "MCQ", 40, 3, BigDecimal.ONE)),
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 25, 3, BigDecimal.ONE)),
+                        fixedSection("Section 1", "MCQ", 25, 3, BigDecimal.ONE)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 20, 3, BigDecimal.ONE)),
+                        fixedSection("Section 1", "MCQ", 20, 3, BigDecimal.ONE)),
                 fixedSubject("Aptitude", List.of("Aptitude"),
-                        fixedSection(null, "MCQ", 10, 3, BigDecimal.ONE)),
+                        fixedSection("Section 1", "MCQ", 10, 3, BigDecimal.ONE)),
                 fixedSubject("English", List.of("English"),
-                        fixedSection(null, "MCQ", 5, 3, BigDecimal.ONE))));
+                        fixedSection("Section 1", "MCQ", 5, 3, BigDecimal.ONE))));
 
         patterns.put("SRMJEE", fixedExam("SRMJEE", 150,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
-                        fixedSection(null, "MCQ", 40, 1, BigDecimal.ZERO)),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
+                        fixedSection("Section 1", "MCQ", 40, 1, BigDecimal.ZERO)),
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 35, 1, BigDecimal.ZERO)),
+                        fixedSection("Section 1", "MCQ", 35, 1, BigDecimal.ZERO)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 35, 1, BigDecimal.ZERO)),
+                        fixedSection("Section 1", "MCQ", 35, 1, BigDecimal.ZERO)),
                 fixedSubject("Aptitude & English", List.of("Aptitude & English", "Aptitude", "English"),
-                        fixedSection(null, "MCQ", 20, 1, BigDecimal.ZERO))));
+                        fixedSection("Section 1", "MCQ", 20, 1, BigDecimal.ZERO))));
 
         patterns.put("MANIPALMET", fixedExam("MANIPAL(MET)", 120,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
                         fixedSection("MCQ", "MCQ", 15, 4, BigDecimal.ONE),
                         fixedSection("NAT", "NAT", 5, 4, BigDecimal.ZERO)),
                 fixedSubject("Physics", List.of("Physics"),
@@ -443,31 +506,31 @@ public class SmeExamPatternService {
                         fixedSection("MCQ", "MCQ", 10, 4, BigDecimal.ONE),
                         fixedSection("NAT", "NAT", 5, 4, BigDecimal.ZERO)),
                 fixedSubject("English", List.of("English"),
-                        fixedSection(null, "MCQ", 10, 4, BigDecimal.ONE))));
+                        fixedSection("Section 1", "MCQ", 10, 4, BigDecimal.ONE))));
 
         patterns.put("MHTCET", fixedExam("MHTCET", 180,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
-                        fixedSection(null, "MCQ", 50, 2, BigDecimal.ZERO)),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
+                        fixedSection("Section 1", "MCQ", 50, 2, BigDecimal.ZERO)),
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 50, 1, BigDecimal.ZERO)),
+                        fixedSection("Section 1", "MCQ", 50, 1, BigDecimal.ZERO)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 50, 1, BigDecimal.ZERO))));
+                        fixedSection("Section 1", "MCQ", 50, 1, BigDecimal.ZERO))));
 
         patterns.put("KCET", fixedExam("KCET", 80,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
-                        fixedSection(null, "MCQ", 60, 1, BigDecimal.ZERO)),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
+                        fixedSection("Section 1", "MCQ", 60, 1, BigDecimal.ZERO)),
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 60, 1, BigDecimal.ZERO)),
+                        fixedSection("Section 1", "MCQ", 60, 1, BigDecimal.ZERO)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 60, 1, BigDecimal.ZERO))));
+                        fixedSection("Section 1", "MCQ", 60, 1, BigDecimal.ZERO))));
 
         patterns.put("CGPET", fixedExam("CGPET", 180,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
-                        fixedSection(null, "MCQ", 50, 1, BigDecimal.ZERO)),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
+                        fixedSection("Section 1", "MCQ", 50, 1, BigDecimal.ZERO)),
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 50, 1, BigDecimal.ZERO)),
+                        fixedSection("Section 1", "MCQ", 50, 1, BigDecimal.ZERO)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 50, 1, BigDecimal.ZERO))));
+                        fixedSection("Section 1", "MCQ", 50, 1, BigDecimal.ZERO))));
 
         patterns.put("WBJEE", fixedExam("WBJEE", 240,
                 fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
@@ -484,7 +547,7 @@ public class SmeExamPatternService {
                         fixedSection("Paper-II Cat-3", "MCQ", 5, 2, BigDecimal.ZERO))));
 
         patterns.put("JEEADVANCED", fixedExam("JEE ADVANCED", 360,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
                         fixedSection("Paper 1 - Sec 1", "MCQ", 4, 3, BigDecimal.ONE),
                         fixedSection("Paper 1 - Sec 2", "MULTI_CORRECT", 3, 4, BigDecimal.valueOf(2)),
                         fixedSection("Paper 1 - Sec 3", "NAT", 6, 4, BigDecimal.ZERO),
@@ -513,12 +576,12 @@ public class SmeExamPatternService {
                         fixedSection("Paper 2 - Sec 4", "MCQ", 4, 3, BigDecimal.ONE))));
 
         patterns.put("COMEDKUGET", fixedExam("COMEDK UGET", 180,
-                fixedSubject("Mathematics", List.of("Mathematics", "Maths"),
-                        fixedSection(null, "MCQ", 60, 1, BigDecimal.ZERO)),
+                fixedSubject("Mathematics", List.of("Mathematics", "Maths", "Math"),
+                        fixedSection("Section 1", "MCQ", 60, 1, BigDecimal.ZERO)),
                 fixedSubject("Physics", List.of("Physics"),
-                        fixedSection(null, "MCQ", 60, 1, BigDecimal.ZERO)),
+                        fixedSection("Section 1", "MCQ", 60, 1, BigDecimal.ZERO)),
                 fixedSubject("Chemistry", List.of("Chemistry"),
-                        fixedSection(null, "MCQ", 60, 1, BigDecimal.ZERO))));
+                        fixedSection("Section 1", "MCQ", 60, 1, BigDecimal.ZERO))));
 
         return patterns;
     }

@@ -10,9 +10,7 @@ import java.util.List;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
 import com.interactive_learning_portal.backend.testgeneration.enums.QuestionType;
 
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 public class CreatePracticeTestRequest {
 
@@ -40,8 +38,6 @@ public class CreatePracticeTestRequest {
     private List<Difficulty> difficulties;
     private List<QuestionType> questionTypes;
 
-    @NotNull(message = "questionCount is required")
-    @Min(value = 1, message = "questionCount must be at least 1")
     private Integer questionCount;
 
     public String getTestName() {

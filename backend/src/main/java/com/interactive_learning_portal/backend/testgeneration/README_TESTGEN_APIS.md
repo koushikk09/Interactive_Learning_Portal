@@ -16,7 +16,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Test creation accepts IDs or names.
 - If only subject is provided, the service expands to include all related topics/chapters.
 - Custom tests require `examId` and `difficulty`.
-- Practice tests require `questionCount`.
+- Practice tests usually require `questionCount`, but JEE Main Mathematics auto-resolves to `25` questions, `100` marks, and `60` minutes.
 - Custom tests use the exam pattern for total questions and duration when available.
 - If exam pattern data is missing for the `examId`, custom tests use all available questions for the selected subject/topic/chapter and leave duration empty.
 - Question option payloads can include `optionText`, `optionImageUrl`, and `correct` (responses echo `optionImageUrl`).
@@ -130,6 +130,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Method: `GET`
 - URL: `/api/student/tests/{testId}/questions`
 - Response type: `List<TestViewResponse.QuestionView>`
+- Each question returns `options` as objects with `optionId` and `optionText`.
 
 ### 10) Start Attempt by Test ID (Test Controller)
 - Method: `POST`
