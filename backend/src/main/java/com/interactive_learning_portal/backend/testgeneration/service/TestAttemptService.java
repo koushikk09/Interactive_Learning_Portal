@@ -21,6 +21,7 @@ import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt
 import com.interactive_learning_portal.backend.testgeneration.entity.TestQuestion;
 import com.interactive_learning_portal.backend.testgeneration.enums.Status;
 import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
+import com.interactive_learning_portal.backend.testgeneration.dto.SubmitTestRequest;
 import com.interactive_learning_portal.backend.testgeneration.repository.TestAttemptQuestionRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.TestAttemptRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.TestRepository;
@@ -106,6 +107,18 @@ public class TestAttemptService {
             Long attemptQuestionId,
             Long selectedOptionId) {
 
+        return applySubmittedAnswer(attemptId, attemptQuestionId, selectedOptionId, true);
+    }
+
+    // Purpose: Handles the applySubmittedAnswer operation for this feature.
+    // Inputs: Long attemptId, Long attemptQuestionId, Long selectedOptionId, boolean updateRunningScore
+    // Output: TestAttemptQuestion
+    private TestAttemptQuestion applySubmittedAnswer(
+            Long attemptId,
+            Long attemptQuestionId,
+            Long selectedOptionId,
+            boolean updateRunningScore) {
+
         TestAttemptQuestion attemptQuestion = attemptQuestionRepository.findById(attemptQuestionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt question not found"));
 
@@ -130,7 +143,7 @@ public class TestAttemptService {
         boolean optionFound = false;
         for (QuestionOption option : attemptQuestion.getQuestion().getOptions()) {
             if (option.getId() != null && option.getId().equals(selectedOptionId)) {
-                if (test.getTestType() == TestType.PRACTICE) {
+                if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
                     attemptQuestion.setCorrect(option.isCorrect());
                     updatePracticeRunningScore(attemptQuestion.getTestAttempt().getId());
                 }
@@ -146,10 +159,11 @@ public class TestAttemptService {
         return attemptQuestionRepository.save(attemptQuestion);
     }
 
+    @Transactional
     // Purpose: Handles the submitTest operation for this feature.
-    // Inputs: Long attemptId
+    // Inputs: Long attemptId, SubmitTestRequest request
     // Output: TestAttempt
-    public TestAttempt submitTest(Long attemptId) {
+    public TestAttempt submitTest(Long attemptId, SubmitTestRequest request) {
         TestAttempt attempt = testAttemptRepository.findById(attemptId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
 
@@ -157,30 +171,28 @@ public class TestAttemptService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
         validateDurationForSubmission(attempt, test);
 
-        List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
-
-        for (TestAttemptQuestion question : questions) {
-            question.setCorrect(isAnswerCorrect(question));
-            question.setMarksObtained(question.isCorrect()
-                    ? (question.getQuestion() != null && question.getQuestion().getMarks() != null
-                    ? question.getQuestion().getMarks() : 1)
-                    : 0);
+        if (request != null && request.getAnswers() != null) {
+            for (SubmitTestRequest.SubmittedAnswer answer : request.getAnswers()) {
+                if (answer == null || answer.getAttemptQuestionId() == null) {
+                    continue;
+                }
+                applySubmittedAnswer(
+                        attemptId,
+                        answer.getAttemptQuestionId(),
+                        answer.getSelectedOptionId(),
+                        false
+                );
+            }
         }
-        attemptQuestionRepository.saveAll(questions);
 
-        int score = questions.stream()
-                .filter(TestAttemptQuestion::isCorrect)
-                .mapToInt(q -> {
-                    Integer marks = q.getQuestion() != null ? q.getQuestion().getMarks() : null;
-                    return marks != null ? marks : 1;
-                })
-                .sum();
+        return evaluateAndSubmitAttempt(attemptId);
+    }
 
-        attempt.setScore(score);
-        attempt.setStatus(Status.SUBMITTED);
-        attempt.setCompletedAt(LocalDateTime.now());
-
-        return testAttemptRepository.save(attempt);
+    // Purpose: Handles the submitTest operation for this feature.
+    // Inputs: Long attemptId
+    // Output: TestAttempt
+    public TestAttempt submitTest(Long attemptId) {
+        return submitTest(attemptId, null);
     }
 
     @Transactional(readOnly = true)
@@ -278,6 +290,39 @@ public class TestAttemptService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
         attempt.setScore(runningScore);
         testAttemptRepository.save(attempt);
+    }
+
+    // Purpose: Handles the evaluateAndSubmitAttempt operation for this feature.
+    // Inputs: Long attemptId
+    // Output: TestAttempt
+    private TestAttempt evaluateAndSubmitAttempt(Long attemptId) {
+        TestAttempt attempt = testAttemptRepository.findById(attemptId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
+
+        List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
+
+        for (TestAttemptQuestion question : questions) {
+            question.setCorrect(isAnswerCorrect(question));
+            question.setMarksObtained(question.isCorrect()
+                    ? (question.getQuestion() != null && question.getQuestion().getMarks() != null
+                    ? question.getQuestion().getMarks() : 1)
+                    : 0);
+        }
+        attemptQuestionRepository.saveAll(questions);
+
+        int score = questions.stream()
+                .filter(TestAttemptQuestion::isCorrect)
+                .mapToInt(q -> {
+                    Integer marks = q.getQuestion() != null ? q.getQuestion().getMarks() : null;
+                    return marks != null ? marks : 1;
+                })
+                .sum();
+
+        attempt.setScore(score);
+        attempt.setStatus(Status.SUBMITTED);
+        attempt.setCompletedAt(LocalDateTime.now());
+
+        return testAttemptRepository.save(attempt);
     }
 
     // Purpose: Handles the isAnswerCorrect operation for this feature.

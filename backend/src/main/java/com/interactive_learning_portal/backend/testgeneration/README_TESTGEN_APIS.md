@@ -169,6 +169,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ### 16) Submit Answer
 - Method: `POST`
 - URL: `/api/student/attempts/{attemptId}/answer`
+- Notes: optional legacy endpoint for saving one answer at a time.
 - Request body:
 ```json
 {
@@ -181,6 +182,16 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ### 17) Submit Test
 - Method: `POST`
 - URL: `/api/student/attempts/{attemptId}/submit`
+- Request body:
+```json
+{
+  "answers": [
+    { "attemptQuestionId": 101, "selectedOptionId": 1002 },
+    { "attemptQuestionId": 102, "selectedOptionId": 1005 }
+  ]
+}
+```
+- Notes: send all selected answers here when the student clicks Submit. If `answers` is omitted, the API evaluates the selections already stored for the attempt.
 - Response type: `TestAttempt`
 
 ---
