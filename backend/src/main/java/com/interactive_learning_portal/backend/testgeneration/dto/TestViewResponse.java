@@ -9,7 +9,7 @@ import java.util.List;
 
 public class TestViewResponse {
 
-    private Integer testNumber;
+    private Long testId;
     private String testName;
     private String testType;
     private String status;
@@ -19,12 +19,12 @@ public class TestViewResponse {
     private String chapterName;
     private List<QuestionView> questions;
 
-    public Integer getTestNumber() {
-        return testNumber;
+    public Long getTestId() {
+        return testId;
     }
 
-    public void setTestNumber(Integer testNumber) {
-        this.testNumber = testNumber;
+    public void setTestId(Long testId) {
+        this.testId = testId;
     }
 
     public String getTestName() {
