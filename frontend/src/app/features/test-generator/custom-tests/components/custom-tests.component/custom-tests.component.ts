@@ -160,15 +160,12 @@ export class CustomTestsComponent implements OnInit {
       alert('Test Created Successfully');
 
       // Navigate to test page if needed
-      const subjectId = this.form.value.subjectId;
-      const topicId = this.form.value.topicId;
-      const chapterId = this.form.value.chapterId;
+      const testId=response.testId;
+     
 
       this.router.navigate([
         '/student/test-generator/exam/custom-test',
-        subjectId,
-        topicId,
-        chapterId
+        testId
       ]);
     },
 

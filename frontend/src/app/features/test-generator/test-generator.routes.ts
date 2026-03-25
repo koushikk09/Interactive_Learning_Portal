@@ -20,7 +20,7 @@ export const STUDENT_TEST_GENERATOR_ROUTES: Routes = [
     component: ExamPageComponent
   },
   {
-    path: 'exam/custom-test/:subject/:topic/:chapter',
+    path: 'exam/custom-test/:testId',
     component: CustomTestsAttempt
   }
 ];
