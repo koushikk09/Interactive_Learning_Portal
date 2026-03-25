@@ -17,21 +17,21 @@ public interface QuizAttemptService {
 // Section: Fields and dependencies
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Starts quiz.
  * Inputs: Long quizId, Long studentId
  * Output: QuizAttempt
  */
     QuizAttempt startQuiz(Long quizId, Long studentId);
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Submits quiz.
  * Inputs: Long attemptId, SubmitQuizRequest request
  * Output: QuizResultResponse
  */
     QuizResultResponse submitQuiz(Long attemptId, SubmitQuizRequest request);
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets score for student.
  * Inputs: Long liveClassId, Long studentId
  * Output: QuizScoreResponse
  */

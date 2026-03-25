@@ -10,13 +10,15 @@ import java.util.List;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public class CreateCustomTestRequest {
 
     @NotBlank(message = "testName is required")
     private String testName;
 
-    private String examCode;
+    @NotNull(message = "examId is required")
+    private Long examId;
 
     private Long subjectId;
     private List<Long> subjectIds;
@@ -44,12 +46,12 @@ public class CreateCustomTestRequest {
         this.testName = testName;
     }
 
-    public String getExamCode() {
-        return examCode;
+    public Long getExamId() {
+        return examId;
     }
 
-    public void setExamCode(String examCode) {
-        this.examCode = examCode;
+    public void setExamId(Long examId) {
+        this.examId = examId;
     }
 
     public Long getSubjectId() {

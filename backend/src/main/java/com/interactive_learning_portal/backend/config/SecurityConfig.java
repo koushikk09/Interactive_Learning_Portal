@@ -99,7 +99,7 @@ public class SecurityConfig {
                         // Test generation APIs: require authentication
                         .requestMatchers("/api/teacher/questions/**").authenticated()
                         .requestMatchers("/api/teacher/tests/**").authenticated()
-                        .requestMatchers("api/profile/me").authenticated()
+                        .requestMatchers("/api/profile/me").authenticated()
                         .requestMatchers("/api/auth/change-password").authenticated()
 
                         .anyRequest().authenticated()

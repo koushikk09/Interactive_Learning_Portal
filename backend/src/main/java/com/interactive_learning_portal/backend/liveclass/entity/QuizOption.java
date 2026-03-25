@@ -47,7 +47,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -56,7 +56,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets id.
  * Inputs: Long id
  * Output: void
  */
@@ -65,7 +65,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets option id.
  * Inputs: None
  * Output: Long
  */
@@ -74,7 +74,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets option id.
  * Inputs: Long optionId
  * Output: void
  */
@@ -83,7 +83,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question.
  * Inputs: None
  * Output: QuizQuestion
  */
@@ -92,7 +92,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question.
  * Inputs: QuizQuestion question
  * Output: void
  */
@@ -101,7 +101,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question id.
  * Inputs: None
  * Output: Long
  */
@@ -110,7 +110,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question id.
  * Inputs: Long questionId
  * Output: void
  */
@@ -126,7 +126,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets option text.
  * Inputs: None
  * Output: String
  */
@@ -135,7 +135,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets option text.
  * Inputs: String optionText
  * Output: void
  */
@@ -144,7 +144,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets is correct.
  * Inputs: None
  * Output: Boolean
  */
@@ -153,7 +153,7 @@ public class QuizOption {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets is correct.
  * Inputs: Boolean correct
  * Output: void
  */

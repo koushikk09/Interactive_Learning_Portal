@@ -45,7 +45,7 @@ public class AttendanceReportResponse {
 
     // ðŸ”¹ Getters and Setters
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class id.
  * Inputs: None
  * Output: Long
  */
@@ -54,7 +54,7 @@ public class AttendanceReportResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class id.
  * Inputs: Long liveClassId
  * Output: void
  */
@@ -63,7 +63,7 @@ public class AttendanceReportResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets total students.
  * Inputs: None
  * Output: long
  */
@@ -72,7 +72,7 @@ public class AttendanceReportResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets total students.
  * Inputs: long totalStudents
  * Output: void
  */
@@ -81,7 +81,7 @@ public class AttendanceReportResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets present.
  * Inputs: None
  * Output: long
  */
@@ -90,7 +90,7 @@ public class AttendanceReportResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets present.
  * Inputs: long present
  * Output: void
  */
@@ -99,7 +99,7 @@ public class AttendanceReportResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets left.
  * Inputs: None
  * Output: long
  */
@@ -108,7 +108,7 @@ public class AttendanceReportResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets left.
  * Inputs: long left
  * Output: void
  */
@@ -117,7 +117,7 @@ public class AttendanceReportResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets absent.
  * Inputs: None
  * Output: long
  */
@@ -126,7 +126,7 @@ public class AttendanceReportResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets absent.
  * Inputs: long absent
  * Output: void
  */

@@ -1,10 +1,31 @@
+/**
+ * Author: Srujana
+ *
+ * Purpose: Notification Redirect Configuration Map
+ * Description:
+ * - Maps each notification type to its corresponding redirect behavior
+ * - Defines:
+ *    • User role (who should access it)
+ *    • Route path (where to navigate)
+ *    • Action label (UI button text)
+ * - Used for dynamic navigation based on notification type
+ */
+
 import { NotificationType, UserRole } from '../models/notification.model';
+
+/**
+ * Purpose: Centralized mapping for notification redirection
+ * Type:
+ * - Partial<Record<NotificationType, Config>>
+ * - Allows flexible mapping (not all types required)
+ */
 export const NOTIFICATION_REDIRECT_MAP: Partial<Record<
   NotificationType,
   { role: UserRole; path: string; actionLabel: string }
 >> = {
 
-  // STUDENT
+  // -------------------- STUDENT --------------------
+
   LIVE_CLASS_SCHEDULED: {
     role: 'STUDENT',
     path: '/notifications/dummy/student/live-class',
@@ -53,7 +74,8 @@ export const NOTIFICATION_REDIRECT_MAP: Partial<Record<
     actionLabel: 'Watch Recording'
   },
 
-  // PARENT
+  // -------------------- PARENT --------------------
+
   LATEST_TEST_RESULT_AVAILABLE: {
     role: 'PARENT',
     path: '/notifications/dummy/parent/results',
@@ -66,7 +88,8 @@ export const NOTIFICATION_REDIRECT_MAP: Partial<Record<
     actionLabel: 'View Activity'
   },
 
-  // TEACHER
+  // -------------------- TEACHER --------------------
+
   STUDENT_RAISED_DOUBT: {
     role: 'TEACHER',
     path: '/notifications/dummy/teacher/doubts',
@@ -85,7 +108,8 @@ export const NOTIFICATION_REDIRECT_MAP: Partial<Record<
     actionLabel: 'View Report'
   },
 
-  // ADMIN
+  // -------------------- ADMIN --------------------
+
   EXAM_RESULTS_PUBLISHED: {
     role: 'ADMIN',
     path: '/notifications/dummy/admin/results',
@@ -110,9 +134,10 @@ export const NOTIFICATION_REDIRECT_MAP: Partial<Record<
     actionLabel: 'Review User'
   },
 
-  // COMMON
+  // -------------------- COMMON --------------------
+
   PASSWORD_CHANGED: {
-    role: 'STUDENT',
+    role: 'STUDENT', // Default role (can be extended for multi-role support)
     path: '/notifications/dummy/common/security',
     actionLabel: 'View Security'
   },

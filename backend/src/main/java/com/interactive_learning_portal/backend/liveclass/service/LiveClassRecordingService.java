@@ -41,7 +41,7 @@ public class LiveClassRecordingService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Uploads file.
  * Inputs: Long liveClassId, MultipartFile file, Integer durationSeconds
  * Output: LiveClassRecordingResponse
  */
@@ -78,7 +78,7 @@ public class LiveClassRecordingService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Lists by class.
  * Inputs: Long liveClassId
  * Output: List<LiveClassRecordingResponse>
  */
@@ -90,7 +90,7 @@ public class LiveClassRecordingService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets recording entity.
  * Inputs: Long recordingId
  * Output: LiveClassRecording
  */
@@ -100,7 +100,7 @@ public class LiveClassRecordingService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Converts to response.
  * Inputs: LiveClassRecording recording
  * Output: LiveClassRecordingResponse
  */

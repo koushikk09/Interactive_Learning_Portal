@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Signal store for performance analytics state management
+ * This file contains the main signal store managing all analytics data, computed values, and API interactions
+ */
 import { Injectable, signal, computed, } from '@angular/core'
 import { AnalyticsApiService } from '../services/api/analytics-api.service'
 import { RawTestReport, SubjectPerformance, RawSubjectData } from '../models/ui/subject-performance.model'

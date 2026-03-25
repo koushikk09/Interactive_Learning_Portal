@@ -50,7 +50,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -59,7 +59,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets id.
  * Inputs: Long id
  * Output: void
  */
@@ -68,7 +68,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question id.
  * Inputs: None
  * Output: Long
  */
@@ -77,7 +77,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question id.
  * Inputs: Long questionId
  * Output: void
  */
@@ -86,7 +86,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets quiz.
  * Inputs: None
  * Output: Quiz
  */
@@ -95,7 +95,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets quiz.
  * Inputs: Quiz quiz
  * Output: void
  */
@@ -104,7 +104,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets quiz id.
  * Inputs: None
  * Output: Long
  */
@@ -113,7 +113,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets quiz id.
  * Inputs: Long quizId
  * Output: void
  */
@@ -129,7 +129,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question text.
  * Inputs: None
  * Output: String
  */
@@ -138,7 +138,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question text.
  * Inputs: String questionText
  * Output: void
  */
@@ -147,7 +147,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question type.
  * Inputs: None
  * Output: String
  */
@@ -156,7 +156,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question type.
  * Inputs: String questionType
  * Output: void
  */
@@ -165,7 +165,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets marks.
  * Inputs: None
  * Output: Integer
  */
@@ -174,7 +174,7 @@ public class QuizQuestion {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets marks.
  * Inputs: Integer marks
  * Output: void
  */

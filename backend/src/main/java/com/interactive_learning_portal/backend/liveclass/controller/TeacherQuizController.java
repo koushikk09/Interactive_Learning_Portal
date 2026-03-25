@@ -44,7 +44,7 @@ public class TeacherQuizController {
      * Create quiz
      */
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Creates quiz.
  * Inputs: CreateQuizRequest request, HttpServletRequest httpRequest
  * Output: ResponseEntity<Quiz>
  */
@@ -69,7 +69,7 @@ public class TeacherQuizController {
      * Add question WITH ALL OPTIONS in one request
      */
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Adds question.
  * Inputs: Long quizId, AddQuestionRequest request, HttpServletRequest httpRequest
  * Output: ResponseEntity<QuizQuestion>
  */
@@ -88,7 +88,7 @@ public class TeacherQuizController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets questions for teacher.
  * Inputs: Long quizId, HttpServletRequest httpRequest
  * Output: ResponseEntity<List<QuestionResponse>>
  */
@@ -102,7 +102,7 @@ public class TeacherQuizController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Marks live class ended.
  * Inputs: Long quizId, HttpServletRequest httpRequest
  * Output: ResponseEntity<String>
  */
@@ -120,7 +120,7 @@ public class TeacherQuizController {
      * Activate quiz
      */
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Activates quiz.
  * Inputs: Long quizId, HttpServletRequest httpRequest
  * Output: ResponseEntity<String>
  */

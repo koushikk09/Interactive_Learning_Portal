@@ -18,7 +18,7 @@ public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> 
 
     // Check if student already attempted quiz
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Handles by quiz id and student id.
  * Inputs: Long quizId, Long studentId
  * Output: boolean
  */
@@ -26,14 +26,14 @@ public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> 
 
     // Fetch attempt by quiz & student
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by quiz id and student id.
  * Inputs: Long quizId, Long studentId
  * Output: Optional<QuizAttempt>
  */
     Optional<QuizAttempt> findByQuiz_IdAndStudent_Id(Long quizId, Long studentId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by quiz id.
  * Inputs: Long quizId
  * Output: List<QuizAttempt>
  */

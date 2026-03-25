@@ -30,7 +30,7 @@ public class LiveClassLookupResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets teachers.
  * Inputs: None
  * Output: List<LookupItem>
  */
@@ -39,7 +39,7 @@ public class LiveClassLookupResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets courses.
  * Inputs: None
  * Output: List<LookupItem>
  */
@@ -48,7 +48,7 @@ public class LiveClassLookupResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets subjects.
  * Inputs: None
  * Output: List<LookupItem>
  */
@@ -57,7 +57,7 @@ public class LiveClassLookupResponse {
     }
 
 /**
- * Purpose: Performs module logic for liveclass feature.
+ * Purpose: Looks up item.
  * Inputs: Long id, String name
  * Output: record
  */

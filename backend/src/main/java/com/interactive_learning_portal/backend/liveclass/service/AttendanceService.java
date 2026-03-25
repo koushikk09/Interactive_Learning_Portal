@@ -52,7 +52,7 @@ public class AttendanceService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Tracks join.
  * Inputs: Long liveClassId, Long studentId
  * Output: Attendance
  */
@@ -72,7 +72,7 @@ public class AttendanceService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Tracks leave.
  * Inputs: Long liveClassId, Long studentId
  * Output: Attendance
  */
@@ -106,7 +106,7 @@ public class AttendanceService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets student attendance.
  * Inputs: Long liveClassId, Long studentId
  * Output: Attendance
  */
@@ -121,7 +121,7 @@ public class AttendanceService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets attendance report.
  * Inputs: Long liveClassId
  * Output: Map<String, Object>
  */
@@ -152,7 +152,7 @@ public class AttendanceService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Handles statuses.
  * Inputs: Long liveClassId
  * Output: List<Attendance>
  */
@@ -165,7 +165,7 @@ public class AttendanceService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets completed attendance summary.
  * Inputs: Long studentId
  * Output: AttendanceSummaryResponse
  */
@@ -208,7 +208,7 @@ public class AttendanceService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Checks eligible for quiz.
  * Inputs: Long liveClassId, Long studentId
  * Output: boolean
  */
@@ -233,7 +233,7 @@ public class AttendanceService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Resolves status.
  * Inputs: LiveClass liveClass, Long studentId
  * Output: AttendanceStatus
  */
@@ -262,7 +262,7 @@ public class AttendanceService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Checks quiz attempt.
  * Inputs: Long liveClassId, Long studentId
  * Output: boolean
  */

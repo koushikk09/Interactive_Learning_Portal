@@ -17,7 +17,7 @@ public interface QuizQuestionRepository extends JpaRepository<QuizQuestion, Long
 
     // Fetch all questions of a quiz
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by quiz id.
  * Inputs: Long quizId
  * Output: List<QuizQuestion>
  */

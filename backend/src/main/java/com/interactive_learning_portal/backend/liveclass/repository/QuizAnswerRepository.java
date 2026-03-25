@@ -17,7 +17,7 @@ public interface QuizAnswerRepository extends JpaRepository<QuizAnswer, Long> {
 
     // Fetch all answers for an attempt
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by attempt id.
  * Inputs: Long attemptId
  * Output: List<QuizAnswer>
  */

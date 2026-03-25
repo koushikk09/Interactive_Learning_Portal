@@ -28,7 +28,7 @@ public class QuizCalculator {
      * Calculates score based on selected options
      */
 /**
- * Purpose: Performs utility operation for liveclass feature.
+ * Purpose: Handles score.
  * Inputs: List<QuizQuestion> questions, List<QuizOption> selectedOptions
  * Output: int
  */

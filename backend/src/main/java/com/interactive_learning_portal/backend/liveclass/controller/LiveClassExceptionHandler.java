@@ -27,7 +27,7 @@ public class LiveClassExceptionHandler {
 // Section: Fields and dependencies
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles not found.
  * Inputs: NoSuchElementException ex
  * Output: ResponseEntity<Map<String, Object>>
  */
@@ -37,7 +37,7 @@ public class LiveClassExceptionHandler {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles forbidden.
  * Inputs: SecurityException ex
  * Output: ResponseEntity<Map<String, Object>>
  */
@@ -47,7 +47,7 @@ public class LiveClassExceptionHandler {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles bad request.
  * Inputs: RuntimeException ex
  * Output: ResponseEntity<Map<String, Object>>
  */
@@ -57,7 +57,7 @@ public class LiveClassExceptionHandler {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles validation.
  * Inputs: MethodArgumentNotValidException ex
  * Output: ResponseEntity<Map<String, Object>>
  */
@@ -75,7 +75,7 @@ public class LiveClassExceptionHandler {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles data integrity.
  * Inputs: DataIntegrityViolationException ex
  * Output: ResponseEntity<Map<String, Object>>
  */
@@ -88,7 +88,7 @@ public class LiveClassExceptionHandler {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles unreadable body.
  * Inputs: HttpMessageNotReadableException ex
  * Output: ResponseEntity<Map<String, Object>>
  */
@@ -98,7 +98,7 @@ public class LiveClassExceptionHandler {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles response status.
  * Inputs: ResponseStatusException ex
  * Output: ResponseEntity<Map<String, Object>>
  */
@@ -110,7 +110,7 @@ public class LiveClassExceptionHandler {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Handles generic.
  * Inputs: Exception ex
  * Output: ResponseEntity<Map<String, Object>>
  */
@@ -120,7 +120,7 @@ public class LiveClassExceptionHandler {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Builds response.
  * Inputs: String message, HttpStatus status
  * Output: ResponseEntity<Map<String, Object>>
  */

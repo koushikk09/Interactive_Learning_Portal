@@ -13,7 +13,7 @@ public class PollVoteRequest {
     private String option;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets student id.
  * Inputs: None
  * Output: Long
  */
@@ -22,7 +22,7 @@ public class PollVoteRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets student id.
  * Inputs: Long studentId
  * Output: void
  */
@@ -31,7 +31,7 @@ public class PollVoteRequest {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets option.
  * Inputs: None
  * Output: String
  */
@@ -40,7 +40,7 @@ public class PollVoteRequest {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets option.
  * Inputs: String option
  * Output: void
  */

@@ -29,7 +29,7 @@ public class LiveClassDetailsResponse {
     private BigDecimal attendancePercentage;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets summary.
  * Inputs: None
  * Output: LiveClassSummaryResponse
  */
@@ -38,7 +38,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets summary.
  * Inputs: LiveClassSummaryResponse summary
  * Output: void
  */
@@ -47,7 +47,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets recording duration minutes.
  * Inputs: ) { return title; } public void setTitle(String title) { this.title = title; } public Long getSubjectId() { return subjectId; } public void setSubjectId(Long subjectId) { this.subjectId = subjectId; } public String getSubjectName() { return subjectName; } public void setSubjectName(String subjectName) { this.subjectName = subjectName; } public LocalDateTime getScheduledTime() { return scheduledTime; } public void setScheduledTime(LocalDateTime scheduledTime) { this.scheduledTime = scheduledTime; } public Integer getDurationMinutes() { return durationMinutes; } public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; } public Integer getRecordingDurationMinutes() { return recordingDurationMinutes; } public void setRecordingDurationMinutes(Integer recordingDurationMinutes
  * Output: String getTitle() { return title; } public void setTitle(String title) { this.title = title; } public Long getSubjectId() { return subjectId; } public void setSubjectId(Long subjectId) { this.subjectId = subjectId; } public String getSubjectName() { return subjectName; } public void setSubjectName(String subjectName) { this.subjectName = subjectName; } public LocalDateTime getScheduledTime() { return scheduledTime; } public void setScheduledTime(LocalDateTime scheduledTime) { this.scheduledTime = scheduledTime; } public Integer getDurationMinutes() { return durationMinutes; } public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; } public Integer getRecordingDurationMinutes() { return recordingDurationMinutes; } public void
  */
@@ -72,7 +72,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets total attendance.
  * Inputs: None
  * Output: long
  */
@@ -81,7 +81,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets total attendance.
  * Inputs: long totalAttendance
  * Output: void
  */
@@ -90,7 +90,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets present count.
  * Inputs: None
  * Output: long
  */
@@ -99,7 +99,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets present count.
  * Inputs: long presentCount
  * Output: void
  */
@@ -108,7 +108,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets left count.
  * Inputs: None
  * Output: long
  */
@@ -117,7 +117,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets left count.
  * Inputs: long leftCount
  * Output: void
  */
@@ -126,7 +126,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets absent count.
  * Inputs: None
  * Output: long
  */
@@ -135,7 +135,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets absent count.
  * Inputs: long absentCount
  * Output: void
  */
@@ -144,7 +144,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets recording count.
  * Inputs: None
  * Output: long
  */
@@ -153,7 +153,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets recording count.
  * Inputs: long recordingCount
  * Output: void
  */
@@ -162,7 +162,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets total attended.
  * Inputs: None
  * Output: Integer
  */
@@ -171,7 +171,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets total attended.
  * Inputs: Integer totalAttended
  * Output: void
  */
@@ -180,7 +180,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets attendance percentage.
  * Inputs: None
  * Output: BigDecimal
  */
@@ -189,7 +189,7 @@ public class LiveClassDetailsResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets attendance percentage.
  * Inputs: BigDecimal attendancePercentage
  * Output: void
  */

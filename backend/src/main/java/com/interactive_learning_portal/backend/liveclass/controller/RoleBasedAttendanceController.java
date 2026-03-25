@@ -40,7 +40,7 @@ public class RoleBasedAttendanceController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets student attendance.
  * Inputs: Long liveClassId, Long studentId, HttpServletRequest httpRequest
  * Output: Attendance
  */
@@ -55,7 +55,7 @@ public class RoleBasedAttendanceController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets attendance report.
  * Inputs: Long liveClassId, HttpServletRequest request
  * Output: Map<String, Object>
  */
@@ -67,7 +67,7 @@ public class RoleBasedAttendanceController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Gets completed attendance summary.
  * Inputs: Long studentId, HttpServletRequest request
  * Output: AttendanceSummaryResponse
  */

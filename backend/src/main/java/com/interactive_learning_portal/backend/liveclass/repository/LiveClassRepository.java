@@ -21,28 +21,28 @@ public interface LiveClassRepository extends JpaRepository<LiveClass, Long> {
 // Section: Fields and dependencies
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by status.
  * Inputs: LiveClassStatus status
  * Output: List<LiveClass>
  */
     List<LiveClass> findByStatus(LiveClassStatus status);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by status.
  * Inputs: LiveClassStatus status, Pageable pageable
  * Output: Page<LiveClass>
  */
     Page<LiveClass> findByStatus(LiveClassStatus status, Pageable pageable);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by course id.
  * Inputs: Long courseId
  * Output: List<LiveClass>
  */
     List<LiveClass> findByCourse_Id(Long courseId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds top by course id and status order by scheduled time desc.
  * Inputs: Long courseId, LiveClassStatus status
  * Output: Optional<LiveClass>
  */

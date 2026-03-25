@@ -1,4 +1,12 @@
-import { Component, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  signal,
+  ElementRef,
+  ViewChild,
+  HostListener
+} from '@angular/core';
+
 import { CommonModule } from '@angular/common';
 import { AdminCourseService } from '../../services/admin-course-service';
 import { Course } from '../../models/admin-course';
@@ -28,21 +36,24 @@ export class AdminCourseListComponent implements OnInit {
   showCreateDropdown = false;
   showCreateDialog = false;
 
-  constructor(private courseService: AdminCourseService) { }
+  // ✅ ADD THIS (for outside click)
+  @ViewChild('dropdownContainer') dropdownContainer!: ElementRef;
+
+  constructor(private courseService: AdminCourseService) {}
 
   ngOnInit() {
     this.fetchCourses();
   }
 
+  // ================= FETCH COURSES =================
   fetchCourses() {
-  const type = this.selectedType();
+    const type = this.selectedType();
 
-  this.loading.set(true);
-  this.courses.set([]);
-  this.subjectMap = {}; 
+    this.loading.set(true);
+    this.courses.set([]);
+    this.subjectMap = {};
 
-  this.courseService.getCoursesByType(type)
-    .subscribe({
+    this.courseService.getCoursesByType(type).subscribe({
       next: (res: any[]) => {
 
         const formatted = res.map(c => ({
@@ -52,22 +63,19 @@ export class AdminCourseListComponent implements OnInit {
 
         this.courses.set(formatted);
 
-        // ✅ IMPORTANT FIX: allow examId = 0
+        // ✅ Collect unique exam IDs (including 0)
         const examIds = [...new Set(
           formatted
             .map(c => c.examId)
-            .filter(id => id !== null && id !== undefined) // keep 0
+            .filter(id => id !== null && id !== undefined)
         )];
 
         console.log('Exam IDs:', examIds);
 
-        // ✅ Fetch subjects
+        // ✅ Fetch subjects per exam
         examIds.forEach((examId: number) => {
-
           this.courseService.getSubjectsByExam(examId).subscribe({
             next: (subjects: any[]) => {
-
-              console.log('Subjects for exam', examId, subjects);
 
               subjects.forEach(s => {
                 this.subjectMap[s.id] = s.name;
@@ -79,7 +87,6 @@ export class AdminCourseListComponent implements OnInit {
               console.error('Subject API error:', err);
             }
           });
-
         });
 
         this.loading.set(false);
@@ -89,16 +96,20 @@ export class AdminCourseListComponent implements OnInit {
         this.loading.set(false);
       }
     });
-}
+  }
+
+  // ================= FILTER =================
   onTypeChange(event: any) {
     this.selectedType.set(+event.target.value);
     this.fetchCourses();
   }
 
+  // ================= ACTION =================
   editCourse(course: Course) {
     alert('Edit: ' + course.title);
   }
 
+  // ================= DROPDOWN =================
   toggleCreateDropdown() {
     this.showCreateDropdown = !this.showCreateDropdown;
   }
@@ -116,5 +127,16 @@ export class AdminCourseListComponent implements OnInit {
   closeDialog() {
     this.showCreateDialog = false;
     this.fetchCourses();
+  }
+
+  // ✅ MAIN FIX: CLOSE DROPDOWN ON OUTSIDE CLICK
+  @HostListener('document:click', ['$event'])
+  handleOutsideClick(event: MouseEvent) {
+    if (
+      this.dropdownContainer &&
+      !this.dropdownContainer.nativeElement.contains(event.target)
+    ) {
+      this.showCreateDropdown = false;
+    }
   }
 }

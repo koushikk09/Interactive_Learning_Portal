@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.SubmitAnswerRequest;
@@ -51,15 +50,6 @@ public class TestAttemptController {
     // Output: ResponseEntity<TestAttempt>
     public ResponseEntity<TestAttempt> startTest(@PathVariable Long testId) {
         return ResponseEntity.ok(attemptService.startTestAttempt(testId));
-    }
-
-    @PostMapping("/start")
-    // Purpose: Handles the startTestByNumber operation for this feature.
-    // Inputs: Integer testNumber
-    // Output: ResponseEntity<TestAttempt>
-    public ResponseEntity<TestAttempt> startTestByNumber(@RequestParam Integer testNumber) {
-        Test test = testGenerationService.getTestByNumber(testNumber);
-        return ResponseEntity.ok(attemptService.startTestAttempt(test.getId()));
     }
 
     @GetMapping("/{attemptId}/questions")
