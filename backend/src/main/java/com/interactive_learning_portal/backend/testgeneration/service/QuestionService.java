@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains business logic for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.sql.Timestamp;
@@ -29,6 +34,7 @@ import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOption
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionOptionResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankCardView;
 import com.interactive_learning_portal.backend.testgeneration.dto.QuestionBankSummaryResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.QuestionPageResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionGroupView;
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
@@ -52,6 +58,9 @@ public class QuestionService {
         this.jdbcTemplate = jdbcTemplate;
     }
  
+    // Purpose: Handles the saveQuestion operation for this feature.
+    // Inputs: Question question
+    // Output: Question
     public Question saveQuestion(Question question) {
         applyDefaults(question);
         validateQuestionCatalog(question);
@@ -62,6 +71,9 @@ public class QuestionService {
     }
  
     @Transactional
+    // Purpose: Handles the saveQuestions operation for this feature.
+    // Inputs: List<Question> questions
+    // Output: List<Question>
     public List<Question> saveQuestions(List<Question> questions) {
         if (questions == null || questions.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questions list cannot be empty");
@@ -74,17 +86,26 @@ public class QuestionService {
         return saved;
     }
  
+    // Purpose: Handles the getAllQuestions operation for this feature.
+    // Inputs: None
+    // Output: List<Question>
     public List<Question> getAllQuestions() {
         List<Question> questions = questionRepository.findAll();
         questions.forEach(this::enrichNames);
         return questions;
     }
  
+    // Purpose: Handles the getAllTeacherQuestions operation for this feature.
+    // Inputs: None
+    // Output: List<TeacherQuestionView>
     public List<TeacherQuestionView> getAllTeacherQuestions() {
         List<Question> questions = getAllQuestions();
         return toTeacherViews(questions);
     }
 
+    // Purpose: Handles the getAllTeacherQuestions operation for this feature.
+    // Inputs: Long teacherId
+    // Output: List<TeacherQuestionView>
     public List<TeacherQuestionView> getAllTeacherQuestions(Long teacherId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -101,6 +122,9 @@ public class QuestionService {
         return toTeacherViews(questions);
     }
 
+    // Purpose: Handles the getTeacherQuestionsGroupedBySubject operation for this feature.
+    // Inputs: Long teacherId
+    // Output: List<TeacherQuestionGroupView>
     public List<TeacherQuestionGroupView> getTeacherQuestionsGroupedBySubject(Long teacherId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -157,6 +181,9 @@ public class QuestionService {
         return result;
     }
 
+    // Purpose: Handles the getQuestionBankSummary operation for this feature.
+    // Inputs: Long teacherId
+    // Output: QuestionBankSummaryResponse
     public QuestionBankSummaryResponse getQuestionBankSummary(Long teacherId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -195,6 +222,9 @@ public class QuestionService {
         return response;
     }
 
+    // Purpose: Handles the getTeacherQuestionBanks operation for this feature.
+    // Inputs: Long teacherId
+    // Output: List<QuestionBankCardView>
     public List<QuestionBankCardView> getTeacherQuestionBanks(Long teacherId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -203,6 +233,9 @@ public class QuestionService {
         return fetchQuestionBankCards(teacherId, allowedSubjectIds);
     }
 
+    // Purpose: Handles the getTeacherQuestionById operation for this feature.
+    // Inputs: Long teacherId, Long questionId
+    // Output: TeacherQuestionView
     public TeacherQuestionView getTeacherQuestionById(Long teacherId, Long questionId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -215,6 +248,9 @@ public class QuestionService {
         return toTeacherView(question, true);
     }
 
+    // Purpose: Handles the getTeacherQuestionOptionsById operation for this feature.
+    // Inputs: Long teacherId, Long questionId
+    // Output: List<QuestionOptionResponse>
     public List<QuestionOptionResponse> getTeacherQuestionOptionsById(Long teacherId, Long questionId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -231,12 +267,18 @@ public class QuestionService {
                 .map(this::toOptionResponse)
                 .collect(Collectors.toList());
     }
+    // Purpose: Handles the saveQuestionFromRequest operation for this feature.
+    // Inputs: CreateQuestionRequest request
+    // Output: Question
     public Question saveQuestionFromRequest(CreateQuestionRequest request) {
         Question question = buildQuestionFromRequest(request);
         return saveQuestion(question);
     }
 
     @Transactional
+    // Purpose: Handles the saveQuestionsFromRequests operation for this feature.
+    // Inputs: List<CreateQuestionRequest> requests
+    // Output: List<Question>
     public List<Question> saveQuestionsFromRequests(List<CreateQuestionRequest> requests) {
         if (requests == null || requests.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questions list cannot be empty");
@@ -247,6 +289,9 @@ public class QuestionService {
         return saveQuestions(questions);
     }
 
+    // Purpose: Handles the toCreateQuestionResponse operation for this feature.
+    // Inputs: Question question, CreateQuestionRequest request
+    // Output: CreateQuestionResponse
     public CreateQuestionResponse toCreateQuestionResponse(Question question, CreateQuestionRequest request) {
         CreateQuestionResponse response = new CreateQuestionResponse();
         response.setQuestionId(question == null ? null : question.getId());
@@ -281,6 +326,9 @@ public class QuestionService {
         return response;
     }
  
+    // Purpose: Handles the getQuestionsBySubjectAndTopic operation for this feature.
+    // Inputs: Long subjectId, Long topicId
+    // Output: List<Question>
     public List<Question> getQuestionsBySubjectAndTopic(Long subjectId, Long topicId) {
         catalogService.validateSubjectAndTopic(subjectId, topicId);
         List<Question> questions = questionRepository.findBySubjectIdAndTopicId(subjectId, topicId);
@@ -288,6 +336,9 @@ public class QuestionService {
         return questions;
     }
  
+    // Purpose: Handles the getQuestionsBySubjectTopicAndChapter operation for this feature.
+    // Inputs: Long subjectId, Long topicId, Long chapterId
+    // Output: List<Question>
     public List<Question> getQuestionsBySubjectTopicAndChapter(Long subjectId,
                                                                Long topicId,
                                                                Long chapterId) {
@@ -298,16 +349,25 @@ public class QuestionService {
         return questions;
     }
  
+    // Purpose: Handles the getTeacherQuestionsBySubjectAndTopic operation for this feature.
+    // Inputs: Long subjectId, Long topicId
+    // Output: List<TeacherQuestionView>
     public List<TeacherQuestionView> getTeacherQuestionsBySubjectAndTopic(Long subjectId, Long topicId) {
         return toTeacherViews(getQuestionsBySubjectAndTopic(subjectId, topicId));
     }
  
+    // Purpose: Handles the getTeacherQuestionsBySubjectTopicAndChapter operation for this feature.
+    // Inputs: Long subjectId, Long topicId, Long chapterId
+    // Output: List<TeacherQuestionView>
     public List<TeacherQuestionView> getTeacherQuestionsBySubjectTopicAndChapter(Long subjectId,
                                                                                  Long topicId,
                                                                                  Long chapterId) {
         return toTeacherViews(getQuestionsBySubjectTopicAndChapter(subjectId, topicId, chapterId));
     }
 
+    // Purpose: Handles the getTeacherQuestionsBySubjectAndTopic operation for this feature.
+    // Inputs: Long teacherId, Long subjectId, Long topicId
+    // Output: List<TeacherQuestionView>
     public List<TeacherQuestionView> getTeacherQuestionsBySubjectAndTopic(Long teacherId,
                                                                           Long subjectId,
                                                                           Long topicId) {
@@ -322,6 +382,9 @@ public class QuestionService {
         return toTeacherViews(questions);
     }
 
+    // Purpose: Handles the getTeacherQuestionsBySubjectTopicAndChapter operation for this feature.
+    // Inputs: Long teacherId, Long subjectId, Long topicId, Long chapterId
+    // Output: List<TeacherQuestionView>
     public List<TeacherQuestionView> getTeacherQuestionsBySubjectTopicAndChapter(Long teacherId,
                                                                                  Long subjectId,
                                                                                  Long topicId,
@@ -329,6 +392,9 @@ public class QuestionService {
         return getTeacherQuestionsBySubjectTopicAndChapter(teacherId, subjectId, topicId, chapterId, true);
     }
 
+    // Purpose: Handles the getTeacherQuestionsBySubjectTopicAndChapter operation for this feature.
+    // Inputs: Long teacherId, Long subjectId, Long topicId, Long chapterId, boolean includeOptions
+    // Output: List<TeacherQuestionView>
     public List<TeacherQuestionView> getTeacherQuestionsBySubjectTopicAndChapter(Long teacherId,
                                                                                  Long subjectId,
                                                                                  Long topicId,
@@ -349,6 +415,50 @@ public class QuestionService {
         return toTeacherViews(questions, includeOptions);
     }
 
+    // Purpose: Handles the getTeacherQuestionsBySubjectTopicAndChapterPaged operation for this feature.
+    // Inputs: Long teacherId, Long subjectId, Long topicId, Long chapterId, boolean includeOptions, int page, int size
+    // Output: QuestionPageResponse
+    public QuestionPageResponse getTeacherQuestionsBySubjectTopicAndChapterPaged(Long teacherId,
+                                                                                 Long subjectId,
+                                                                                 Long topicId,
+                                                                                 Long chapterId,
+                                                                                 boolean includeOptions,
+                                                                                 int page,
+                                                                                 int size) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        validateSubjectAllowed(teacherId, subjectId);
+        catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
+        org.springframework.data.domain.Pageable pageable =
+                org.springframework.data.domain.PageRequest.of(
+                        page,
+                        size,
+                        org.springframework.data.domain.Sort.by("id").ascending()
+                );
+        org.springframework.data.domain.Page<Question> result =
+                questionRepository.findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
+                        teacherId,
+                        subjectId,
+                        topicId,
+                        Math.toIntExact(chapterId),
+                        pageable
+                );
+        List<Question> questions = result.getContent();
+        questions.forEach(this::enrichNames);
+
+        QuestionPageResponse response = new QuestionPageResponse();
+        response.setItems(toTeacherViews(questions, includeOptions));
+        response.setPage(result.getNumber());
+        response.setSize(result.getSize());
+        response.setTotalElements(result.getTotalElements());
+        response.setTotalPages(result.getTotalPages());
+        return response;
+    }
+
+    // Purpose: Handles the updateQuestionById operation for this feature.
+    // Inputs: Long teacherId, Long questionId, CreateQuestionRequest request
+    // Output: Question
     public Question updateQuestionById(Long teacherId, Long questionId, CreateQuestionRequest request) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -389,6 +499,9 @@ public class QuestionService {
         return saveQuestion(existing);
     }
  
+    // Purpose: Handles the deleteQuestionById operation for this feature.
+    // Inputs: Long teacherId, Long questionId
+    // Output: void
     public void deleteQuestionById(Long teacherId, Long questionId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -399,6 +512,9 @@ public class QuestionService {
         deleteQuestionWithDependencies(resolveTeacherQuestionById(teacherId, questionId));
     }
  
+    // Purpose: Handles the attachQuestionToOptions operation for this feature.
+    // Inputs: Question question
+    // Output: void
     private void attachQuestionToOptions(Question question) {
         if (question.getOptions() == null) {
             return;
@@ -408,6 +524,9 @@ public class QuestionService {
         }
     }
  
+    // Purpose: Handles the validateQuestionCatalog operation for this feature.
+    // Inputs: Question question
+    // Output: void
     private void validateQuestionCatalog(Question question) {
         if (question.getSubjectId() == null || question.getTopicId() == null || question.getChapterId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectId, topicId and chapterId are required");
@@ -419,6 +538,9 @@ public class QuestionService {
         );
     }
  
+    // Purpose: Handles the applyDefaults operation for this feature.
+    // Inputs: Question question
+    // Output: void
     private void applyDefaults(Question question) {
         if (question.getCourseId() == null) {
             if (question.getSubjectId() != null) {
@@ -436,6 +558,9 @@ public class QuestionService {
         }
     }
  
+    // Purpose: Handles the enrichNames operation for this feature.
+    // Inputs: Question question
+    // Output: void
     private void enrichNames(Question question) {
         if (question == null) {
             return;
@@ -487,6 +612,9 @@ public class QuestionService {
         }
     }
  
+    // Purpose: Handles the validateCreateQuestionRequest operation for this feature.
+    // Inputs: CreateQuestionRequest request
+    // Output: void
     private void validateCreateQuestionRequest(CreateQuestionRequest request) {
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "request body is required");
@@ -536,6 +664,9 @@ public class QuestionService {
         }
     }
  
+    // Purpose: Handles the resolveCatalogIds operation for this feature.
+    // Inputs: CreateQuestionRequest request
+    // Output: CatalogIds
     private CatalogIds resolveCatalogIds(CreateQuestionRequest request) {
         CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
                 request.getSubjectId(),
@@ -558,6 +689,9 @@ public class QuestionService {
         );
     }
 
+    // Purpose: Handles the buildQuestionFromRequest operation for this feature.
+    // Inputs: CreateQuestionRequest request
+    // Output: Question
     private Question buildQuestionFromRequest(CreateQuestionRequest request) {
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
@@ -594,6 +728,9 @@ public class QuestionService {
         return question;
     }
 
+    // Purpose: Handles the resolveCourseId operation for this feature.
+    // Inputs: String courseName, Long subjectId
+    // Output: Long
     private Long resolveCourseId(String courseName, Long subjectId) {
         if (!isBlank(courseName)) {
             List<Long> courseIds = jdbcTemplate.query(
@@ -620,6 +757,9 @@ public class QuestionService {
         );
     }
  
+    // Purpose: Handles the resolveExamId operation for this feature.
+    // Inputs: Integer subjectId
+    // Output: Integer
     private Integer resolveExamId(Integer subjectId) {
         if (subjectId != null) {
             Integer subjectExamId = jdbcTemplate.query(
@@ -641,6 +781,9 @@ public class QuestionService {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve examId for question");
     }
 
+    // Purpose: Handles the resolveExamIdByName operation for this feature.
+    // Inputs: String examName
+    // Output: Integer
     private Integer resolveExamIdByName(String examName) {
         if (isBlank(examName)) {
             return null;
@@ -665,10 +808,16 @@ public class QuestionService {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid examName: " + examName);
     }
 
+    // Purpose: Handles the normalizeExamToken operation for this feature.
+    // Inputs: String value
+    // Output: String
     private String normalizeExamToken(String value) {
         return value == null ? "" : value.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
     }
 
+    // Purpose: Handles the toOptionEntities operation for this feature.
+    // Inputs: List<QuestionOptionRequest> options
+    // Output: List<QuestionOption>
     private List<QuestionOption> toOptionEntities(List<QuestionOptionRequest> options) {
         if (options == null) {
             return new ArrayList<>();
@@ -684,6 +833,9 @@ public class QuestionService {
                 .collect(Collectors.toList());
     }
 
+    // Purpose: Handles the replaceOptions operation for this feature.
+    // Inputs: Question question, List<QuestionOption> newOptions
+    // Output: void
     private void replaceOptions(Question question, List<QuestionOption> newOptions) {
         List<QuestionOption> current = question.getOptions();
         if (current == null) {
@@ -698,6 +850,9 @@ public class QuestionService {
         attachQuestionToOptions(question);
     }
 
+    // Purpose: Handles the deleteQuestionWithDependencies operation for this feature.
+    // Inputs: Question question
+    // Output: void
     private void deleteQuestionWithDependencies(Question question) {
         if (question == null || question.getId() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
@@ -706,6 +861,9 @@ public class QuestionService {
         questionRepository.delete(question);
     }
 
+    // Purpose: Handles the toOptionResponse operation for this feature.
+    // Inputs: QuestionOption option
+    // Output: QuestionOptionResponse
     private QuestionOptionResponse toOptionResponse(QuestionOption option) {
         QuestionOptionResponse response = new QuestionOptionResponse();
         response.setId(option.getId());
@@ -715,10 +873,16 @@ public class QuestionService {
         return response;
     }
  
+    // Purpose: Handles the toTeacherViews operation for this feature.
+    // Inputs: List<Question> questions
+    // Output: List<TeacherQuestionView>
     private List<TeacherQuestionView> toTeacherViews(List<Question> questions) {
         return toTeacherViews(questions, true);
     }
 
+    // Purpose: Handles the toTeacherViews operation for this feature.
+    // Inputs: List<Question> questions, boolean includeOptions
+    // Output: List<TeacherQuestionView>
     private List<TeacherQuestionView> toTeacherViews(List<Question> questions, boolean includeOptions) {
         List<Question> ordered = questions.stream()
                 .sorted((q1, q2) -> {
@@ -742,6 +906,9 @@ public class QuestionService {
                 .collect(Collectors.toList());
     }
  
+    // Purpose: Handles the toTeacherView operation for this feature.
+    // Inputs: Question question, boolean includeOptions
+    // Output: TeacherQuestionView
     private TeacherQuestionView toTeacherView(Question question, boolean includeOptions) {
         TeacherQuestionView view = new TeacherQuestionView();
         view.setQuestionId(question == null ? null : question.getId());
@@ -778,16 +945,25 @@ public class QuestionService {
         return view;
     }
  
+    // Purpose: Handles the resolveTeacherQuestionById operation for this feature.
+    // Inputs: Long teacherId, Long questionId
+    // Output: Question
     private Question resolveTeacherQuestionById(Long teacherId, Long questionId) {
         return questionRepository.findByIdAndCreatedBy(questionId, teacherId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
     }
 
+    // Purpose: Handles the isBlank operation for this feature.
+    // Inputs: String value
+    // Output: boolean
     private boolean isBlank(String value) {
         return Optional.ofNullable(value).map(String::trim).orElse("").isEmpty();
     }
  
  
+    // Purpose: Handles the parseContentFormat operation for this feature.
+    // Inputs: String value
+    // Output: ContentFormat
     private ContentFormat parseContentFormat(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -799,6 +975,9 @@ public class QuestionService {
         }
     }
 
+    // Purpose: Handles the normalizeFileUrl operation for this feature.
+    // Inputs: String value
+    // Output: String
     private String normalizeFileUrl(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -829,23 +1008,38 @@ public class QuestionService {
             this.chapterId = chapterId;
         }
  
+    // Purpose: Handles the getCourseId operation for this feature.
+    // Inputs: None
+    // Output: Long
         public Long getCourseId() {
             return courseId;
         }
  
+    // Purpose: Handles the getSubjectId operation for this feature.
+    // Inputs: None
+    // Output: Long
         public Long getSubjectId() {
             return subjectId;
         }
  
+    // Purpose: Handles the getTopicId operation for this feature.
+    // Inputs: None
+    // Output: Long
         public Long getTopicId() {
             return topicId;
         }
  
+    // Purpose: Handles the getChapterId operation for this feature.
+    // Inputs: None
+    // Output: Long
         public Long getChapterId() {
             return chapterId;
         }
     }
 
+    // Purpose: Handles the fetchQuestionBankCards operation for this feature.
+    // Inputs: Long teacherId, Set<Long> allowedSubjectIds
+    // Output: List<QuestionBankCardView>
     private List<QuestionBankCardView> fetchQuestionBankCards(Long teacherId, Set<Long> allowedSubjectIds) {
         Map<GroupKey, Map<String, Long>> difficultyCounts = fetchDifficultyCounts(teacherId, allowedSubjectIds);
 
@@ -907,6 +1101,9 @@ public class QuestionService {
         }
     }
 
+    // Purpose: Handles the fetchDifficultyCounts operation for this feature.
+    // Inputs: Long teacherId, Set<Long> allowedSubjectIds
+    // Output: Map<GroupKey, Map<String, Long>>
     private Map<GroupKey, Map<String, Long>> fetchDifficultyCounts(Long teacherId, Set<Long> allowedSubjectIds) {
         String sql = "SELECT subject_id, topic_id, chapter_id, difficulty, COUNT(*) AS cnt " +
                 "FROM questions WHERE created_by = ? " +
@@ -931,6 +1128,9 @@ public class QuestionService {
         return result;
     }
 
+    // Purpose: Handles the resolveDominantDifficulty operation for this feature.
+    // Inputs: Map<GroupKey, Map<String, Long> counts, QuestionBankCardView view
+    // Output: String
     private String resolveDominantDifficulty(Map<GroupKey, Map<String, Long>> counts,
                                              QuestionBankCardView view) {
         GroupKey key = new GroupKey(view.getSubjectId(), view.getTopicId(), view.getChapterId());
@@ -945,6 +1145,9 @@ public class QuestionService {
                 .orElse(null);
     }
 
+    // Purpose: Handles the formatLastUpdated operation for this feature.
+    // Inputs: Object value
+    // Output: String
     private String formatLastUpdated(Object value) {
         if (value instanceof Timestamp ts) {
             LocalDate date = ts.toLocalDateTime().toLocalDate();
@@ -965,6 +1168,9 @@ public class QuestionService {
         }
 
         @Override
+    // Purpose: Handles the equals operation for this feature.
+    // Inputs: Object obj
+    // Output: boolean
         public boolean equals(Object obj) {
             if (this == obj) {
                 return true;
@@ -979,6 +1185,9 @@ public class QuestionService {
         }
 
         @Override
+    // Purpose: Handles the hashCode operation for this feature.
+    // Inputs: None
+    // Output: int
         public int hashCode() {
             int result = subjectId.hashCode();
             result = 31 * result + topicId.hashCode();
@@ -987,6 +1196,9 @@ public class QuestionService {
         }
     }
 
+    // Purpose: Handles the validateSubjectAllowed operation for this feature.
+    // Inputs: Long teacherId, Long subjectId
+    // Output: void
     private void validateSubjectAllowed(Long teacherId, Long subjectId) {
         if (subjectId == null) {
             return;
@@ -997,6 +1209,9 @@ public class QuestionService {
         }
     }
 
+    // Purpose: Handles the resolveAllowedSubjectIds operation for this feature.
+    // Inputs: Long teacherId
+    // Output: Set<Long>
     private Set<Long> resolveAllowedSubjectIds(Long teacherId) {
         if (teacherId == null) {
             return Set.of();
@@ -1027,6 +1242,9 @@ public class QuestionService {
         return allowed;
     }
 
+    // Purpose: Handles the buildSubjectFilter operation for this feature.
+    // Inputs: String alias, Long teacherId
+    // Output: SubjectFilter
     private SubjectFilter buildSubjectFilter(String alias, Long teacherId) {
         Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
         if (allowedSubjectIds.isEmpty()) {
@@ -1037,6 +1255,9 @@ public class QuestionService {
         return new SubjectFilter(inClause, params, allowedSubjectIds);
     }
 
+    // Purpose: Handles the buildInClause operation for this feature.
+    // Inputs: String column, Set<Long> values
+    // Output: String
     private String buildInClause(String column, Set<Long> values) {
         if (values == null || values.isEmpty()) {
             return "";
@@ -1045,6 +1266,9 @@ public class QuestionService {
         return " AND " + column + " IN (" + placeholders + ") ";
     }
 
+    // Purpose: Handles the buildParams operation for this feature.
+    // Inputs: Long teacherId, Set<Long> values
+    // Output: Object[]
     private Object[] buildParams(Long teacherId, Set<Long> values) {
         List<Object> params = new ArrayList<>();
         params.add(teacherId);

@@ -1,3 +1,18 @@
+/** Author name: Emireddy Roshini
+ * Service layer for managing doubts/questions submitted by students and
+ * their associated operations.
+ *
+ * Responsibilities:
+ * - Creating and managing doubts submitted by students.
+ * - Attaching files to doubts (question attachments) and responses.
+ * - Reading doubts for students and teachers with support for
+ *   filtering by subject, subject name, and status.
+ * - Managing access control based on student purchases/subscriptions.
+ * - Resolving doubts and marking them as resolved with timestamps.
+ * - Fetching distinct student lists and subject lists for teachers.
+ * - Counting unread teacher responses for notification badges.
+ * - Scheduled cleanup of resolved doubts older than a specified period.
+ */
 package com.interactive_learning_portal.backend.doubtbot.service;
 
 import com.interactive_learning_portal.backend.authnotes.dto.StudentDTO;

@@ -1,117 +1,120 @@
-<div class="flex justify-between items-center mb-6">
-
-    <!-- Attempted -->
-    <div class="flex flex-col">
-
-        <span class="text-xs text-gray-500">Tests Attempted</span>
-
-        <span class="text-xl font-semibold text-green-600">
-            {{store.testsAttempted()}}
-        </span>
-
-    </div>
-
-    <!-- Missed -->
-    <div class="flex flex-col items-end">
-
-        <span class="text-xs text-gray-500">Tests Missed</span>
-
-        <span class="text-xl font-semibold text-red-500">
-            {{store.testsMissed()}}
-        </span>
-
-    </div>
-
-</div>
-
 <div class="mt-8 bg-white border border-gray-100 rounded-2xl shadow-sm p-6">
 
     <!-- Header -->
-    <div class="flex items-center justify-between mb-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
 
-        <h2 class="text-lg font-semibold text-gray-900">
-            Test Tracking
-        </h2>
+        <div>
+            <h2 class="text-lg font-semibold text-gray-900">
+                Test Tracking
+            </h2>
+            <p class="text-xs text-gray-500 mt-0.5">Filter and track your test history</p>
+        </div>
 
-        <div class="flex gap-3">
-
-            <span class="text-xs font-medium bg-green-50 text-green-600 px-3 py-1 rounded-full">
-                Attempted: {{store.testsAttempted()}}
-            </span>
-
-            <span class="text-xs font-medium bg-red-50 text-red-500 px-3 py-1 rounded-full">
-                Missed: {{store.testsMissed()}}
-            </span>
-
+        <div class="flex items-center gap-2 bg-gray-50/50 p-1 rounded-xl border border-gray-100">
+            <button (click)="setFilter('ALL')"
+                [class]="filterStatus() === 'ALL' ? 'bg-white text-indigo-600 shadow-sm border-gray-200' : 'text-gray-500 border-transparent hover:text-gray-700'"
+                class="text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200 border">
+                All Tests
+            </button>
+            <button (click)="setFilter('ATTEMPTED')"
+                [class]="filterStatus() === 'ATTEMPTED' ? 'bg-white text-green-600 shadow-sm border-gray-200' : 'text-gray-500 border-transparent hover:text-gray-700'"
+                class="text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200 border">
+                Attempted ({{store.testsAttempted()}})
+            </button>
+            <button (click)="setFilter('MISSED')"
+                [class]="filterStatus() === 'MISSED' ? 'bg-white text-red-600 shadow-sm border-gray-200' : 'text-gray-500 border-transparent hover:text-gray-700'"
+                class="text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200 border">
+                Missed ({{store.testsMissed()}})
+            </button>
         </div>
 
     </div>
 
     <!-- Table -->
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto min-h-[300px]">
 
         <table class="w-full text-sm">
 
             <thead class="text-gray-500 text-xs uppercase border-b border-gray-100">
 
                 <tr>
-                    <th class="text-left py-3">Test</th>
-                    <th class="py-3">Date</th>
-                    <th class="py-3">Score</th>
-                    <th class="py-3">Status</th>
-                    <th></th>
+                    <th class="text-left py-4 font-semibold tracking-wider">Test Name</th>
+                    <th class="py-4 font-semibold tracking-wider text-center">Date & Time</th>
+                    <th class="py-4 font-semibold tracking-wider text-center">Score</th>
+                    <th class="py-4 font-semibold tracking-wider text-center">Status</th>
+                    <th class="py-4"></th>
                 </tr>
 
             </thead>
 
-            <tbody>
+            <tbody class="divide-y divide-gray-50">
 
-                @for (test of store.testTracking(); track test.testId) {
+                @for (test of filteredTests(); track test.testId) {
 
-                <tr class="border-b border-gray-100 last:border-none hover:bg-gray-50 transition">
+                <tr class="hover:bg-gray-50/80 transition-colors group">
 
                     <!-- Test -->
-                    <td class="py-3 font-medium text-gray-800">
-                        {{test.testName}}
+                    <td class="py-4">
+                        <div class="flex flex-col">
+                            <span class="font-semibold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                                {{test.testName}}
+                            </span>
+                        </div>
                     </td>
 
-                    <!-- Date -->
-                    <td class="text-gray-500 text-center">
-                        {{test.date}}
+                    <!-- Date & Time -->
+                    <td class="py-4 text-center">
+                        <div class="flex flex-col items-center">
+                            <span class="text-gray-700 font-medium">{{test.date}}</span>
+                            <span class="text-[10px] text-gray-400 uppercase">{{test.time}}</span>
+                        </div>
                     </td>
 
                     <!-- Score -->
-                    <td class="text-center font-semibold text-gray-800">
-                        {{test.score}} / {{test.total}}
+                    <td class="py-4 text-center">
+                        <span class="font-bold text-gray-900">
+                            {{test.score}} / {{test.total}}
+                        </span>
                     </td>
 
                     <!-- Status -->
-                    <td class="text-center">
-
-                        <span class="text-xs px-2 py-1 rounded-full font-medium" [ngClass]="
-                  test.status === 'ATTEMPTED'
-                  ? 'bg-green-100 text-green-600'
-                  : 'bg-red-100 text-red-500'
-                ">
+                    <td class="py-4 text-center">
+                        <span class="inline-flex items-center px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all"
+                            [ngClass]="
+                                test.status === 'ATTEMPTED'
+                                ? 'bg-green-50 text-green-600'
+                                : 'bg-red-50 text-red-500'
+                            ">
                             {{test.status}}
                         </span>
-
                     </td>
 
                     <!-- Action -->
-                    <td class="text-right">
-
-                        <button *ngIf="test.status === 'ATTEMPTED'" (click)="goToReport(test.testId)"
-                            class="text-xs font-medium text-blue-600 hover:text-blue-800">
-
+                    <td class="py-4 text-right">
+                        @if (test.status === 'ATTEMPTED') {
+                        <button (click)="goToReport(test.testId)"
+                            class="text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors">
                             View Report →
-
                         </button>
-
+                        }
                     </td>
 
                 </tr>
 
+                } @empty {
+                <tr>
+                    <td colspan="5" class="py-20 text-center">
+                        <div class="flex flex-col items-center justify-center">
+                            <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
+                            </div>
+                            <h3 class="text-sm font-semibold text-gray-900">No tests found</h3>
+                            <p class="text-xs text-gray-500 mt-1">Try changing your filter settings</p>
+                        </div>
+                    </td>
+                </tr>
                 }
 
             </tbody>
@@ -120,4 +123,4 @@
 
     </div>
 
-</div>
+</div>

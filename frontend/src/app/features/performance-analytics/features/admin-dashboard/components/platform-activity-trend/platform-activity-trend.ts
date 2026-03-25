@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Component for displaying platform activity trends for admin dashboard
+ * This component renders charts and UI elements for showing platform usage trends over time
+ */
 import { Component } from '@angular/core';
 
 @Component({

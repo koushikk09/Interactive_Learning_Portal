@@ -1,3 +1,31 @@
+/** Emireddy Roshini - Doubt Clarification module (last updated : 15-03-2026)
+ * DoubtController handles all REST APIs related to the Doubt Management System.
+ *
+ * This controller supports two main roles:
+ *
+ * 1. STUDENT FEATURES:
+ *    - Create a new doubt.
+ *    - Upload attachments (images/files) to a doubt (with ownership validation).
+ *    - View a specific doubt by ID.
+ *    - Mark a doubt as resolved.
+ *    - Fetch all doubts created by the logged-in student.
+ *    - Filter student doubts by subject ID or subject name.
+ *    - Get accessible subjects for the student along with unread doubt counts.
+ *    - Get subject dropdown data for UI selection.
+ *
+ * 2. TEACHER FEATURES:
+ *    - Fetch distinct subject names assigned to the teacher.
+ *    - Retrieve doubts by subject name or subject ID with optional status filtering (e.g., OPEN, RESOLVED).
+ *    - Get list of students associated with a particular subject.
+ *
+ * SECURITY & VALIDATION:
+ *    - Uses authenticated user details via Spring Security (@AuthenticationPrincipal).
+ *    - Ensures that students can only modify or upload attachments to their own doubts.
+ *    - Ownership validation is enforced before allowing attachment uploads.
+ *
+ * ENDPOINT BASE PATH:
+ *    /api/doubts
+ */
 package com.interactive_learning_portal.backend.doubtbot.controller;
 
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;

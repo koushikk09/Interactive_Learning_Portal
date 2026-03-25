@@ -1,6 +1,7 @@
 package com.interactive_learning_portal.backend.payment.entity;
 
 import com.interactive_learning_portal.backend.authnotes.entity.Student;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -22,13 +23,15 @@ public class PaymentOrder {
     @JoinColumn(name = "student_id", nullable = false)
     private Student student;
 
+    // Direct reference to course — no purchase_plans middleman
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "plan_id", nullable = false)
-    private PurchasePlan plan;
+    @JoinColumn(name = "course_id", nullable = false)
+    private Course course;
 
     @Column(name = "razorpay_order_id", unique = true, nullable = false)
     private String razorpayOrderId;
 
+    // Locked-in price at time of order creation (course price may change later)
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
@@ -36,7 +39,12 @@ public class PaymentOrder {
     private String currency = "INR";
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private OrderStatus status = OrderStatus.CREATED;
+
+    // Razorpay orders expire; track it for expired order detection
+    @Column(name = "expires_at")
+    private LocalDateTime expiresAt;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
@@ -47,6 +55,6 @@ public class PaymentOrder {
     private LocalDateTime updatedAt;
 
     public enum OrderStatus {
-        CREATED, PAID, FAILED, CANCELLED
+        CREATED, PAID, FAILED, CANCELLED, EXPIRED
     }
 }

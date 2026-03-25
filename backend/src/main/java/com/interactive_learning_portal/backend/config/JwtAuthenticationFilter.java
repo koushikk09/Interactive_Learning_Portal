@@ -58,7 +58,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             // Validate JWT
             if (!jwtUtil.validateToken(token)) {
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid token");
+                filterChain.doFilter(request, response); // ✅ allow request
                 return;
             }
 
@@ -136,11 +136,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
         } catch (Exception ex) {
-
             ex.printStackTrace();
-
             SecurityContextHolder.clearContext();
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication failed");
+            filterChain.doFilter(request, response); // ✅ allow request
             return;
         }
 
@@ -149,15 +147,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-
-        String path = request.getServletPath();
-
-        return isPublicPath(path);
+        return false; // let Spring Security handle everything
     }
 
     private boolean isPublicPath(String path) {
 
-        return path.startsWith("/api/auth")
+        return (path.startsWith("/api/auth") && !path.equals("/api/auth/me") && !path.equals("/api/auth/change-password"))
                 || path.startsWith("/swagger-ui")
                 || path.startsWith("/v3/api-docs")
                 || path.startsWith("/error")
@@ -194,8 +189,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.equals("/api/hierarchy")
                 || path.startsWith("/api/hierarchy/")
                 || path.startsWith("/api/hierarchy/exam")
-                || path.equals("/api/combos")
-                || path.startsWith("/api/combos/")
+                //|| path.equals("/api/combos")
+                //|| path.startsWith("/api/combos/")
+                || path.startsWith("/api/combos")
                 || path.equals("/api/worksheets")
                 || path.startsWith("/api/worksheets/")
                 || path.startsWith("/api/chapters/")

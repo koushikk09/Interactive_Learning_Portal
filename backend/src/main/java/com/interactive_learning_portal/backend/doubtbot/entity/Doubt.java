@@ -1,3 +1,6 @@
+/** Author name: Emireddy Roshini
+ * Entity representing a doubt/question submitted by a student.
+ */
 package com.interactive_learning_portal.backend.doubtbot.entity;
 
 import jakarta.persistence.*;

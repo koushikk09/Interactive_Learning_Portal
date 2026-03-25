@@ -1,6 +1,6 @@
 package com.interactive_learning_portal.backend.authnotes.enums;
 
-public enum OtpPurpose {
+public enum VerificationPurpose {
     EMAIL_VERIFICATION,
     PASSWORD_RESET,
     LOGIN,

@@ -1,3 +1,7 @@
+/** Author name: Emireddy Roshini
+ * DTO (Data Transfer Object) representing a subject along with the count of
+ * unread teacher responses.
+ */
 package com.interactive_learning_portal.backend.doubtbot.dto;
 
 import lombok.Builder;

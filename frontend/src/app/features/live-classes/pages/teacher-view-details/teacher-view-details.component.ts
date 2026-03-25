@@ -1,3 +1,7 @@
+/**
+ * Author: Renikunta Shivani
+ * Description: Shows teacher analytics and summary details for a completed live class session.
+ */
 import { CommonModule, DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,6 +18,7 @@ import { LiveClass, LiveClassDetailsResponse, LiveClassSummary, LiveSessionServi
   styleUrls: ['./teacher-view-details.component.css'],
 })
 export class TeacherViewDetailsComponent implements OnInit {
+  // Icon references used by the analytics summary cards.
   readonly PollIcon = BarChart3;
   readonly QuizIcon = MessageCircle;
   readonly RecordingIcon = Video;
@@ -29,6 +34,11 @@ export class TeacherViewDetailsComponent implements OnInit {
   sessionDate: Date | null = null;
   private summaryHasCounts = false;
 
+  /**
+   * Purpose: Creates the teacher details component with the services needed for data loading and navigation.
+   * Inputs: api - Live class API service, session - Live session auth service, router - Angular router, route - Current route, cdr - Change detector.
+   * Output: Does not return a value.
+   */
   constructor(
     private readonly api: LiveSessionService,
     private readonly session: AuthService,
@@ -37,6 +47,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     private readonly cdr: ChangeDetectorRef,
   ) {}
 
+  /**
+   * Purpose: Validates the teacher session, reads the class id, and loads the session details.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   ngOnInit(): void {
     const user = this.session.getSession();
     if (!user || user.role !== 'teacher') {
@@ -54,10 +69,20 @@ export class TeacherViewDetailsComponent implements OnInit {
     this.loadDetails();
   }
 
+  /**
+   * Purpose: Returns the teacher to the live sessions dashboard.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   goBack(): void {
-    this.router.navigate(['/live/teacher']);
+    this.router.navigate(['/instructor', 'live-sessions']);
   }
 
+  /**
+   * Purpose: Resolves the main session title shown on the details page.
+   * Inputs: None.
+   * Output: Returns the best available session title.
+   */
   sessionTitle(): string {
     const title = (
       this.rawDetails?.title
@@ -70,6 +95,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     return title || '--';
   }
 
+  /**
+   * Purpose: Resolves the total number of polls conducted in the session.
+   * Inputs: None.
+   * Output: Returns the poll count.
+   */
   pollCount(): number {
     const rawCount = this.asNumber(
       this.rawDetails?.summary?.pollCount ?? this.rawDetails?.pollCount,
@@ -80,6 +110,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     return this.asNumber(this.readValue(this.details as any, ['pollCount', 'poll_count'])) ?? 0;
   }
 
+  /**
+   * Purpose: Resolves the total number of quizzes conducted in the session.
+   * Inputs: None.
+   * Output: Returns the quiz count.
+   */
   quizCount(): number {
     const rawCount = this.asNumber(
       this.rawDetails?.summary?.quizCount ?? this.rawDetails?.quizCount,
@@ -90,6 +125,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     return this.asNumber(this.readValue(this.details as any, ['quizCount', 'quiz_count'])) ?? 0;
   }
 
+  /**
+   * Purpose: Resolves whether recording data exists for the session.
+   * Inputs: None.
+   * Output: Returns Yes or No for the recording status card.
+   */
   recordingStatus(): string {
     const rawCount = this.asNumber(
       this.rawDetails?.recordingCount ?? this.rawDetails?.summary?.recordingCount,
@@ -107,6 +147,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     return 'No';
   }
 
+  /**
+   * Purpose: Resolves the subject name shown in the session information card.
+   * Inputs: None.
+   * Output: Returns the subject label text.
+   */
   subjectLabel(): string {
     if (this.subjectName) return this.subjectName;
     if (this.rawDetails?.subjectName) return this.rawDetails.subjectName;
@@ -114,6 +159,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     return subjectId ? `Subject ${subjectId}` : '--';
   }
 
+  /**
+   * Purpose: Resolves the number of students who attended the session.
+   * Inputs: None.
+   * Output: Returns the attended student count.
+   */
   studentsAttended(): number {
     const rawTotalAttendance = this.asNumber(
       this.rawDetails?.totalAttendance ?? this.rawDetails?.summary?.totalAttendance,
@@ -130,6 +180,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     return 0;
   }
 
+  /**
+   * Purpose: Formats the session duration for the information card.
+   * Inputs: None.
+   * Output: Returns a readable duration label.
+   */
   durationLabel(): string {
     const total = Number(
       this.rawDetails?.recordingDurationMinutes
@@ -149,6 +204,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     return `${minutes}m`;
   }
 
+  /**
+   * Purpose: Loads detailed analytics first and falls back to base class details if needed.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private loadDetails(): void {
     this.loading = true;
     this.error = '';
@@ -187,6 +247,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     });
   }
 
+  /**
+   * Purpose: Applies loaded detail data and prepares the page state used by the UI.
+   * Inputs: details - Detailed response data, base - Fallback live class record.
+   * Output: Does not return a value.
+   */
   private applyDetails(details: any | null, base: LiveClass | null): void {
     if (!details && !base) {
       this.error = 'Unable to load session details.';
@@ -231,6 +296,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     this.loadSummaryFallback();
   }
 
+  /**
+   * Purpose: Loads summary counts when the main details response is missing them.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private loadSummaryFallback(): void {
     if (this.summaryHasCounts && this.summary) return;
     const status = this.classInfo?.status;
@@ -254,6 +324,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     });
   }
 
+  /**
+   * Purpose: Looks up the subject name for the session information card.
+   * Inputs: subjectId - Subject id to load.
+   * Output: Does not return a value.
+   */
   private loadSubjectName(subjectId: number): void {
     this.api.getLiveClassLookups({ subjectIds: [subjectId] }).subscribe({
       next: (lookups) => {
@@ -266,6 +341,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     });
   }
 
+  /**
+   * Purpose: Resolves the subject id from the available detail objects.
+   * Inputs: None.
+   * Output: Returns the subject id or null when it is missing.
+   */
   private resolveSubjectId(): number | null {
     const subjectId = this.details?.subjectId
       ?? this.details?.summary?.subjectId
@@ -276,6 +356,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     return value;
   }
 
+  /**
+   * Purpose: Normalizes mixed backend detail shapes into the expected detail response format.
+   * Inputs: raw - Raw backend response, base - Fallback live class record.
+   * Output: Returns a normalized detail response or null.
+   */
   private normalizeDetails(raw: any, base: LiveClass | null): LiveClassDetailsResponse | null {
     if (!raw && !base) return null;
     const source = this.unwrapDetails(raw);
@@ -345,6 +430,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     return normalized;
   }
 
+  /**
+   * Purpose: Normalizes mixed backend summary shapes into a consistent summary object.
+   * Inputs: raw - Raw summary source, base - Optional fallback live class record.
+   * Output: Returns a normalized summary or null.
+   */
   private normalizeSummary(raw: any, base?: LiveClass | null): LiveClassSummary | null {
     if (!raw && !base) return null;
     const source: any = raw ?? {};
@@ -373,6 +463,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     };
   }
 
+  /**
+   * Purpose: Returns the first defined value from a list of possible backend keys.
+   * Inputs: obj - Source object, keys - Candidate property names.
+   * Output: Returns the matched value or undefined.
+   */
   private readValue(obj: any, keys: string[]): any {
     if (!obj) return undefined;
     for (const key of keys) {
@@ -381,16 +476,31 @@ export class TeacherViewDetailsComponent implements OnInit {
     return undefined;
   }
 
+  /**
+   * Purpose: Safely converts unknown values into numbers for analytics calculations.
+   * Inputs: value - Raw value from backend data.
+   * Output: Returns a valid number or null.
+   */
   private asNumber(value: any): number | null {
     const num = Number(value);
     return Number.isFinite(num) ? num : null;
   }
 
+  /**
+   * Purpose: Checks whether any of the provided keys exist on an object.
+   * Inputs: obj - Source object, keys - Property names to check.
+   * Output: Returns true when at least one key has a value.
+   */
   private hasDefined(obj: any, keys: string[]): boolean {
     if (!obj) return false;
     return keys.some((key) => obj[key] !== undefined && obj[key] !== null);
   }
 
+  /**
+   * Purpose: Merges a preferred summary with fallback summary values.
+   * Inputs: primary - Preferred summary, fallback - Backup summary.
+   * Output: Returns the merged summary object.
+   */
   private mergeSummary(primary: LiveClassSummary, fallback: LiveClassSummary): LiveClassSummary {
     return {
       ...fallback,
@@ -404,6 +514,11 @@ export class TeacherViewDetailsComponent implements OnInit {
     };
   }
 
+  /**
+   * Purpose: Unwraps nested backend response shapes until a detail-like object is found.
+   * Inputs: raw - Raw backend response.
+   * Output: Returns the best detail source object.
+   */
   private unwrapDetails(raw: any): any {
     if (!raw || typeof raw !== 'object') return raw;
     const candidates = [raw, raw.data, raw.result, raw.payload, raw.response, raw.body];
@@ -426,6 +541,13 @@ export class TeacherViewDetailsComponent implements OnInit {
     }
     return raw;
   }
+
+  /**
+   * Purpose: Converts different backend date shapes into a real JavaScript Date object.
+   * Inputs: value - Raw date value from API responses.
+   * Output: Returns a Date object or null when the value is invalid.
+   */
+
 
   private toDate(value: any): Date | null {
     if (!value) return null;

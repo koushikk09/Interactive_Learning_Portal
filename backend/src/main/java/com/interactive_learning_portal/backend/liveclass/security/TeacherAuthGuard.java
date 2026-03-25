@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Authorization guard for liveclass access.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.security;
 
 import com.interactive_learning_portal.backend.authnotes.entity.Role;
@@ -12,7 +17,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
+// Feature: Liveclass module component
 public class TeacherAuthGuard {
+
+// Section: Fields and dependencies
 
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
@@ -23,11 +31,21 @@ public class TeacherAuthGuard {
     @Value("${liveclass.session.enforce-session-id:false}")
     private boolean enforceSessionId;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: JwtUtil jwtUtil, UserRepository userRepository
+ * Output: Instance of class
+ */
     public TeacherAuthGuard(JwtUtil jwtUtil, UserRepository userRepository) {
         this.jwtUtil = jwtUtil;
         this.userRepository = userRepository;
     }
 
+/**
+ * Purpose: Handles teacher.
+ * Inputs: HttpServletRequest request
+ * Output: User
+ */
     public User requireTeacher(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {

@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains business logic for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.time.LocalDateTime;
@@ -49,6 +54,9 @@ public class TestGenerationService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    // Purpose: Handles the createPracticeTest operation for this feature.
+    // Inputs: String testName, String examCode, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, List<QuestionType> questionTypes, Integer questionCount, String createdRole
+    // Output: Test
     public Test createPracticeTest(String testName,
             String examCode,
             Long subjectId,
@@ -86,6 +94,9 @@ public class TestGenerationService {
         );
     }
 
+    // Purpose: Handles the createPracticeTest operation for this feature.
+    // Inputs: String testName, String examCode, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, List<QuestionType> questionTypes, Integer questionCount, String createdRole, Long createdBy
+    // Output: Test
     public Test createPracticeTest(String testName,
             String examCode,
             Long subjectId,
@@ -148,6 +159,9 @@ public class TestGenerationService {
         return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, null, createdRole, examCode, createdBy);
     }
 
+    // Purpose: Handles the createCustomTest operation for this feature.
+    // Inputs: String testName, String examCode, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, String createdRole
+    // Output: Test
     public Test createCustomTest(String testName,
             String examCode,
             Long subjectId,
@@ -181,6 +195,9 @@ public class TestGenerationService {
         );
     }
 
+    // Purpose: Handles the createCustomTest operation for this feature.
+    // Inputs: String testName, String examCode, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, String createdRole, Long createdBy
+    // Output: Test
     public Test createCustomTest(String testName,
             String examCode,
             Long subjectId,
@@ -267,10 +284,16 @@ public class TestGenerationService {
         );
     }
 
+    // Purpose: Handles the getAllTests operation for this feature.
+    // Inputs: None
+    // Output: List<Test>
     public List<Test> getAllTests() {
         return testRepository.findAll();
     }
 
+    // Purpose: Handles the getAllTests operation for this feature.
+    // Inputs: Long createdBy
+    // Output: List<Test>
     public List<Test> getAllTests(Long createdBy) {
         if (createdBy == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createdBy is required");
@@ -278,6 +301,9 @@ public class TestGenerationService {
         return testRepository.findByCreatedBy(createdBy);
     }
 
+    // Purpose: Handles the toTestResponses operation for this feature.
+    // Inputs: List<Test> tests, boolean includeHints
+    // Output: List<TestViewResponse>
     public List<TestViewResponse> toTestResponses(List<Test> tests, boolean includeHints) {
         List<Test> ordered = tests.stream()
                 .sorted((a, b) -> Long.compare(
@@ -289,11 +315,17 @@ public class TestGenerationService {
                 .collect(Collectors.toList());
     }
 
+    // Purpose: Handles the toTestResponse operation for this feature.
+    // Inputs: Test test, boolean includeHints
+    // Output: TestViewResponse
     public TestViewResponse toTestResponse(Test test, boolean includeHints) {
         Integer testNumber = resolveTestNumber(test);
         return toTestResponse(test, includeHints, testNumber);
     }
 
+    // Purpose: Handles the toTestResponse operation for this feature.
+    // Inputs: Test test, boolean includeHints, Integer testNumber
+    // Output: TestViewResponse
     private TestViewResponse toTestResponse(Test test, boolean includeHints, Integer testNumber) {
         TestViewResponse response = new TestViewResponse();
         response.setTestNumber(testNumber);
@@ -312,24 +344,39 @@ public class TestGenerationService {
         return response;
     }
 
+    // Purpose: Handles the getTestById operation for this feature.
+    // Inputs: Long testId
+    // Output: Test
     public Test getTestById(Long testId) {
         return testRepository.findById(testId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
     }
 
+    // Purpose: Handles the getTestByName operation for this feature.
+    // Inputs: String testName
+    // Output: Test
     public Test getTestByName(String testName) {
         return testRepository.findByTitleIgnoreCase(testName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
     }
 
+    // Purpose: Handles the getTestByNumber operation for this feature.
+    // Inputs: Integer testNumber
+    // Output: Test
     public Test getTestByNumber(Integer testNumber) {
         return resolveTestByNumber(testNumber);
     }
 
+    // Purpose: Handles the getTestByNumber operation for this feature.
+    // Inputs: Long createdBy, Integer testNumber
+    // Output: Test
     public Test getTestByNumber(Long createdBy, Integer testNumber) {
         return resolveTestByNumber(createdBy, testNumber);
     }
 
+    // Purpose: Handles the updateTestByName operation for this feature.
+    // Inputs: String testName, String updatedTestName, Integer durationMinutes, Status status
+    // Output: Test
     public Test updateTestByName(String testName, String updatedTestName, Integer durationMinutes, Status status) {
         Test test = getTestByName(testName);
 
@@ -348,6 +395,9 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
+    // Purpose: Handles the updateTestByNumber operation for this feature.
+    // Inputs: Integer testNumber, String updatedTestName, Integer durationMinutes, Status status
+    // Output: Test
     public Test updateTestByNumber(Integer testNumber, String updatedTestName, Integer durationMinutes, Status status) {
         Test test = resolveTestByNumber(testNumber);
 
@@ -366,6 +416,9 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
+    // Purpose: Handles the updateTestByNumber operation for this feature.
+    // Inputs: Long createdBy, Integer testNumber, String updatedTestName, Integer durationMinutes, Status status
+    // Output: Test
     public Test updateTestByNumber(Long createdBy, Integer testNumber, String updatedTestName, Integer durationMinutes, Status status) {
         Test test = resolveTestByNumber(createdBy, testNumber);
 
@@ -385,20 +438,32 @@ public class TestGenerationService {
     }
 
     @Transactional
+    // Purpose: Handles the deleteTestByName operation for this feature.
+    // Inputs: String testName
+    // Output: void
     public void deleteTestByName(String testName) {
         Test test = getTestByName(testName);
         deleteTestWithDependencies(test);
     }
 
     @Transactional
+    // Purpose: Handles the deleteTestByNumber operation for this feature.
+    // Inputs: Integer testNumber
+    // Output: void
     public void deleteTestByNumber(Integer testNumber) {
         deleteTestWithDependencies(resolveTestByNumber(testNumber));
     }
 
+    // Purpose: Handles the deleteTestByNumber operation for this feature.
+    // Inputs: Long createdBy, Integer testNumber
+    // Output: void
     public void deleteTestByNumber(Long createdBy, Integer testNumber) {
         deleteTestWithDependencies(resolveTestByNumber(createdBy, testNumber));
     }
 
+    // Purpose: Handles the addQuestionsToTestByName operation for this feature.
+    // Inputs: String testName, List<Long> questionIds
+    // Output: Test
     public Test addQuestionsToTestByName(String testName, List<Long> questionIds) {
         if (questionIds == null || questionIds.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
@@ -452,6 +517,9 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
+    // Purpose: Handles the addQuestionsToTestByNumber operation for this feature.
+    // Inputs: Integer testNumber, List<Long> questionIds
+    // Output: Test
     public Test addQuestionsToTestByNumber(Integer testNumber, List<Long> questionIds) {
         if (questionIds == null || questionIds.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
@@ -505,6 +573,9 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
+    // Purpose: Handles the addQuestionsToTestByNumber operation for this feature.
+    // Inputs: Long createdBy, Integer testNumber, List<Long> questionIds
+    // Output: Test
     public Test addQuestionsToTestByNumber(Long createdBy, Integer testNumber, List<Long> questionIds) {
         if (createdBy == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createdBy is required");
@@ -561,6 +632,9 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
+    // Purpose: Handles the buildAndSaveTest operation for this feature.
+    // Inputs: String testName, TestType testType, Chapter chapter, List<Question> questions, Integer durationMinutes, String createdRole, String examCode, Long createdBy
+    // Output: Test
     private Test buildAndSaveTest(String testName,
             TestType testType,
             Chapter chapter,
@@ -606,6 +680,9 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
+    // Purpose: Handles the toQuestionView operation for this feature.
+    // Inputs: TestQuestion testQuestion, boolean includeHints
+    // Output: TestViewResponse.QuestionView
     private TestViewResponse.QuestionView toQuestionView(TestQuestion testQuestion, boolean includeHints) {
         TestViewResponse.QuestionView view = new TestViewResponse.QuestionView();
         Question question = testQuestion.getQuestion();
@@ -628,6 +705,9 @@ public class TestGenerationService {
         return view;
     }
 
+    // Purpose: Handles the resolveTestByNumber operation for this feature.
+    // Inputs: Integer testNumber
+    // Output: Test
     private Test resolveTestByNumber(Integer testNumber) {
         if (testNumber == null || testNumber <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "testNumber must be at least 1");
@@ -646,6 +726,9 @@ public class TestGenerationService {
         return ordered.get(testNumber - 1);
     }
 
+    // Purpose: Handles the resolveTestByNumber operation for this feature.
+    // Inputs: Long createdBy, Integer testNumber
+    // Output: Test
     private Test resolveTestByNumber(Long createdBy, Integer testNumber) {
         if (createdBy == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createdBy is required");
@@ -667,6 +750,9 @@ public class TestGenerationService {
         return ordered.get(testNumber - 1);
     }
 
+    // Purpose: Handles the resolveTestNumber operation for this feature.
+    // Inputs: Test test
+    // Output: Integer
     private Integer resolveTestNumber(Test test) {
         if (test == null || test.getId() == null) {
             return null;
@@ -685,6 +771,9 @@ public class TestGenerationService {
         return null;
     }
 
+    // Purpose: Handles the validateExamConstraints operation for this feature.
+    // Inputs: String examCode, String subjectName, Integer questionCount, Integer durationMinutes
+    // Output: void
     private void validateExamConstraints(String examCode,
                                          String subjectName,
                                          Integer questionCount,
@@ -725,6 +814,9 @@ public class TestGenerationService {
         }
     }
 
+    // Purpose: Handles the normalizeSubject operation for this feature.
+    // Inputs: String subjectName
+    // Output: String
     private String normalizeSubject(String subjectName) {
         String normalized = subjectName.trim().toUpperCase(Locale.ROOT);
         if (normalized.equals("MATHS")) {
@@ -733,6 +825,9 @@ public class TestGenerationService {
         return normalized;
     }
 
+    // Purpose: Handles the resolveFilterContext operation for this feature.
+    // Inputs: Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName
+    // Output: FilterContext
     private FilterContext resolveFilterContext(Long subjectId,
                                                List<Long> subjectIds,
                                                Long topicId,
@@ -848,6 +943,9 @@ public class TestGenerationService {
         return new FilterContext(resolvedSubjectIds, resolvedTopicIds, resolvedChapterIds);
     }
 
+    // Purpose: Handles the resolveTopicIdsForSubjects operation for this feature.
+    // Inputs: Set<Long> subjectIds
+    // Output: Set<Long>
     private Set<Long> resolveTopicIdsForSubjects(Set<Long> subjectIds) {
         Set<Long> topicIds = new LinkedHashSet<>();
         for (Long subjectId : subjectIds) {
@@ -863,6 +961,9 @@ public class TestGenerationService {
         return topicIds;
     }
 
+    // Purpose: Handles the resolveChapterIdsForTopics operation for this feature.
+    // Inputs: Set<Long> topicIds
+    // Output: Set<Long>
     private Set<Long> resolveChapterIdsForTopics(Set<Long> topicIds) {
         Set<Long> chapterIds = new LinkedHashSet<>();
         for (Long topicId : topicIds) {
@@ -878,6 +979,9 @@ public class TestGenerationService {
         return chapterIds;
     }
 
+    // Purpose: Handles the resolveSubjectIdsForTopics operation for this feature.
+    // Inputs: Set<Long> topicIds
+    // Output: Set<Long>
     private Set<Long> resolveSubjectIdsForTopics(Set<Long> topicIds) {
         Set<Long> subjectIds = new LinkedHashSet<>();
         for (Long topicId : topicIds) {
@@ -896,6 +1000,9 @@ public class TestGenerationService {
         return subjectIds;
     }
 
+    // Purpose: Handles the resolveTopicIdsForChapters operation for this feature.
+    // Inputs: Set<Long> chapterIds
+    // Output: Set<Long>
     private Set<Long> resolveTopicIdsForChapters(Set<Long> chapterIds) {
         Set<Long> topicIds = new LinkedHashSet<>();
         for (Long chapterId : chapterIds) {
@@ -914,6 +1021,9 @@ public class TestGenerationService {
         return topicIds;
     }
 
+    // Purpose: Handles the resolveExamQuestionCount operation for this feature.
+    // Inputs: String examCode, Set<Long> subjectIds
+    // Output: int
     private int resolveExamQuestionCount(String examCode, Set<Long> subjectIds) {
         if (examCode == null || examCode.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "examCode is required");
@@ -946,6 +1056,9 @@ public class TestGenerationService {
         return total;
     }
 
+    // Purpose: Handles the resolveExamDurationMinutes operation for this feature.
+    // Inputs: String examCode
+    // Output: int
     private int resolveExamDurationMinutes(String examCode) {
         Long examId = resolveExamIdByCodeStrict(examCode);
         Integer examDuration = jdbcTemplate.query(
@@ -962,6 +1075,9 @@ public class TestGenerationService {
         return examDuration;
     }
 
+    // Purpose: Handles the resolveExamQuestionCountLenient operation for this feature.
+    // Inputs: String examCode, Set<Long> subjectIds
+    // Output: Integer
     private Integer resolveExamQuestionCountLenient(String examCode, Set<Long> subjectIds) {
         if (examCode == null || examCode.isBlank() || subjectIds == null || subjectIds.isEmpty()) {
             return null;
@@ -988,6 +1104,9 @@ public class TestGenerationService {
         return total > 0 ? total : null;
     }
 
+    // Purpose: Handles the resolveExamDurationMinutesLenient operation for this feature.
+    // Inputs: String examCode
+    // Output: Integer
     private Integer resolveExamDurationMinutesLenient(String examCode) {
         if (examCode == null || examCode.isBlank()) {
             return null;
@@ -1004,6 +1123,9 @@ public class TestGenerationService {
         return (examDuration != null && examDuration > 0) ? examDuration : null;
     }
 
+    // Purpose: Handles the findQuestionsByFilters operation for this feature.
+    // Inputs: Set<Long> subjectIds, Set<Long> topicIds, Set<Long> chapterIds, Set<String> difficulties, List<QuestionType> questionTypes, Long createdBy
+    // Output: List<Question>
     private List<Question> findQuestionsByFilters(Set<Long> subjectIds,
                                                   Set<Long> topicIds,
                                                   Set<Long> chapterIds,
@@ -1026,6 +1148,9 @@ public class TestGenerationService {
                 .collect(Collectors.toList());
     }
 
+    // Purpose: Handles the normalizeQuestionTypes operation for this feature.
+    // Inputs: List<QuestionType> questionTypes
+    // Output: List<String>
     private List<String> normalizeQuestionTypes(List<QuestionType> questionTypes) {
         if (questionTypes == null) {
             return List.of();
@@ -1037,6 +1162,9 @@ public class TestGenerationService {
                 .collect(Collectors.toList());
     }
 
+    // Purpose: Handles the mergeIds operation for this feature.
+    // Inputs: Long singleId, List<Long> ids
+    // Output: Set<Long>
     private Set<Long> mergeIds(Long singleId, List<Long> ids) {
         Set<Long> merged = new LinkedHashSet<>();
         if (ids != null) {
@@ -1051,6 +1179,9 @@ public class TestGenerationService {
         return merged;
     }
 
+    // Purpose: Handles the mergeDifficulties operation for this feature.
+    // Inputs: Difficulty difficulty, List<Difficulty> difficulties
+    // Output: Set<String>
     private Set<String> mergeDifficulties(Difficulty difficulty, List<Difficulty> difficulties) {
         Set<String> merged = new LinkedHashSet<>();
         if (difficulties != null) {
@@ -1065,6 +1196,9 @@ public class TestGenerationService {
         return merged;
     }
 
+    // Purpose: Handles the validateExamConstraintsForSelectedSubjects operation for this feature.
+    // Inputs: String examCode, Set<Long> subjectIds, Integer questionCount, Integer durationMinutes
+    // Output: void
     private void validateExamConstraintsForSelectedSubjects(String examCode,
                                                             Set<Long> subjectIds,
                                                             Integer questionCount,
@@ -1114,6 +1248,9 @@ public class TestGenerationService {
         }
     }
 
+    // Purpose: Handles the subjectNameById operation for this feature.
+    // Inputs: Long subjectId
+    // Output: String
     private String subjectNameById(Long subjectId) {
         if (subjectId == null) {
             return null;
@@ -1125,6 +1262,9 @@ public class TestGenerationService {
         );
     }
 
+    // Purpose: Handles the resolveChapterForTest operation for this feature.
+    // Inputs: List<Question> questions, Set<Long> requestedChapterIds
+    // Output: Chapter
     private Chapter resolveChapterForTest(List<Question> questions, Set<Long> requestedChapterIds) {
         Long chapterId = questions.stream()
                 .map(Question::getChapterId)
@@ -1155,6 +1295,9 @@ public class TestGenerationService {
         return chapter;
     }
 
+    // Purpose: Handles the resolveExamId operation for this feature.
+    // Inputs: String examCode, List<Question> questions
+    // Output: Long
     private Long resolveExamId(String examCode, List<Question> questions) {
         if (examCode != null && !examCode.isBlank()) {
             Long byName = resolveExamIdByCodeLenient(examCode);
@@ -1183,6 +1326,9 @@ public class TestGenerationService {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve exam for test");
     }
 
+    // Purpose: Handles the resolveExamIdByCodeStrict operation for this feature.
+    // Inputs: String examCode
+    // Output: Long
     private Long resolveExamIdByCodeStrict(String examCode) {
         Long examId = resolveExamIdByCodeLenient(examCode);
         if (examId == null) {
@@ -1191,6 +1337,9 @@ public class TestGenerationService {
         return examId;
     }
 
+    // Purpose: Handles the resolveExamIdByCodeLenient operation for this feature.
+    // Inputs: String examCode
+    // Output: Long
     private Long resolveExamIdByCodeLenient(String examCode) {
         if (examCode == null || examCode.isBlank()) {
             return null;
@@ -1215,6 +1364,9 @@ public class TestGenerationService {
                 .orElse(null);
     }
 
+    // Purpose: Handles the resolveSubjectIdByName operation for this feature.
+    // Inputs: String subjectName
+    // Output: Long
     private Long resolveSubjectIdByName(String subjectName) {
         String normalizedInput = normalizeSubject(subjectName);
         List<SubjectRow> rows = jdbcTemplate.query(
@@ -1231,6 +1383,9 @@ public class TestGenerationService {
                 ));
     }
 
+    // Purpose: Handles the normalizeExamToken operation for this feature.
+    // Inputs: String value
+    // Output: String
     private String normalizeExamToken(String value) {
         return value == null ? "" : value.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
     }
@@ -1244,6 +1399,9 @@ public class TestGenerationService {
     private record SubjectRow(Long id, String name) {
     }
 
+    // Purpose: Handles the deleteTestWithDependencies operation for this feature.
+    // Inputs: Test test
+    // Output: void
     private void deleteTestWithDependencies(Test test) {
         if (test == null || test.getId() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found");

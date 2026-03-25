@@ -1,4 +1,8 @@
-﻿<style>
+﻿<!--
+  Author: Renikunta Shivani
+  Description: Displays the student quiz page layout for answering questions and viewing quiz status.
+-->
+<style>
 :host { display: block; }
 .quiz-page { min-height: 100vh; background: #e8edf1; padding: 14px 20px 26px; color: #173b48; }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -24,7 +28,9 @@ button.submit { margin-top: 10px; }
 
 </style>
 
+<!-- Main student quiz page container. -->
 <section class="quiz-page">
+  <!-- Header section for the student quiz feature. -->
   <header class="top">
     <div>
       <h1>Student Quiz Section</h1>
@@ -37,9 +43,11 @@ button.submit { margin-top: 10px; }
   </header>
 
   @if (status) {
+    <!-- Status message block for validation, API feedback, and submission updates. -->
     <p class="status">{{ status }}</p>
   }
 
+  <!-- Quiz selection block where the student chooses and starts a quiz. -->
   <article class="card">
     <h2>Available Quizzes</h2>
     @if (!quizzes.length) {
@@ -60,6 +68,7 @@ button.submit { margin-top: 10px; }
   </article>
 
   @if (attemptId && questions.length) {
+    <!-- Question form block used while the student is attempting the quiz. -->
     <article class="card">
       <div class="row">
         <h2>Quiz Questions</h2>
@@ -93,6 +102,7 @@ button.submit { margin-top: 10px; }
   }
 
   @if (quizResult) {
+    <!-- Result summary block shown after quiz submission. -->
     <article class="card result">
       <h2>Result</h2>
       <p>Score: {{ quizResult.score }}</p>
@@ -100,5 +110,6 @@ button.submit { margin-top: 10px; }
     </article>
   }
 </section>
+
 
 

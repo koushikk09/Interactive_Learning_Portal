@@ -1,3 +1,13 @@
+/** Author name: Emireddy Roshini
+ * Service layer for managing responses to doubts/questions.
+ *
+ * Responsibilities:
+ * - Create new responses for doubts submitted by students or teachers.
+ * - Attach files to responses using a unified attachment table.
+ * - Mark responses as helpful (student feedback on teacher responses).
+ * - Retrieve all responses for a given doubt with associated attachments.
+ * - Convert `DoubtResponse` entities to `DoubtResponseDTO`s for API responses.
+ */
 package com.interactive_learning_portal.backend.doubtbot.service;
 
 import com.interactive_learning_portal.backend.authnotes.dto.TeacherDTO;

@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Component for displaying performance leaderboard
+ * This component renders a ranked leaderboard showing top performers and user rankings
+ */
 import { Component, OnInit, signal } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { LeaderboardApiService } from '../../../../services/api/leaderboard-api'

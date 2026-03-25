@@ -1,3 +1,9 @@
+/** Author name: Emireddy Roshini
+ * DTO (Data Transfer Object) representing a subject entry for frontend dropdowns.
+ *
+ * This object is used to display subjects in the doubt filtering UI and aggregate
+ * related metadata.
+ */
 package com.interactive_learning_portal.backend.doubtbot.dto;
 
 import lombok.Builder;

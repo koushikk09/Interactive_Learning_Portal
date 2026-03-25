@@ -3,11 +3,23 @@
   <!-- Header -->
   <div class="mb-8">
     <h1 class="text-2xl font-semibold text-gray-900">
+
+      @if (store.isOverallView()) {
       Student Overall Analytics
+      } @else {
+      {{store.selectedSubject()}} Analytics
+      }
+
     </h1>
 
     <p class="text-sm text-gray-500 mt-1">
+
+      @if (store.isOverallView()) {
       Track your progress, analyze your performance, and improve with every test.
+      } @else {
+      Track your performance in {{store.selectedSubject()}} across all tests
+      }
+
     </p>
   </div>
 
@@ -15,7 +27,13 @@
   <app-subject-filter></app-subject-filter>
 
   <!-- Metric Cards -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-4">
+
+    <!-- ===================== -->
+    <!-- OVERALL VIEW -->
+    <!-- ===================== -->
+
+    @if (store.isOverallView()) {
 
     <app-metric-card title="Overall Rank" [value]="store.overallRank()" subtitle="Leaderboard position" iconName="award"
       iconColor="text-indigo-600">
@@ -29,49 +47,121 @@
       iconName="target" iconColor="text-emerald-600">
     </app-metric-card>
 
-    <app-metric-card title="Streak" [value]="store.streakDisplay()" subtitle="Active streak" iconName="zap"
+    <app-metric-card title="Streak" [value]="store.streakDisplay()" subtitle="Active test streak" iconName="zap"
       iconColor="text-orange-500">
     </app-metric-card>
 
+    }
+
+    <!-- ===================== -->
+    <!-- SUBJECT VIEW -->
+    <!-- ===================== -->
+
+    @else {
+
+    @if (store.subjectMetrics(); as m) {
+
+    <app-metric-card title="Average Score" [value]="m.avgScore + ' / ' + m.total" subtitle="Subject performance"
+      iconName="bar-chart-2" iconColor="text-blue-600">
+    </app-metric-card>
+
+    <app-metric-card title="Accuracy" [value]="m.accuracy + '%'" subtitle="Answer accuracy" iconName="target"
+      iconColor="text-emerald-600">
+    </app-metric-card>
+
+    <app-metric-card title="Time Taken" [value]="m.avgTime + ' min'" subtitle="Average time spent" iconName="clock"
+      iconColor="text-purple-600">
+    </app-metric-card>
+
+    <app-metric-card title="Questions Attempted" [value]="m.questionsAttempted + ''" subtitle="Per test average"
+      iconName="check-circle" iconColor="text-indigo-600">
+    </app-metric-card>
+
+    }
+
+    }
+
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8 items-stretch">
+  <!-- ===================== -->
+  <!-- SCORE TREND SECTION -->
+  <!-- ===================== -->
 
-    <!-- LEFT: Score Trend -->
-    <div class="lg:col-span-2 flex flex-col bg-white border border-gray-100 rounded-2xl shadow-sm p-6 h-full">
+  <div class="mt-8">
 
-      <h2 class="text-lg font-semibold text-gray-900 mb-4">
-        Score Trend
-      </h2>
+    @if (store.isOverallView()) {
 
-      <!-- Chart -->
-      <div class="flex-1 min-h-[280px]">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
 
-        <app-line-chart class="block w-full h-full" [labels]="store.scoreTrendLabels()"
-          [data]="store.scoreTrendValues()">
+      <!-- ===================== -->
+      <!-- SCORE TREND CARD -->
+      <!-- ===================== -->
+      <app-analytics-chart-card title="Score Trend" class="flex flex-col h-full">
+
+        <div class="flex-1 w-full min-h-[260px]">
+
+          <app-line-chart class="h-full w-full block" [labels]="store.scoreTrendLabels()"
+            [data]="store.scoreTrendValues()">
+          </app-line-chart>
+
+        </div>
+
+        <div class="mt-4 text-sm text-gray-500">
+          Avg Score:
+          <span class="font-semibold text-gray-800">
+            {{store.scoreTrendAverage()}}
+          </span>
+        </div>
+
+      </app-analytics-chart-card>
+
+      <!-- ===================== -->
+      <!-- LEADERBOARD CARD -->
+      <!-- ===================== -->
+      <app-analytics-chart-card title="Leaderboard" class="flex flex-col h-full">
+
+        <div class="flex-1 overflow-y-auto">
+
+          <app-leaderboard></app-leaderboard>
+
+        </div>
+
+      </app-analytics-chart-card>
+
+    </div>
+
+    }
+
+    <!-- ===================== -->
+    <!-- SUBJECT VIEW -->
+    <!-- ===================== -->
+
+    @else {
+
+    <app-analytics-chart-card title="Score Trend" class="flex flex-col">
+
+      <div class="flex-1 w-full min-h-[260px]">
+
+        <app-line-chart class="h-full w-full block" [labels]="store.subjectScoreTrendLabels()"
+          [data]="store.subjectScoreTrendValues()">
         </app-line-chart>
 
       </div>
 
-      <!-- Avg -->
       <div class="mt-4 text-sm text-gray-500">
-        Average Score:
-        <span class="font-semibold text-gray-900">
-          {{ store.scoreTrendAverage() }}
-        </span>
+        Showing performance progression across tests
       </div>
 
-    </div>
+    </app-analytics-chart-card>
 
-    <!-- RIGHT: Leaderboard -->
-    <div class="bg-white border border-gray-100 rounded-2xl shadow-sm p-6 flex flex-col h-full">
-
-      <app-leaderboard class="flex-1"></app-leaderboard>
-
-    </div>
+    }
 
   </div>
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8 items-start">
+
+
+
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8 items-start">
 
     <app-overall-subject-breakdown></app-overall-subject-breakdown>
 
@@ -79,7 +169,7 @@
 
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
 
     <app-overall-accuracy-analysis></app-overall-accuracy-analysis>
 
@@ -90,6 +180,7 @@
   <div class="mt-8">
     <app-overall-weak-strong></app-overall-weak-strong>
   </div>
+
 
   <div class="mt-8">
     <app-test-tracking></app-test-tracking>

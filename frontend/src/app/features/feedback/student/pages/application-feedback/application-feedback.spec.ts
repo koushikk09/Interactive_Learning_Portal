@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { Tempheader } from './tempheader';
+import { ApplicationFeedback } from './application-feedback';
 
-describe('Tempheader', () => {
-  let component: Tempheader;
-  let fixture: ComponentFixture<Tempheader>;
+describe('ApplicationFeedback', () => {
+  let component: ApplicationFeedback;
+  let fixture: ComponentFixture<ApplicationFeedback>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Tempheader]
+      imports: [ApplicationFeedback]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(Tempheader);
+    fixture = TestBed.createComponent(ApplicationFeedback);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

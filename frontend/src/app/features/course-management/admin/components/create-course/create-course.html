@@ -1,0 +1,53 @@
+<div class="fixed inset-0 z-[9999] flex items-center justify-center">
+
+    <!-- Overlay -->
+    <div class="absolute inset-0 bg-black/50"></div>
+
+    <!-- Dialog -->
+    <div class="relative bg-white p-6 rounded w-[600px] shadow-lg">
+
+        <h2 class="text-xl font-bold mb-4">Create Course</h2>
+
+        <input [(ngModel)]="course.title" placeholder="Course Name *" class="w-full mb-3 p-2 border rounded" />
+
+        <textarea [(ngModel)]="course.description" placeholder="Course Description (optional)"
+            class="w-full mb-3 p-2 border rounded"></textarea>
+
+        <div class="flex gap-3 mb-3">
+            <input [(ngModel)]="course.examId" placeholder="Exam Name *" class="w-1/2 p-2 border rounded" />
+
+            <input [(ngModel)]="course.subjectId" placeholder="Subject Name (optional)"
+                class="w-1/2 p-2 border rounded" />
+        </div>
+
+        <select [(ngModel)]="course.courseTypeId" class="w-full mb-3 p-2 border rounded text-gray-600">
+            <option value="" disabled selected>Select Course Type *</option>
+            <option [value]="1">Video Lectures</option>
+            <option [value]="3">Test Series</option>
+            <option [value]="2">Worksheets</option>
+            <option [value]="5">Combo Plans</option>
+        </select>
+        <!-- Thumbnail URL (Optional) -->
+        <input [(ngModel)]="course.thumbnailUrl" placeholder="Thumbnail URL (optional)"
+            class="w-full mb-3 p-2 border rounded" />
+
+        <div class="flex gap-3 mb-4">
+            <input [(ngModel)]="course.price" placeholder="Price *" type="number" class="w-1/2 p-2 border rounded" />
+
+            <input [(ngModel)]="course.validityDays" placeholder="Validity Days *" type="number"
+                class="w-1/2 p-2 border rounded" />
+        </div>
+
+        <div class="flex justify-end gap-2">
+            <button (click)="cancel()" class="px-4 py-2 bg-gray-300 rounded">
+                Cancel
+            </button>
+
+            <button (click)="createCourse()" class="px-4 py-2 bg-green-600 text-white rounded">
+                Create
+            </button>
+        </div>
+
+    </div>
+
+</div>

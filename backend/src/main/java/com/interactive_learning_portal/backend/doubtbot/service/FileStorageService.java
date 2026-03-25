@@ -1,3 +1,13 @@
+/** Author name: Emireddy Roshini
+ * Service layer for handling file storage operations related to doubts.
+ *
+ * Responsibilities:
+ * - Save uploaded files to a designated local directory on disk.
+ * - Generate unique filenames to avoid collisions.
+ * - Provide URL paths that the frontend can use directly for displaying or downloading files.
+ * - Load and resolve file paths for serving via controller.
+ * - Delete files when no longer needed.
+ */
 package com.interactive_learning_portal.backend.doubtbot.service;
 
 import java.io.IOException;

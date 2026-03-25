@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Handles REST API endpoints for liveclass features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.controller;
 
 import com.interactive_learning_portal.backend.liveclass.dto.response.QuestionResponse;
@@ -20,12 +25,20 @@ import java.util.List;
 @RestController
 @Validated
 @RequestMapping("/api/student/quizzes")
+// Feature: Liveclass module component
 public class StudentQuizController {
+
+// Section: Fields and dependencies
 
     private final QuizAttemptService quizAttemptService;
     private final QuizService quizService;
     private final StudentAuthGuard studentAuthGuard;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: QuizAttemptService quizAttemptService, QuizService quizService, StudentAuthGuard studentAuthGuard
+ * Output: Instance of class
+ */
     public StudentQuizController(
             QuizAttemptService quizAttemptService,
             QuizService quizService,
@@ -36,6 +49,11 @@ public class StudentQuizController {
         this.studentAuthGuard = studentAuthGuard;
     }
 
+/**
+ * Purpose: Gets active quizzes by class.
+ * Inputs: Long classId, HttpServletRequest httpRequest
+ * Output: ResponseEntity<List<QuizResponse>>
+ */
     @GetMapping
     public ResponseEntity<List<QuizResponse>> getActiveQuizzesByClass(
             @RequestParam @Positive Long classId,
@@ -45,6 +63,11 @@ public class StudentQuizController {
         return ResponseEntity.ok(quizService.getActiveQuizzesByClass(classId));
     }
 
+/**
+ * Purpose: Gets questions for quiz.
+ * Inputs: Long quizId, HttpServletRequest httpRequest
+ * Output: ResponseEntity<List<QuestionResponse>>
+ */
     @GetMapping("/{quizId}/questions")
     public ResponseEntity<List<QuestionResponse>> getQuestionsForQuiz(
             @PathVariable Long quizId,
@@ -57,6 +80,11 @@ public class StudentQuizController {
     /**
      * Start quiz attempt
      */
+/**
+ * Purpose: Starts quiz.
+ * Inputs: Long quizId, Long studentId, HttpServletRequest httpRequest
+ * Output: ResponseEntity<QuizAttempt>
+ */
     @PostMapping("/{quizId}/start")
     public ResponseEntity<QuizAttempt> startQuiz(
             @PathVariable Long quizId,
@@ -71,6 +99,11 @@ public class StudentQuizController {
     /**
      * Submit quiz answers
      */
+/**
+ * Purpose: Submits quiz.
+ * Inputs: Long attemptId, SubmitQuizRequest request, HttpServletRequest httpRequest
+ * Output: ResponseEntity<QuizResultResponse>
+ */
     @PostMapping("/{attemptId}/submit")
     public ResponseEntity<QuizResultResponse> submitQuiz(
             @PathVariable Long attemptId,

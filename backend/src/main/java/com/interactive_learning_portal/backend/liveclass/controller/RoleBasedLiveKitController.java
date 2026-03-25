@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Handles LiveKit token APIs for teachers and students.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.controller;
 
 import com.interactive_learning_portal.backend.liveclass.service.LiveKitTokenService;
@@ -15,12 +20,20 @@ import java.util.Map;
 
 @RestController
 @CrossOrigin
+// Feature: Liveclass module component
 public class RoleBasedLiveKitController {
+
+// Section: Fields and dependencies
 
     private final LiveKitTokenService tokenService;
     private final TeacherAuthGuard teacherAuthGuard;
     private final StudentAuthGuard studentAuthGuard;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: LiveKitTokenService tokenService, TeacherAuthGuard teacherAuthGuard, StudentAuthGuard studentAuthGuard
+ * Output: Instance of class
+ */
     public RoleBasedLiveKitController(LiveKitTokenService tokenService,
                                       TeacherAuthGuard teacherAuthGuard,
                                       StudentAuthGuard studentAuthGuard) {
@@ -29,6 +42,11 @@ public class RoleBasedLiveKitController {
         this.studentAuthGuard = studentAuthGuard;
     }
 
+/**
+ * Purpose: Issues teacher token.
+ * Inputs: Long classId, String roomId, String userId, String userName, HttpServletRequest request
+ * Output: Map<String, String>
+ */
     @GetMapping("/api/teacher/livekit/token")
     public Map<String, String> issueTeacherToken(@RequestParam Long classId,
                                                  @RequestParam String roomId,
@@ -45,6 +63,11 @@ public class RoleBasedLiveKitController {
         );
     }
 
+/**
+ * Purpose: Issues student token.
+ * Inputs: Long classId, String roomId, String userId, String userName, HttpServletRequest request
+ * Output: Map<String, String>
+ */
     @GetMapping("/api/student/livekit/token")
     public Map<String, String> issueStudentToken(@RequestParam Long classId,
                                                  @RequestParam String roomId,

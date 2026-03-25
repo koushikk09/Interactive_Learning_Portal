@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Contains business logic for liveclass features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.liveclass.dto.request.AddQuestionRequest;
@@ -23,13 +28,21 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Transactional
+// Feature: Liveclass module component
 public class QuizServiceImpl implements QuizService {
+
+// Section: Fields and dependencies
 
     private final QuizRepository quizRepository;
     private final QuizQuestionRepository quizQuestionRepository;
     private final QuizOptionRepository quizOptionRepository;
     private final LiveClassRepository liveClassRepository;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: QuizRepository quizRepository, QuizQuestionRepository quizQuestionRepository, QuizOptionRepository quizOptionRepository, LiveClassRepository liveClassRepository
+ * Output: Instance of class
+ */
     public QuizServiceImpl(
             QuizRepository quizRepository,
             QuizQuestionRepository quizQuestionRepository,
@@ -42,6 +55,11 @@ public class QuizServiceImpl implements QuizService {
         this.liveClassRepository = liveClassRepository;
     }
 
+/**
+ * Purpose: Creates quiz.
+ * Inputs: Long classId, Long teacherId, CreateQuizRequest request
+ * Output: Quiz
+ */
     @Override
     public Quiz createQuiz(Long classId, Long teacherId, CreateQuizRequest request) {
         requireLiveClass(classId);
@@ -69,6 +87,11 @@ public class QuizServiceImpl implements QuizService {
         }
     }
 
+/**
+ * Purpose: Adds question.
+ * Inputs: Long quizId, AddQuestionRequest request
+ * Output: QuizQuestion
+ */
     @Override
     public QuizQuestion addQuestion(Long quizId, AddQuestionRequest request) {
 
@@ -111,6 +134,11 @@ public class QuizServiceImpl implements QuizService {
         return savedQuestion;
     }
 
+/**
+ * Purpose: Activates quiz.
+ * Inputs: Long quizId
+ * Output: void
+ */
     @Override
     public void activateQuiz(Long quizId) {
 
@@ -133,6 +161,11 @@ public class QuizServiceImpl implements QuizService {
         quizRepository.save(quiz);
     }
 
+/**
+ * Purpose: Marks live class ended.
+ * Inputs: Long quizId
+ * Output: void
+ */
     @Override
     public void markLiveClassEnded(Long quizId) {
         Quiz quiz = quizRepository.findById(quizId)
@@ -142,6 +175,11 @@ public class QuizServiceImpl implements QuizService {
         quizRepository.save(quiz);
     }
 
+/**
+ * Purpose: Gets quiz questions for teacher.
+ * Inputs: Long quizId
+ * Output: List<QuestionResponse>
+ */
     @Override
     public List<QuestionResponse> getQuizQuestionsForTeacher(Long quizId) {
         Quiz quiz = quizRepository.findById(quizId)
@@ -150,6 +188,11 @@ public class QuizServiceImpl implements QuizService {
         return buildQuestionResponses(quizId);
     }
 
+/**
+ * Purpose: Gets active quizzes by class.
+ * Inputs: Long classId
+ * Output: List<QuizResponse>
+ */
     @Override
     public List<QuizResponse> getActiveQuizzesByClass(Long classId) {
         return quizRepository.findByLiveClass_IdOrderByCreatedAtDesc(classId)
@@ -159,6 +202,11 @@ public class QuizServiceImpl implements QuizService {
                 .toList();
     }
 
+/**
+ * Purpose: Gets quiz questions for student.
+ * Inputs: Long quizId
+ * Output: List<QuestionResponse>
+ */
     @Override
     public List<QuestionResponse> getQuizQuestionsForStudent(Long quizId) {
         Quiz quiz = quizRepository.findById(quizId)
@@ -167,6 +215,11 @@ public class QuizServiceImpl implements QuizService {
         return buildQuestionResponses(quizId);
     }
 
+/**
+ * Purpose: Builds question responses.
+ * Inputs: Long quizId
+ * Output: List<QuestionResponse>
+ */
     private List<QuestionResponse> buildQuestionResponses(Long quizId) {
         List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quizId);
         if (questions.isEmpty()) {
@@ -199,6 +252,11 @@ public class QuizServiceImpl implements QuizService {
         }).toList();
     }
 
+/**
+ * Purpose: Converts to quiz response.
+ * Inputs: Quiz quiz
+ * Output: QuizResponse
+ */
     private QuizResponse toQuizResponse(Quiz quiz) {
         QuizResponse response = new QuizResponse();
         response.setQuizId(quiz.getQuizId());
@@ -209,6 +267,11 @@ public class QuizServiceImpl implements QuizService {
         return response;
     }
 
+/**
+ * Purpose: Handles live class.
+ * Inputs: Long classId
+ * Output: void
+ */
     private void requireLiveClass(Long classId) {
         if (classId == null) {
             throw new IllegalStateException("Quiz is not mapped to a live class");

@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Provides database access for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.repository;
  
 import java.util.List;
@@ -26,6 +31,13 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
             Long subjectId,
             Long topicId,
             Integer chapterId);
+
+    org.springframework.data.domain.Page<Question> findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
+            Long createdBy,
+            Long subjectId,
+            Long topicId,
+            Integer chapterId,
+            org.springframework.data.domain.Pageable pageable);
 
     List<Question> findBySubjectIdAndTopicIdAndDifficulty(Long subjectId, Long topicId, String difficulty);
  

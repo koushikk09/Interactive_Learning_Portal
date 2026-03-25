@@ -1,8 +1,7 @@
 import { Component, Input, OnChanges } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser'
-import feather from 'feather-icons'
-
+import * as feather from 'feather-icons'
 
 @Component({
   selector: 'app-metric-card',

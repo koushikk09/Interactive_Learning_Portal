@@ -1,3 +1,6 @@
+/**  Author name: Emireddy Roshini
+ * Entity representing a single attachment for both doubt questions and doubt responses.
+ */
 package com.interactive_learning_portal.backend.doubtbot.entity;
 
 import jakarta.persistence.*;

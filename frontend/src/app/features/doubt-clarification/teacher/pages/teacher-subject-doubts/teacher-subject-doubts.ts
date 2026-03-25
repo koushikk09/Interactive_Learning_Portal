@@ -1,5 +1,6 @@
 // src/app/features/doubt-clarification/teacher/pages/teacher-subject-doubts/teacher-subject-doubts.ts
-
+//author : Pavan Kuamr Jonnada  
+// This component allows teachers to view and respond to doubts for a selected subject. It includes authentication checks, subject selection, doubt filtering by status, and response submission with optional attachments.
 import {
   Component,
   OnInit,

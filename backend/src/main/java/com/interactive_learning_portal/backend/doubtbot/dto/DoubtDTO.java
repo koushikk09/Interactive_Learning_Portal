@@ -1,3 +1,9 @@
+/** Author name: Emireddy Roshini
+ * DTO (Data Transfer Object) representing a doubt/question along with its associated details.
+ *
+ * This object is used to transfer doubt data between backend and frontend or API responses.
+ * It can represent both summary and full-detail views depending on the inclusion of responses.
+ */
 package com.interactive_learning_portal.backend.doubtbot.dto;
 
 import com.interactive_learning_portal.backend.doubtbot.entity.Doubt;

@@ -1,3 +1,6 @@
+﻿<!-- Author: M. Chandrika Sruthi-Intern Batch 3 -->
+<!-- Description: Documents the test generation APIs. -->
+
 # Test Generation APIs
 
 Base URL (local): `http://localhost:8080`
@@ -306,8 +309,8 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Method: `GET`
 - URL: `/api/teacher/questions`
 - Required params: `subjectId`, `topicId`, `chapterId`
-- Optional params: `includeOptions` (default `true`)
-- Response type: `List<TeacherQuestionView>`
+- Optional params: `includeOptions` (default `true`), `page` (default `0`), `size` (default `20`)
+- Response type: `QuestionPageResponse`
 - Notes: results are filtered to the authenticated teacher (`created_by`) and limited to subjects the teacher specializes in.
 
 ### 23) Teacher Question Bank Summary

@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Contains business logic for liveclass features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
@@ -33,7 +38,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
+// Feature: Liveclass module component
 public class LiveClassService {
+
+// Section: Fields and dependencies
 
     private final LiveClassRepository liveRepo;
     private final AttendanceRepository attendanceRepo;
@@ -46,6 +54,11 @@ public class LiveClassService {
     private final SubjectRepository subjectRepository;
     private final AttendanceService attendanceService;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: LiveClassRepository liveRepo, AttendanceRepository attendanceRepo, LiveClassEventPublisher eventPublisher, PollRepository pollRepo, QuizRepository quizRepo, LiveClassRecordingRepository recordingRepo, TeacherRepository teacherRepository, CourseRepository courseRepository, SubjectRepository subjectRepository, AttendanceService attendanceService
+ * Output: Instance of class
+ */
     public LiveClassService(LiveClassRepository liveRepo,
                             AttendanceRepository attendanceRepo,
                             LiveClassEventPublisher eventPublisher,
@@ -68,6 +81,11 @@ public class LiveClassService {
         this.attendanceService = attendanceService;
     }
 
+/**
+ * Purpose: Creates instant meeting.
+ * Inputs: LiveClass liveClass
+ * Output: LiveClass
+ */
     public LiveClass createInstantMeeting(LiveClass liveClass) {
         validateForeignKeys(liveClass);
         ensureRoomId(liveClass);
@@ -85,6 +103,11 @@ public class LiveClassService {
         return saved;
     }
 
+/**
+ * Purpose: Schedules meeting.
+ * Inputs: LiveClass liveClass
+ * Output: LiveClass
+ */
     public LiveClass scheduleMeeting(LiveClass liveClass) {
         validateForeignKeys(liveClass);
         if (liveClass.getScheduledTime() == null) {
@@ -113,6 +136,11 @@ public class LiveClassService {
         return saved;
     }
 
+/**
+ * Purpose: Starts meeting.
+ * Inputs: Long id
+ * Output: LiveClass
+ */
     public LiveClass startMeeting(Long id) {
         LiveClass liveClass = getById(id);
 
@@ -135,6 +163,11 @@ public class LiveClassService {
         return saved;
     }
 
+/**
+ * Purpose: Ends meeting.
+ * Inputs: Long id
+ * Output: LiveClass
+ */
     public LiveClass endMeeting(Long id) {
         LiveClass liveClass = getById(id);
 
@@ -151,6 +184,11 @@ public class LiveClassService {
         return saved;
     }
 
+/**
+ * Purpose: Joins as student.
+ * Inputs: Long id, Long studentId
+ * Output: LiveClass
+ */
     public LiveClass joinAsStudent(Long id, Long studentId) {
         LiveClass liveClass = getById(id);
         if (liveClass.getStatus() == LiveClassStatus.CANCELLED) {
@@ -162,19 +200,31 @@ public class LiveClassService {
         return liveClass;
     }
 
+/**
+ * Purpose: Deletes scheduled live class.
+ * Inputs: Long id
+ * Output: void
+ */
     public void deleteScheduledLiveClass(Long id) {
         LiveClass liveClass = getById(id);
 
-        if (liveClass.getStatus() != LiveClassStatus.UPCOMING || Boolean.TRUE.equals(liveClass.getIsLive())) {
+        if (Boolean.TRUE.equals(liveClass.getIsLive()) || liveClass.getStatus() == LiveClassStatus.ONGOING) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Only non-live UPCOMING class can be deleted");
+                    "Live class cannot be deleted");
         }
 
-        liveRepo.delete(liveClass);
-        eventPublisher.publish("CLASS_DELETED", id);
+        liveClass.setStatus(LiveClassStatus.CANCELLED);
+        liveClass.setIsLive(Boolean.FALSE);
+        liveRepo.save(liveClass);
+        eventPublisher.publish("CLASS_CANCELLED", id);
     }
 
+/**
+ * Purpose: Updates meeting.
+ * Inputs: Long id, LiveClass request
+ * Output: LiveClass
+ */
     public LiveClass updateMeeting(Long id, LiveClass request) {
         LiveClass existing = getById(id);
 
@@ -208,6 +258,11 @@ public class LiveClassService {
         return liveRepo.save(existing);
     }
 
+/**
+ * Purpose: Gets attendance report.
+ * Inputs: Long liveClassId
+ * Output: AttendanceReportResponse
+ */
     public AttendanceReportResponse getAttendanceReport(Long liveClassId) {
         getById(liveClassId);
 
@@ -228,6 +283,11 @@ public class LiveClassService {
         );
     }
 
+/**
+ * Purpose: Gets attendance report by course.
+ * Inputs: Long courseId
+ * Output: AttendanceReportResponse
+ */
     public AttendanceReportResponse getAttendanceReportByCourse(Long courseId) {
         List<LiveClass> classes = liveRepo.findByCourse_Id(courseId);
 
@@ -259,6 +319,11 @@ public class LiveClassService {
         );
     }
 
+/**
+ * Purpose: Gets by id.
+ * Inputs: Long id
+ * Output: LiveClass
+ */
     public LiveClass getById(Long id) {
         return liveRepo.findById(id)
                 .orElseThrow(() ->
@@ -267,44 +332,94 @@ public class LiveClassService {
                                 "Live class not found"));
     }
 
+/**
+ * Purpose: Gets all.
+ * Inputs: None
+ * Output: List<LiveClass>
+ */
     public List<LiveClass> getAll() {
         return liveRepo.findAll();
     }
 
+/**
+ * Purpose: Gets all.
+ * Inputs: Pageable pageable
+ * Output: List<LiveClass>
+ */
     public List<LiveClass> getAll(Pageable pageable) {
         return liveRepo.findAll(pageable).getContent();
     }
 
+/**
+ * Purpose: Gets upcoming.
+ * Inputs: None
+ * Output: List<LiveClass>
+ */
     public List<LiveClass> getUpcoming() {
         return liveRepo.findByStatus(LiveClassStatus.UPCOMING);
     }
 
+/**
+ * Purpose: Gets upcoming.
+ * Inputs: Pageable pageable
+ * Output: List<LiveClass>
+ */
     public List<LiveClass> getUpcoming(Pageable pageable) {
         return liveRepo.findByStatus(LiveClassStatus.UPCOMING, pageable).getContent();
     }
 
+/**
+ * Purpose: Gets ongoing.
+ * Inputs: None
+ * Output: List<LiveClass>
+ */
     public List<LiveClass> getOngoing() {
         return liveRepo.findByStatus(LiveClassStatus.ONGOING);
     }
 
+/**
+ * Purpose: Gets ongoing.
+ * Inputs: Pageable pageable
+ * Output: List<LiveClass>
+ */
     public List<LiveClass> getOngoing(Pageable pageable) {
         return liveRepo.findByStatus(LiveClassStatus.ONGOING, pageable).getContent();
     }
 
+/**
+ * Purpose: Gets completed.
+ * Inputs: None
+ * Output: List<LiveClass>
+ */
     public List<LiveClass> getCompleted() {
         return liveRepo.findByStatus(LiveClassStatus.COMPLETED);
     }
 
+/**
+ * Purpose: Gets completed.
+ * Inputs: Pageable pageable
+ * Output: List<LiveClass>
+ */
     public List<LiveClass> getCompleted(Pageable pageable) {
         return liveRepo.findByStatus(LiveClassStatus.COMPLETED, pageable).getContent();
     }
 
+/**
+ * Purpose: Gets latest page.
+ * Inputs: int page, int size
+ * Output: Pageable
+ */
     public Pageable latestPage(int page, int size) {
         int safePage = Math.max(0, page);
         int safeSize = size < 1 ? 5 : Math.min(size, 100);
         return PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "scheduledTime"));
     }
 
+/**
+ * Purpose: Gets counts.
+ * Inputs: Long liveClassId
+ * Output: LiveClassCountsResponse
+ */
     public LiveClassCountsResponse getCounts(Long liveClassId) {
         getById(liveClassId);
         long pollCount = pollRepo.countByLiveClass_Id(liveClassId);
@@ -313,11 +428,21 @@ public class LiveClassService {
         return new LiveClassCountsResponse(liveClassId, pollCount, quizCount, activeQuizCount);
     }
 
+/**
+ * Purpose: Gets session summary.
+ * Inputs: Long liveClassId
+ * Output: LiveClassSummaryResponse
+ */
     public LiveClassSummaryResponse getSessionSummary(Long liveClassId) {
         LiveClass liveClass = getById(liveClassId);
         return toSummary(liveClass);
     }
 
+/**
+ * Purpose: Gets session details.
+ * Inputs: Long liveClassId
+ * Output: LiveClassDetailsResponse
+ */
     public LiveClassDetailsResponse getSessionDetails(Long liveClassId) {
         LiveClass liveClass = getById(liveClassId);
 
@@ -347,11 +472,21 @@ public class LiveClassService {
         return response;
     }
 
+/**
+ * Purpose: Gets session summaries.
+ * Inputs: LiveClassStatus status
+ * Output: List<LiveClassSummaryResponse>
+ */
     public List<LiveClassSummaryResponse> getSessionSummaries(LiveClassStatus status) {
         List<LiveClass> classes = status == null ? liveRepo.findAll() : liveRepo.findByStatus(status);
         return classes.stream().map(this::toSummary).toList();
     }
 
+/**
+ * Purpose: Converts to summary.
+ * Inputs: LiveClass liveClass
+ * Output: LiveClassSummaryResponse
+ */
     private LiveClassSummaryResponse toSummary(LiveClass liveClass) {
         Long liveClassId = liveClass.getId();
         LiveClassSummaryResponse summary = new LiveClassSummaryResponse();
@@ -376,12 +511,22 @@ public class LiveClassService {
         return summary;
     }
 
+/**
+ * Purpose: Ensures room id.
+ * Inputs: LiveClass liveClass
+ * Output: void
+ */
     private void ensureRoomId(LiveClass liveClass) {
         if (liveClass.getMeetingLink() == null || liveClass.getMeetingLink().isBlank()) {
             liveClass.setMeetingLink(RoomIdGenerator.generate());
         }
     }
 
+/**
+ * Purpose: Validates foreign keys.
+ * Inputs: LiveClass liveClass
+ * Output: void
+ */
     private void validateForeignKeys(LiveClass liveClass) {
         Long teacherId = liveClass.getTeacherId();
         Long courseId = liveClass.getCourseId();
@@ -408,6 +553,11 @@ public class LiveClassService {
         }
     }
 
+/**
+ * Purpose: Gets lookup data.
+ * Inputs: List<Long> teacherIds, List<Long> courseIds, List<Long> subjectIds
+ * Output: LiveClassLookupResponse
+ */
     public LiveClassLookupResponse getLookupData(List<Long> teacherIds,
                                                  List<Long> courseIds,
                                                  List<Long> subjectIds) {
@@ -442,6 +592,11 @@ public class LiveClassService {
         return new LiveClassLookupResponse(teachers, courses, subjects);
     }
 
+/**
+ * Purpose: Converts to filter set.
+ * Inputs: List<Long> rawIds
+ * Output: Set<Long>
+ */
     private Set<Long> toFilterSet(List<Long> rawIds) {
         if (rawIds == null || rawIds.isEmpty()) {
             return Set.of();

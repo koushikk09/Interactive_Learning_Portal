@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Signal store for performance analytics state management
+ * This file contains the main signal store managing all analytics data, computed values, and API interactions
+ */
 import { Injectable, signal, computed, } from '@angular/core'
 import { AnalyticsApiService } from '../services/api/analytics-api.service'
 import { RawTestReport, SubjectPerformance, RawSubjectData } from '../models/ui/subject-performance.model'
@@ -7,7 +12,7 @@ import { OverallDifficulty, OverallWeakStrong, ScoreTrendResponse, TestTrackingR
 import { OverallAnalyticsResponse } from '../assets/mock-data/overall-analytics.mock';
 import { OverallAccuracyResponse } from '../assets/mock-data/overall-analytics.mock';
 import { OverallTimeAnalysis } from '../assets/mock-data/overall-analytics.mock';
-
+import { SubjectOverallAnalytics } from '../assets/mock-data/overall-analytics.mock';
 
 @Injectable({
   providedIn: 'root'
@@ -56,8 +61,12 @@ export class AnalyticsSignalStore {
   private overallWeakStrongSignal = signal<OverallWeakStrong | null>(null)
 
   private testTrackingSignal = signal<TestTrackingResponse | null>(null)
+  private subjectOverallSignal = signal<SubjectOverallAnalytics | null>(null)
+  subjectOverall = computed(() => this.subjectOverallSignal())
 
 
+
+  isOverallView = computed(() => this.selectedSubject() === 'ALL')
   /* ================================
        TEST INFO
     ================================= */
@@ -109,14 +118,23 @@ export class AnalyticsSignalStore {
 
   subjectList = computed(() => {
 
-    const subjects = this.subjects().map(s => s.subject)
+    // ✅ Prefer overall analytics subjects
+    const overallSubjects = this.overallSubjects().map(s => s.subject)
 
-    if (subjects.length === 1) return subjects
+    if (overallSubjects.length) {
+      return overallSubjects.length === 1
+        ? overallSubjects
+        : ['ALL', ...overallSubjects]
+    }
 
-    return ['ALL', ...subjects]
+    // 🔁 fallback (only if overall not loaded yet)
+    const reportSubjects = this.subjects().map(s => s.subject)
+
+    if (reportSubjects.length === 1) return reportSubjects
+
+    return ['ALL', ...reportSubjects]
 
   })
-
 
 
   filteredSubjects = computed(() => {
@@ -484,6 +502,74 @@ export class AnalyticsSignalStore {
   missedTests = computed(() =>
     this.testTrackingSignal()?.tests.filter(t => t.status === 'MISSED') ?? []
   )
+
+
+
+  initSubjectFromRoute() {
+
+    this.route.queryParams.subscribe(params => {
+
+      const subject = params['subject'] || 'ALL'
+
+      this.selectedSubject.set(subject)
+
+      if (subject === 'ALL') {
+        this.subjectOverallSignal.set(null)
+      } else {
+        this.loadSubjectOverallAnalytics(subject)
+      }
+
+    })
+
+  }
+
+
+  //overall subject specific drilldown
+  subjectMetrics = computed(() => {
+
+    const data = this.subjectOverall()
+
+    if (!data) return null
+
+    return data.metrics
+
+  })
+
+
+  subjectScoreTrendLabels = computed(() =>
+    this.subjectOverall()?.scoreTrend.map(t => t.testName) ?? []
+  )
+
+  subjectScoreTrendValues = computed(() =>
+    this.subjectOverall()?.scoreTrend.map(t => t.score) ?? []
+  )
+
+
+  subjectPerformanceChart = computed(() => {
+
+    const data = this.subjectOverall()
+
+    if (!data) return []
+
+    return [
+      {
+        label: 'Correct',
+        data: [data.performance.correct],
+        backgroundColor: '#22c55e'
+      },
+      {
+        label: 'Wrong',
+        data: [data.performance.wrong],
+        backgroundColor: '#ef4444'
+      },
+      {
+        label: 'Unattempted',
+        data: [data.performance.unattempted],
+        backgroundColor: '#94a3b8'
+      }
+    ]
+
+  })
   /* ================================
      ACTIONS
   ================================= */
@@ -504,14 +590,16 @@ export class AnalyticsSignalStore {
   }
 
   syncSubject(subject: string) {
+
     this.selectedSubject.set(subject)
 
     if (subject === 'ALL') {
-      this.subjectAnalysisSignal.set(null)
+      this.subjectOverallSignal.set(null)
       return
     }
 
-    this.loadSubjectAnalysis(subject)
+    this.loadSubjectOverallAnalytics(subject)
+
   }
 
 
@@ -640,6 +728,21 @@ export class AnalyticsSignalStore {
     this.api.getTestTracking().subscribe({
       next: (data) => this.testTrackingSignal.set(data),
       error: () => console.error('Test tracking failed')
+    })
+
+  }
+
+
+  loadSubjectOverallAnalytics(subject: string) {
+
+    this.api.getSubjectOverallAnalytics(subject).subscribe({
+
+      next: (data) => {
+        this.subjectOverallSignal.set(data)
+      },
+
+      error: () => console.error('Subject overall failed')
+
     })
 
   }

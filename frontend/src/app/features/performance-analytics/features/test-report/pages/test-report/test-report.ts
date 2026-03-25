@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Test report main page component
+ * This component renders the comprehensive test report page with detailed performance analysis and breakdown
+ */
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ScoreSummaryComponent } from '../../components/score-summary/score-summary';

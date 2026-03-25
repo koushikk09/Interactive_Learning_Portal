@@ -39,6 +39,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final EmailService emailService;
     private final ParentRepository parentRepo;
+    private final ParentStudentMappingRepository mappingRepo;
 
     private String generatePassword() {
 
@@ -66,7 +67,7 @@ public class AuthService {
         return password.toString();
     }
 
-    // ================= CREATE TOKEN =================
+    // CREATE TOKEN
     private String createToken(User user) {
 
         String token = UUID.randomUUID().toString();
@@ -75,7 +76,6 @@ public class AuthService {
         VerificationToken vt = new VerificationToken();
         vt.setUser(user);
         vt.setToken(token);
-        vt.setPurpose(OtpPurpose.EMAIL_VERIFICATION);
         vt.setVerified(false);
         vt.setExpiresAt(LocalDateTime.now().plusMinutes(30));
 
@@ -96,7 +96,7 @@ public class AuthService {
         );
     }
 
-    // ================= STUDENT REGISTER =================
+    //  STUDENT REGISTER
     @Transactional
     public void registerStudent(StudentRegisterRequest req){
 
@@ -124,41 +124,58 @@ public class AuthService {
         String token = createToken(user);
         sendVerificationMail(user.getEmail(), token);
     }
+
     private void createParentAccountAfterStudentVerification(Student student) {
 
         String parentEmail = student.getParentEmail();
         String parentName = student.getParentName();
 
-        if (userRepo.existsByEmail(parentEmail))
-            return;
+        Parent parent;
 
-        String rawPassword = generatePassword();
+        // If Parent already exists
+        if (userRepo.existsByEmail(parentEmail)) {
 
-        User parentUser = new User();
-        parentUser.setEmail(parentEmail);
-        parentUser.setFullName(parentName);
-        parentUser.setPasswordHash(encoder.encode(rawPassword));
-        parentUser.setEmailVerified(true);
-        parentUser.setStatus(UserStatus.ACTIVE);
+            User existingUser = userRepo.findByEmail(parentEmail).orElseThrow();
 
-        parentUser.getRoles().add(roleRepo.findByName("PARENT"));
+            parent = parentRepo.findByUserId(existingUser.getId())
+                    .orElseThrow(() -> new RuntimeException("Parent not found"));
 
-        userRepo.save(parentUser);
+        } else {
 
-        Parent parent = new Parent();
-        parent.setUser(parentUser);
-        parentRepo.save(parent);
+            // CREATE NEW PARENT
+            String rawPassword = generatePassword();
 
-        emailService.sendEmail(
-                parentEmail,
-                "Parent Account Created",
-                "Parent account created successfully.\n\n" +
-                        "Email: " + parentEmail +
-                        "\nPassword: " + rawPassword
-        );
+            User parentUser = new User();
+            parentUser.setEmail(parentEmail);
+            parentUser.setFullName(parentName);
+            parentUser.setPasswordHash(encoder.encode(rawPassword));
+            parentUser.setEmailVerified(true);
+            parentUser.setStatus(UserStatus.ACTIVE);
+            parentUser.getRoles().add(roleRepo.findByName("PARENT"));
+
+            userRepo.save(parentUser);
+
+            parent = new Parent();
+            parent.setUser(parentUser);
+            parentRepo.save(parent);
+
+            emailService.sendEmail(
+                    parentEmail,
+                    "Parent Account Created",
+                    "Email: " + parentEmail +
+                            "\nPassword: " + rawPassword
+            );
+        }
+
+
+        ParentStudentMapping mapping = new ParentStudentMapping();
+        mapping.setParentId(parent.getId());
+        mapping.setStudentId(student.getId());
+
+        mappingRepo.save(mapping);
     }
 
-    // ================= TEACHER REGISTER =================
+    // TEACHER REGISTER
     @Transactional
     public String registerTeacher(TeacherRegisterRequest req){
 
@@ -190,7 +207,7 @@ public class AuthService {
         return "Verification link sent to mail, please verify !";
     }
 
-    // ================= ADMIN REGISTER =================
+    // ADMIN REGISTER
     @Transactional
     public void registerAdmin(AdminRegisterRequest req){
 
@@ -325,7 +342,7 @@ public class AuthService {
             return "STUDENT";
         }
 
-        // ================= TEACHER =================
+        // TEACHER
         if (role.equals("TEACHER")) {
 
             userRepo.save(user);
@@ -537,7 +554,8 @@ public class AuthService {
     }
     public ProfileResponse getMyProfile(Long userId){
 
-        User user = userRepo.findById(userId).orElseThrow();
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
         ProfileResponse res = new ProfileResponse();
 
@@ -550,22 +568,23 @@ public class AuthService {
         res.setRole(role);
 
         if(role.equals("STUDENT")){
-            Student s = studentRepo.findByUserId(userId).orElseThrow();
-            res.setParentName(s.getParentName());
-            res.setParentEmail(s.getParentEmail());
-            res.setDateOfBirth(s.getDateOfBirth());
-            res.setGradeLevel(s.getGradeLevel());
+            studentRepo.findByUserId(userId).ifPresent(s -> {
+                res.setParentName(s.getParentName());
+                res.setParentEmail(s.getParentEmail());
+                res.setDateOfBirth(s.getDateOfBirth());
+                res.setGradeLevel(s.getGradeLevel());
+            });
         }
 
-        if(role.equals("TEACHER")){
-            Teacher t = teacherRepo.findByUser(user).orElseThrow();
-            res.setQualification(t.getQualification());
-            res.setSpecialization(t.getSpecialization());
-            res.setExperienceYears(t.getExperienceYears());
-            res.setBio(t.getBio());
+        else if(role.equals("TEACHER")){
+            teacherRepo.findByUser(user).ifPresent(t -> {
+                res.setQualification(t.getQualification());
+                res.setSpecialization(t.getSpecialization());
+                res.setExperienceYears(t.getExperienceYears());
+                res.setBio(t.getBio());
+            });
         }
 
         return res;
     }
-
 }

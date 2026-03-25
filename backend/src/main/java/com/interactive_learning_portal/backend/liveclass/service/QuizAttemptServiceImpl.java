@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Contains business logic for liveclass features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.liveclass.dto.request.SubmitQuizRequest;
@@ -26,7 +31,10 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Transactional
+// Feature: Liveclass module component
 public class QuizAttemptServiceImpl implements QuizAttemptService {
+
+// Section: Fields and dependencies
 
     private final QuizRepository quizRepository;
     private final QuizAttemptRepository quizAttemptRepository;
@@ -36,6 +44,11 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     private final LiveClassRepository liveClassRepository;
     private final AttendanceService attendanceService;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: QuizRepository quizRepository, QuizAttemptRepository quizAttemptRepository, QuizQuestionRepository quizQuestionRepository, QuizOptionRepository quizOptionRepository, QuizAnswerRepository quizAnswerRepository, LiveClassRepository liveClassRepository, AttendanceService attendanceService
+ * Output: Instance of class
+ */
     public QuizAttemptServiceImpl(
             QuizRepository quizRepository,
             QuizAttemptRepository quizAttemptRepository,
@@ -54,6 +67,11 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         this.attendanceService = attendanceService;
     }
 
+/**
+ * Purpose: Starts quiz.
+ * Inputs: Long quizId, Long studentId
+ * Output: QuizAttempt
+ */
     @Override
     public QuizAttempt startQuiz(Long quizId, Long studentId) {
 
@@ -82,6 +100,11 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         return quizAttemptRepository.save(attempt);
     }
 
+/**
+ * Purpose: Submits quiz.
+ * Inputs: Long attemptId, SubmitQuizRequest request
+ * Output: QuizResultResponse
+ */
     @Override
     public QuizResultResponse submitQuiz(Long attemptId, SubmitQuizRequest request) {
 
@@ -162,54 +185,49 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         return response;
     }
 
-    @Override
-    public List<QuizScoreResponse> getScoresByLiveClass(Long liveClassId) {
-        Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(liveClassId)
-                .orElseThrow(() -> new NoSuchElementException("Quiz not found for live class"));
-
-        List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quiz.getId());
-        int totalMarks = resolveTotalMarks(quiz, questions);
-
-        return quizAttemptRepository.findByQuiz_Id(quiz.getId()).stream()
-                .map(attempt -> {
-                    int score = attempt.getScore() == null ? 0 : attempt.getScore();
-                    double percentage = totalMarks > 0 ? (score * 100.0) / totalMarks : 0.0;
-                    QuizScoreResponse response = new QuizScoreResponse();
-                    response.setLiveClassId(liveClassId);
-                    response.setQuizId(quiz.getId());
-                    response.setStudentId(attempt.getStudentId());
-                    response.setScore(score);
-                    response.setTotalMarks(totalMarks);
-                    response.setPercentage(percentage);
-                    return response;
-                })
-                .toList();
-    }
-
+/**
+ * Purpose: Gets score for student.
+ * Inputs: Long liveClassId, Long studentId
+ * Output: QuizScoreResponse
+ */
     @Override
     public QuizScoreResponse getScoreForStudent(Long liveClassId, Long studentId) {
         Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(liveClassId)
-                .orElseThrow(() -> new NoSuchElementException("Quiz not found for live class"));
+                .orElseGet(() -> quizRepository.findTopByClassIdNative(liveClassId).orElse(null));
+        if (quiz == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND,
+                    "Quiz not found for live class");
+        }
 
         List<QuizQuestion> questions = quizQuestionRepository.findByQuiz_Id(quiz.getId());
         int totalMarks = resolveTotalMarks(quiz, questions);
 
-        int score = quizAttemptRepository.findByQuiz_IdAndStudent_Id(quiz.getId(), studentId)
-                .map(attempt -> attempt.getScore() == null ? 0 : attempt.getScore())
-                .orElse(0);
+        var attemptOpt = quizAttemptRepository.findByQuiz_IdAndStudent_Id(quiz.getId(), studentId);
+        if (attemptOpt.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND,
+                    "Quiz attempt not found for student");
+        }
+        int score = attemptOpt.get().getScore() == null ? 0 : attemptOpt.get().getScore();
 
         double percentage = totalMarks > 0 ? (score * 100.0) / totalMarks : 0.0;
 
         QuizScoreResponse response = new QuizScoreResponse();
         response.setLiveClassId(liveClassId);
-        response.setQuizId(quiz.getId());
         response.setStudentId(studentId);
+        response.setQuizId(quiz.getId());
         response.setScore(score);
         response.setTotalMarks(totalMarks);
         response.setPercentage(percentage);
         return response;
     }
 
+/**
+ * Purpose: Resolves live class for quiz.
+ * Inputs: Quiz quiz
+ * Output: LiveClass
+ */
     private LiveClass resolveLiveClassForQuiz(Quiz quiz) {
         if (quiz.getLiveClass() != null) {
             return quiz.getLiveClass();
@@ -225,6 +243,11 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
                 .orElseThrow(() -> new IllegalStateException("Live class not found for quiz"));
     }
 
+/**
+ * Purpose: Resolves total marks.
+ * Inputs: Quiz quiz, List<QuizQuestion> questions
+ * Output: int
+ */
     private int resolveTotalMarks(Quiz quiz, List<QuizQuestion> questions) {
         Integer totalMarks = quiz.getTotalMarks();
         if (totalMarks != null && totalMarks > 0) {

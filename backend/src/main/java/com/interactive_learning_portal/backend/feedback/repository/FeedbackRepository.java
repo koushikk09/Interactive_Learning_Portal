@@ -1,3 +1,7 @@
+//Author name : Emireddy Roshini
+// This repository handles all database operations related to Feedback
+// It provides methods to fetch feedback with filters, by test/course, and by user (student/parent)
+// It also prevents duplicate feedback submissions using existence checks
 package com.interactive_learning_portal.backend.feedback.repository;
 
 import com.interactive_learning_portal.backend.feedback.entity.Feedback;

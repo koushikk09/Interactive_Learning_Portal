@@ -1,5 +1,11 @@
+/**
+ * @author srujana
+ * @purpose Student dashboard main page component
+ * This component renders the main student dashboard with all performance analytics widgets and charts
+ */
 import { Component, OnInit } from '@angular/core'
 import { CommonModule } from '@angular/common'
+import { AnalyticsChartCard } from '../../../../shared/charts/analytics-chart-card/analytics-chart-card/analytics-chart-card'
 import { AnalyticsSignalStore } from '../../../../store/analytics.signal-store'
 import { SubjectFilter } from '../../../../shared/components/subject-filter/subject-filter'
 import { MetricCardComponent } from '../../../../shared/components/metric-card/metric-card'
@@ -11,9 +17,7 @@ import { OverallAccuracyAnalysisComponent } from '../../components/overall-accur
 import { OverallTimeAnalysisComponent } from '../../components/overall-time-analysis/overall-time-analysis/overall-time-analysis'
 import { OverallWeakStrongComponent } from '../../components/overall-weak-strong/overall-weak-strong/overall-weak-strong'
 import { TestTrackingComponent } from '../../components/test-tracking/test-tracking/test-tracking'
-
-
-
+import { SubjectOverallAnalytics } from '../../../../assets/mock-data/overall-analytics.mock'
 
 @Component({
   selector: 'app-student-dashboard',
@@ -30,6 +34,7 @@ import { TestTrackingComponent } from '../../components/test-tracking/test-track
     OverallTimeAnalysisComponent,
     OverallWeakStrongComponent,
     TestTrackingComponent,
+    AnalyticsChartCard,
 
 
   ],
@@ -52,6 +57,7 @@ export class StudentDashboard implements OnInit {
     this.store.loadOverallTimeAnalysis()
     this.store.loadOverallWeakStrong()
     this.store.loadTestTracking()
+    this.store.initSubjectFromRoute()
 
   }
 
