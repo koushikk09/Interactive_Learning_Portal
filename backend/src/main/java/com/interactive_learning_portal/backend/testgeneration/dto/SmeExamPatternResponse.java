@@ -1,5 +1,11 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Defines request and response payloads for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public class SmeExamPatternResponse {
@@ -44,7 +50,7 @@ public class SmeExamPatternResponse {
         private String questionType;
         private Integer questionCount;
         private Integer marksPerQuestion;
-        private Integer negativeMarks;
+        private BigDecimal negativeMarks;
 
         public String getSectionName() { return sectionName; }
         public void setSectionName(String sectionName) { this.sectionName = sectionName; }
@@ -58,7 +64,7 @@ public class SmeExamPatternResponse {
         public Integer getMarksPerQuestion() { return marksPerQuestion; }
         public void setMarksPerQuestion(Integer marksPerQuestion) { this.marksPerQuestion = marksPerQuestion; }
 
-        public Integer getNegativeMarks() { return negativeMarks; }
-        public void setNegativeMarks(Integer negativeMarks) { this.negativeMarks = negativeMarks; }
+        public BigDecimal getNegativeMarks() { return negativeMarks; }
+        public void setNegativeMarks(BigDecimal negativeMarks) { this.negativeMarks = negativeMarks; }
     }
 }

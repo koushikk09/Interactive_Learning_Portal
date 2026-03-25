@@ -1,3 +1,7 @@
+// author name : Emireddy roshini
+// This entity represents the Feedback table in the database
+// It stores all feedback details like type, user info, description, rating, and status
+// It also maintains a relationship with attachments and automatically tracks timestamps
 package com.interactive_learning_portal.backend.feedback.entity;
 
 import com.interactive_learning_portal.backend.feedback.enums.FeedbackCategory;

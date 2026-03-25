@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains business logic for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.SmeExamPatternResponse;
@@ -39,6 +44,9 @@ public class SmeQuestionDiscoveryService {
         this.patternService = patternService;
     }
 
+    // Purpose: Handles the searchQuestions operation for this feature.
+    // Inputs: String examCode, Long subjectId, Long topicId, Long chapterId, String difficulty, String questionType, Integer page, Integer size, boolean patternOnly
+    // Output: SmeQuestionSearchResponse
     public SmeQuestionSearchResponse searchQuestions(String examCode,
                                                      Long subjectId,
                                                      Long topicId,
@@ -172,6 +180,9 @@ public class SmeQuestionDiscoveryService {
         return response;
     }
 
+    // Purpose: Handles the getQuestionPreview operation for this feature.
+    // Inputs: Long questionId
+    // Output: SmeQuestionPreviewView
     public SmeQuestionPreviewView getQuestionPreview(Long questionId) {
         Question question = questionRepository.findById(questionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
@@ -209,6 +220,9 @@ public class SmeQuestionDiscoveryService {
         return view;
     }
 
+    // Purpose: Handles the resolveNames operation for this feature.
+    // Inputs: Question question
+    // Output: Map<String, Object>
     private Map<String, Object> resolveNames(Question question) {
         Map<String, Object> names = new HashMap<>();
         if (question.getExamId() != null) {
@@ -246,6 +260,9 @@ public class SmeQuestionDiscoveryService {
         return names;
     }
 
+    // Purpose: Handles the placeholders operation for this feature.
+    // Inputs: int count
+    // Output: String
     private String placeholders(int count) {
         return java.util.stream.IntStream.range(0, count)
                 .mapToObj(i -> "?")

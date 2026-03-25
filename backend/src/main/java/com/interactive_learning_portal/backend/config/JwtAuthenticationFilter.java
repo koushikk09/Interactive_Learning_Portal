@@ -147,10 +147,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-
-        String path = request.getServletPath();
-
-        return isPublicPath(path);
+        return false; // let Spring Security handle everything
     }
 
     private boolean isPublicPath(String path) {
@@ -192,8 +189,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.equals("/api/hierarchy")
                 || path.startsWith("/api/hierarchy/")
                 || path.startsWith("/api/hierarchy/exam")
-                || path.equals("/api/combos")
-                || path.startsWith("/api/combos/")
+                //|| path.equals("/api/combos")
+                //|| path.startsWith("/api/combos/")
+                || path.startsWith("/api/combos")
                 || path.equals("/api/worksheets")
                 || path.startsWith("/api/worksheets/")
                 || path.startsWith("/api/chapters/")

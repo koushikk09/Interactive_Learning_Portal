@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Handles REST API endpoints for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.controller;
 
 import java.util.List;
@@ -41,11 +46,14 @@ public class TeacherTestController {
     }
 
     @PostMapping("/practice")
+    // Purpose: Handles the createPracticeTest operation for this feature.
+    // Inputs: CreatePracticeTestRequest request
+    // Output: ResponseEntity<TestViewResponse>
     public ResponseEntity<TestViewResponse> createPracticeTest(@Valid @RequestBody CreatePracticeTestRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test test = testGenerationService.createPracticeTest(
                 request.getTestName(),
-                request.getExamCode(),
+                request.getExamId(),
                 request.getSubjectId(),
                 request.getSubjectIds(),
                 request.getTopicId(),
@@ -66,11 +74,14 @@ public class TeacherTestController {
     }
 
     @PostMapping("/custom")
+    // Purpose: Handles the createCustomTest operation for this feature.
+    // Inputs: CreateCustomTestRequest request
+    // Output: ResponseEntity<TestViewResponse>
     public ResponseEntity<TestViewResponse> createCustomTest(@Valid @RequestBody CreateCustomTestRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test test = testGenerationService.createCustomTest(
                 request.getTestName(),
-                request.getExamCode(),
+                request.getExamId(),
                 request.getSubjectId(),
                 request.getSubjectIds(),
                 request.getTopicId(),
@@ -89,6 +100,9 @@ public class TeacherTestController {
     }
 
     @GetMapping
+    // Purpose: Handles the getAllTests operation for this feature.
+    // Inputs: None
+    // Output: ResponseEntity<List<TestViewResponse>>
     public ResponseEntity<List<TestViewResponse>> getAllTests() {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         return ResponseEntity.ok(
@@ -96,24 +110,30 @@ public class TeacherTestController {
         );
     }
 
-    @GetMapping("/number/{testNumber}")
-    public ResponseEntity<TestViewResponse> getTestByNumber(@PathVariable Integer testNumber) {
+    @GetMapping("/{testId}")
+    // Purpose: Handles the getTestById operation for this feature.
+    // Inputs: Long testId
+    // Output: ResponseEntity<TestViewResponse>
+    public ResponseEntity<TestViewResponse> getTestById(@PathVariable Long testId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         return ResponseEntity.ok(
                 testGenerationService.toTestResponse(
-                        testGenerationService.getTestByNumber(resolvedTeacherId, testNumber),
+                        testGenerationService.getTestByIdAndCreator(resolvedTeacherId, testId),
                         true
                 )
         );
     }
 
-    @PutMapping("/number/{testNumber}")
-    public ResponseEntity<TestViewResponse> updateTestByNumber(@PathVariable Integer testNumber,
+    @PutMapping("/{testId}")
+    // Purpose: Handles the updateTestById operation for this feature.
+    // Inputs: Long testId, UpdateTestRequest request
+    // Output: ResponseEntity<TestViewResponse>
+    public ResponseEntity<TestViewResponse> updateTestById(@PathVariable Long testId,
                                                                @RequestBody UpdateTestRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        Test updated = testGenerationService.updateTestByNumber(
+        Test updated = testGenerationService.updateTestById(
                 resolvedTeacherId,
-                testNumber,
+                testId,
                 request.getTestName(),
                 request.getDurationMinutes(),
                 request.getStatus()
@@ -121,25 +141,34 @@ public class TeacherTestController {
         return ResponseEntity.ok(testGenerationService.toTestResponse(updated, true));
     }
 
-    @DeleteMapping("/number/{testNumber}")
-    public ResponseEntity<Void> deleteTestByNumber(@PathVariable Integer testNumber) {
+    @DeleteMapping("/{testId}")
+    // Purpose: Handles the deleteTestById operation for this feature.
+    // Inputs: Long testId
+    // Output: ResponseEntity<Void>
+    public ResponseEntity<Void> deleteTestById(@PathVariable Long testId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        testGenerationService.deleteTestByNumber(resolvedTeacherId, testNumber);
+        testGenerationService.deleteTestById(resolvedTeacherId, testId);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/number/{testNumber}/questions")
-    public ResponseEntity<TestViewResponse> addQuestionsById(@PathVariable Integer testNumber,
+    @PostMapping("/{testId}/questions")
+    // Purpose: Handles the addQuestionsById operation for this feature.
+    // Inputs: Long testId, AddQuestionsByIdRequest request
+    // Output: ResponseEntity<TestViewResponse>
+    public ResponseEntity<TestViewResponse> addQuestionsById(@PathVariable Long testId,
                                                              @RequestBody AddQuestionsByIdRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        Test updated = testGenerationService.addQuestionsToTestByNumber(
+        Test updated = testGenerationService.addQuestionsToTestById(
                 resolvedTeacherId,
-                testNumber,
+                testId,
                 request.getQuestionIds()
         );
         return ResponseEntity.ok(testGenerationService.toTestResponse(updated, true));
     }
 
+    // Purpose: Handles the resolveTeacherIdOrThrow operation for this feature.
+    // Inputs: None
+    // Output: Long
     private Long resolveTeacherIdOrThrow() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {

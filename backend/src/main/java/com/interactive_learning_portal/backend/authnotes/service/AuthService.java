@@ -67,7 +67,7 @@ public class AuthService {
         return password.toString();
     }
 
-    // ================= CREATE TOKEN =================
+    // CREATE TOKEN
     private String createToken(User user) {
 
         String token = UUID.randomUUID().toString();
@@ -76,7 +76,6 @@ public class AuthService {
         VerificationToken vt = new VerificationToken();
         vt.setUser(user);
         vt.setToken(token);
-        vt.setPurpose(OtpPurpose.EMAIL_VERIFICATION);
         vt.setVerified(false);
         vt.setExpiresAt(LocalDateTime.now().plusMinutes(30));
 
@@ -97,7 +96,7 @@ public class AuthService {
         );
     }
 
-    // ================= STUDENT REGISTER =================
+    //  STUDENT REGISTER
     @Transactional
     public void registerStudent(StudentRegisterRequest req){
 
@@ -133,7 +132,7 @@ public class AuthService {
 
         Parent parent;
 
-        // 🔥 CASE 1: Parent already exists
+        // If Parent already exists
         if (userRepo.existsByEmail(parentEmail)) {
 
             User existingUser = userRepo.findByEmail(parentEmail).orElseThrow();
@@ -143,7 +142,7 @@ public class AuthService {
 
         } else {
 
-            // 🔥 CREATE NEW PARENT
+            // CREATE NEW PARENT
             String rawPassword = generatePassword();
 
             User parentUser = new User();
@@ -168,7 +167,7 @@ public class AuthService {
             );
         }
 
-        // 🔥🔥 MOST IMPORTANT PART (YOU MISSED THIS)
+
         ParentStudentMapping mapping = new ParentStudentMapping();
         mapping.setParentId(parent.getId());
         mapping.setStudentId(student.getId());
@@ -176,7 +175,7 @@ public class AuthService {
         mappingRepo.save(mapping);
     }
 
-    // ================= TEACHER REGISTER =================
+    // TEACHER REGISTER
     @Transactional
     public String registerTeacher(TeacherRegisterRequest req){
 
@@ -208,7 +207,7 @@ public class AuthService {
         return "Verification link sent to mail, please verify !";
     }
 
-    // ================= ADMIN REGISTER =================
+    // ADMIN REGISTER
     @Transactional
     public void registerAdmin(AdminRegisterRequest req){
 
@@ -343,7 +342,7 @@ public class AuthService {
             return "STUDENT";
         }
 
-        // ================= TEACHER =================
+        // TEACHER
         if (role.equals("TEACHER")) {
 
             userRepo.save(user);

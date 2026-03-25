@@ -1,3 +1,6 @@
+﻿<!-- Author: M. Chandrika Sruthi-Intern Batch 3 -->
+<!-- Description: Documents the SME test generation APIs. -->
+
 # SME Test Generation APIs (Admin)
 
 Base URL (local): `http://localhost:8080`
@@ -20,6 +23,9 @@ Admins can **only add questions** that match the predefined pattern; they cannot
 - WBJEE (West Bengal JEE)
 - JEE Advanced
 - COMEDK UGET
+- CPGET
+
+Legacy names like `EAMCET` and `CUET` are not part of the supported list.
 
 ## Core Rules
 - Questions **must** match the exam pattern (subject/section/question type).
@@ -273,7 +279,6 @@ Admins can **only add questions** that match the predefined pattern; they cannot
 ```json
 {
   "testId": 1001,
-  "testNumber": "SME-2026-0001",
   "testName": "JEE Main SME Test 1",
   "examCode": "JEE_MAIN",
   "status": "DRAFT",

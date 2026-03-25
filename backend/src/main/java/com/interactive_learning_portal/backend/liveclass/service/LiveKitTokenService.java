@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Contains business logic for liveclass features.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
@@ -19,10 +24,18 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
+// Feature: Liveclass module component
 public class LiveKitTokenService {
+
+// Section: Fields and dependencies
     private final LiveClassRepository liveClassRepository;
     private final AccessControlService accessControl;
 
+/**
+ * Purpose: Initializes the class with required dependencies.
+ * Inputs: LiveClassRepository liveClassRepository, AccessControlService accessControl
+ * Output: Instance of class
+ */
     public LiveKitTokenService(LiveClassRepository liveClassRepository, AccessControlService accessControl) {
         this.liveClassRepository = liveClassRepository;
         this.accessControl = accessControl;
@@ -37,10 +50,20 @@ public class LiveKitTokenService {
     @Value("${livekit.api-secret}")
     private String apiSecret;
 
+/**
+ * Purpose: Gets live kit url.
+ * Inputs: None
+ * Output: String
+ */
     public String getLiveKitUrl() {
         return liveKitUrl;
     }
 
+/**
+ * Purpose: Handles task.
+ * Inputs: None
+ * Output: Map<String, Object>
+ */
     public Map<String, Object> health() {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("url", liveKitUrl);
@@ -79,6 +102,11 @@ public class LiveKitTokenService {
         return result;
     }
 
+/**
+ * Purpose: Issues token.
+ * Inputs: Long classId, String roomId, String userId, String userName, String role, Long actorUserId, String actorRole
+ * Output: String
+ */
     public String issueToken(Long classId,
                              String roomId,
                              String userId,
@@ -142,11 +170,21 @@ public class LiveKitTokenService {
         return unsigned + "." + signature;
     }
 
+/**
+ * Purpose: Builds identity.
+ * Inputs: String userId, String role
+ * Output: String
+ */
     public String buildIdentity(String userId, String role) {
         String identityPrefix = "teacher".equalsIgnoreCase(role) ? "teacher-" : "student-";
         return identityPrefix + sanitizeUserId(userId);
     }
 
+/**
+ * Purpose: Handles user id.
+ * Inputs: String userId
+ * Output: Long
+ */
     private static Long parseUserId(String userId) {
         if (userId == null) {
             return null;
@@ -158,6 +196,11 @@ public class LiveKitTokenService {
         }
     }
 
+/**
+ * Purpose: Handles user id.
+ * Inputs: String userId
+ * Output: String
+ */
     private static String sanitizeUserId(String userId) {
         String value = userId == null ? "" : userId.trim();
         if (value.isBlank()) {
@@ -166,6 +209,11 @@ public class LiveKitTokenService {
         return value.replaceAll("[^a-zA-Z0-9_-]", "_");
     }
 
+/**
+ * Purpose: Handles sha256.
+ * Inputs: String data, String secret
+ * Output: String
+ */
     private static String hmacSha256(String data, String secret) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -177,10 +225,20 @@ public class LiveKitTokenService {
         }
     }
 
+/**
+ * Purpose: Handles url.
+ * Inputs: byte[] value
+ * Output: String
+ */
     private static String base64Url(byte[] value) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(value);
     }
 
+/**
+ * Purpose: Handles json.
+ * Inputs: String value
+ * Output: String
+ */
     private static String escapeJson(String value) {
         return value
                 .replace("\\", "\\\\")

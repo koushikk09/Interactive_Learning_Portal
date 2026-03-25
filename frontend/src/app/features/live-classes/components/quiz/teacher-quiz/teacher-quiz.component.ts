@@ -1,4 +1,8 @@
-﻿import { CommonModule } from '@angular/common';
+﻿/**
+ * Author: Renikunta Shivani
+ * Description: Handles the teacher quiz page for creating, editing, and publishing live class quiz questions.
+ */
+import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +19,7 @@ import { Question, Quiz, QuizService } from '../../../services/quiz.service';
   styleUrls: ['./teacher-quiz.component.css'],
 })
 export class TeacherQuizComponent implements OnInit {
+  // Teacher quiz page state for quiz creation, question editing, and publishing.
   teacherId = 0;
   teacherName = 'Teacher';
   classId = 0;
@@ -38,6 +43,11 @@ export class TeacherQuizComponent implements OnInit {
   existingQuizzes: Quiz[] = [];
   teacherQuestions: Question[] = [];
 
+  /**
+   * Purpose: Creates the teacher quiz component with the services needed for routing and quiz API calls.
+   * Inputs: route - Current route, router - Angular router, session - Live session auth service, quizApi - Quiz API service.
+   * Output: Does not return a value.
+   */
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
@@ -45,6 +55,11 @@ export class TeacherQuizComponent implements OnInit {
     private readonly quizApi: QuizService,
   ) {}
 
+  /**
+   * Purpose: Validates the teacher session and loads any existing quiz for the current class.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   ngOnInit(): void {
     const user = this.session.getSession();
     if (!user || user.role !== 'teacher') {
@@ -57,6 +72,11 @@ export class TeacherQuizComponent implements OnInit {
     this.loadExistingQuiz();
   }
 
+  /**
+   * Purpose: Creates a new quiz shell or updates the current quiz details for the class.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   createQuiz(): void {
     if (this.classId <= 0) {
       this.status = 'Class id is required.';
@@ -84,10 +104,20 @@ export class TeacherQuizComponent implements OnInit {
       });
   }
 
+  /**
+   * Purpose: Adds another option row to the question creation form.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   addOption(): void {
     this.questionForm.options.push({ optionText: '', isCorrect: false });
   }
 
+  /**
+   * Purpose: Removes one option row from the question form.
+   * Inputs: index - Option index to remove.
+   * Output: Does not return a value.
+   */
   removeOption(index: number): void {
     if (this.questionForm.options.length <= 2) {
       this.status = 'At least two options are required.';
@@ -96,6 +126,11 @@ export class TeacherQuizComponent implements OnInit {
     this.questionForm.options.splice(index, 1);
   }
 
+  /**
+   * Purpose: Marks exactly one option as the correct answer in the question form.
+   * Inputs: index - Option index to mark as correct.
+   * Output: Does not return a value.
+   */
   markCorrect(index: number): void {
     this.questionForm.options = this.questionForm.options.map((option, i) => ({
       ...option,
@@ -103,6 +138,11 @@ export class TeacherQuizComponent implements OnInit {
     }));
   }
 
+  /**
+   * Purpose: Validates the question form and saves a question into the current quiz.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   addQuestion(): void {
     const questionText = this.questionForm.questionText.trim();
     const validOptions = this.questionForm.options.map((option) => ({
@@ -168,6 +208,11 @@ export class TeacherQuizComponent implements OnInit {
     });
   }
 
+  /**
+   * Purpose: Reloads all saved questions for the current quiz.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   refreshTeacherQuestions(): void {
     if (!this.createdQuizId) {
       this.status = 'Create quiz first.';
@@ -190,6 +235,11 @@ export class TeacherQuizComponent implements OnInit {
     });
   }
 
+  /**
+   * Purpose: Marks the linked live class as ended before quiz publishing.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   markLiveClassEnded(): void {
     if (!this.createdQuizId) {
       this.status = 'Create quiz first.';
@@ -201,6 +251,11 @@ export class TeacherQuizComponent implements OnInit {
     });
   }
 
+  /**
+   * Purpose: Activates the quiz so students can start attempting it.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   activateQuiz(): void {
     if (!this.createdQuizId) {
       this.status = 'Create quiz first.';
@@ -218,10 +273,20 @@ export class TeacherQuizComponent implements OnInit {
       });
   }
 
+  /**
+   * Purpose: Returns the teacher to the live classes dashboard.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   goBack(): void {
     this.router.navigate(['/live/teacher']);
   }
 
+  /**
+   * Purpose: Resets the question form after saving or creating a quiz.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
   private resetQuestionForm(): void {
     this.questionForm = {
       questionText: '',
@@ -233,6 +298,11 @@ export class TeacherQuizComponent implements OnInit {
     };
   }
 
+  /**
+   * Purpose: Loads the latest quiz already created for the current live class.
+   * Inputs: showStatus - Controls whether a status message should be shown.
+   * Output: Does not return a value.
+   */
   private loadExistingQuiz(showStatus = true): void {
     if (this.classId <= 0) return;
     this.quizApi.getQuizzesByClass(this.classId).subscribe({
@@ -257,6 +327,11 @@ export class TeacherQuizComponent implements OnInit {
     });
   }
 
+  /**
+   * Purpose: Converts backend quiz errors into a readable message for the teacher UI.
+   * Inputs: error - HTTP error response from the quiz API.
+   * Output: Returns a readable status message.
+   */
   private getErrorMessage(error: HttpErrorResponse): string {
     if (typeof error.error === 'string' && error.error.trim().length > 0) {
       return error.error;
@@ -270,5 +345,6 @@ export class TeacherQuizComponent implements OnInit {
     return `Request failed (${error.status})`;
   }
 }
+
 
 

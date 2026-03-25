@@ -1,3 +1,6 @@
+﻿<!-- Author: M. Chandrika Sruthi-Intern Batch 3 -->
+<!-- Description: Documents the test generation APIs. -->
+
 # Test Generation APIs
 
 Base URL (local): `http://localhost:8080`
@@ -12,10 +15,10 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Catalog lookups use names in query params: `subjectName`, `topicName`.
 - Test creation accepts IDs or names.
 - If only subject is provided, the service expands to include all related topics/chapters.
-- Custom tests require `examCode` and `difficulty`.
-- Practice tests require `questionCount`.
+- Custom tests require `examId` and `difficulty`.
+- Practice tests usually require `questionCount`, but JEE Main Mathematics auto-resolves to `25` questions, `100` marks, and `60` minutes.
 - Custom tests use the exam pattern for total questions and duration when available.
-- If exam pattern data is missing for the `examCode`, custom tests use all available questions for the selected subject/topic/chapter and leave duration empty.
+- If exam pattern data is missing for the `examId`, custom tests use all available questions for the selected subject/topic/chapter and leave duration empty.
 - Question option payloads can include `optionText`, `optionImageUrl`, and `correct` (responses echo `optionImageUrl`).
 
 ---
@@ -70,7 +73,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ```json
 {
   "testName": "Practice 1",
-  "examCode": "JEE_MAIN",
+  "examId": 1,
   "subjectId": 1,
   "subjectIds": [1, 2],
   "topicId": 10,
@@ -91,37 +94,31 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ### 5) Create Custom Test
 - Method: `POST`
 - URL: `/api/student/tests/custom`
-- Required fields: `testName`, `examCode`, `difficulty`
+- Required fields: `testName`, `examId`, `difficulty`
 - Request body (example, shape from `CreateCustomTestRequest`):
 ```json
 {
   "testName": "Custom 1",
-  "examCode": "JEE_MAIN",
+  "examId": 1,
   "subjectId": 1,
-  "subjectIds": [1, 2],
-  "topicId": 10,
-  "topicIds": [10, 11],
-  "chapterId": 100,
-  "chapterIds": [100, 101],
-  "subjectName": "Physics",
-  "topicName": "Kinematics",
-  "chapterName": "Projectile Motion",
+  "topicId": 1,
+  "chapterId": 1,
   "difficulty": "MEDIUM",
   "difficulties": ["EASY", "MEDIUM", "HARD"]
 }
 ```
 - Response type: `TestViewResponse`
 - Notes: `questionCount` and `durationMinutes` are derived from the exam pattern and are not taken from the request.
-- Notes: if exam pattern data is missing for the `examCode`, the service uses all available questions and leaves duration empty.
+- Notes: if exam pattern data is missing for the `examId`, the service uses all available questions and leaves duration empty.
 
 ### 6) Get All Student Tests
 - Method: `GET`
 - URL: `/api/student/tests`
 - Response type: `List<TestViewResponse>`
 
-### 7) Get Student Test by Number
+### 7) Get Student Test by ID
 - Method: `GET`
-- URL: `/api/student/tests/number/{testNumber}`
+- URL: `/api/student/tests/{testId}`
 - Response type: `TestViewResponse`
 
 ### 8) Get Student Test by ID
@@ -133,6 +130,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Method: `GET`
 - URL: `/api/student/tests/{testId}/questions`
 - Response type: `List<TestViewResponse.QuestionView>`
+- Each question returns `options` as objects with `optionId` and `optionText`.
 
 ### 10) Start Attempt by Test ID (Test Controller)
 - Method: `POST`
@@ -153,28 +151,22 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - URL: `/api/student/attempts/start/{testId}`
 - Response type: `TestAttempt`
 
-### 13) Start Attempt by Test Number
-- Method: `POST`
-- URL: `/api/student/attempts/start?testNumber={number}`
-- Request params: `testNumber` (required)
-- Response type: `TestAttempt`
-
-### 14) Get Attempt Questions
+### 13) Get Attempt Questions
 - Method: `GET`
 - URL: `/api/student/attempts/{attemptId}/questions`
 - Response type: `List<TestAttemptQuestion>`
 
-### 15) Get Hint (Attempt Question ID only)
+### 14) Get Hint (Attempt Question ID only)
 - Method: `GET`
 - URLs: `/api/student/attempts/question/{attemptQuestionId}/hint` or `/api/student/attempts/questions/{attemptQuestionId}/hint`
 - Response type: `String`
 
-### 16) Get Hint (Attempt ID + Attempt Question ID)
+### 15) Get Hint (Attempt ID + Attempt Question ID)
 - Method: `GET`
 - URLs: `/api/student/attempts/{attemptId}/question/{attemptQuestionId}/hint` or `/api/student/attempts/{attemptId}/questions/{attemptQuestionId}/hint`
 - Response type: `String`
 
-### 17) Submit Answer
+### 16) Submit Answer
 - Method: `POST`
 - URL: `/api/student/attempts/{attemptId}/answer`
 - Request body:
@@ -186,7 +178,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ```
 - Response type: `TestAttemptQuestion`
 
-### 18) Submit Test
+### 17) Submit Test
 - Method: `POST`
 - URL: `/api/student/attempts/{attemptId}/submit`
 - Response type: `TestAttempt`
@@ -402,14 +394,14 @@ curl -X POST "http://localhost:8080/api/teacher/questions/upload-image" \
 - URL: `/api/teacher/tests`
 - Response type: `List<TestViewResponse>`
 
-### 36) Get Teacher Test by Number
+### 36) Get Teacher Test by ID
 - Method: `GET`
-- URL: `/api/teacher/tests/number/{testNumber}`
+- URL: `/api/teacher/tests/{testId}`
 - Response type: `TestViewResponse`
 
-### 37) Update Teacher Test by Number
+### 37) Update Teacher Test by ID
 - Method: `PUT`
-- URL: `/api/teacher/tests/number/{testNumber}`
+- URL: `/api/teacher/tests/{testId}`
 - Request body (example):
 ```json
 {
@@ -420,14 +412,14 @@ curl -X POST "http://localhost:8080/api/teacher/questions/upload-image" \
 ```
 - Response type: `TestViewResponse`
 
-### 38) Delete Teacher Test by Number
+### 38) Delete Teacher Test by ID
 - Method: `DELETE`
-- URL: `/api/teacher/tests/number/{testNumber}`
+- URL: `/api/teacher/tests/{testId}`
 - Response: `204 No Content`
 
 ### 39) Add Questions to Existing Teacher Test
 - Method: `POST`
-- URL: `/api/teacher/tests/number/{testNumber}/questions`
+- URL: `/api/teacher/tests/{testId}/questions`
 - Request body:
 ```json
 {
@@ -452,7 +444,7 @@ Validation error (`400`):
   "message": "Request body validation failed",
   "path": "/api/student/tests/custom",
   "fields": {
-    "examCode": "examCode is required for custom tests"
+    "examId": "examId is required for custom tests"
   }
 }
 ```

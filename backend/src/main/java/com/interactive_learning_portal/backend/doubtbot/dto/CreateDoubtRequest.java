@@ -1,4 +1,4 @@
-/**
+/** Author name: Emireddy Roshini
  * DTO (Data Transfer Object) for creating a new doubt/question in the system.
  *
  * This object represents the data required to submit a doubt from the frontend or API.
@@ -11,9 +11,6 @@
  *    within a subject.
  * 4. `title` is the short descriptive title of the doubt and must not be blank.
  * 5. `questionText` is the detailed content of the doubt and must not be blank.
- *
- * This DTO can be used in controller request mappings and validated using standard
- * javax/jakarta validation annotations.
  */
 package com.interactive_learning_portal.backend.doubtbot.dto;
 

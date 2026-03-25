@@ -1,3 +1,7 @@
+// author name : Emireddy Roshini
+// This repository manages database operations for feedback attachments
+// It allows fetching all attachments for a specific feedback
+// It also supports deleting attachments linked to a feedback
 package com.interactive_learning_portal.backend.feedback.repository;
 
 import com.interactive_learning_portal.backend.feedback.entity.FeedbackAttachment;

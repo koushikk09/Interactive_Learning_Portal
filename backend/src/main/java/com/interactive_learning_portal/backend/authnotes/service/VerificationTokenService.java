@@ -2,13 +2,11 @@ package com.interactive_learning_portal.backend.authnotes.service;
 
 import com.interactive_learning_portal.backend.authnotes.entity.User;
 import com.interactive_learning_portal.backend.authnotes.entity.VerificationToken;
-import com.interactive_learning_portal.backend.authnotes.enums.OtpPurpose;
 import com.interactive_learning_portal.backend.authnotes.repository.VerificationTokenRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Random;
 import java.util.UUID;
 
 @Service
@@ -25,7 +23,6 @@ public class VerificationTokenService {
         VerificationToken entity = new VerificationToken();
         entity.setUser(user);
         entity.setToken(token);
-        entity.setPurpose(OtpPurpose.EMAIL_VERIFICATION);
         entity.setVerified(false);
         entity.setExpiresAt(LocalDateTime.now().plusMinutes(30));
 

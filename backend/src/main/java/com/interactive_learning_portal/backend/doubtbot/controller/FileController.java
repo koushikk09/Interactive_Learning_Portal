@@ -11,25 +11,6 @@
  *    - Converts the file into a Resource object for HTTP response handling.
  *    - Automatically determines the file's content type (MIME type).
  *    - Returns the file in the response for inline viewing (e.g., images, PDFs).
- *
- * RESPONSE HANDLING:
- *    - Returns 200 OK with the file if found.
- *    - Returns 404 NOT FOUND if the file does not exist.
- *    - Returns 500 INTERNAL SERVER ERROR in case of unexpected failures.
- *
- * CONTENT TYPE HANDLING:
- *    - Uses Files.probeContentType() to detect MIME type dynamically.
- *    - Falls back to application/octet-stream if type cannot be determined.
- *
- * HEADERS:
- *    - Sets Content-Disposition to "inline" so files can be displayed in browser
- *      instead of being downloaded (depending on file type).
- *
- * DESIGN NOTES:
- *    - Delegates file path resolution to FileStorageService.
- *    - Uses Spring's Resource abstraction for efficient file serving.
- *    - Supports filenames with extensions using regex in path variable.
- *
  * ENDPOINT BASE PATH:
  *    /api/files
  */

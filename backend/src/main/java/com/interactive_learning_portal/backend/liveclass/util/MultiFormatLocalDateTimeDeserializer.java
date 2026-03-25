@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: Utility helpers for liveclass module.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.util;
 
 import com.fasterxml.jackson.core.JsonParser;
@@ -11,8 +16,16 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
+// Feature: Liveclass module component
 public class MultiFormatLocalDateTimeDeserializer extends JsonDeserializer<LocalDateTime> {
 
+// Section: Fields and dependencies
+
+/**
+ * Purpose: Handles pattern.
+ * Inputs: DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"), DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"), DateTimeFormatter.ofPattern("dd-MM-yyyy'T'HH:mm:ss"), DateTimeFormatter.ofPattern("dd-MM-yyyy'T'HH:mm"), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"), DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
+ * Output: List<DateTimeFormatter> SUPPORTED_PATTERNS = List.of( DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"), DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"), DateTimeFormatter.ofPattern("dd-MM-yyyy'T'HH:mm:ss"), DateTimeFormatter.ofPattern("dd-MM-yyyy'T'HH:mm"), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"), DateTimeFormatter.
+ */
     private static final List<DateTimeFormatter> SUPPORTED_PATTERNS = List.of(
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"),
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"),
@@ -22,6 +35,11 @@ public class MultiFormatLocalDateTimeDeserializer extends JsonDeserializer<Local
             DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
     );
 
+/**
+ * Purpose: Handles task.
+ * Inputs: JsonParser parser, DeserializationContext context
+ * Output: LocalDateTime
+ */
     @Override
     public LocalDateTime deserialize(JsonParser parser, DeserializationContext context) throws IOException {
         String raw = parser.getValueAsString();

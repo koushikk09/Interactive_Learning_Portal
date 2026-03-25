@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains business logic for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.util.ArrayList;
@@ -26,10 +31,16 @@ public class CatalogService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    // Purpose: Handles the getAllSubjects operation for this feature.
+    // Inputs: None
+    // Output: List<Subject>
     public List<Subject> getAllSubjects() {
         return subjectRepository.findAll();
     }
 
+    // Purpose: Handles the getTopicsBySubject operation for this feature.
+    // Inputs: Long subjectId
+    // Output: List<Topic>
     public List<Topic> getTopicsBySubject(Long subjectId) {
         validateSubject(subjectId);
         return jdbcTemplate.query(
@@ -47,6 +58,9 @@ public class CatalogService {
         );
     }
 
+    // Purpose: Handles the getTopicsBySubjectName operation for this feature.
+    // Inputs: String subjectName
+    // Output: List<Topic>
     public List<Topic> getTopicsBySubjectName(String subjectName) {
         if (isBlank(subjectName)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectName is required");
@@ -55,6 +69,9 @@ public class CatalogService {
         return getTopicsBySubject(matchedSubject.getId());
     }
 
+    // Purpose: Handles the getChaptersByTopic operation for this feature.
+    // Inputs: Long subjectId, Long topicId
+    // Output: List<Chapter>
     public List<Chapter> getChaptersByTopic(Long subjectId, Long topicId) {
         validateSubjectAndTopic(subjectId, topicId);
         return jdbcTemplate.query(
@@ -72,10 +89,16 @@ public class CatalogService {
         );
     }
 
+    // Purpose: Handles the getChaptersBySubjectAndTopic operation for this feature.
+    // Inputs: Long subjectId, Long topicId
+    // Output: List<Chapter>
     public List<Chapter> getChaptersBySubjectAndTopic(Long subjectId, Long topicId) {
         return getChaptersByTopic(subjectId, topicId);
     }
 
+    // Purpose: Handles the getChaptersBySubjectAndTopicName operation for this feature.
+    // Inputs: String subjectName, String topicName
+    // Output: List<Chapter>
     public List<Chapter> getChaptersBySubjectAndTopicName(String subjectName, String topicName) {
         if (isBlank(subjectName) || isBlank(topicName)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectName and topicName are required");
@@ -86,6 +109,9 @@ public class CatalogService {
         return getChaptersByTopic(matchedSubject.getId(), matchedTopic.getId());
     }
 
+    // Purpose: Handles the validateSubject operation for this feature.
+    // Inputs: Long subjectId
+    // Output: Subject
     public Subject validateSubject(Long subjectId) {
         return subjectRepository.findById(subjectId)
                 .orElseThrow(() ->
@@ -93,6 +119,9 @@ public class CatalogService {
                                 "Invalid subjectId: " + subjectId));
     }
 
+    // Purpose: Handles the validateSubjectAndTopic operation for this feature.
+    // Inputs: Long subjectId, Long topicId
+    // Output: Topic
     public Topic validateSubjectAndTopic(Long subjectId, Long topicId) {
         Subject subject = validateSubject(subjectId);
         Integer topicCount = jdbcTemplate.queryForObject(
@@ -121,6 +150,9 @@ public class CatalogService {
         return topic;
     }
 
+    // Purpose: Handles the validateSubjectTopicAndChapter operation for this feature.
+    // Inputs: Long subjectId, Long topicId, Long chapterId
+    // Output: Chapter
     public Chapter validateSubjectTopicAndChapter(Long subjectId,
             Long topicId,
             Long chapterId) {
@@ -157,6 +189,9 @@ public class CatalogService {
         return chapters.get(0);
     }
 
+    // Purpose: Handles the resolveCatalogContext operation for this feature.
+    // Inputs: Long subjectId, Long topicId, Long chapterId, String subjectName, String topicName, String chapterName
+    // Output: CatalogContext
     public CatalogContext resolveCatalogContext(Long subjectId,
                                                 Long topicId,
                                                 Long chapterId,
@@ -213,6 +248,9 @@ public class CatalogService {
         );
     }
 
+    // Purpose: Handles the mapTopic operation for this feature.
+    // Inputs: Long id, String title
+    // Output: Topic
     private Topic mapTopic(Long id, String title) {
         Topic topic = new Topic();
         topic.setId(id);
@@ -220,10 +258,16 @@ public class CatalogService {
         return topic;
     }
 
+    // Purpose: Handles the isBlank operation for this feature.
+    // Inputs: String value
+    // Output: boolean
     private boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();
     }
 
+    // Purpose: Handles the resolveSubjectByName operation for this feature.
+    // Inputs: String subjectName
+    // Output: Subject
     public Subject resolveSubjectByName(String subjectName) {
         if (isBlank(subjectName)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectName is required");
@@ -231,6 +275,9 @@ public class CatalogService {
         return findSubjectByName(subjectName.trim());
     }
 
+    // Purpose: Handles the findSubjectByName operation for this feature.
+    // Inputs: String subjectName
+    // Output: Subject
     private Subject findSubjectByName(String subjectName) {
         List<Subject> subjects = getAllSubjects();
         Subject best = null;
@@ -255,6 +302,9 @@ public class CatalogService {
         return best;
     }
 
+    // Purpose: Handles the findTopicByName operation for this feature.
+    // Inputs: List<Topic> topics, String topicName
+    // Output: Topic
     private Topic findTopicByName(List<Topic> topics, String topicName) {
         Topic best = null;
         int bestScore = -1;
@@ -278,6 +328,9 @@ public class CatalogService {
         return best;
     }
 
+    // Purpose: Handles the findTopicByNameOrNull operation for this feature.
+    // Inputs: List<Topic> topics, String topicName
+    // Output: Topic
     private Topic findTopicByNameOrNull(List<Topic> topics, String topicName) {
         Topic best = null;
         int bestScore = -1;
@@ -291,6 +344,9 @@ public class CatalogService {
         return bestScore > 0 ? best : null;
     }
 
+    // Purpose: Handles the findChapterByName operation for this feature.
+    // Inputs: List<Chapter> chapters, String chapterName
+    // Output: Chapter
     private Chapter findChapterByName(List<Chapter> chapters, String chapterName) {
         Chapter best = null;
         int bestScore = -1;
@@ -314,6 +370,9 @@ public class CatalogService {
         return best;
     }
 
+    // Purpose: Handles the scoreMatch operation for this feature.
+    // Inputs: String input, String candidate
+    // Output: int
     private int scoreMatch(String input, String candidate) {
         if (candidate == null) {
             return -1;
@@ -343,6 +402,9 @@ public class CatalogService {
         return overlap > 0 ? 1 : 0;
     }
 
+    // Purpose: Handles the normalize operation for this feature.
+    // Inputs: String value
+    // Output: String
     private String normalize(String value) {
         if (value == null) {
             return "";
@@ -353,6 +415,9 @@ public class CatalogService {
                 .replaceAll("\\s+", " ");
     }
 
+    // Purpose: Handles the getChapterTopicRowsBySubject operation for this feature.
+    // Inputs: Long subjectId
+    // Output: List<ChapterTopicRow>
     private List<ChapterTopicRow> getChapterTopicRowsBySubject(Long subjectId) {
         return jdbcTemplate.query(
                 "SELECT c.id AS chapter_id, c.name AS chapter_title, t.id AS topic_id, t.name AS topic_title " +
@@ -369,6 +434,9 @@ public class CatalogService {
         );
     }
 
+    // Purpose: Handles the findChapterTopicByChapterName operation for this feature.
+    // Inputs: List<ChapterTopicRow> rows, String chapterName
+    // Output: ChapterTopicRow
     private ChapterTopicRow findChapterTopicByChapterName(List<ChapterTopicRow> rows, String chapterName) {
         ChapterTopicRow best = null;
         int bestScore = -1;

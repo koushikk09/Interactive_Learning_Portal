@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Contains business logic for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.*;
@@ -60,6 +65,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the createTest operation for this feature.
+    // Inputs: SmeTestCreateRequest request, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView createTest(SmeTestCreateRequest request, Long adminUserId) {
         if (request == null || request.getExamCode() == null || request.getExamCode().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "examCode is required");
@@ -91,6 +99,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the updateTest operation for this feature.
+    // Inputs: Long testId, SmeTestUpdateRequest request, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView updateTest(Long testId, SmeTestUpdateRequest request, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureNotPublished(test);
@@ -111,6 +122,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the cloneTest operation for this feature.
+    // Inputs: Long testId, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView cloneTest(Long testId, Long adminUserId) {
         SmeTest original = resolveActiveTest(testId);
         SmeExamPatternResponse pattern = patternService.getPatternByExamCode(original.getExamCode());
@@ -155,11 +169,17 @@ public class SmeTestService {
         return toView(clone, pattern);
     }
 
+    // Purpose: Handles the getTest operation for this feature.
+    // Inputs: Long testId
+    // Output: SmeTestView
     public SmeTestView getTest(Long testId) {
         SmeTest test = resolveActiveTest(testId);
         return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
     }
 
+    // Purpose: Handles the listTests operation for this feature.
+    // Inputs: String status, String examCode, Integer page, Integer size
+    // Output: Page<SmeTestView>
     public Page<SmeTestView> listTests(String status,
                                        String examCode,
                                        Integer page,
@@ -187,6 +207,9 @@ public class SmeTestService {
                 test.getExamCode(), patternService::getPatternByExamCode)));
     }
     @Transactional
+    // Purpose: Handles the addQuestions operation for this feature.
+    // Inputs: Long testId, SmeTestAddQuestionsRequest request, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView addQuestions(Long testId, SmeTestAddQuestionsRequest request, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureNotPublished(test);
@@ -248,7 +271,9 @@ public class SmeTestService {
                     ? SmeQuestionTypeUtil.normalizeSmeType(question.getQuestionType())
                     : sectionPattern.getQuestionType());
             tq.setMarks(sectionPattern == null ? question.getMarks() : sectionPattern.getMarksPerQuestion());
-            tq.setNegativeMarks(sectionPattern == null ? null : sectionPattern.getNegativeMarks());
+            tq.setNegativeMarks(sectionPattern == null || sectionPattern.getNegativeMarks() == null
+                    ? null
+                    : sectionPattern.getNegativeMarks().intValue());
             tq.setDisplayOrder(nextDisplayOrder++);
             tq.setAddedBy(adminUserId);
             tq.setAddedAt(LocalDateTime.now());
@@ -269,6 +294,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the replaceQuestions operation for this feature.
+    // Inputs: Long testId, SmeTestAddQuestionsRequest request, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView replaceQuestions(Long testId, SmeTestAddQuestionsRequest request, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureNotPublished(test);
@@ -292,6 +320,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the removeQuestions operation for this feature.
+    // Inputs: Long testId, SmeTestRemoveQuestionsRequest request, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView removeQuestions(Long testId, SmeTestRemoveQuestionsRequest request, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureNotPublished(test);
@@ -324,6 +355,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the resetQuestions operation for this feature.
+    // Inputs: Long testId, Long version, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView resetQuestions(Long testId, Long version, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureNotPublished(test);
@@ -341,6 +375,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the reorderQuestions operation for this feature.
+    // Inputs: Long testId, SmeTestReorderRequest request, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView reorderQuestions(Long testId, SmeTestReorderRequest request, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureNotPublished(test);
@@ -375,12 +412,18 @@ public class SmeTestService {
         logAction(test, adminUserId, "REORDER", "Reordered questions");
         return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
     }
+    // Purpose: Handles the validateTest operation for this feature.
+    // Inputs: Long testId
+    // Output: SmeTestValidateResponse
     public SmeTestValidateResponse validateTest(Long testId) {
         SmeTest test = resolveActiveTest(testId);
         SmeExamPatternResponse pattern = patternService.getPatternByExamCode(test.getExamCode());
         return validateAgainstPattern(test, pattern, null, null);
     }
 
+    // Purpose: Handles the validateSection operation for this feature.
+    // Inputs: Long testId, Long subjectId, String sectionName
+    // Output: SmeTestValidateResponse
     public SmeTestValidateResponse validateSection(Long testId, Long subjectId, String sectionName) {
         SmeTest test = resolveActiveTest(testId);
         SmeExamPatternResponse pattern = patternService.getPatternByExamCode(test.getExamCode());
@@ -388,6 +431,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the publishTest operation for this feature.
+    // Inputs: Long testId, SmeTestScheduleRequest request, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView publishTest(Long testId, SmeTestScheduleRequest request, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureVersionMatch(test, request == null ? null : request.getVersion());
@@ -409,6 +455,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the updatePublishSchedule operation for this feature.
+    // Inputs: Long testId, SmeTestScheduleRequest request, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView updatePublishSchedule(Long testId, SmeTestScheduleRequest request, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureVersionMatch(test, request == null ? null : request.getVersion());
@@ -424,6 +473,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the unpublish operation for this feature.
+    // Inputs: Long testId, Long version, Long adminUserId
+    // Output: SmeTestView
     public SmeTestView unpublish(Long testId, Long version, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureVersionMatch(test, version);
@@ -438,6 +490,9 @@ public class SmeTestService {
     }
 
     @Transactional
+    // Purpose: Handles the softDelete operation for this feature.
+    // Inputs: Long testId, Long version, Long adminUserId
+    // Output: void
     public void softDelete(Long testId, Long version, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureVersionMatch(test, version);
@@ -447,6 +502,9 @@ public class SmeTestService {
         logAction(test, adminUserId, "DELETE", "Soft deleted test");
     }
 
+    // Purpose: Handles the getProgress operation for this feature.
+    // Inputs: Long testId
+    // Output: SmeTestProgressResponse
     public SmeTestProgressResponse getProgress(Long testId) {
         SmeTest test = resolveActiveTest(testId);
         SmeExamPatternResponse pattern = patternService.getPatternByExamCode(test.getExamCode());
@@ -455,6 +513,9 @@ public class SmeTestService {
         return response;
     }
 
+    // Purpose: Handles the suggestQuestions operation for this feature.
+    // Inputs: Long testId, SmeSuggestRequest request, Long adminUserId
+    // Output: SmeSuggestResponse
     public SmeSuggestResponse suggestQuestions(Long testId, SmeSuggestRequest request, Long adminUserId) {
         SmeTest test = resolveActiveTest(testId);
         ensureNotPublished(test);
@@ -522,6 +583,9 @@ public class SmeTestService {
         return response;
     }
 
+    // Purpose: Handles the getAuditLogs operation for this feature.
+    // Inputs: Long testId, Integer page, Integer size
+    // Output: List<SmeAuditLogView>
     public List<SmeAuditLogView> getAuditLogs(Long testId, Integer page, Integer size) {
         int safePage = page == null || page < 0 ? 0 : page;
         int safeSize = size == null || size <= 0 ? 20 : Math.min(size, 200);
@@ -530,6 +594,9 @@ public class SmeTestService {
         return logs.stream().map(this::toAuditView).collect(Collectors.toList());
     }
 
+    // Purpose: Handles the previewTestQuestions operation for this feature.
+    // Inputs: Long testId
+    // Output: List<SmeQuestionPreviewView>
     public List<SmeQuestionPreviewView> previewTestQuestions(Long testId) {
         SmeTest test = resolveActiveTest(testId);
         List<SmeTestQuestion> testQuestions = test.getTestQuestions() == null
@@ -578,12 +645,18 @@ public class SmeTestService {
         }
         return views;
     }
+    // Purpose: Handles the ensureNotPublished operation for this feature.
+    // Inputs: SmeTest test
+    // Output: void
     private void ensureNotPublished(SmeTest test) {
         if (test.getStatus() == SmeTestStatus.PUBLISHED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Published tests are locked");
         }
     }
 
+    // Purpose: Handles the ensureVersionMatch operation for this feature.
+    // Inputs: SmeTest test, Long version
+    // Output: void
     private void ensureVersionMatch(SmeTest test, Long version) {
         if (version == null) {
             return;
@@ -593,16 +666,25 @@ public class SmeTestService {
         }
     }
 
+    // Purpose: Handles the resolveActiveTest operation for this feature.
+    // Inputs: Long testId
+    // Output: SmeTest
     private SmeTest resolveActiveTest(Long testId) {
         return testRepository.findByIdAndDeletedAtIsNull(testId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
     }
 
+    // Purpose: Handles the buildTestNumber operation for this feature.
+    // Inputs: Long testId
+    // Output: String
     private String buildTestNumber(Long testId) {
         int year = LocalDateTime.now().getYear();
         return String.format("SME-%d-%04d", year, testId == null ? 0 : testId);
     }
 
+    // Purpose: Handles the resolvePublishStatus operation for this feature.
+    // Inputs: SmeTest test
+    // Output: SmeTestStatus
     private SmeTestStatus resolvePublishStatus(SmeTest test) {
         if (test.getStartAt() != null && test.getStartAt().isAfter(LocalDateTime.now())) {
             return SmeTestStatus.SCHEDULED;
@@ -610,6 +692,9 @@ public class SmeTestService {
         return SmeTestStatus.PUBLISHED;
     }
 
+    // Purpose: Handles the applySchedule operation for this feature.
+    // Inputs: SmeTest test, SmeTestScheduleRequest request
+    // Output: void
     private void applySchedule(SmeTest test, SmeTestScheduleRequest request) {
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "schedule is required");
@@ -634,6 +719,9 @@ public class SmeTestService {
         test.setEndAt(endAt);
     }
 
+    // Purpose: Handles the parseDateTime operation for this feature.
+    // Inputs: String value, String field
+    // Output: LocalDateTime
     private LocalDateTime parseDateTime(String value, String field) {
         if (value == null || value.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " is required");
@@ -649,6 +737,9 @@ public class SmeTestService {
         }
     }
 
+    // Purpose: Handles the parseStatus operation for this feature.
+    // Inputs: String status
+    // Output: SmeTestStatus
     private SmeTestStatus parseStatus(String status) {
         try {
             return SmeTestStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
@@ -657,6 +748,9 @@ public class SmeTestService {
         }
     }
 
+    // Purpose: Handles the validateQuestionMatchesPattern operation for this feature.
+    // Inputs: SmeTest test, Question question, String requestedSection, Map<SectionKey, SmeExamPatternResponse.SectionPattern> sectionMap, Map<SectionKey, Long> currentCounts
+    // Output: void
     private void validateQuestionMatchesPattern(SmeTest test,
                                                 Question question,
                                                 String requestedSection,
@@ -679,6 +773,9 @@ public class SmeTestService {
         }
     }
 
+    // Purpose: Handles the resolveSectionKey operation for this feature.
+    // Inputs: Question question, String requestedSection, Map<SectionKey, SmeExamPatternResponse.SectionPattern> sectionMap
+    // Output: SectionKey
     private SectionKey resolveSectionKey(Question question,
                                          String requestedSection,
                                          Map<SectionKey, SmeExamPatternResponse.SectionPattern> sectionMap) {
@@ -713,6 +810,9 @@ public class SmeTestService {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sectionName is required for this subject");
     }
 
+    // Purpose: Handles the toSectionMap operation for this feature.
+    // Inputs: SmeExamPatternResponse pattern
+    // Output: Map<SectionKey, SmeExamPatternResponse.SectionPattern>
     private Map<SectionKey, SmeExamPatternResponse.SectionPattern> toSectionMap(SmeExamPatternResponse pattern) {
         Map<SectionKey, SmeExamPatternResponse.SectionPattern> map = new LinkedHashMap<>();
         if (pattern.getSubjects() == null) {
@@ -734,6 +834,9 @@ public class SmeTestService {
         return map;
     }
 
+    // Purpose: Handles the countBySection operation for this feature.
+    // Inputs: List<SmeTestQuestion> existing
+    // Output: Map<SectionKey, Long>
     private Map<SectionKey, Long> countBySection(List<SmeTestQuestion> existing) {
         Map<SectionKey, Long> counts = new HashMap<>();
         if (existing == null) {
@@ -753,6 +856,9 @@ public class SmeTestService {
         return counts;
     }
 
+    // Purpose: Handles the validateAgainstPattern operation for this feature.
+    // Inputs: SmeTest test, SmeExamPatternResponse pattern, Long subjectFilter, String sectionFilter
+    // Output: SmeTestValidateResponse
     private SmeTestValidateResponse validateAgainstPattern(SmeTest test,
                                                            SmeExamPatternResponse pattern,
                                                            Long subjectFilter,
@@ -785,6 +891,9 @@ public class SmeTestService {
         return response;
     }
 
+    // Purpose: Handles the buildProgress operation for this feature.
+    // Inputs: SmeExamPatternResponse pattern, List<SmeTestQuestion> questions
+    // Output: List<SmeTestSubjectProgressView>
     private List<SmeTestSubjectProgressView> buildProgress(SmeExamPatternResponse pattern, List<SmeTestQuestion> questions) {
         Map<SectionKey, Long> counts = countBySection(questions);
         Map<Long, String> subjectNames = pattern.getSubjects() == null
@@ -831,10 +940,12 @@ public class SmeTestService {
         return subjects;
     }
 
+    // Purpose: Handles the toView operation for this feature.
+    // Inputs: SmeTest test, SmeExamPatternResponse pattern
+    // Output: SmeTestView
     private SmeTestView toView(SmeTest test, SmeExamPatternResponse pattern) {
         SmeTestView view = new SmeTestView();
         view.setTestId(test.getId());
-        view.setTestNumber(test.getTestNumber());
         view.setTestName(test.getTitle());
         view.setExamCode(test.getExamCode());
         view.setStatus(test.getStatus() == null ? null : test.getStatus().name());
@@ -873,6 +984,9 @@ public class SmeTestService {
         return view;
     }
 
+    // Purpose: Handles the resolveSubjectName operation for this feature.
+    // Inputs: Long subjectId
+    // Output: String
     private String resolveSubjectName(Long subjectId) {
         if (subjectId == null) {
             return null;
@@ -884,6 +998,9 @@ public class SmeTestService {
         );
     }
 
+    // Purpose: Handles the normalizeSection operation for this feature.
+    // Inputs: String sectionName
+    // Output: String
     private String normalizeSection(String sectionName) {
         if (sectionName == null || sectionName.isBlank()) {
             return null;
@@ -891,11 +1008,17 @@ public class SmeTestService {
         return sectionName.trim().toUpperCase(Locale.ROOT);
     }
 
+    // Purpose: Handles the formatSectionKey operation for this feature.
+    // Inputs: SectionKey key
+    // Output: String
     private String formatSectionKey(SectionKey key) {
         String section = key.sectionName() == null ? "" : (" " + key.sectionName());
         return "subject " + key.subjectId() + section + " " + key.questionType();
     }
 
+    // Purpose: Handles the findCandidateQuestions operation for this feature.
+    // Inputs: SmeTest test, SectionKey key, SmeSuggestRequest request
+    // Output: List<Long>
     private List<Long> findCandidateQuestions(SmeTest test, SectionKey key, SmeSuggestRequest request) {
         List<Question> questions = questionRepository.findAll();
         return questions.stream()
@@ -928,12 +1051,18 @@ public class SmeTestService {
                 .collect(Collectors.toList());
     }
 
+    // Purpose: Handles the matchesQuestionType operation for this feature.
+    // Inputs: String bankType, String smeType
+    // Output: boolean
     private boolean matchesQuestionType(String bankType, String smeType) {
         String normalized = SmeQuestionTypeUtil.normalizeSmeType(bankType);
         String target = SmeQuestionTypeUtil.normalizeSmeType(smeType);
         return normalized != null && normalized.equalsIgnoreCase(target);
     }
 
+    // Purpose: Handles the logAction operation for this feature.
+    // Inputs: SmeTest test, Long adminUserId, String action, String message
+    // Output: void
     private void logAction(SmeTest test, Long adminUserId, String action, String message) {
         SmeTestAuditLog log = new SmeTestAuditLog();
         log.setTest(test);
@@ -944,6 +1073,9 @@ public class SmeTestService {
         auditLogRepository.save(log);
     }
 
+    // Purpose: Handles the toAuditView operation for this feature.
+    // Inputs: SmeTestAuditLog log
+    // Output: SmeAuditLogView
     private SmeAuditLogView toAuditView(SmeTestAuditLog log) {
         SmeAuditLogView view = new SmeAuditLogView();
         view.setId(log.getId());

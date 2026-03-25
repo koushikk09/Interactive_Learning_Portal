@@ -1,3 +1,8 @@
+/**
+ * Author: B Tejaswini
+ * Description: JPA entity mapping for liveclass data.
+ */
+
 package com.interactive_learning_portal.backend.liveclass.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -13,7 +18,10 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "quiz_options")
+// Feature: Liveclass module component
 public class QuizOption {
+
+// Section: Fields and dependencies
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -38,34 +46,74 @@ public class QuizOption {
         }
     }
 
+/**
+ * Purpose: Gets id.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getId() {
         return id;
     }
 
+/**
+ * Purpose: Sets id.
+ * Inputs: Long id
+ * Output: void
+ */
     public void setId(Long id) {
         this.id = id;
     }
 
+/**
+ * Purpose: Gets option id.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getOptionId() {
         return id;
     }
 
+/**
+ * Purpose: Sets option id.
+ * Inputs: Long optionId
+ * Output: void
+ */
     public void setOptionId(Long optionId) {
         this.id = optionId;
     }
 
+/**
+ * Purpose: Gets question.
+ * Inputs: None
+ * Output: QuizQuestion
+ */
     public QuizQuestion getQuestion() {
         return question;
     }
 
+/**
+ * Purpose: Sets question.
+ * Inputs: QuizQuestion question
+ * Output: void
+ */
     public void setQuestion(QuizQuestion question) {
         this.question = question;
     }
 
+/**
+ * Purpose: Gets question id.
+ * Inputs: None
+ * Output: Long
+ */
     public Long getQuestionId() {
         return question != null ? question.getId() : null;
     }
 
+/**
+ * Purpose: Sets question id.
+ * Inputs: Long questionId
+ * Output: void
+ */
     public void setQuestionId(Long questionId) {
         if (questionId == null) {
             this.question = null;
@@ -77,18 +125,38 @@ public class QuizOption {
         this.question.setId(questionId);
     }
 
+/**
+ * Purpose: Gets option text.
+ * Inputs: None
+ * Output: String
+ */
     public String getOptionText() {
         return optionText;
     }
 
+/**
+ * Purpose: Sets option text.
+ * Inputs: String optionText
+ * Output: void
+ */
     public void setOptionText(String optionText) {
         this.optionText = optionText;
     }
 
+/**
+ * Purpose: Gets is correct.
+ * Inputs: None
+ * Output: Boolean
+ */
     public Boolean getIsCorrect() {
         return isCorrect;
     }
 
+/**
+ * Purpose: Sets is correct.
+ * Inputs: Boolean correct
+ * Output: void
+ */
     public void setIsCorrect(Boolean correct) {
         isCorrect = correct;
     }

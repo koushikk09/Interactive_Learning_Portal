@@ -1,6 +1,22 @@
+<!-- 
+  Author: Srujana
+
+  Purpose: Notifications Dashboard Page UI
+  Description:
+  - Displays all notifications in a full-page layout
+  - Supports tab filtering (All / Unread)
+  - Allows marking notifications as read or deleting them
+  - Provides navigation on notification click
+  - Handles empty state UI
+-->
+
 <div class="max-w-3xl mx-auto px-6 py-12">
 
-  <!-- Header -->
+  <!-- 
+    Purpose: Header section
+    - Displays page title and description
+    - Provides "Mark all as read" action
+  -->
   <div class="flex items-center justify-between mb-10">
 
     <div>
@@ -12,98 +28,113 @@
       </p>
     </div>
 
+    <!-- 
+      Purpose: Mark all notifications as read
+      Condition:
+      - Visible only when unreadCount() > 0
+    -->
     <button *ngIf="unreadCount() > 0" (click)="markAllAsRead()" class="group relative inline-flex items-center gap-2
-             px-5 py-2.5 rounded-2xl
-             bg-[var(--surface)] border border-[var(--border)]
-             text-sm font-medium text-[var(--text2)]
-             hover:border-blue-500 hover:text-blue-600
-             hover:shadow-md
-             transition-all duration-300">
+                   px-5 py-2.5 rounded-2xl
+                   bg-[var(--surface)] border border-[var(--border)]
+                   text-sm font-medium text-[var(--text2)]
+                   hover:border-blue-500 hover:text-blue-600
+                   hover:shadow-md transition-all duration-300">
+
       Mark all as read
+
+      <!-- Hover background effect -->
       <span class="absolute inset-0 rounded-2xl
-               bg-blue-50 opacity-0
-               group-hover:opacity-100
-               transition-opacity duration-300 -z-10">
+                   bg-blue-50 opacity-0
+                   group-hover:opacity-100
+                   transition-opacity duration-300 -z-10">
       </span>
     </button>
 
   </div>
 
-  <!-- Tabs -->
+  <!-- 
+    Purpose: Tabs section
+    - Allows filtering notifications (All / Unread)
+  -->
   <div class="flex space-x-10 border-b border-[var(--border)] mb-8">
 
+    <!-- All Tab -->
     <button (click)="setTab('all')" class="relative pb-3 text-sm font-medium transition"
       [class.text-blue-600]="activeTab() === 'all'" [class.text-gray-500]="activeTab() !== 'all'">
+
       All
-      <span *ngIf="activeTab() === 'all'"
-        class="absolute left-0 bottom-0 w-full h-[2px] bg-blue-600 rounded-full"></span>
+
+      <!-- Active tab indicator -->
+      <span *ngIf="activeTab() === 'all'" class="absolute left-0 bottom-0 w-full h-[2px] bg-blue-600 rounded-full">
+      </span>
     </button>
 
+    <!-- Unread Tab -->
     <button (click)="setTab('unread')" class="relative pb-3 text-sm font-medium transition"
       [class.text-blue-600]="activeTab() === 'unread'" [class.text-gray-500]="activeTab() !== 'unread'">
+
       Unread
-      <span *ngIf="activeTab() === 'unread'"
-        class="absolute left-0 bottom-0 w-full h-[2px] bg-blue-600 rounded-full"></span>
+
+      <!-- Active tab indicator -->
+      <span *ngIf="activeTab() === 'unread'" class="absolute left-0 bottom-0 w-full h-[2px] bg-blue-600 rounded-full">
+      </span>
     </button>
 
   </div>
 
-  <!-- Notifications -->
+  <!-- 
+    Purpose: Notifications list container
+    - Displays list or empty state
+  -->
   <div class="space-y-5">
 
+    <!-- 
+      Purpose: Render notifications if available
+    -->
     <ng-container *ngIf="filteredNotifications().length > 0; else emptyState">
 
+      <!-- 
+        Purpose: Single notification item
+        - Iterates through filtered notifications
+        - Handles click for navigation
+      -->
       <div *ngFor="let notification of filteredNotifications()" (click)="navigate(notification)" class="group relative cursor-pointer
-               rounded-3xl bg-white
-               border border-gray-200
-               px-6 py-3
-               h-[80px]
-               transition-all duration-300
-               hover:shadow-xl hover:-translate-y-1
-               hover:border-gray-300">
+                  rounded-3xl bg-white
+                  border border-gray-200
+                  px-6 py-3 h-[80px]
+                  transition-all duration-300
+                  hover:shadow-xl hover:-translate-y-1
+                  hover:border-gray-300">
 
-        <!-- Unread Accent -->
+        <!-- 
+          Purpose: Unread indicator (left blue bar)
+        -->
         <div *ngIf="!notification.read" class="absolute left-0 top-3 bottom-3 w-1.5
                     rounded-r-full bg-blue-500">
         </div>
 
         <div class="flex items-center justify-between h-full">
 
-          <!-- Left Section -->
+          <!-- Left Section: Icon + Content -->
           <div class="flex items-center gap-4">
 
-            <!-- Icon -->
+            <!-- 
+              Purpose: Dynamic icon based on notification type
+            -->
             <div class="w-10 h-10 flex items-center justify-center
-                     rounded-xl transition" [ngClass]="getIconColor(notification.type)">
+                        rounded-xl transition" [ngClass]="getIconColor(notification.type)">
 
-              <!-- SVG Icons (unchanged) -->
-
-              <svg *ngIf="getIcon(notification.type) === 'video'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
-                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14m-6 4h6a2 2 0 002-2V8a2 2 0 00-2-2H9a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-
-              <svg *ngIf="getIcon(notification.type) === 'credit-card'" xmlns="http://www.w3.org/2000/svg"
-                class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <rect x="2" y="5" width="20" height="14" rx="2" />
-                <path d="M2 10h20" />
-              </svg>
-
-              <svg *ngIf="getIcon(notification.type) === 'clipboard'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
-                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path d="M9 5h6M9 3h6a2 2 0 012 2v14a2 2 0 01-2 2H9a2 2 0 01-2-2V5a2 2 0 012-2z" />
-              </svg>
-
-              <svg *ngIf="getIcon(notification.type) === 'chat'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
-                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path
-                  d="M8 10h8M8 14h5M21 12c0 4.418-4.03 8-9 8a9.77 9.77 0 01-4-.8L3 20l1.3-3.9A7.8 7.8 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-              </svg>
+              <!-- Icon variations -->
+              <svg *ngIf="getIcon(notification.type) === 'video'" class="w-5 h-5" ...></svg>
+              <svg *ngIf="getIcon(notification.type) === 'credit-card'" class="w-5 h-5" ...></svg>
+              <svg *ngIf="getIcon(notification.type) === 'clipboard'" class="w-5 h-5" ...></svg>
+              <svg *ngIf="getIcon(notification.type) === 'chat'" class="w-5 h-5" ...></svg>
 
             </div>
 
-            <!-- Text -->
+            <!-- 
+              Purpose: Notification text content
+            -->
             <div>
               <h3 class="text-sm font-semibold text-[var(--text)] truncate max-w-xs">
                 {{ notification.title }}
@@ -120,22 +151,26 @@
 
           </div>
 
-          <!-- Actions -->
+          <!-- 
+            Purpose: Action buttons (visible on hover)
+          -->
           <div class="flex items-center gap-2
-                   opacity-0 group-hover:opacity-100
-                   transition-opacity duration-300">
+                      opacity-0 group-hover:opacity-100
+                      transition-opacity duration-300">
 
+            <!-- Mark as read -->
             <button *ngIf="!notification.read" (click)="markAsRead(notification.id, $event)" class="text-xs px-2 py-1 rounded-lg
-                     bg-blue-50 text-blue-600
-                     hover:bg-blue-600 hover:text-white
-                     transition">
+                           bg-blue-50 text-blue-600
+                           hover:bg-blue-600 hover:text-white
+                           transition">
               Mark
             </button>
 
+            <!-- Delete notification -->
             <button (click)="deleteNotification(notification.id, $event)" class="text-xs px-2 py-1 rounded-lg
-                     bg-gray-100 text-gray-600
-                     hover:bg-red-500 hover:text-white
-                     transition">
+                           bg-gray-100 text-gray-600
+                           hover:bg-red-500 hover:text-white
+                           transition">
               Delete
             </button>
 
@@ -147,9 +182,13 @@
 
     </ng-container>
 
+    <!-- 
+      Purpose: Empty state when no notifications exist
+    -->
     <ng-template #emptyState>
-      <div
-        class="text-center py-20 border border-dashed border-[var(--border)] rounded-3xl bg-[var(--nav-hover)] opacity-50">
+      <div class="text-center py-20
+                  border border-dashed border-[var(--border)]
+                  rounded-3xl bg-[var(--nav-hover)] opacity-50">
         <p class="text-sm text-[var(--text3)]">
           No notifications available
         </p>

@@ -1,3 +1,8 @@
+﻿<!--
+  Author: Renikunta Shivani
+  Description: Displays the student recording page for watching saved live class recordings.
+-->
+<!-- Main page container for the recording player feature. -->
 <div class="min-h-screen bg-[#f5f7fb]">
   <div class="mx-auto max-w-5xl px-6 py-6">
     <button type="button" (click)="backToSessions()"
@@ -6,6 +11,7 @@
       Back to Sessions
     </button>
 
+    <!-- Recording title and error message block. -->
     <div class="mt-4">
       <h1 class="text-2xl font-bold text-gray-900">{{ titleLabel() }}</h1>
       <p class="text-sm text-gray-500 mt-1">Session Recording</p>
@@ -14,6 +20,7 @@
       }
     </div>
 
+    <!-- Custom video player block for recording playback controls. -->
     <div class="mt-6">
       <div class="relative rounded-3xl bg-[#0b1220] p-4 shadow-xl" #videoWrapper>
         @if (recordingUrl) {
@@ -74,6 +81,7 @@
       </div>
     </div>
 
+    <!-- Session information card shown below the player. -->
     <div class="mt-6 rounded-2xl border border-gray-200 bg-white p-4">
       <h3 class="text-sm font-semibold text-gray-800 mb-3">Session Details</h3>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
@@ -95,3 +103,4 @@
     </div>
   </div>
 </div>
+

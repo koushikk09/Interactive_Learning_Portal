@@ -1,3 +1,8 @@
+/*
+ * Author: M. Chandrika Sruthi-Intern Batch 3
+ * Description: Handles REST API endpoints for the test generation module.
+ */
+
 package com.interactive_learning_portal.backend.testgeneration.controller;
 
 import com.interactive_learning_portal.backend.authnotes.entity.User;
@@ -31,12 +36,18 @@ public class AdminSmeTestController {
     }
 
     @GetMapping("/exams")
+    // Purpose: Handles the listExams operation for this feature.
+    // Inputs: HttpServletRequest request
+    // Output: List<SmeExamSummaryDto>
     public List<SmeExamSummaryDto> listExams(HttpServletRequest request) {
         adminAuthGuard.requireAdmin(request);
         return patternService.listExamSummaries();
     }
 
     @GetMapping("/exams/{examCode}/pattern")
+    // Purpose: Handles the getExamPattern operation for this feature.
+    // Inputs: HttpServletRequest request, String examCode
+    // Output: SmeExamPatternResponse
     public SmeExamPatternResponse getExamPattern(
             HttpServletRequest request,
             @PathVariable String examCode) {
@@ -45,6 +56,9 @@ public class AdminSmeTestController {
     }
 
     @GetMapping("/questions/search")
+    // Purpose: Handles the searchQuestions operation for this feature.
+    // Inputs: HttpServletRequest request, String examCode, Long subjectId, Long topicId, Long chapterId, String difficulty, String questionType, Integer page, Integer size, boolean patternOnly
+    // Output: SmeQuestionSearchResponse
     public SmeQuestionSearchResponse searchQuestions(
             HttpServletRequest request,
             @RequestParam(required = false) String examCode,
@@ -63,6 +77,9 @@ public class AdminSmeTestController {
     }
 
     @GetMapping("/questions/{questionId}")
+    // Purpose: Handles the getQuestionPreview operation for this feature.
+    // Inputs: HttpServletRequest request, Long questionId
+    // Output: SmeQuestionPreviewView
     public SmeQuestionPreviewView getQuestionPreview(
             HttpServletRequest request,
             @PathVariable Long questionId) {
@@ -71,6 +88,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests")
+    // Purpose: Handles the createTest operation for this feature.
+    // Inputs: HttpServletRequest request, SmeTestCreateRequest body
+    // Output: SmeTestView
     public SmeTestView createTest(
             HttpServletRequest request,
             @RequestBody SmeTestCreateRequest body) {
@@ -79,6 +99,9 @@ public class AdminSmeTestController {
     }
 
     @PutMapping("/tests/{testId}")
+    // Purpose: Handles the updateTest operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, SmeTestUpdateRequest body
+    // Output: SmeTestView
     public SmeTestView updateTest(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -88,6 +111,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests/{testId}/clone")
+    // Purpose: Handles the cloneTest operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId
+    // Output: SmeTestView
     public SmeTestView cloneTest(
             HttpServletRequest request,
             @PathVariable Long testId) {
@@ -96,6 +122,9 @@ public class AdminSmeTestController {
     }
 
     @GetMapping("/tests/{testId}")
+    // Purpose: Handles the getTest operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId
+    // Output: SmeTestView
     public SmeTestView getTest(
             HttpServletRequest request,
             @PathVariable Long testId) {
@@ -104,6 +133,9 @@ public class AdminSmeTestController {
     }
 
     @GetMapping("/tests")
+    // Purpose: Handles the listTests operation for this feature.
+    // Inputs: HttpServletRequest request, String status, String examCode, Integer page, Integer size
+    // Output: Page<SmeTestView>
     public Page<SmeTestView> listTests(
             HttpServletRequest request,
             @RequestParam(required = false) String status,
@@ -115,6 +147,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests/{testId}/questions")
+    // Purpose: Handles the addQuestions operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, SmeTestAddQuestionsRequest body
+    // Output: SmeTestView
     public SmeTestView addQuestions(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -124,6 +159,9 @@ public class AdminSmeTestController {
     }
 
     @PutMapping("/tests/{testId}/questions")
+    // Purpose: Handles the replaceQuestions operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, SmeTestAddQuestionsRequest body
+    // Output: SmeTestView
     public SmeTestView replaceQuestions(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -133,6 +171,9 @@ public class AdminSmeTestController {
     }
 
     @DeleteMapping("/tests/{testId}/questions")
+    // Purpose: Handles the removeQuestions operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, SmeTestRemoveQuestionsRequest body
+    // Output: SmeTestView
     public SmeTestView removeQuestions(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -142,6 +183,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests/{testId}/questions/reset")
+    // Purpose: Handles the resetQuestions operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, Long version
+    // Output: SmeTestView
     public SmeTestView resetQuestions(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -151,6 +195,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests/{testId}/questions/reorder")
+    // Purpose: Handles the reorderQuestions operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, SmeTestReorderRequest body
+    // Output: SmeTestView
     public SmeTestView reorderQuestions(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -160,6 +207,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests/{testId}/validate")
+    // Purpose: Handles the validateTest operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId
+    // Output: SmeTestValidateResponse
     public SmeTestValidateResponse validateTest(
             HttpServletRequest request,
             @PathVariable Long testId) {
@@ -168,6 +218,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests/{testId}/validate/section")
+    // Purpose: Handles the validateSection operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, Long subjectId, String sectionName
+    // Output: SmeTestValidateResponse
     public SmeTestValidateResponse validateSection(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -178,6 +231,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests/{testId}/publish")
+    // Purpose: Handles the publishTest operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, SmeTestScheduleRequest body
+    // Output: SmeTestView
     public SmeTestView publishTest(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -187,6 +243,9 @@ public class AdminSmeTestController {
     }
 
     @PutMapping("/tests/{testId}/publish")
+    // Purpose: Handles the updatePublishSchedule operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, SmeTestScheduleRequest body
+    // Output: SmeTestView
     public SmeTestView updatePublishSchedule(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -196,6 +255,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests/{testId}/unpublish")
+    // Purpose: Handles the unpublish operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, Long version
+    // Output: SmeTestView
     public SmeTestView unpublish(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -205,6 +267,9 @@ public class AdminSmeTestController {
     }
 
     @DeleteMapping("/tests/{testId}")
+    // Purpose: Handles the deleteTest operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, Long version
+    // Output: void
     public void deleteTest(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -214,6 +279,9 @@ public class AdminSmeTestController {
     }
 
     @GetMapping("/tests/{testId}/progress")
+    // Purpose: Handles the getProgress operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId
+    // Output: SmeTestProgressResponse
     public SmeTestProgressResponse getProgress(
             HttpServletRequest request,
             @PathVariable Long testId) {
@@ -222,6 +290,9 @@ public class AdminSmeTestController {
     }
 
     @PostMapping("/tests/{testId}/suggestions")
+    // Purpose: Handles the suggestQuestions operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, SmeSuggestRequest body
+    // Output: SmeSuggestResponse
     public SmeSuggestResponse suggestQuestions(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -231,6 +302,9 @@ public class AdminSmeTestController {
     }
 
     @GetMapping("/tests/{testId}/logs")
+    // Purpose: Handles the getAuditLogs operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId, Integer page, Integer size
+    // Output: List<SmeAuditLogView>
     public List<SmeAuditLogView> getAuditLogs(
             HttpServletRequest request,
             @PathVariable Long testId,
@@ -241,6 +315,9 @@ public class AdminSmeTestController {
     }
 
     @GetMapping("/tests/{testId}/preview")
+    // Purpose: Handles the previewTest operation for this feature.
+    // Inputs: HttpServletRequest request, Long testId
+    // Output: List<SmeQuestionPreviewView>
     public List<SmeQuestionPreviewView> previewTest(
             HttpServletRequest request,
             @PathVariable Long testId) {
