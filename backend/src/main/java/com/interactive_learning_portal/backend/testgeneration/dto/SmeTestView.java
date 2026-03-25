@@ -9,7 +9,6 @@ import java.util.List;
 
 public class SmeTestView {
     private Long testId;
-    private String testNumber;
     private String testName;
     private String examCode;
     private String status;
@@ -23,9 +22,6 @@ public class SmeTestView {
 
     public Long getTestId() { return testId; }
     public void setTestId(Long testId) { this.testId = testId; }
-
-    public String getTestNumber() { return testNumber; }
-    public void setTestNumber(String testNumber) { this.testNumber = testNumber; }
 
     public String getTestName() { return testName; }
     public void setTestName(String testName) { this.testName = testName; }

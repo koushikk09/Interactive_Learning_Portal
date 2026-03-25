@@ -101,7 +101,7 @@ public class TestViewResponse {
         private Double numericalMin;
         private Double numericalMax;
         private String hint;
-        private List<String> options;
+        private List<OptionView> options;
 
         public Long getQuestionId() {
             return questionId;
@@ -175,12 +175,33 @@ public class TestViewResponse {
             this.hint = hint;
         }
 
-        public List<String> getOptions() {
+        public List<OptionView> getOptions() {
             return options;
         }
 
-        public void setOptions(List<String> options) {
+        public void setOptions(List<OptionView> options) {
             this.options = options;
+        }
+
+        public static class OptionView {
+            private Long optionId;
+            private String optionText;
+
+            public Long getOptionId() {
+                return optionId;
+            }
+
+            public void setOptionId(Long optionId) {
+                this.optionId = optionId;
+            }
+
+            public String getOptionText() {
+                return optionText;
+            }
+
+            public void setOptionText(String optionText) {
+                this.optionText = optionText;
+            }
         }
     }
 }

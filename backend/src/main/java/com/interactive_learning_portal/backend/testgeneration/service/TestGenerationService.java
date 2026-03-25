@@ -115,8 +115,8 @@ public class TestGenerationService {
             String createdRole,
             Long createdBy) {
 
-        if (questionCount == null || questionCount <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount is required");
+        if (questionCount != null && questionCount <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount must be at least 1");
         }
 
         FilterContext filterContext = resolveFilterContext(
@@ -125,11 +125,17 @@ public class TestGenerationService {
                 chapterId, chapterIds,
                 subjectName, topicName, chapterName
         );
+        TestPreset preset = resolveJeeMathPreset(examId, filterContext.subjectIds());
+        if (questionCount == null && preset == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount is required");
+        }
+        int effectiveQuestionCount = preset == null ? questionCount : preset.questionCount();
+        Integer effectiveDurationMinutes = preset == null ? null : preset.durationMinutes();
         validateExamConstraintsForSelectedSubjects(
                 examId,
                 filterContext.subjectIds(),
-                questionCount,
-                null
+                effectiveQuestionCount,
+                effectiveDurationMinutes
         );
 
         List<Question> questions = findQuestionsByFilters(
@@ -145,18 +151,18 @@ public class TestGenerationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions found");
         }
 
-        if (questionCount > questions.size()) {
+        if (effectiveQuestionCount > questions.size()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Requested questionCount exceeds available questions");
         }
 
         Collections.shuffle(questions);
-        questions = questions.subList(0, questionCount);
+        questions = questions.subList(0, effectiveQuestionCount);
 
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
 
-        return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, null, createdRole, examId, createdBy);
+        return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, effectiveDurationMinutes, createdRole, examId, createdBy);
     }
 
     // Purpose: Handles the createCustomTest operation for this feature.
@@ -226,8 +232,13 @@ public class TestGenerationService {
                 chapterId, chapterIds,
                 subjectName, topicName, chapterName
         );
-        Integer examQuestionCount = resolveExamQuestionCountLenient(examId, filterContext.subjectIds());
-        Integer examDurationMinutes = resolveExamDurationMinutesLenient(examId);
+        TestPreset preset = resolveJeeMathPreset(examId, filterContext.subjectIds());
+        Integer examQuestionCount = preset == null
+                ? resolveExamQuestionCountLenient(examId, filterContext.subjectIds())
+                : preset.questionCount();
+        Integer examDurationMinutes = preset == null
+                ? resolveExamDurationMinutesLenient(examId)
+                : preset.durationMinutes();
 
         if (examQuestionCount != null) {
             validateExamConstraintsForSelectedSubjects(
@@ -611,8 +622,13 @@ public class TestGenerationService {
         view.setNumericalMax(question.getNumericalMax());
         view.setHint(includeHints ? question.getHint() : null);
         view.setOptions(
-                question.getOptions() == null ? List.of()
-                        : question.getOptions().stream().map(qo -> qo.getOptionText()).collect(Collectors.toList())
+                question.getOptions() == null ? List.<TestViewResponse.QuestionView.OptionView>of()
+                        : question.getOptions().stream().map(qo -> {
+                            TestViewResponse.QuestionView.OptionView optionView = new TestViewResponse.QuestionView.OptionView();
+                            optionView.setOptionId(qo.getId());
+                            optionView.setOptionText(qo.getOptionText());
+                            return optionView;
+                        }).collect(Collectors.toList())
         );
         return view;
     }
@@ -1102,6 +1118,35 @@ public class TestGenerationService {
         return (examDuration != null && examDuration > 0) ? examDuration : null;
     }
 
+    // Purpose: Resolves the hard-coded JEE Maths preset when the selected exam and subject match it.
+    // Inputs: Long examId, Set<Long> subjectIds
+    // Output: TestPreset
+    private TestPreset resolveJeeMathPreset(Long examId, Set<Long> subjectIds) {
+        if (examId == null || subjectIds == null || subjectIds.size() != 1) {
+            return null;
+        }
+        String examName = jdbcTemplate.query(
+                "SELECT name FROM exams WHERE id = ?",
+                rs -> rs.next() ? rs.getString("name") : null,
+                examId
+        );
+        if (examName == null) {
+            return null;
+        }
+        String normalizedExam = normalizeExamToken(examName);
+        if (!normalizedExam.equals("JEEMAINS") && !normalizedExam.equals("JEEMAIN")) {
+            return null;
+        }
+
+        Long subjectId = subjectIds.iterator().next();
+        String subjectName = subjectNameById(subjectId);
+        if (subjectName == null || !normalizeSubject(subjectName).contains("MATHEMATICS")) {
+            return null;
+        }
+
+        return new TestPreset(25, 100, 60);
+    }
+
     // Purpose: Handles the findQuestionsByFilters operation for this feature.
     // Inputs: Set<Long> subjectIds, Set<Long> topicIds, Set<Long> chapterIds, Set<String> difficulties, List<QuestionType> questionTypes, Long createdBy
     // Output: List<Question>
@@ -1431,6 +1476,9 @@ public class TestGenerationService {
     }
 
     private record SubjectRow(Long id, String name) {
+    }
+
+    private record TestPreset(int questionCount, int totalMarks, int durationMinutes) {
     }
 
     // Purpose: Handles the deleteTestWithDependencies operation for this feature.
