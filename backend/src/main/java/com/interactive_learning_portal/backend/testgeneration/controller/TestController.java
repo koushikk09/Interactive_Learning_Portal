@@ -45,7 +45,7 @@ public class TestController {
     public ResponseEntity<TestViewResponse> createPracticeTest(@Valid @RequestBody CreatePracticeTestRequest request) {
         Test test = testGenerationService.createPracticeTest(
                 request.getTestName(),
-                request.getExamCode(),
+                request.getExamId(),
                 request.getSubjectId(),
                 request.getSubjectIds(),
                 request.getTopicId(),
@@ -71,7 +71,7 @@ public class TestController {
     public ResponseEntity<TestViewResponse> createCustomTest(@Valid @RequestBody CreateCustomTestRequest request) {
         Test test = testGenerationService.createCustomTest(
                 request.getTestName(),
-                request.getExamCode(),
+                request.getExamId(),
                 request.getSubjectId(),
                 request.getSubjectIds(),
                 request.getTopicId(),
@@ -94,14 +94,6 @@ public class TestController {
     // Output: ResponseEntity<List<TestViewResponse>>
     public ResponseEntity<List<TestViewResponse>> getAllTests() {
         return ResponseEntity.ok(testGenerationService.toTestResponses(testGenerationService.getAllTests(), false));
-    }
-
-    @GetMapping("/number/{testNumber}")
-    // Purpose: Handles the getTestByNumber operation for this feature.
-    // Inputs: Integer testNumber
-    // Output: ResponseEntity<TestViewResponse>
-    public ResponseEntity<TestViewResponse> getTestByNumber(@PathVariable Integer testNumber) {
-        return ResponseEntity.ok(testGenerationService.toTestResponse(testGenerationService.getTestByNumber(testNumber), false));
     }
 
     @GetMapping("/{testId}")
