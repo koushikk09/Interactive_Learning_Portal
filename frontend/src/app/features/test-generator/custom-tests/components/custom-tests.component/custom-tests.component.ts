@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CourseService } from '../../../question-management/services/course.service';
+import { CustomTestsService } from '../../services/custom-tests-service';
 
 @Component({
   selector: 'app-custom-tests',
@@ -20,12 +21,13 @@ export class CustomTestsComponent implements OnInit {
   topics = signal<any[]>([]);
   chapters = signal<any[]>([]);
 
-  difficulties = ['Easy', 'Medium', 'Hard'];
+ difficulties = ['EASY', 'MEDIUM', 'HARD'];
 
   constructor(
     private fb: FormBuilder,
     private courseService: CourseService,
-    private router: Router
+    private router: Router,
+      private customTestsService: CustomTestsService,
   ) {}
 
   ngOnInit(): void {
@@ -149,15 +151,33 @@ export class CustomTestsComponent implements OnInit {
     console.log('Custom Test Payload:', payload);
 
     // navigate or call API
-    this.router.navigate([
-      'student/test-generator/exam/custom-test',
-      payload.testName,
-      payload.examId,
-      payload.subjectId,
-      payload.topicId,
-      payload.chapterId,
-      payload.difficulty
-    ]);
+   this.customTestsService.createCustomTest(payload).subscribe({
+
+    next: (response) => {
+
+      console.log('Custom Test Created:', response);
+
+      alert('Test Created Successfully');
+
+      // Navigate to test page if needed
+      const subjectId = this.form.value.subjectId;
+      const topicId = this.form.value.topicId;
+      const chapterId = this.form.value.chapterId;
+
+      this.router.navigate([
+        '/student/test-generator/exam/custom-test',
+        subjectId,
+        topicId,
+        chapterId
+      ]);
+    },
+
+    error: (err) => {
+      console.error('Error creating test:', err);
+      alert('Failed to create test');
+    }
+
+  });
 
   }
 
