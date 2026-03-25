@@ -1,15 +1,9 @@
 /**
  * Route-aware wrappers
  * ─────────────────────────────────────────────────────────────────
- * When components are navigated to via the router, @Input() alone
- * won't receive route params — you need ActivatedRoute.
- *
- * Option A (Angular 16+): enable withComponentInputBinding() in
- *   provideRouter(routes, withComponentInputBinding())
- *   → route params are automatically bound to @Input() — no wrapper needed.
- *
- * Option B: Use these thin wrapper components that read the route
- *   and delegate to the dumb feedback components.
+ * These thin wrapper components read route params and delegate to
+ * the actual feedback components. Used when Angular's
+ * withComponentInputBinding() is not enabled.
  * ─────────────────────────────────────────────────────────────────
  */
 
@@ -21,28 +15,20 @@ import { TestFeedbackComponent } from '../../pages/test-feedback/test-feedback';
 @Component({
   selector: 'app-test-feedback-page',
   standalone: true,
-  imports: [],
+  imports: [TestFeedbackComponent],
   template: `
     @if (testId) {
-     
+      <app-test-feedback />
     }
   `
 })
 export class TestFeedbackPageComponent implements OnInit {
   testId!: number;
-  testName?: string;
 
   constructor(private route: ActivatedRoute, private router: Router) {}
 
   ngOnInit(): void {
     this.testId = Number(this.route.snapshot.paramMap.get('testId'));
-    // Optional: could be passed via router state
-    const nav = this.router.getCurrentNavigation();
-    this.testName = nav?.extras?.state?.['testName'];
-  }
-
-  goBack(): void {
-    this.router.navigate(['/student/dashboard']);
   }
 }
 
@@ -70,12 +56,12 @@ export class CourseFeedbackPageComponent implements OnInit {
   constructor(private route: ActivatedRoute, private router: Router) {}
 
   ngOnInit(): void {
-    this.courseId = Number(this.route.snapshot.paramMap.get('courseId'));
-    const nav = this.router.getCurrentNavigation();
+    this.courseId  = Number(this.route.snapshot.paramMap.get('courseId'));
+    const nav      = this.router.getCurrentNavigation();
     this.courseName = nav?.extras?.state?.['courseName'];
   }
 
   goBack(): void {
-    this.router.navigate(['/student/courses']);
+    this.router.navigate(['/student/my-courses']);
   }
 }

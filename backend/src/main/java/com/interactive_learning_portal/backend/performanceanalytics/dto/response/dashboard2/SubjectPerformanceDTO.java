@@ -4,17 +4,22 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
-import java.math.BigDecimal;
 
+/**
+ * Subject-wise performance bar chart data.
+ * Shows cumulative correct/wrong/unattempted per subject across all attempts.
+ * avgTime = average time spent on this subject in minutes (last 5 tests).
+ * Subjects are dynamic — never hardcoded, always from DB.
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SubjectPerformanceDTO {
     private Long subjectId;
-    private String subjectName;
-    private Integer correct;
-    private Integer incorrect;
-    private Integer unattempted;
-    private BigDecimal accuracy;
+    private String subject;
+    private Integer avgCorrect;
+    private Integer avgWrong;
+    private Integer avgUnattempted;
+    private Integer avgTime;
 }

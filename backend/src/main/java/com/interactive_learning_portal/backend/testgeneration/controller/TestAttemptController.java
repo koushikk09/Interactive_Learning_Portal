@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.SubmitAnswerRequest;
+import com.interactive_learning_portal.backend.testgeneration.dto.SubmitTestRequest;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttemptQuestion;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
@@ -100,10 +101,12 @@ public class TestAttemptController {
 
     @PostMapping("/{attemptId}/submit")
     // Purpose: Handles the submitTest operation for this feature.
-    // Inputs: Long attemptId
+    // Inputs: Long attemptId, SubmitTestRequest request
     // Output: ResponseEntity<TestAttempt>
-    public ResponseEntity<TestAttempt> submitTest(@PathVariable Long attemptId) {
-        return ResponseEntity.ok(attemptService.submitTest(attemptId));
+    public ResponseEntity<TestAttempt> submitTest(
+            @PathVariable Long attemptId,
+            @RequestBody(required = false) SubmitTestRequest request) {
+        return ResponseEntity.ok(attemptService.submitTest(attemptId, request));
     }
 
 }
