@@ -20,7 +20,8 @@ private apiUrl = 'http://localhost:8080/api/student/tests/custom';
 
   // Submit Test Responses
   submitTest(payload: any,attemptId:number): Observable<any> {
-    return this.http.post(`http://localhost:8080/api/student/attempts/${attemptId}/answer`, payload);
+    console.log("hdfjksdfh");
+    return this.http.post(`http://localhost:8080/api/student/attempts/${attemptId}/submit`, payload);
   }
 
 }
