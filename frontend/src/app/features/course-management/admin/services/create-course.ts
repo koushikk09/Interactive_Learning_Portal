@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 
 @Injectable({ providedIn: 'root' })
 export class CourseService {
@@ -8,31 +8,40 @@ export class CourseService {
 
   constructor(private http: HttpClient) {}
 
+  // Common headers with Bearer token
+  private getHeaders() {
+    const token = localStorage.getItem('token') || '';
+    return new HttpHeaders({
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    });
+  }
+
   getExams() {
-    return this.http.get<any[]>(`${this.base}/exams`);
+    return this.http.get<any[]>(`${this.base}/exams`, { headers: this.getHeaders() });
   }
 
   getTeachers() {
-    return this.http.get<any[]>(`${this.base}/courses/teachers`);
+    return this.http.get<any[]>(`${this.base}/courses/teachers`, { headers: this.getHeaders() });
   }
 
   createSubject(examId: number, data: any) {
-    return this.http.post(`${this.base}/exams/${examId}/subjects`, data);
+    return this.http.post(`${this.base}/exams/${examId}/subjects`, data, { headers: this.getHeaders() });
   }
 
   createTopic(data: any) {
-    return this.http.post(`${this.base}/topics`, data);
+    return this.http.post(`${this.base}/topics`, data, { headers: this.getHeaders() });
   }
 
   createChapter(data: any) {
-    return this.http.post(`${this.base}/chapters`, data);
+    return this.http.post(`${this.base}/chapters`, data, { headers: this.getHeaders() });
   }
 
   createVideo(data: any) {
-    return this.http.post(`${this.base}/videos`, data);
+    return this.http.post(`${this.base}/videos`, data, { headers: this.getHeaders() });
   }
 
   createCourse(data: any) {
-    return this.http.post(`${this.base}/courses`, data);
+    return this.http.post(`${this.base}/courses`, data, { headers: this.getHeaders() });
   }
 }

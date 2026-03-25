@@ -12,242 +12,189 @@
     <!-- STEP 1 -->
     <div *ngIf="step===1" class="space-y-4">
 
-      <input [(ngModel)]="data.title" 
-      type="text"
-      maxlength="100"
-      placeholder="Course Name *"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none transition" />
+      <input [(ngModel)]="data.title" type="text" maxlength="100" placeholder="Course Name *"
+        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
-      <textarea [(ngModel)]="data.description" 
-      maxlength="500"
-      placeholder="Description *"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl h-24 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none transition"></textarea>
+      <textarea [(ngModel)]="data.description" maxlength="500" placeholder="Description *"
+        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl h-24"></textarea>
 
-      <input [(ngModel)]="data.thumbnailUrl" 
-      type="url"
-      placeholder="Thumbnail URL"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none transition" />
+      <input [(ngModel)]="data.thumbnailUrl" type="url" placeholder="Thumbnail URL"
+        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
       <!-- Exam -->
       <div class="relative">
-        <input [(ngModel)]="searchExam"
-               (click)="showExamDropdown = true"
-               (input)="filterExams()"
-               placeholder="Search Exam *"
-               class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none" />
+        <input [(ngModel)]="searchExam" (click)="showExamDropdown = true" (input)="filterExams()"
+          placeholder="Search Exam *"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
         <div *ngIf="showExamDropdown && filteredExams.length"
-             class="absolute w-full bg-white border border-gray-200 rounded-xl shadow-lg mt-2 z-20 max-h-44 overflow-y-auto">
-
-          <div *ngFor="let e of filteredExams"
-               (click)="selectExam(e)"
-               class="px-4 py-2 hover:bg-blue-50 cursor-pointer">
+          class="absolute w-full bg-white border border-gray-200 rounded-xl shadow-lg mt-2 z-20 max-h-44 overflow-y-auto">
+          <div *ngFor="let e of filteredExams" (click)="selectExam(e)"
+            class="px-4 py-2 hover:bg-blue-50 cursor-pointer">
             {{e.name}}
           </div>
-
         </div>
       </div>
 
       <!-- Course Type -->
       <select [(ngModel)]="data.courseTypeId"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none">
+        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl">
         <option value="">Select Course Type *</option>
         <option value="1">Video Lectures</option>
         <option value="3">Test Series</option>
         <option value="2">Worksheets</option>
       </select>
 
+      <!-- SUBJECT (ONLY VIDEO) -->
+      <ng-container *ngIf="data.courseTypeId==1">
+
+        <input [(ngModel)]="data.subject.name" type="text" placeholder="Subject Name *"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+
+        <input [(ngModel)]="data.subject.description" type="text" placeholder="Subject Description"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+
+        <input [(ngModel)]="data.subject.iconUrl" type="url" placeholder="Subject Icon URL"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+
+      </ng-container>
+
     </div>
 
     <!-- STEP 2 -->
     <div *ngIf="step===2" class="space-y-4">
 
+      <!-- NON VIDEO -->
       <ng-container *ngIf="data.courseTypeId!=1">
-        <input [(ngModel)]="data.price" 
-        type="number"
-        min="0"
-        maxlength="10000000"
-        placeholder="Price *"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none" />
 
-        <input [(ngModel)]="data.validityDays" 
-        type="number"
-        min="1"
-        max="4000"
-        placeholder="Validity Days *"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none" />
-      </ng-container>
+        <input [(ngModel)]="data.price" type="number" placeholder="Price *"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
-      <ng-container *ngIf="data.courseTypeId==1">
-        <input [(ngModel)]="data.subject.name" 
-        type="text"
-        maxlength="100"
-        placeholder="Subject Name *"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none" />
+        <input [(ngModel)]="data.validityDays" type="number" placeholder="Validity Days *"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
-        <input [(ngModel)]="data.subject.displayOrder" 
-        type="number"
-        min="1"
-        max="100"
-        placeholder="Display Order"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none" />
-      </ng-container>
+        <!-- ✅ NEW: TEACHER SELECTION -->
+        <input [(ngModel)]="searchTeacher" (input)="filterTeachers()" placeholder="Search Teacher"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
-    </div>
-
-    <!-- STEP 3 -->
-    <div *ngIf="step===3 && data.courseTypeId==1">
-
-      <button (click)="addTopic()"
-        class="mb-4 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow">
-        + Add Topic
-      </button>
-
-      <div *ngFor="let t of data.topics"
-           class="border border-gray-200 rounded-2xl mb-4 shadow-sm">
-
-        <!-- HEADER -->
-        <div (click)="toggleTopic(t)"
-             class="px-4 py-3 bg-gray-50 flex justify-between items-center cursor-pointer rounded-t-2xl">
-
-          <span class="font-medium text-gray-700">
-            {{ t.name || 'New Topic' }}
-          </span>
-
-          <div class="flex items-center gap-3">
-
-            <button
-              (click)="deleteTopic(t); $event.stopPropagation()"
-              class="text-red-500 hover:text-red-700 text-sm">
-              ❌
-            </button>
-
-            <span class="text-gray-500 text-sm">
-              {{ t.expanded ? '▲' : '▼' }}
-            </span>
-
+        <div class="border border-gray-200 rounded-xl max-h-40 overflow-y-auto">
+          <div *ngFor="let t of filteredTeachers" (click)="addTeacher(t)"
+            class="px-4 py-2 hover:bg-blue-50 cursor-pointer">
+            {{t.fullName}}
           </div>
-
         </div>
 
-        <!-- BODY -->
-        <div *ngIf="t.expanded" class="p-4 space-y-4 bg-white">
+        <div class="flex flex-wrap gap-2">
+          <span *ngFor="let t of data.teachers"
+            class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm">
+            {{t.fullName}}
+          </span>
+        </div>
 
-          <input [(ngModel)]="t.name" 
-          type="text"
-          maxlength="100"
-          placeholder="Topic Name *"
-            class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none" />
+      </ng-container>
 
-          <button (click)="addChapter(t)"
-            class="px-3 py-1.5 bg-blue-500 text-white rounded-lg hover:bg-blue-600 text-sm">
-            + Add Chapter
-          </button>
+      <!-- VIDEO COURSES (TOPICS) -->
+      <ng-container *ngIf="data.courseTypeId==1">
 
-          <!-- CHAPTERS -->
-          <div *ngFor="let c of t.chapters; let ci = index"
-               class="relative border border-gray-200 rounded-xl p-4 ml-4 bg-gray-50">
+        <button (click)="addTopic()" class="mb-4 px-4 py-2 bg-blue-600 text-white rounded-xl">
+          + Add Topic
+        </button>
 
-            <button
-              (click)="deleteChapter(t, ci)"
-              class="absolute top-2 right-2 text-red-500 hover:text-red-700 text-xs">
-              ❌
+        <div *ngFor="let t of data.topics" class="border rounded-2xl mb-4">
+
+          <div (click)="toggleTopic(t)"
+            class="px-4 py-3 bg-gray-50 flex justify-between items-center cursor-pointer">
+            <span>{{ t.name || 'New Topic' }}</span>
+            <span>{{ t.expanded ? '▲' : '▼' }}</span>
+          </div>
+
+          <div *ngIf="t.expanded" class="p-4 space-y-3">
+
+            <input [(ngModel)]="t.name" placeholder="Topic Name"
+              class="w-full border px-3 py-2 rounded-xl" />
+
+            <input [(ngModel)]="t.displayOrder" type="number" placeholder="Topic Display Order"
+              class="w-full border px-3 py-2 rounded-xl" />
+
+            <button (click)="addChapter(t)" class="bg-blue-500 text-white px-3 py-1 rounded">
+              + Add Chapter
             </button>
 
-            <div class="space-y-3">
-              <input [(ngModel)]="c.name" 
-              type="text"
-              maxlength="100"
-              placeholder="Chapter Name *"
-                class="w-full border border-gray-300 px-3 py-2 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none" />
+            <div *ngFor="let c of t.chapters; let i=index" class="ml-4 border p-3 rounded">
 
-              <input [(ngModel)]="c.videoUrl" 
-              
-              placeholder="Video URL *"
-                class="w-full border border-gray-300 px-3 py-2 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none" />
+              <input [(ngModel)]="c.name" placeholder="Chapter Name"
+                class="w-full border px-2 py-1 rounded mb-2" />
 
-              <input [(ngModel)]="c.studyMaterialUrl" placeholder="Study Material URL *"
-                class="w-full border border-gray-300 px-3 py-2 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none" />
+              <input [(ngModel)]="c.videoUrl" placeholder="Video URL"
+                class="w-full border px-2 py-1 rounded mb-2" />
+
+              <input [(ngModel)]="c.studyMaterialUrl" placeholder="Study Material URL"
+                class="w-full border px-2 py-1 rounded mb-2" />
+
+              <input [(ngModel)]="c.displayOrder" type="number" placeholder="Chapter Display Order"
+                class="w-full border px-2 py-1 rounded" />
+
             </div>
 
           </div>
 
         </div>
 
-      </div>
+      </ng-container>
 
     </div>
 
-    <!-- STEP 4 -->
-    <div *ngIf="step===4 && data.courseTypeId==1" class="space-y-4">
+    <!-- STEP 3 (VIDEO ONLY) -->
+    <div *ngIf="step===3 && data.courseTypeId==1" class="space-y-4">
 
-      <input [(ngModel)]="searchTeacher"
-             (input)="filterTeachers()"
-             placeholder="Search Teacher"
-             class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none" />
+      <input [(ngModel)]="searchTeacher" (input)="filterTeachers()" placeholder="Search Teacher"
+        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
       <div class="border border-gray-200 rounded-xl max-h-40 overflow-y-auto">
-        <div *ngFor="let t of filteredTeachers"
-             (click)="addTeacher(t)"
-             class="px-4 py-2 hover:bg-blue-50 cursor-pointer">
+        <div *ngFor="let t of filteredTeachers" (click)="addTeacher(t)"
+          class="px-4 py-2 hover:bg-blue-50 cursor-pointer">
           {{t.fullName}}
         </div>
       </div>
 
       <div class="flex flex-wrap gap-2">
         <span *ngFor="let t of data.teachers"
-              class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm">
+          class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm">
           {{t.fullName}}
         </span>
       </div>
 
-      <input [(ngModel)]="data.price" 
-      type="number"
-      min="0"
-      max="100000000"
-      placeholder="Price *"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none" />
+      <input [(ngModel)]="data.price" type="number" placeholder="Price *"
+        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
-      <input [(ngModel)]="data.validityDays" 
-      type="number"
-      min="1"
-      max="4000"
-      placeholder="Validity Days *"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none" />
+      <input [(ngModel)]="data.validityDays" type="number" placeholder="Validity Days *"
+        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
     </div>
 
     <!-- FOOTER -->
-    <div class="flex justify-between items-center mt-8">
+    <div class="flex justify-between mt-6">
 
-      <!-- BACK -->
-      <button *ngIf="step > 1"
-              (click)="goBack()"
-              class="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200">
-        ← Back
-      </button>
+      <button *ngIf="step>1" (click)="goBack()" class="px-4 py-2 bg-gray-200 rounded">Back</button>
 
-      <div class="flex gap-3 ml-auto">
+      <div class="ml-auto flex gap-2">
 
-        <button (click)="cancel()"
-          class="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200">
-          Cancel
+        <button (click)="cancel()" class="px-4 py-2 bg-gray-200 rounded">Cancel</button>
+
+        <button *ngIf="step<3 && !(step===2 && data.courseTypeId!=1)"
+          [disabled]="step===1 && (!data.examId || !data.courseTypeId)"
+          (click)="next()"
+          class="px-4 py-2 bg-blue-600 text-white rounded">
+          Next
         </button>
 
-        <button *ngIf="step<4 && !(step===2 && data.courseTypeId!=1)"
-                (click)="next()"
-                class="px-5 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow">
-          Next →
-        </button>
-
-        <button *ngIf="(step===2 && data.courseTypeId!=1) || step===4"
-                (click)="createCourse()"
-                class="px-5 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 shadow">
+        <button *ngIf="(step===2 && data.courseTypeId!=1) || step===3"
+          (click)="createCourse()"
+          class="px-4 py-2 bg-green-600 text-white rounded">
           Create
         </button>
 
       </div>
-
     </div>
 
   </div>

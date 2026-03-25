@@ -29,11 +29,10 @@ export class CreateCourseComponent implements OnInit {
     description: '',
     thumbnailUrl: '',
     examId: null,
-    examName: '',
     courseTypeId: '',
     price: '',
     validityDays: '',
-    subject: { name: '', displayOrder: '' },
+    subject: { name: '', description: '', iconUrl: '', displayOrder: 1 },
     topics: [],
     teachers: []
   };
@@ -83,7 +82,7 @@ export class CreateCourseComponent implements OnInit {
 
     this.data.topics.push({
       name: '',
-      displayOrder: '',
+      displayOrder: 1,
       chapters: [],
       expanded: true
     });
@@ -96,177 +95,113 @@ export class CreateCourseComponent implements OnInit {
   addChapter(topic: any) {
     topic.chapters.push({
       name: '',
-      displayOrder: '',
+      displayOrder: 1,
       videoUrl: '',
       studyMaterialUrl: ''
     });
   }
 
   deleteTopic(topic: any) {
-    const confirmDelete = confirm('Delete this topic?');
-    if (!confirmDelete) return;
-
     const index = this.data.topics.indexOf(topic);
-    if (index > -1) {
-      this.data.topics.splice(index, 1);
-    }
+    if (index > -1) this.data.topics.splice(index, 1);
   }
 
   deleteChapter(topic: any, index: number) {
-    const confirmDelete = confirm('Delete this chapter?');
-    if (!confirmDelete) return;
-
     topic.chapters.splice(index, 1);
   }
 
   // ------------------ NAVIGATION ------------------
-
-
-  goBack() {
-    if (this.step > 1) {
-      this.step--;
-    } else {
-      // optional: close dialog if already on first step
-      this.close.emit();
-    }
-  }
-
-
-  next() {
-
-  // STEP 1
-  if (this.step === 1) {
-    if (!this.data.title?.trim()) return alert('Enter Course Name');
-    if (!this.data.description?.trim()) return alert('Enter Description');
-    if (!this.data.examId) return alert('Select Exam');
-    if (!this.data.courseTypeId) return alert('Select Course Type');
-  }
-
-  // STEP 2 (NON VIDEO)
-  if (this.step === 2 && this.data.courseTypeId != 1) {
-
-    const price = Number(this.data.price);
-    const days = Number(this.data.validityDays);
-
-    if (isNaN(price) || price < 0) {
-      return alert('Price must be 0 or greater');
-    }
-
-    if (isNaN(days) || days < 1) {
-      return alert('Validity must be at least 1 day');
-    }
-  }
-
-  // STEP 2 (VIDEO)
-  if (this.step === 2 && this.data.courseTypeId == 1) {
-    if (!this.data.subject.name?.trim()) {
-      return alert('Enter Subject Name');
-    }
-  }
-
-  // STEP 3 (TOPICS + CHAPTERS)
-  if (this.step === 3 && this.data.courseTypeId == 1) {
-
-    if (!this.data.topics || this.data.topics.length === 0) {
-      return alert('Add at least one topic');
-    }
-
-    for (let topic of this.data.topics) {
-
-      if (!topic.name?.trim()) {
-        return alert('Topic name required');
-      }
-
-      if (!topic.chapters || topic.chapters.length === 0) {
-        return alert(`Topic "${topic.name || 'New Topic'}" must have at least one chapter`);
-      }
-
-      for (let ch of topic.chapters) {
-        if (!ch.name?.trim()) return alert('Chapter name required');
-        if (!ch.videoUrl?.trim()) return alert('Video URL required');
-      }
-    }
-  }
-
-  this.step++;
-}
-
-  cancel() {
-    this.close.emit();
-  }
+  goBack() { if (this.step > 1) this.step--; else this.close.emit(); }
+  next() { this.step++; }
+  cancel() { this.close.emit(); }
 
   // ------------------ FINAL CREATE ------------------
   async createCourse() {
 
-  // ✅ FINAL VALIDATION FIRST
-  const price = Number(this.data.price);
-  const days = Number(this.data.validityDays);
+    // ------------------ VALIDATIONS ------------------
+    if (!this.data.title?.trim()) return alert('Enter Course Name');
+    if (!this.data.description?.trim()) return alert('Enter Description');
+    if (!this.data.examId) return alert('Select Exam');
+    if (!this.data.courseTypeId) return alert('Select Course Type');
+    if (!this.data.teachers?.length) return alert('Select at least one teacher');
 
-  if (isNaN(price) || price < 0) {
-    return alert('Invalid price');
-  }
+    const price = Number(this.data.price);
+    const days = Number(this.data.validityDays);
 
-  if (isNaN(days) || days < 1) {
-    return alert('Invalid validity days');
-  }
-
-  try {
-
-    let subjectId = null;
+    if (isNaN(price) || price < 0) return alert('Invalid price');
+    if (isNaN(days) || days < 1) return alert('Invalid validity days');
 
     if (this.data.courseTypeId == 1) {
-
-      const subject: any = await this.service.createSubject(
-        this.data.examId,
-        this.data.subject
-      ).toPromise();
-
-      subjectId = subject.id;
-
-      for (let topic of this.data.topics) {
-
-        const t: any = await this.service.createTopic({
-          name: topic.name,
-          displayOrder: topic.displayOrder,
-          subjectId
-        }).toPromise();
-
-        for (let ch of topic.chapters) {
-
-          const c: any = await this.service.createChapter({
-            name: ch.name,
-            displayOrder: ch.displayOrder,
-            topicId: t.id
-          }).toPromise();
-
-          await this.service.createVideo({
-            title: ch.name,
-            videoUrl: ch.videoUrl,
-            studyMaterialUrl: ch.studyMaterialUrl,
-            displayOrder: ch.displayOrder,
-            chapterId: c.id
-          }).toPromise();
-        }
-      }
+      if (!this.data.subject.name?.trim()) return alert('Enter Subject Name');
+      if (!this.data.subject.description?.trim()) this.data.subject.description = 'Default description';
+      if (!this.data.subject.iconUrl?.trim()) this.data.subject.iconUrl = 'default-icon.png';
     }
 
-    await this.service.createCourse({
-      title: this.data.title,
-      description: this.data.description,
-      thumbnailUrl: this.data.thumbnailUrl,
-      price,
-      validityDays: days,
-      examId: this.data.examId,
-      subjectId,
-      courseTypeId: Number(this.data.courseTypeId)
-    }).toPromise();
+    try {
+      let subjectId: number | null = null;
 
-    alert('Course Created Successfully ✅');
-    this.close.emit();
+      // ---------- CREATE SUBJECT ----------
+      if (this.data.courseTypeId == 1) {
+        const subjectPayload = {
+          name: this.data.subject.name,
+          description: this.data.subject.description,
+          iconUrl: this.data.subject.iconUrl,
+          examId: this.data.examId
+        };
+        const subject: any = await this.service.createSubject(this.data.examId, subjectPayload).toPromise();
+        subjectId = subject.id;
 
-  } catch (e) {
-    console.error(e);
-    alert('Error creating course ❌');
+        // ---------- CREATE TOPICS, CHAPTERS, VIDEOS ----------
+        for (let topic of this.data.topics) {
+          const t: any = await this.service.createTopic({
+            name: topic.name,
+            displayOrder: Number(topic.displayOrder),
+            subjectId
+          }).toPromise();
+
+          for (let ch of topic.chapters) {
+            const c: any = await this.service.createChapter({
+              name: ch.name,
+              displayOrder: Number(ch.displayOrder),
+              topicId: t.id
+            }).toPromise();
+
+            await this.service.createVideo({
+              title: ch.name,
+              videoUrl: ch.videoUrl,
+              studymaterialUrl: ch.studyMaterialUrl, // correct field name
+              displayOrder: Number(ch.displayOrder),
+              chapterId: c.id
+            }).toPromise();
+          }
+        }
+      }
+
+      // ---------- CREATE COURSE ----------
+      const coursePayload = {
+        title: this.data.title,
+        description: this.data.description,
+        thumbnailUrl: this.data.thumbnailUrl,
+        price,
+        validityDays: days,
+        examId: this.data.examId,
+        subjectId,
+        courseTypeId: Number(this.data.courseTypeId),
+        teacherId: this.data.teachers[0].id
+      };
+
+      console.log('Course Payload:', coursePayload);
+
+      await this.service.createCourse(coursePayload).toPromise();
+
+      alert('Course Created Successfully ✅');
+      this.close.emit();
+
+    } catch (e: any) {
+      console.error('FULL ERROR:', e);
+      if (e.status === 403) alert('Access Denied (403) - Check Token / Role or payload fields');
+      else if (e.status === 401) alert('Unauthorized (401) - Please login again');
+      else alert('Error creating course ❌');
+    }
   }
-}
 }
