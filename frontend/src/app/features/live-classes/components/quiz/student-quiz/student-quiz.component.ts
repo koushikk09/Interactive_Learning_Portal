@@ -131,7 +131,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.quizApi.startQuiz(this.selectedQuiz.quizId, this.studentId).subscribe({
+    this.quizApi.startQuiz(this.selectedQuiz.quizId).subscribe({
       next: (attempt) => {
         this.attemptId = attempt.attemptId;
         this.selectedAnswers = {};
@@ -178,7 +178,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
    * Output: Does not return a value.
    */
   goBack(): void {
-    this.router.navigate(['/live/student']);
+    this.router.navigate(['/student', 'live-sessions']);
   }
 
   /**

@@ -68,7 +68,7 @@ export interface PollCreateRequest {
 
 // Request body for voting in a live poll.
 export interface PollVoteRequest {
-  studentId: number;
+  studentId?: number;
   option: string;
 }
 
@@ -183,12 +183,15 @@ export class LiveSessionService {
    * Inputs: filters - Optional teacher, course, and subject id filters.
    * Output: Returns an observable with lookup collections.
    */
-  getLiveClassLookups(filters?: { teacherIds?: number[]; courseIds?: number[]; subjectIds?: number[] }): Observable<LiveClassLookups> {
+  getLiveClassLookups(
+    filters?: { teacherIds?: number[]; courseIds?: number[]; subjectIds?: number[] },
+    role: 'teacher' | 'student' = 'teacher',
+  ): Observable<LiveClassLookups> {
     const params: Record<string, string | string[]> = {};
     if (filters?.teacherIds?.length) params['teacherIds'] = filters.teacherIds.map(String);
     if (filters?.courseIds?.length) params['courseIds'] = filters.courseIds.map(String);
     if (filters?.subjectIds?.length) params['subjectIds'] = filters.subjectIds.map(String);
-    return this.http.get<LiveClassLookups>(`${this.baseUrl}/teacher/live-classes/lookups`, { params });
+    return this.http.get<LiveClassLookups>(`${this.baseUrl}/${role}/live-classes/lookups`, { params });
   }
 
   /**
@@ -286,7 +289,9 @@ export class LiveSessionService {
    * Output: Returns an observable with the backend response text.
    */
   deleteClass(id: number): Observable<string> {
-    return this.http.delete(`${this.baseUrl}/teacher/live-classes/${id}`, { responseType: 'text' }) as Observable<string>;
+    return this.http.put(`${this.baseUrl}/teacher/live-classes/${id}`, { delete: true }, {
+      responseType: 'text',
+    }) as Observable<string>;
   }
 
   /**
@@ -294,10 +299,25 @@ export class LiveSessionService {
    * Inputs: id - Live class id, studentId - Student id.
    * Output: Returns an observable with the joined live class.
    */
-  joinClassAsStudent(id: number, studentId: number): Observable<LiveClass> {
-    return this.http.post<LiveClass>(`${this.baseUrl}/student/live-classes/${id}/join`, {}, {
-      params: { studentId: String(studentId) },
-    });
+  joinClassAsStudent(id: number, studentId?: number): Observable<LiveClass> {
+    const params: Record<string, string> = {};
+    if (studentId && studentId > 0) {
+      params['studentId'] = String(studentId);
+    }
+    return this.http.post<LiveClass>(`${this.baseUrl}/student/live-classes/${id}/join`, {}, { params });
+  }
+
+  /**
+   * Purpose: Marks a student as leaving a live class.
+   * Inputs: id - Live class id, studentId - Student id.
+   * Output: Returns an observable with the updated live class.
+   */
+  leaveClassAsStudent(id: number, studentId?: number): Observable<LiveClass> {
+    const params: Record<string, string> = {};
+    if (studentId && studentId > 0) {
+      params['studentId'] = String(studentId);
+    }
+    return this.http.post<LiveClass>(`${this.baseUrl}/student/live-classes/${id}/leave`, {}, { params });
   }
 
   /**
@@ -359,8 +379,8 @@ export class LiveSessionService {
    * Inputs: liveClassId - Live class id.
    * Output: Returns an observable with poll records.
    */
-  getPollsByClass(liveClassId: number): Observable<Poll[]> {
-    return this.http.get<Poll[]>(`${this.baseUrl}/polls/teacher/live-class/${liveClassId}`);
+  getPollsByClass(liveClassId: number, role: 'teacher' | 'student' = 'teacher'): Observable<Poll[]> {
+    return this.http.get<Poll[]>(`${this.baseUrl}/polls/${role}/live-class/${liveClassId}`);
   }
 
   /**

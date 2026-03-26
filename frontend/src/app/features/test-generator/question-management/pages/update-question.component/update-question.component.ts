@@ -64,7 +64,7 @@ export class UpdateQuestionComponent implements OnInit {
 
     /* Decode JWT */
 
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("token");
 
     if (token) {
       const decoded = this.decodeJwt(token);
