@@ -29,7 +29,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 // ADD this method
 private restoreProfile() {
   if (!this.profileService.getProfile()) {
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     if (token) {
       this.http.get<any>('http://localhost:8080/api/auth/me', {
         headers: { Authorization: `Bearer ${token}` }
@@ -71,8 +71,8 @@ private restoreProfile() {
  logout() {
   this.showUserDropdown = false;
   this.profileService.clearProfile();
-  localStorage.removeItem('token');
-  localStorage.removeItem('role');
+  sessionStorage.removeItem('token');
+  sessionStorage.removeItem('role');
   this.router.navigate(['/login']);
 }
 

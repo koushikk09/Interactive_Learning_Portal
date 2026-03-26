@@ -69,9 +69,9 @@ export class StudentRecordingComponent implements OnInit {
   ngOnInit(): void {
     const user = this.session.getSession();
     if (!user || user.role !== 'student') {
-      const rawRole = this.appAuth.getUserRole() ?? localStorage.getItem('role');
+      const rawRole = this.appAuth.getUserRole() ?? sessionStorage.getItem('role');
       const role = (rawRole || '').toUpperCase();
-      const rawUserId = this.appAuth.getUserId() ?? Number(localStorage.getItem('userId'));
+      const rawUserId = this.appAuth.getUserId() ?? Number(sessionStorage.getItem('userId'));
       const validUserId = Number.isFinite(Number(rawUserId)) && Number(rawUserId) > 0 ? Number(rawUserId) : null;
 
       if (role === 'STUDENT') {

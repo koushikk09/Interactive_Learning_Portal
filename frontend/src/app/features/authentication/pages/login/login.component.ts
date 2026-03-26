@@ -75,8 +75,8 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       next: (response: any) => {
 
         console.log("BACKEND RESPONSE:", response);
-        localStorage.setItem("token",response.token);
-        localStorage.setItem("role",response.role);
+        sessionStorage.setItem("token",response.token);
+        sessionStorage.setItem("role",response.role);
          this.http.get<any>('http://localhost:8080/api/auth/me', {
         headers: { Authorization: `Bearer ${response.token}` }
       }).subscribe(profile => {
@@ -130,7 +130,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       email:this.email,
       password:this.password
     }).subscribe((response:any)=>{
-      localStorage.setItem("token",response.token);
+      sessionStorage.setItem("token",response.token);
       this.showPopup=false;
       this.redirectByRole(response.role);
     });

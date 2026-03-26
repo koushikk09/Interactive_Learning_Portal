@@ -10,7 +10,7 @@ export class CourseService {
 
   // Common headers with Bearer token
   private getHeaders() {
-    const token = localStorage.getItem('token') || '';
+    const token = sessionStorage.getItem('token') || '';
     return new HttpHeaders({
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json'

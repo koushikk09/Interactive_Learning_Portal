@@ -31,7 +31,7 @@ const normalizeRole = (value?: string | null): LiveRole | null => {
  */
 const resolveRole = (appAuth: AppAuth): LiveRole | null => {
   const tokenRole = appAuth.getUserRole();
-  const storedRole = localStorage.getItem('role');
+  const storedRole = sessionStorage.getItem('role');
   // Prefer the token role first and fall back to the stored role if needed.
   return normalizeRole(tokenRole ?? storedRole);
 };
@@ -80,7 +80,7 @@ export const liveClassesRedirectGuard: CanActivateFn = () => {
   const liveAuth = inject(LiveSessionAuth);
 
   const role = resolveRole(appAuth);
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
   if (!role || !token) {
     return router.createUrlTree(['/login']);
   }
@@ -103,7 +103,7 @@ export const liveClassesSessionGuard: CanActivateFn = (route) => {
   const liveAccess = inject(LiveClassAccessService);
 
   const role = resolveRole(appAuth);
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
   const skipAccess = route.queryParamMap?.get('skipAccess') === '1';
   if (!role || !token) {
     return router.createUrlTree(['/login']);
