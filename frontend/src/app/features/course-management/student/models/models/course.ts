@@ -14,8 +14,8 @@ export interface Course {
   isActive: boolean;
   enrollmentCount: number;
 
-  exam: Exam;
-  subject: Subject;     // single subject
+  exam: Exam | null;
+  subject: Subject | null;     // single subject
   subjects: Subject[];  // multiple subjects (optional)
 
   courseType: CourseType;

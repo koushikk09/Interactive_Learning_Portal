@@ -22,10 +22,10 @@ export class AuthService {
    */
   private getStorage(): Storage | null {
     try {
-      if (typeof globalThis === 'undefined' || !('localStorage' in globalThis)) {
+      if (typeof globalThis === 'undefined' || !('sessionStorage' in globalThis)) {
         return null;
       }
-      return globalThis.localStorage;
+      return globalThis.sessionStorage;
     } catch {
       return null;
     }

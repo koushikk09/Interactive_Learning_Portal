@@ -16,4 +16,6 @@ public interface TestRepository extends JpaRepository<Test, Long> {
     Optional<Test> findByTitleIgnoreCase(String title);
 
     List<Test> findByCreatedBy(Long createdBy);
+
+    Optional<Test> findByIdAndCreatedBy(Long id, Long createdBy);
 }

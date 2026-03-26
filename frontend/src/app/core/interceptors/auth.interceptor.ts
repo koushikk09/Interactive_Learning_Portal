@@ -7,7 +7,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const router = inject(Router);
 
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
 
   let clonedReq = req;
 
