@@ -217,16 +217,16 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
 
   }
 
- submitTest(): void {
+submitTest(): void {
 
   this.stopTimer();
 
-  const responses = Object.entries(this.selectedAnswers).map(
-    ([questionId, optionId]) => ({
-      questionId: Number(questionId),
-      selectedOptionId: optionId
-    })
-  );
+  const responses = this.questions
+    .filter(q => this.selectedAnswers[q.questionId])
+    .map(q => ({
+      attemptQuestionId: q.attemptQuestionId,
+      selectedOptionId: this.selectedAnswers[q.questionId]
+    }));
 
   const payload = {
     testId: this.testId,
@@ -236,11 +236,11 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
   console.log('Submitting test payload:', payload);
 
   this.customTestsService
-    .submitTest(payload, this.response.id)
+    .submitTest(payload, this.response?.id)
     .subscribe({
       next: (res) => {
 
-        console.log( res);
+        console.log('Submit response:', res);
 
         alert(`Test submitted! You answered ${this.attemptedCount} out of ${this.totalQuestions} questions.`);
 
@@ -253,5 +253,4 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
     });
 
 }
-
 }
