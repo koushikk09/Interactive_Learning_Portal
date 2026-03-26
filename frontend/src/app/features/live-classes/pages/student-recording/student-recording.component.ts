@@ -120,7 +120,7 @@ export class StudentRecordingComponent implements OnInit {
    * Output: Does not return a value.
    */
   backToSessions(): void {
-    this.router.navigate(['/student/live-sessions']);
+    this.router.navigate(['/student', 'live-sessions']);
   }
 
   /**
@@ -350,7 +350,7 @@ export class StudentRecordingComponent implements OnInit {
    */
   private loadTeacherName(teacherId: number): void {
     if (!Number.isFinite(teacherId) || teacherId <= 0 || this.teacherName) return;
-    this.api.getLiveClassLookups({ teacherIds: [teacherId] }).subscribe({
+    this.api.getLiveClassLookups({ teacherIds: [teacherId] }, 'student').subscribe({
       next: (lookups) => {
         const match = (lookups.teachers ?? []).find((t) => t.id === teacherId);
         this.teacherName = match?.name ?? `Teacher ${teacherId}`;
