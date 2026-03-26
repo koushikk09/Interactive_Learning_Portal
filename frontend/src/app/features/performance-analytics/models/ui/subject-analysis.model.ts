@@ -27,7 +27,7 @@ export interface SubjectAnalysis {
 }
 
 export interface TopicAnalysis {
-    name: string;
+    topic: string;
     correct: number;
     total: number;
 }

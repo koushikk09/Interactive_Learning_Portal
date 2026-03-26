@@ -1,255 +1,269 @@
+<!-- =========================================================
+Author: Srujana
+Component: TestReport Page
+=========================================================
+Purpose:
+Unified analytics dashboard with:
+- Standardized pill UI using Tailwind
+- Fully merged components
+- Clean, scalable UI system
+
+Design System:
+All pills follow same base structure:
+- px-3 py-1.5
+- rounded-lg
+- text-xs font-medium
+- flex gap-1
+========================================================= -->
+
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 analytics-container">
 
-  <!-- HEADER -->
+  <!-- ================= HEADER ================= -->
   <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-8">
 
-    <!-- LEFT SIDE -->
-    <div class="flex flex-col">
-
-      <h1 class="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 leading-tight tracking-tight">
+    <div>
+      <h1 class="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900">
         {{ store.testInfo()?.title }}
       </h1>
 
-      <div class="flex items-center gap-2 mt-2">
-        <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-        <p class="text-xs sm:text-sm font-medium text-gray-500">
-          Completed on {{ store.testInfo()?.completedAt | date:'medium' }}
-        </p>
-      </div>
-
+      <p class="text-sm text-gray-500 mt-2">
+        Completed on {{ store.testInfo()?.completedAt | date:'medium' }}
+      </p>
     </div>
 
-
-    <!-- RIGHT SIDE ACTIONS -->
-    <div class="flex items-center gap-3">
-
-      <button
-        class="bg-blue-600 text-white text-sm font-semibold px-6 py-2.5 rounded-xl hover:bg-blue-700 transition shadow-sm hover:shadow-md active:scale-95 whitespace-nowrap">
-        View Solutions
-      </button>
-
-    </div>
+    <button class="allow-click bg-blue-600 text-white px-6 py-2.5 rounded-xl">
+      View Solutions
+    </button>
 
   </div>
 
-
-  <!-- SUBJECT FILTER -->
+  <!-- ================= FILTER ================= -->
   <div class="mb-8">
     <app-subject-filter></app-subject-filter>
   </div>
 
+  <!-- ================= MAIN ================= -->
+  <div class="flex flex-col gap-6">
 
-  <!-- MAIN CONTENT -->
-  <div class="flex flex-col gap-6 mt-6">
-
-    <!-- METRIC CARDS -->
+    <!-- SCORE -->
     <app-score-summary></app-score-summary>
 
-    <!-- CHART ROW -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-      @if (!store.isSubjectView()) {
+    <!-- GLOBAL VIEW -->
+    @if (!store.isSubjectView()) {
 
       @if (!store.isSingleSubject()) {
-      <app-subject-breakdown></app-subject-breakdown>
+        <app-performance-overview></app-performance-overview>
       }
 
       @if (store.isSingleSubject()) {
-      <app-attempt-analysis></app-attempt-analysis>
+        <app-attempt-analysis></app-attempt-analysis>
       }
-
-      <app-difficulty-breakdown></app-difficulty-breakdown>
-
-      }
-
-      @if (store.isSubjectView()) {
-
-      <!-- SUBJECT PERFORMANCE -->
-      <app-analytics-chart-card [title]="store.isSubjectView() ? 'Subject Performance' : 'Subject-wise Performance'">
-
-        <app-bar-chart [labels]="store.isSubjectView() ? ['Correct','Wrong','Unattempted'] : store.subjectList().slice(1)" 
-            [datasets]="store.isSubjectView() ? [
-              {
-                label:'Questions',
-                data: store.subjectPerformance(),
-                backgroundColor:['#22c55e','#ef4444','#94a3b8']
-              }
-            ] : store.subjectPerformanceValues()">
-        </app-bar-chart>
-
-        <!-- Summary Pills -->
-        <div class="mt-6 flex flex-wrap gap-3">
-          @for (s of store.subjects(); track s.subject) {
-            @if (!store.isSubjectView() || s.subject === store.selectedSubject()) {
-              <div class="px-3 py-1.5 rounded-lg flex items-center gap-2 text-[10px] sm:text-[11px] font-bold border"
-                   [ngClass]="{
-                     'bg-blue-50/50 border-blue-100 text-blue-700': s.subject === 'Physics',
-                     'bg-emerald-50/50 border-emerald-100 text-emerald-700': s.subject === 'Chemistry',
-                     'bg-orange-50/50 border-orange-100 text-orange-700': s.subject === 'Mathematics'
-                   }">
-                <span class="mr-1 text-gray-900 uppercase tracking-tight">{{ s.subject }}</span>
-                <span class="font-bold text-green-600">{{ s.correct }}</span>
-                <span class="text-gray-400">/</span>
-                <span class="font-bold text-red-500">{{ s.wrong }}X</span>
-                <span class="ml-1 text-gray-400 font-medium">{{ s.unattempted }} skipped</span>
-              </div>
-            }
-          }
-        </div>
-
-      </app-analytics-chart-card>
-
-
-      <!-- DIFFICULTY DISTRIBUTION -->
-      <app-analytics-chart-card title="Difficulty Distribution">
-        @if (store.isSubjectView()) {
-          <div class="mb-4">
-            <span class="text-xs font-semibold px-2 py-1 rounded-full bg-purple-50 text-purple-600 mb-2 inline-block">
-               Distribution Analysis
-            </span>
-            <p class="text-xs text-gray-500">Distribution of questions across difficulty levels.</p>
-          </div>
-        }
-
-        <app-donut-chart [labels]="['Easy','Medium','Hard']" 
-                         [values]="store.isSubjectView() ? store.difficultyBreakdown() : store.difficultyDistributionValues()">
-        </app-donut-chart>
-
-        @if (!store.isSubjectView()) {
-           <div class="mt-6 flex flex-wrap gap-4 justify-center">
-             @for (d of store.difficultyValues(); track d.label) {
-               <div class="flex items-center gap-2">
-                 <span class="text-[10px] font-bold text-gray-500 uppercase">{{ d.label }}</span>
-                 <span class="text-xs font-bold text-blue-600">{{ d.value }} Qs</span>
-               </div>
-             }
-           </div>
-        }
-
-      </app-analytics-chart-card>
-
-      }
-
-    </div>
-
-
-
-    <!-- ACCURACY + TIME -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-      @if (!store.isSubjectView()) {
-
-      <app-accuracy-analysis></app-accuracy-analysis>
-      
-      <!-- SUBJECT TIME ANALYSIS (ALL) -->
-      <app-analytics-chart-card title="Subject Time Analysis">
-         <app-bar-chart [labels]="store.subjectList().slice(1)" [datasets]="[
-            {
-              label: 'Time (minutes)',
-              data: store.timeValues().map(v => v.time),
-              backgroundColor: ['#6366f1', '#10b981', '#f59e0b']
-            }
-         ]"></app-bar-chart>
-
-         <div class="mt-6 flex flex-wrap gap-3">
-          @for (s of store.subjects(); track s.subject) {
-            <div class="px-3 py-1.5 rounded-lg flex items-center gap-2 text-[10px] sm:text-[11px] font-bold border"
-                 [ngClass]="{
-                   'bg-blue-50/50 border-blue-100 text-blue-700': s.subject === 'Physics',
-                   'bg-emerald-50/50 border-emerald-100 text-emerald-700': s.subject === 'Chemistry',
-                   'bg-orange-50/50 border-orange-100 text-orange-700': s.subject === 'Mathematics'
-                 }">
-              <span class="mr-1 text-gray-900 uppercase tracking-tight">{{ s.subject }}</span>
-              <span class="font-bold">{{ s.timeTaken }} min</span>
-              <span class="text-gray-400">•</span>
-              <span class="text-gray-500 font-medium">{{ (s.timeTaken / s.questions).toFixed(2) }} min/Q</span>
-            </div>
-          }
-         </div>
-      </app-analytics-chart-card>
-
-      }
-
-      @if (store.isSubjectView()) {
-
-      <!-- ACCURACY -->
-      <app-analytics-chart-card title="Accuracy by Difficulty">
-
-        <div class="mb-4">
-          <span class="text-xs font-semibold px-2 py-1 rounded-full"
-                [ngClass]="store.subjectAnalysis()?.accuracy ?? 0 > 70 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'">
-            {{ store.subjectAnalysis()?.accuracy ?? 0 > 70 ? 'Strong Accuracy' : 'Focus Required' }}
-          </span>
-        </div>
-
-        <app-bar-chart [labels]="['Easy','Medium','Hard']" [datasets]="[
-          {
-            label:'Accuracy %',
-            data: store.difficultyAccuracy(),
-            backgroundColor:'#6366f1'
-          }
-        ]">
-        </app-bar-chart>
-
-      </app-analytics-chart-card>
-
-
-      <!-- TIME -->
-      <app-analytics-chart-card title="Subject Time Analysis">
-
-        <app-bar-chart [labels]="['Time Spent']" [datasets]="[
-          {
-            label: store.selectedSubject(),
-            data: [store.subjectAnalysis()?.timeSpent],
-            backgroundColor:'#22c55e'
-          }
-        ]">
-        </app-bar-chart>
-
-        <div class="mt-6 flex">
-          <div class="px-3 py-1.5 rounded-lg flex items-center gap-2 text-[11px] font-bold border"
-               [ngClass]="{
-                 'bg-blue-50/50 border-blue-100 text-blue-700': store.selectedSubject() === 'Physics',
-                 'bg-emerald-50/50 border-emerald-100 text-emerald-700': store.selectedSubject() === 'Chemistry',
-                 'bg-orange-50/50 border-orange-100 text-orange-700': store.selectedSubject() === 'Mathematics'
-               }">
-            <span class="mr-1 text-gray-900 uppercase tracking-tight">{{ store.selectedSubject() }}</span>
-            <span class="font-bold">{{ store.subjectAnalysis()?.timeSpent }} min</span>
-            <span class="text-gray-400">•</span>
-            <span class="text-gray-500 font-medium">{{ store.subjectAvgTime() }} min/Q</span>
-          </div>
-        </div>
-
-      </app-analytics-chart-card>
-
-      }
-
-    </div>
-
-
-    <!-- WEAK / STRONG -->
-    @if (!store.isSubjectView()) {
-
-    <app-weak-strong-analysis></app-weak-strong-analysis>
 
     }
 
+    <!-- SUBJECT VIEW -->
     @if (store.isSubjectView()) {
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- SUBJECT PERFORMANCE -->
+      <app-analytics-chart-card title="Subject Performance">
 
-      <app-analytics-progress-list title="Weak Topics" badgeText="Focus Here" badgeColor="bg-red-50 text-red-600"
-        [items]="store.weakTopicsReport()">
-      </app-analytics-progress-list>
+        <app-bar-chart
+          [labels]="['Correct','Wrong','Unattempted']"
+          [datasets]="[
+            {
+              label:'Questions',
+              data: store.subjectPerformance(),
+              backgroundColor:['#22c55e','#ef4444','#94a3b8']
+            }
+          ]">
+        </app-bar-chart>
 
-      <app-analytics-progress-list title="Strong Topics" badgeText="Well Done!"
-        badgeColor="bg-emerald-50 text-emerald-600" [items]="store.strongTopicsReport()">
-      </app-analytics-progress-list>
+      </app-analytics-chart-card>
 
-    </div>
+      <!-- DIFFICULTY -->
+      <app-analytics-chart-card title="Difficulty Distribution">
+
+        <app-donut-chart
+          [labels]="['Easy','Medium','Hard']"
+          [values]="store.difficultyBreakdown()">
+        </app-donut-chart>
+
+        <!-- PILLS -->
+        <div class="mt-4 flex flex-wrap gap-2">
+          @for (d of store.difficultyValues(); track d.label) {
+            <div class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 bg-indigo-50 text-indigo-600">
+              <span>{{ d.label }}</span>
+              <span>{{ d.value }} Qs</span>
+            </div>
+          }
+        </div>
+
+      </app-analytics-chart-card>
+
+      <!-- ACCURACY -->
+      <app-analytics-chart-card title="Accuracy">
+
+        <app-bar-chart
+          [labels]="['Easy','Medium','Hard']"
+          [datasets]="[
+            {
+              label:'Accuracy %',
+              data: store.difficultyAccuracy(),
+              backgroundColor:'#6366f1'
+            }
+          ]">
+        </app-bar-chart>
+
+      </app-analytics-chart-card>
+
+      <!-- TIME -->
+      <app-analytics-chart-card title="Time Analysis">
+
+        <app-bar-chart
+          [labels]="['Time']"
+          [datasets]="[
+            {
+              label: store.selectedSubject(),
+              data: [store.subjectAnalysis()?.timeSpent],
+              backgroundColor:'#22c55e'
+            }
+          ]">
+        </app-bar-chart>
+
+        <!-- PILLS -->
+        <div class="mt-4 flex flex-wrap gap-2">
+          <div class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 bg-gray-50 text-gray-700">
+            <span>{{ store.selectedSubject() }}</span>
+            <span>{{ store.subjectAnalysis()?.timeSpent }} min</span>
+            <span>{{ store.subjectAvgTime() }} min/Q</span>
+          </div>
+        </div>
+
+      </app-analytics-chart-card>
+
+      <!-- WEAK / STRONG -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+        <!-- WEAK -->
+        <app-analytics-chart-card title="Weak Topics" subtitle="Areas needing focus">
+
+          <div class="space-y-4">
+            <!-- Topics List with Enhanced Design -->
+            <div class="flex flex-wrap gap-3">
+              @for (t of store.weakTopicsReport(); track t.topic) {
+                <div class="group relative transform transition-all duration-300 hover:scale-105">
+                  <div class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-50 to-red-100 text-red-700 border border-red-200 shadow-sm hover:shadow-md hover:border-red-300 transition-all duration-300">
+                    <div class="flex flex-col items-center space-y-1">
+                      <span class="font-bold text-red-800">{{ t.topic }}</span>
+                      <div class="flex items-center gap-2 text-xs text-red-600 font-medium bg-red-50 px-2 py-1 rounded-full">
+                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                          <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>{{ t.correct }}/{{ t.total }}</span>
+                        <span class="text-red-500">({{ (t.correct / t.total * 100) | number:'1.0-1' }}%)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- Enhanced Summary Message -->
+            @if (store.weakTopicsReport().length > 0) {
+              <div class="mt-6 p-4 bg-gradient-to-r from-red-50 to-orange-50 rounded-xl border border-red-200 shadow-sm">
+                <div class="flex items-start gap-3">
+                  <div class="flex-shrink-0 p-2 bg-red-100 rounded-full">
+                    <svg class="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                  </div>
+                  <div class="flex-1">
+                    <p class="text-sm font-bold text-red-800 mb-1">Focus Areas Need Attention</p>
+                    <p class="text-xs text-red-600 leading-relaxed">These topics need more practice. Consider reviewing fundamentals and attempting targeted exercises to improve your performance.</p>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div class="mt-6 p-4 bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl border border-gray-200 shadow-sm">
+                <div class="flex items-start gap-3">
+                  <div class="flex-shrink-0 p-2 bg-green-100 rounded-full">
+                    <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                  </div>
+                  <div class="flex-1">
+                    <p class="text-sm font-bold text-green-800 mb-1">No Weak Areas!</p>
+                    <p class="text-xs text-green-600 leading-relaxed">Excellent work! You're performing consistently across all topics. Keep up the great momentum!</p>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+        </app-analytics-chart-card>
+
+        <!-- STRONG -->
+        <app-analytics-chart-card title="Strong Topics" subtitle="Your strengths">
+
+          <div class="space-y-4">
+            <!-- Topics List with Enhanced Design -->
+            <div class="flex flex-wrap gap-3">
+              @for (t of store.strongTopicsReport(); track t.topic) {
+                <div class="group relative transform transition-all duration-300 hover:scale-105">
+                  <div class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-green-50 to-emerald-100 text-green-700 border border-green-200 shadow-sm hover:shadow-md hover:border-green-300 transition-all duration-300">
+                    <div class="flex flex-col items-center space-y-1">
+                      <span class="font-bold text-green-800">{{ t.topic }}</span>
+                      <div class="flex items-center gap-2 text-xs text-green-600 font-medium bg-green-50 px-2 py-1 rounded-full">
+                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                        </svg>
+                        <span>{{ t.correct }}/{{ t.total }}</span>
+                        <span class="text-green-500">({{ (t.correct / t.total * 100) | number:'1.0-1' }}%)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- Enhanced Summary Message -->
+            @if (store.strongTopicsReport().length > 0) {
+              <div class="mt-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200 shadow-sm">
+                <div class="flex items-start gap-3">
+                  <div class="flex-shrink-0 p-2 bg-green-100 rounded-full">
+                    <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                  </div>
+                  <div class="flex-1">
+                    <p class="text-sm font-bold text-green-800 mb-1">Outstanding Performance!</p>
+                    <p class="text-xs text-green-600 leading-relaxed">These are your strongest areas! Your hard work is paying off. Continue this excellent performance.</p>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div class="mt-6 p-4 bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl border border-gray-200 shadow-sm">
+                <div class="flex items-start gap-3">
+                  <div class="flex-shrink-0 p-2 bg-blue-100 rounded-full">
+                    <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/>
+                    </svg>
+                  </div>
+                  <div class="flex-1">
+                    <p class="text-sm font-bold text-blue-800 mb-1">Building Strengths</p>
+                    <p class="text-xs text-blue-600 leading-relaxed">Keep practicing to develop your strong areas. Consistency is key to excellence!</p>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+        </app-analytics-chart-card>
+
+      </div>
 
     }
 
   </div>
-
 </div>

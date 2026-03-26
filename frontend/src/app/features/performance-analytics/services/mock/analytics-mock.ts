@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose Mock service for analytics data
+ * This service provides mock data for test reports and subject analysis for development and testing
+ */
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { RawTestReport } from '../../models/ui/subject-performance.model';
@@ -75,12 +80,12 @@ export class AnalyticsMock {
         hard: 21
       },
       weakTopics: [
-        { name: "Mathematics: Calculus", correct: 1, total: 4 },
-        { name: "Physics: Electromagnetism", correct: 2, total: 5 }
+        { topic: "Mathematics: Calculus", correct: 1, total: 4 },
+        { topic: "Physics: Electromagnetism", correct: 2, total: 5 }
       ],
       strongTopics: [
-        { name: "Physics: Kinematics", correct: 5, total: 5 },
-        { name: "Chemistry: Organic Reactions", correct: 4, total: 5 }
+        { topic: "Physics: Kinematics", correct: 5, total: 5 },
+        { topic: "Chemistry: Organic Reactions", correct: 4, total: 5 }
       ]
 
     };
@@ -123,10 +128,10 @@ export class AnalyticsMock {
           hard: 0.5
         },
         strongTopics: [
-          { name: "Kinematics", correct: 5, total: 5 }
+          { topic: "Kinematics", correct: 5, total: 5 }
         ],
         weakTopics: [
-          { name: "Electromagnetism", correct: 2, total: 5 }
+          { topic: "Electromagnetism", correct: 2, total: 5 }
         ]
       },
 
@@ -155,10 +160,10 @@ export class AnalyticsMock {
           hard: 0.4
         },
         strongTopics: [
-          { name: "Organic Reactions", correct: 4, total: 5 }
+          { topic: "Organic Reactions", correct: 4, total: 5 }
         ],
         weakTopics: [
-          { name: "Hydrocarbons", correct: 1, total: 4 }
+          { topic: "Hydrocarbons", correct: 1, total: 4 }
         ]
       },
 
@@ -187,10 +192,10 @@ export class AnalyticsMock {
           hard: 0.33
         },
         strongTopics: [
-          { name: "Algebra", correct: 4, total: 5 }
+          { topic: "Algebra", correct: 4, total: 5 }
         ],
         weakTopics: [
-          { name: "Calculus", correct: 1, total: 4 }
+          { topic: "Calculus", correct: 1, total: 4 }
         ]
       }
 

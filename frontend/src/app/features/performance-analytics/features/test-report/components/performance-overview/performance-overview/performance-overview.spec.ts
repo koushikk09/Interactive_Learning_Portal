@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { SubjectAccuracy } from './subject-accuracy';
+import { PerformanceOverview } from './performance-overview';
 
-describe('SubjectAccuracy', () => {
-  let component: SubjectAccuracy;
-  let fixture: ComponentFixture<SubjectAccuracy>;
+describe('PerformanceOverview', () => {
+  let component: PerformanceOverview;
+  let fixture: ComponentFixture<PerformanceOverview>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SubjectAccuracy]
+      imports: [PerformanceOverview]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(SubjectAccuracy);
+    fixture = TestBed.createComponent(PerformanceOverview);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
