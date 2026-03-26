@@ -2,6 +2,7 @@ import { Component, EventEmitter, Output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CourseService } from '../../services/create-course';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-create-course',
@@ -32,12 +33,17 @@ export class CreateCourseComponent implements OnInit {
     courseTypeId: '',
     price: '',
     validityDays: '',
-    subject: { name: '', description: '', iconUrl: '', displayOrder: 1 },
-    topics: [],
-    teachers: []
+    subject: {
+      name: '',
+      description: '',
+      iconUrl: '',
+      displayOrder: 1
+    },
+    teachers: [],
+    isActive: 0
   };
 
-  constructor(private service: CourseService) { }
+  constructor(private service: CourseService) {}
 
   ngOnInit() {
     this.service.getExams().subscribe(res => {
@@ -51,7 +57,6 @@ export class CreateCourseComponent implements OnInit {
     });
   }
 
-  // ------------------ SEARCH ------------------
   filterExams() {
     this.filteredExams = this.exams.filter(e =>
       e.name.toLowerCase().includes(this.searchExam.toLowerCase())
@@ -62,6 +67,7 @@ export class CreateCourseComponent implements OnInit {
     this.data.examId = e.id;
     this.searchExam = e.name;
     this.filteredExams = [];
+    this.showExamDropdown = false;
   }
 
   filterTeachers() {
@@ -71,59 +77,36 @@ export class CreateCourseComponent implements OnInit {
   }
 
   addTeacher(t: any) {
-    if (!this.data.teachers.includes(t)) {
+    const exists = this.data.teachers.some((x: any) => x.id === t.id);
+    if (!exists) {
       this.data.teachers.push(t);
     }
   }
 
-  // ------------------ DYNAMIC ------------------
-  addTopic() {
-    this.data.topics.forEach((t: any) => t.expanded = false);
-
-    this.data.topics.push({
-      name: '',
-      displayOrder: 1,
-      chapters: [],
-      expanded: true
-    });
+  removeTeacher(index: number) {
+    this.data.teachers.splice(index, 1);
   }
 
-  toggleTopic(topic: any) {
-    topic.expanded = !topic.expanded;
+  goBack() {
+    if (this.step > 1) this.step--;
+    else this.close.emit();
   }
 
-  addChapter(topic: any) {
-    topic.chapters.push({
-      name: '',
-      displayOrder: 1,
-      videoUrl: '',
-      studyMaterialUrl: ''
-    });
+  next() {
+    this.step++;
   }
 
-  deleteTopic(topic: any) {
-    const index = this.data.topics.indexOf(topic);
-    if (index > -1) this.data.topics.splice(index, 1);
+  cancel() {
+    this.close.emit();
   }
 
-  deleteChapter(topic: any, index: number) {
-    topic.chapters.splice(index, 1);
-  }
-
-  // ------------------ NAVIGATION ------------------
-  goBack() { if (this.step > 1) this.step--; else this.close.emit(); }
-  next() { this.step++; }
-  cancel() { this.close.emit(); }
-
-  // ------------------ FINAL CREATE ------------------
   async createCourse() {
 
-    // ------------------ VALIDATIONS ------------------
     if (!this.data.title?.trim()) return alert('Enter Course Name');
     if (!this.data.description?.trim()) return alert('Enter Description');
     if (!this.data.examId) return alert('Select Exam');
     if (!this.data.courseTypeId) return alert('Select Course Type');
-    if (!this.data.teachers?.length) return alert('Select at least one teacher');
+    if (!this.data.teachers?.length) return alert('Select Teacher');
 
     const price = Number(this.data.price);
     const days = Number(this.data.validityDays);
@@ -131,77 +114,72 @@ export class CreateCourseComponent implements OnInit {
     if (isNaN(price) || price < 0) return alert('Invalid price');
     if (isNaN(days) || days < 1) return alert('Invalid validity days');
 
-    if (this.data.courseTypeId == 1) {
-      if (!this.data.subject.name?.trim()) return alert('Enter Subject Name');
-      if (!this.data.subject.description?.trim()) this.data.subject.description = 'Default description';
-      if (!this.data.subject.iconUrl?.trim()) this.data.subject.iconUrl = 'default-icon.png';
+    const token = localStorage.getItem('token');
+    if (!token) {
+      alert('User not authenticated. Please login again.');
+      return;
     }
 
     try {
+
       let subjectId: number | null = null;
 
-      // ---------- CREATE SUBJECT ----------
       if (this.data.courseTypeId == 1) {
+
+        if (!this.data.subject.name?.trim()) {
+          return alert('Enter Subject Name');
+        }
+
         const subjectPayload = {
           name: this.data.subject.name,
-          description: this.data.subject.description,
-          iconUrl: this.data.subject.iconUrl,
+          description: this.data.subject.description || 'null',
+          iconUrl: this.data.subject.iconUrl || 'null',
           examId: this.data.examId
         };
-        const subject: any = await this.service.createSubject(this.data.examId, subjectPayload).toPromise();
-        subjectId = subject.id;
 
-        // ---------- CREATE TOPICS, CHAPTERS, VIDEOS ----------
-        for (let topic of this.data.topics) {
-          const t: any = await this.service.createTopic({
-            name: topic.name,
-            displayOrder: Number(topic.displayOrder),
-            subjectId
-          }).toPromise();
+        const subject: any = await lastValueFrom(
+          this.service.createSubject(this.data.examId, subjectPayload)
+        );
 
-          for (let ch of topic.chapters) {
-            const c: any = await this.service.createChapter({
-              name: ch.name,
-              displayOrder: Number(ch.displayOrder),
-              topicId: t.id
-            }).toPromise();
-
-            await this.service.createVideo({
-              title: ch.name,
-              videoUrl: ch.videoUrl,
-              studymaterialUrl: ch.studyMaterialUrl, // correct field name
-              displayOrder: Number(ch.displayOrder),
-              chapterId: c.id
-            }).toPromise();
-          }
+        if (!subject || !subject.id) {
+          alert('Subject creation failed');
+          return;
         }
+
+        subjectId = subject.id;
       }
 
-      // ---------- CREATE COURSE ----------
       const coursePayload = {
         title: this.data.title,
         description: this.data.description,
-        thumbnailUrl: this.data.thumbnailUrl,
+        thumbnailUrl: this.data.thumbnailUrl || null,
         price,
         validityDays: days,
         examId: this.data.examId,
         subjectId,
         courseTypeId: Number(this.data.courseTypeId),
-        teacherId: this.data.teachers[0].id
+        teacherId: this.data.teachers[0].id,
+        isActive: 0
       };
 
       console.log('Course Payload:', coursePayload);
+      console.log('Subject ID:', subjectId);
+      console.log('Token:', token);
 
-      await this.service.createCourse(coursePayload).toPromise();
+      await lastValueFrom(
+        this.service.createCourse(coursePayload)
+      );
 
-      alert('Course Created Successfully ✅');
+      alert('Course Created (Inactive) ✅');
       this.close.emit();
 
     } catch (e: any) {
       console.error('FULL ERROR:', e);
-      if (e.status === 403) alert('Access Denied (403) - Check Token / Role or payload fields');
-      else if (e.status === 401) alert('Unauthorized (401) - Please login again');
-      else alert('Error creating course ❌');
+
+      const status = e?.status || 'Unknown';
+      const message = e?.message || 'Something went wrong';
+
+      alert('Status: ' + status + ' | Message: ' + message);
     }
   }
 }

@@ -34,9 +34,6 @@ export class CourseListComponent implements OnInit {
     this.examId.set(exam);
     this.courseTypeId.set(type);
 
-    console.log("Exam ID:", this.examId());
-    console.log("Course Type ID:", this.courseTypeId());
-
     this.loadCourses();
   }
 
@@ -52,7 +49,12 @@ export class CourseListComponent implements OnInit {
       .subscribe({
         next: (data) => {
           console.log("API Response:", data);
-          this.courses.set(data || []);
+
+          // ✅ Added condition: only active courses
+          const activeCourses = (data || []).filter((c: any) => c.isActive === true);
+
+          this.courses.set(activeCourses);
+
           this.loading.set(false);
         },
         error: (err) => {

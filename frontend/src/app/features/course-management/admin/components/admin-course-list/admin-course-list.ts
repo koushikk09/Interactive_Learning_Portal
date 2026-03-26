@@ -11,11 +11,12 @@ import { CommonModule } from '@angular/common';
 import { AdminCourseService } from '../../services/admin-course-service';
 import { Course } from '../../models/admin-course';
 import { CreateCourseComponent } from '../create-course/create-course';
+import { ComboCourseListComponent } from '../combo-course-list/combo-course-list';
 
 @Component({
   selector: 'app-admin-course-list',
   standalone: true,
-  imports: [CommonModule, CreateCourseComponent],
+  imports: [CommonModule, CreateCourseComponent, ComboCourseListComponent],
   templateUrl: './admin-course-list.html'
 })
 export class AdminCourseListComponent implements OnInit {
@@ -35,11 +36,12 @@ export class AdminCourseListComponent implements OnInit {
 
   showCreateDropdown = false;
   showCreateDialog = false;
+  showComboPage = false;
 
   // ✅ ADD THIS (for outside click)
   @ViewChild('dropdownContainer') dropdownContainer!: ElementRef;
 
-  constructor(private courseService: AdminCourseService) {}
+  constructor(private courseService: AdminCourseService) { }
 
   ngOnInit() {
     this.fetchCourses();
@@ -118,7 +120,7 @@ export class AdminCourseListComponent implements OnInit {
     this.showCreateDropdown = false;
 
     if (type === 'combo') {
-      alert("Combo course not implemented yet");
+      this.showComboPage = true;   // ✅ open combo page
     } else {
       this.showCreateDialog = true;
     }
@@ -127,6 +129,14 @@ export class AdminCourseListComponent implements OnInit {
   closeDialog() {
     this.showCreateDialog = false;
     this.fetchCourses();
+  }
+
+  closeCombo() {
+    this.showComboPage = false;
+  }
+
+  trackByCourseId(index: number, course: Course): number {
+    return course.id;
   }
 
   // ✅ MAIN FIX: CLOSE DROPDOWN ON OUTSIDE CLICK
