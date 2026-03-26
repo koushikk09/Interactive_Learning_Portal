@@ -29,4 +29,16 @@ public class SubjectController {
     public List<SubjectResponseDTO> getSubjectsByExam(@PathVariable Long examId) {
         return subjectService.getSubjectsByExam(examId);
     }
+    @PutMapping("/{id}")
+    public SubjectResponseDTO updateSubject(
+            @PathVariable Long id,
+            @RequestBody SubjectRequestDTO request) {
+
+        return subjectService.updateSubject(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteSubject(@PathVariable Long id) {
+        subjectService.deleteSubject(id);
+    }
 }
