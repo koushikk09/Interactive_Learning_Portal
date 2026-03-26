@@ -95,26 +95,33 @@ public class FeedbackRequest {
     // 4. PARENT FEEDBACK  (parent → sidebar → Feedback)
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ─────────────────────────────────────────────────────────────────────────
+// 4. PARENT FEEDBACK (UPDATED)
+// ─────────────────────────────────────────────────────────────────────────
+
     public static class ParentFeedbackRequest {
 
         @NotNull(message = "Category is required")
-        private FeedbackCategory category; // ATTENDANCE | PERFORMANCE | RESULTS | OTHERS
+        private FeedbackCategory category;
 
-        /**
-         * Required when the parent has more than one linked student.
-         * The service validates this belongs to the authenticated parent.
-         */
-//        @NotNull(message = "Student ID is required")
+        @NotNull(message = "Student ID is required")
         private Long studentId;
 
+        // For APPLICATION & OTHER
         @Size(max = 255, message = "Title must not exceed 255 characters")
         private String title;
 
-        @NotBlank(message = "Description is required")
+        // Common
         @Size(max = 3000, message = "Description must not exceed 3000 characters")
         private String description;
 
-        private FeedbackSeverity severity = FeedbackSeverity.LOW;
+        // For STUDENT_PERFORMANCE & COURSE
+        @Min(value = 1, message = "Rating must be between 1 and 5")
+        @Max(value = 5, message = "Rating must be between 1 and 5")
+        private Integer rating;
+
+        // Only for APPLICATION
+        private FeedbackSeverity severity;
 
         public FeedbackCategory getCategory() { return category; }
         public void setCategory(FeedbackCategory category) { this.category = category; }
@@ -127,6 +134,9 @@ public class FeedbackRequest {
 
         public String getDescription() { return description; }
         public void setDescription(String description) { this.description = description; }
+
+        public Integer getRating() { return rating; }
+        public void setRating(Integer rating) { this.rating = rating; }
 
         public FeedbackSeverity getSeverity() { return severity; }
         public void setSeverity(FeedbackSeverity severity) { this.severity = severity; }
