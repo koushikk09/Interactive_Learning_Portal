@@ -162,7 +162,18 @@ public class TestGenerationService {
 
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
 
-        return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, effectiveDurationMinutes, createdRole, examId, createdBy);
+        Integer totalMarksOverride = preset == null ? null : preset.totalMarks();
+        return buildAndSaveTest(
+                testName,
+                TestType.PRACTICE,
+                chapter,
+                questions,
+                effectiveDurationMinutes,
+                totalMarksOverride,
+                createdRole,
+                examId,
+                createdBy
+        );
     }
 
     // Purpose: Handles the createCustomTest operation for this feature.
@@ -235,10 +246,10 @@ public class TestGenerationService {
         TestPreset preset = resolveJeeMathPreset(examId, filterContext.subjectIds());
         Integer examQuestionCount = preset == null
                 ? resolveExamQuestionCountLenient(examId, filterContext.subjectIds())
-                : preset.questionCount();
+                : Integer.valueOf(preset.questionCount());
         Integer examDurationMinutes = preset == null
                 ? resolveExamDurationMinutesLenient(examId)
-                : preset.durationMinutes();
+                : Integer.valueOf(preset.durationMinutes());
 
         if (examQuestionCount != null) {
             validateExamConstraintsForSelectedSubjects(
@@ -283,12 +294,14 @@ public class TestGenerationService {
 
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
 
+        Integer totalMarksOverride = preset == null ? null : preset.totalMarks();
         return buildAndSaveTest(
                 testName,
                 TestType.CUSTOM,
                 chapter,
                 questions,
                 resolvedDurationMinutes,
+                totalMarksOverride,
                 createdRole,
                 examId,
                 createdBy
@@ -563,6 +576,7 @@ public class TestGenerationService {
             Chapter chapter,
             List<Question> questions,
             Integer durationMinutes,
+            Integer totalMarksOverride,
             String createdRole,
             Long examId,
             Long createdBy) {
@@ -593,9 +607,11 @@ public class TestGenerationService {
                 })
                 .collect(Collectors.toList());
 
-        int totalMarks = questions.stream()
-                .mapToInt(q -> q.getMarks() != null ? q.getMarks() : 1)
-                .sum();
+        int totalMarks = totalMarksOverride != null
+                ? totalMarksOverride
+                : questions.stream()
+                        .mapToInt(q -> q.getMarks() != null ? q.getMarks() : 1)
+                        .sum();
 
         test.setTotalMarks(totalMarks);
         test.setTestQuestions(testQuestions);

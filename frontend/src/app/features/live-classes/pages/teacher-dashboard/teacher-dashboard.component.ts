@@ -8,8 +8,9 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin, of, catchError } from 'rxjs';
 import { Calendar, CheckCircle, Clock, LucideAngularModule, Radio, RefreshCw, Video } from 'lucide-angular';
-import { LiveSessionService, LiveClass, LiveClassDetailsResponse, LiveClassStatus, LookupItem } from '../../services/live-session.service';
+import { LiveSessionService, LiveClass, LiveClassDetailsResponse, LiveClassStatus, LiveClassSummary, LookupItem } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
+import { ProfileService } from '../../../dashboards/profile/profile.service';
 
 type DashboardTab = 'ONGOING' | 'UPCOMING' | 'COMPLETED';
 
@@ -106,6 +107,7 @@ export class TeacherDashboardComponent implements OnInit {
     private readonly api: LiveSessionService,
     private readonly session: AuthService,
     private readonly router: Router,
+    private readonly profileService: ProfileService,
   ) {}
 
   /**
@@ -120,9 +122,15 @@ export class TeacherDashboardComponent implements OnInit {
       return;
     }
 
+    const profileName = this.profileService.getProfile()?.fullName?.trim() || '';
     this.teacherId = user.userId;
-    this.teacherName = user.userName;
-    this.refresh();
+    this.teacherName = (user.userName || '').trim() || profileName || 'Teacher';
+    if (profileName && profileName !== user.userName) {
+      this.session.setSession({
+        ...user,
+        userName: profileName,
+      });
+    }
     this.api.getLiveClassLookups().subscribe({
       next: (lookups) => {
         this.teachers = lookups.teachers ?? [];
@@ -132,13 +140,14 @@ export class TeacherDashboardComponent implements OnInit {
         const mappedId = this.resolveTeacherId();
         if (mappedId > 0) {
           this.teacherId = mappedId;
-          this.refresh();
         }
+        this.refresh();
       },
       error: () => {
         this.teachers = [];
         this.courses = [];
         this.subjects = [];
+        this.refresh();
       },
     });
   }
@@ -152,33 +161,31 @@ export class TeacherDashboardComponent implements OnInit {
     this.loading = true;
     this.teacherId = this.resolveTeacherId();
     forkJoin([
-      this.api.getUpcomingClasses(0, this.pageSize),
-      this.api.getOngoingClasses(0, this.pageSize),
-      this.api.getCompletedClasses(0, this.pageSize),
+      this.api.getSessionSummaries('UPCOMING'),
+      this.api.getSessionSummaries('ONGOING'),
+      this.api.getSessionSummaries('COMPLETED'),
     ]).subscribe({
       next: ([upcoming, ongoing, completed]) => {
-        const upcomingPage = upcoming ?? [];
-        const ongoingPage = ongoing ?? [];
-        const completedPage = completed ?? [];
+        const upcomingPage = this.byTeacherSorted(this.mapSummariesToClasses(upcoming ?? []));
+        const ongoingPage = this.byTeacherSorted(this.mapSummariesToClasses(ongoing ?? []));
+        const completedPage = this.byTeacherSorted(this.mapSummariesToClasses(completed ?? []));
 
         this.pageIndex = { ONGOING: 0, UPCOMING: 0, COMPLETED: 0 };
         this.pageHasNext = {
-          ONGOING: ongoingPage.length === this.pageSize,
-          UPCOMING: upcomingPage.length === this.pageSize,
-          COMPLETED: completedPage.length === this.pageSize,
+          ONGOING: ongoingPage.length > this.pageSize,
+          UPCOMING: upcomingPage.length > this.pageSize,
+          COMPLETED: completedPage.length > this.pageSize,
         };
 
-        this.upcomingClasses = this.byTeacherSorted(upcomingPage);
-        this.ongoingClasses = this.byTeacherSorted(ongoingPage);
-        this.completedClasses = this.byTeacherSorted(completedPage);
+        this.upcomingClasses = upcomingPage;
+        this.ongoingClasses = ongoingPage;
+        this.completedClasses = completedPage;
         this.prefetchSubjects([
           ...this.upcomingClasses,
           ...this.ongoingClasses,
           ...this.completedClasses,
         ]);
-        if (this.activeTab === 'COMPLETED') {
-          this.loadCompletedDetails(this.completedClasses);
-        }
+        this.loadCompletedDetails(this.completedClasses);
         this.loading = false;
       },
       error: () => (this.loading = false),
@@ -222,7 +229,7 @@ export class TeacherDashboardComponent implements OnInit {
    * Output: Returns boolean.
    */
   hasNext(tab: DashboardTab): boolean {
-    return !!this.pageHasNext[tab];
+    return this.filteredItemsForTab(tab).length > ((this.pageIndex[tab] ?? 0) + 1) * this.pageSize;
   }
 
   /**
@@ -253,43 +260,13 @@ export class TeacherDashboardComponent implements OnInit {
    * Output: Does not return a value.
    */
   private loadTabPage(tab: DashboardTab, page: number): void {
-    this.loading = true;
-    const request = tab === 'UPCOMING'
-      ? this.api.getUpcomingClasses(page, this.pageSize)
-      : tab === 'ONGOING'
-        ? this.api.getOngoingClasses(page, this.pageSize)
-        : this.api.getCompletedClasses(page, this.pageSize);
-
-    request.subscribe({
-      next: (items) => {
-        const incoming = items ?? [];
-        if (!incoming.length && page > 0) {
-          this.pageHasNext[tab] = false;
-          this.loading = false;
-          return;
-        }
-
-        this.pageIndex[tab] = page;
-        this.pageHasNext[tab] = incoming.length === this.pageSize;
-
-        if (tab === 'UPCOMING') {
-          this.upcomingClasses = this.byTeacherSorted(incoming);
-        } else if (tab === 'ONGOING') {
-          this.ongoingClasses = this.byTeacherSorted(incoming);
-        } else {
-          this.completedClasses = this.byTeacherSorted(incoming);
-          this.loadCompletedDetails(this.completedClasses);
-        }
-
-        this.prefetchSubjects([
-          ...this.upcomingClasses,
-          ...this.ongoingClasses,
-          ...this.completedClasses,
-        ]);
-        this.loading = false;
-      },
-      error: () => (this.loading = false),
-    });
+    const totalItems = this.filteredItemsForTab(tab).length;
+    const maxPage = Math.max(0, Math.ceil(totalItems / this.pageSize) - 1);
+    this.pageIndex[tab] = Math.min(Math.max(0, page), maxPage);
+    this.pageHasNext[tab] = this.hasNext(tab);
+    if (tab === 'COMPLETED') {
+      this.loadCompletedDetails(this.completedClasses);
+    }
   }
 
   /**
@@ -298,14 +275,63 @@ export class TeacherDashboardComponent implements OnInit {
    * Output: Returns LiveClass[].
    */
   private byTeacherSorted(classes: LiveClass[] | null | undefined): LiveClass[] {
-    const teacherId = Number(this.teacherId);
     const list = this.uniqueByKey(classes ?? []);
-    const filtered = teacherId > 0
-      ? list.filter((item) => Number(item.teacherId) === teacherId)
-      : list;
-    return filtered.sort(
+    return list.sort(
       (a, b) => new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime(),
     );
+  }
+
+  /**
+   * Purpose: Returns the filtered full dataset for the requested dashboard tab.
+   * Inputs: tab - Dashboard tab value.
+   * Output: Returns LiveClass[].
+   */
+  private filteredItemsForTab(tab: DashboardTab): LiveClass[] {
+    const source = tab === 'UPCOMING'
+      ? this.upcomingClasses
+      : tab === 'ONGOING'
+        ? this.ongoingClasses
+        : this.completedClasses;
+    const status = tab === 'UPCOMING'
+      ? 'UPCOMING'
+      : tab === 'ONGOING'
+        ? 'ONGOING'
+        : 'COMPLETED';
+    return source.filter((item) => this.matches(item, status));
+  }
+
+  /**
+   * Purpose: Returns the current local page of teacher dashboard data for one tab.
+   * Inputs: tab - Dashboard tab value.
+   * Output: Returns LiveClass[].
+   */
+  private pageItemsForTab(tab: DashboardTab): LiveClass[] {
+    const filtered = this.filteredItemsForTab(tab);
+    const page = Math.max(0, this.pageIndex[tab] ?? 0);
+    const start = page * this.pageSize;
+    return filtered.slice(start, start + this.pageSize);
+  }
+
+  /**
+   * Purpose: Converts teacher summary responses into the live-class shape used by the dashboard UI.
+   * Inputs: summaries - Summary list from the teacher summaries API.
+   * Output: Returns LiveClass[].
+   */
+  private mapSummariesToClasses(summaries: LiveClassSummary[]): LiveClass[] {
+    return (summaries ?? []).map((summary) => ({
+      id: Number(summary.liveClassId),
+      courseId: Number(summary.courseId),
+      subjectId: Number(summary.subjectId),
+      teacherId: Number(summary.teacherId),
+      title: summary.title || 'Untitled Session',
+      scheduledTime: summary.scheduledTime,
+      durationMinutes: Number(summary.durationMinutes || 0),
+      meetingLink: '',
+      allowRecording: true,
+      status: summary.status,
+      isLive: !!summary.isLive,
+      totalAttended: 0,
+    }));
   }
 
   /**
@@ -325,19 +351,19 @@ export class TeacherDashboardComponent implements OnInit {
    * Inputs: None.
    * Output: Returns LiveClass[].
    */
-  upcoming(): LiveClass[] { return this.upcomingClasses.filter((it) => this.matches(it, 'UPCOMING')); }
+  upcoming(): LiveClass[] { return this.pageItemsForTab('UPCOMING'); }
   /**
    * Purpose: Handles ongoing.
    * Inputs: None.
    * Output: Returns LiveClass[].
    */
-  ongoing(): LiveClass[] { return this.ongoingClasses.filter((it) => this.matches(it, 'ONGOING')); }
+  ongoing(): LiveClass[] { return this.pageItemsForTab('ONGOING'); }
   /**
    * Purpose: Handles completed.
    * Inputs: None.
    * Output: Returns LiveClass[].
    */
-  completed(): LiveClass[] { return this.completedClasses.filter((it) => this.matches(it, 'COMPLETED')); }
+  completed(): LiveClass[] { return this.pageItemsForTab('COMPLETED'); }
 
   /**
    * Purpose: Handles title label.
@@ -864,7 +890,7 @@ export class TeacherDashboardComponent implements OnInit {
    * Output: Does not return a value.
    */
   openQuizSection(item: LiveClass): void {
-    this.router.navigate(['/live/teacher/quiz', item.id]);
+    this.router.navigate(['/instructor', 'live-sessions', 'quiz', item.id]);
   }
 
 
@@ -924,14 +950,46 @@ export class TeacherDashboardComponent implements OnInit {
    * Output: Returns number.
    */
   private resolveTeacherId(): number {
-    const idMatch = this.teachers.find((t) => t.id === this.teacherId);
-    if (idMatch) return idMatch.id;
-    const normalized = this.normalizeName(this.teacherName);
-    const match = this.teachers.find((t) => this.normalizeName(t.name) === normalized);
+    const match = this.findTeacherLookupMatch();
     if (match) return match.id;
     if (this.teachers.length === 1) return this.teachers[0].id;
-    if (this.teachers.length > 0) return this.teachers[0].id;
     return this.teacherId;
+  }
+
+  /**
+   * Purpose: Resolves a teacher id for list filtering without hiding all classes when lookup mapping is missing.
+   * Inputs: None.
+   * Output: Returns number.
+   */
+  private resolveTeacherIdForFilter(): number {
+    const match = this.findTeacherLookupMatch();
+    if (match) return match.id;
+    if (this.teachers.length === 1) return this.teachers[0].id;
+    return 0;
+  }
+
+  /**
+   * Purpose: Matches the current teacher session to the lookup list using id and tolerant name matching.
+   * Inputs: None.
+   * Output: Returns LookupItem | undefined.
+   */
+  private findTeacherLookupMatch(): LookupItem | undefined {
+    const idMatch = this.teachers.find((t) => t.id === this.teacherId);
+    if (idMatch) return idMatch;
+
+    const normalized = this.normalizeName(this.teacherName);
+    if (!normalized) return undefined;
+
+    const exact = this.teachers.find((t) => this.normalizeName(t.name) === normalized);
+    if (exact) return exact;
+
+    const partial = this.teachers.filter((t) => {
+      const teacherNormalized = this.normalizeName(t.name);
+      return teacherNormalized.includes(normalized) || normalized.includes(teacherNormalized);
+    });
+    if (partial.length === 1) return partial[0];
+
+    return undefined;
   }
 
   /**
@@ -986,7 +1044,13 @@ export class TeacherDashboardComponent implements OnInit {
    * Output: Returns string.
    */
   private normalizeName(value: string): string {
-    return value.trim().toLowerCase().replace(/\s+/g, ' ');
+    return value
+      .trim()
+      .toLowerCase()
+      .replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
 
@@ -1033,7 +1097,10 @@ export class TeacherDashboardComponent implements OnInit {
    * Output: Does not return a value.
    */
   private openLiveRoom(classId: number, role: 'teacher' | 'student', queryParams: Record<string, string>): void {
-    this.router.navigate(['/live', classId, role], { queryParams }).catch(() => {
+    const target = role === 'teacher'
+      ? ['/instructor', 'live-sessions', 'live-room', classId]
+      : ['/student', 'live-sessions', 'live-room', classId];
+    this.router.navigate(target, { queryParams }).catch(() => {
       this.refresh();
     });
   }

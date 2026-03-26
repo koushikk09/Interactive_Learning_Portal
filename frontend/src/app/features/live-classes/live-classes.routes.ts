@@ -3,7 +3,7 @@
  * Description: Defines the route configuration used by the live classes feature in the frontend.
  */
 import { Routes } from '@angular/router';
-import { liveClassesRedirectGuard, liveClassesSessionGuard } from './live-classes.guard';
+import { liveClassesRedirectGuard } from './live-classes.guard';
 
 export const LIVE_CLASSES_ROUTES: Routes = [
   // Redirect the base live route to the correct dashboard based on the logged-in role.
@@ -15,10 +15,8 @@ export const LIVE_CLASSES_ROUTES: Routes = [
   // Teacher analytics page for reviewing completed live class details.
   {
     path: 'teacher/view-details/:id',
-    canActivate: [liveClassesSessionGuard],
-    data: { expectedRole: 'teacher' },
-    loadComponent: () =>
-      import('./pages/teacher-view-details/teacher-view-details.component').then((m) => m.TeacherViewDetailsComponent),
+    pathMatch: 'full',
+    redirectTo: '/instructor/live-sessions/view-details/:id',
   },
   // Teacher dashboard entry point used by the instructor live sessions feature.
   {
@@ -34,34 +32,38 @@ export const LIVE_CLASSES_ROUTES: Routes = [
   },
   // Teacher live room route for broadcasting and controlling the session.
   {
-    path: ':id/teacher',
-    canActivate: [liveClassesSessionGuard],
-    data: { expectedRole: 'teacher' },
-    loadComponent: () =>
-      import('./components/live-room/live-room.component').then((m) => m.LiveRoomComponent),
+    path: 'teacher/live-room/:id',
+    pathMatch: 'full',
+    redirectTo: '/instructor/live-sessions/live-room/:id',
   },
   // Student live room route for joining the active class session.
   {
+    path: 'student/live-room/:id',
+    pathMatch: 'full',
+    redirectTo: '/student/live-sessions/live-room/:id',
+  },
+  // Legacy teacher live room route kept as a redirect so older links still work.
+  {
+    path: ':id/teacher',
+    pathMatch: 'full',
+    redirectTo: '/instructor/live-sessions/live-room/:id',
+  },
+  // Legacy student live room route kept as a redirect so older links still work.
+  {
     path: ':id/student',
-    canActivate: [liveClassesSessionGuard],
-    data: { expectedRole: 'student' },
-    loadComponent: () =>
-      import('./components/live-room/live-room.component').then((m) => m.LiveRoomComponent),
+    pathMatch: 'full',
+    redirectTo: '/student/live-sessions/live-room/:id',
   },
   // Teacher quiz route shown after a live class ends.
   {
     path: 'teacher/quiz/:classId',
-    canActivate: [liveClassesSessionGuard],
-    data: { expectedRole: 'teacher' },
-    loadComponent: () =>
-      import('./components/quiz/teacher-quiz/teacher-quiz.component').then((m) => m.TeacherQuizComponent),
+    pathMatch: 'full',
+    redirectTo: '/instructor/live-sessions/quiz/:classId',
   },
   // Student quiz route used for attempting the class quiz.
   {
     path: 'student/quiz/:classId',
-    canActivate: [liveClassesSessionGuard],
-    data: { expectedRole: 'student' },
-    loadComponent: () =>
-      import('./components/quiz/student-quiz/student-quiz.component').then((m) => m.StudentQuizComponent),
+    pathMatch: 'full',
+    redirectTo: '/student/live-sessions/quiz/:classId',
   },
 ];

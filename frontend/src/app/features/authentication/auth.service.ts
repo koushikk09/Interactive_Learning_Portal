@@ -13,7 +13,7 @@ export class AuthService {
 
   constructor(private http: HttpClient) {}
   getUserId(): number | null {
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
 
   if (!token) return null;
 
@@ -23,7 +23,7 @@ export class AuthService {
 }
 
 getUserRole(): string | null {
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
 
   if (!token) return null;
 

@@ -69,9 +69,9 @@ export class StudentRecordingComponent implements OnInit {
   ngOnInit(): void {
     const user = this.session.getSession();
     if (!user || user.role !== 'student') {
-      const rawRole = this.appAuth.getUserRole() ?? localStorage.getItem('role');
+      const rawRole = this.appAuth.getUserRole() ?? sessionStorage.getItem('role');
       const role = (rawRole || '').toUpperCase();
-      const rawUserId = this.appAuth.getUserId() ?? Number(localStorage.getItem('userId'));
+      const rawUserId = this.appAuth.getUserId() ?? Number(sessionStorage.getItem('userId'));
       const validUserId = Number.isFinite(Number(rawUserId)) && Number(rawUserId) > 0 ? Number(rawUserId) : null;
 
       if (role === 'STUDENT') {
@@ -120,7 +120,7 @@ export class StudentRecordingComponent implements OnInit {
    * Output: Does not return a value.
    */
   backToSessions(): void {
-    this.router.navigate(['/student/live-sessions']);
+    this.router.navigate(['/student', 'live-sessions']);
   }
 
   /**
@@ -350,7 +350,7 @@ export class StudentRecordingComponent implements OnInit {
    */
   private loadTeacherName(teacherId: number): void {
     if (!Number.isFinite(teacherId) || teacherId <= 0 || this.teacherName) return;
-    this.api.getLiveClassLookups({ teacherIds: [teacherId] }).subscribe({
+    this.api.getLiveClassLookups({ teacherIds: [teacherId] }, 'student').subscribe({
       next: (lookups) => {
         const match = (lookups.teachers ?? []).find((t) => t.id === teacherId);
         this.teacherName = match?.name ?? `Teacher ${teacherId}`;

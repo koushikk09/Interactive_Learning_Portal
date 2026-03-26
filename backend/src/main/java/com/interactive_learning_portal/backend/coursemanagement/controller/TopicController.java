@@ -15,13 +15,30 @@ public class TopicController {
 
     private final TopicService topicService;
 
+    // CREATE
     @PostMapping
     public TopicResponseDTO createTopic(@RequestBody TopicRequestDTO dto) {
         return topicService.createTopic(dto);
     }
 
+    // GET BY SUBJECT
     @GetMapping("/subject/{subjectId}")
-    public List<Topic> getTopics(@PathVariable Long subjectId) {
+    public List<TopicResponseDTO> getTopics(@PathVariable Long subjectId) {
         return topicService.getTopicsBySubject(subjectId);
+    }
+
+    // UPDATE
+    @PutMapping("/{id}")
+    public TopicResponseDTO updateTopic(
+            @PathVariable Long id,
+            @RequestBody TopicRequestDTO dto) {
+
+        return topicService.updateTopic(id, dto);
+    }
+
+    // DELETE
+    @DeleteMapping("/{id}")
+    public void deleteTopic(@PathVariable Long id) {
+        topicService.deleteTopic(id);
     }
 }

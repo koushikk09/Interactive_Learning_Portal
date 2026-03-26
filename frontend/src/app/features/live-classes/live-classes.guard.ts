@@ -4,10 +4,9 @@
  */
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { map } from 'rxjs';
 import { AuthService as LiveSessionAuth } from './services/auth.service';
 import { AuthService as AppAuth } from '../authentication/auth.service';
-import { LiveClassAccessService } from './services/live-class-access.service';
+import { ProfileService } from '../dashboards/profile/profile.service';
 
 type LiveRole = 'teacher' | 'student';
 
@@ -31,7 +30,7 @@ const normalizeRole = (value?: string | null): LiveRole | null => {
  */
 const resolveRole = (appAuth: AppAuth): LiveRole | null => {
   const tokenRole = appAuth.getUserRole();
-  const storedRole = localStorage.getItem('role');
+  const storedRole = sessionStorage.getItem('role');
   // Prefer the token role first and fall back to the stored role if needed.
   return normalizeRole(tokenRole ?? storedRole);
 };
@@ -51,20 +50,34 @@ const resolveUserId = (appAuth: AppAuth): number | null => {
  * Inputs: role - Expected live class role, appAuth - Main authentication service, liveAuth - Live session storage service.
  * Output: Returns true when the session is ready, otherwise false.
  */
-const ensureLiveSession = (role: LiveRole, appAuth: AppAuth, liveAuth: LiveSessionAuth): boolean => {
+const ensureLiveSession = (
+  role: LiveRole,
+  appAuth: AppAuth,
+  liveAuth: LiveSessionAuth,
+  profileService: ProfileService,
+): boolean => {
   const userId = resolveUserId(appAuth);
   // Stop early when the logged-in user id is missing because the live room depends on it.
   if (!userId) {
     return false;
   }
 
+  const profileName = profileService.getProfile()?.fullName?.trim() || '';
   const existing = liveAuth.getSession();
-  if (existing && existing.role === role && existing.userId === userId) return true;
+  if (existing && existing.role === role && existing.userId === userId) {
+    if (!existing.userName?.trim() && profileName) {
+      liveAuth.setSession({
+        ...existing,
+        userName: profileName,
+      });
+    }
+    return true;
+  }
 
   liveAuth.setSession({
     role,
     userId,
-    userName: existing?.userName?.trim() || '',
+    userName: existing?.userName?.trim() || profileName,
   });
   return true;
 };
@@ -78,21 +91,22 @@ export const liveClassesRedirectGuard: CanActivateFn = () => {
   const router = inject(Router);
   const appAuth = inject(AppAuth);
   const liveAuth = inject(LiveSessionAuth);
+  const profileService = inject(ProfileService);
 
   const role = resolveRole(appAuth);
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
   if (!role || !token) {
     return router.createUrlTree(['/login']);
   }
 
-  if (!ensureLiveSession(role, appAuth, liveAuth)) {
+  if (!ensureLiveSession(role, appAuth, liveAuth, profileService)) {
     return router.createUrlTree(['/login']);
   }
-  return router.createUrlTree([role === 'teacher' ? '/live/teacher' : '/live/student']);
+  return router.createUrlTree(role === 'teacher' ? ['/instructor', 'live-sessions'] : ['/student', 'live-sessions']);
 };
 
 /**
- * Purpose: Protects live class routes and refreshes student access before opening a classroom page.
+ * Purpose: Protects live class routes and keeps the lightweight live session aligned with the logged-in app session.
  * Inputs: route - The route being activated.
  * Output: Returns true, an observable result, or a redirect route tree when access is denied.
  */
@@ -100,7 +114,7 @@ export const liveClassesSessionGuard: CanActivateFn = (route) => {
   const router = inject(Router);
   const appAuth = inject(AppAuth);
   const liveAuth = inject(LiveSessionAuth);
-  const liveAccess = inject(LiveClassAccessService);
+  const profileService = inject(ProfileService);
 
   const role = resolveRole(appAuth);
   const token = localStorage.getItem('token');
@@ -112,34 +126,10 @@ export const liveClassesSessionGuard: CanActivateFn = (route) => {
   const expected = route.data?.['expectedRole'] as LiveRole | undefined;
   // Keep users on the dashboard that matches their role when they try to open the wrong screen.
   if (expected && role !== expected) {
-    return router.createUrlTree([role === 'teacher' ? '/live/teacher' : '/live/student']);
+    return router.createUrlTree(role === 'teacher' ? ['/instructor', 'live-sessions'] : ['/student', 'live-sessions']);
   }
 
-  if (role === 'student' && expected === 'student') {
-    if (skipAccess) {
-      if (!ensureLiveSession(role, appAuth, liveAuth)) {
-        return router.createUrlTree(['/login']);
-      }
-      return true;
-    }
-    const studentId = resolveUserId(appAuth);
-    if (!studentId) {
-      return router.createUrlTree(['/login']);
-    }
-    return liveAccess.refreshAccess(studentId).pipe(
-      map((allowed) => {
-        if (!allowed) {
-          return router.createUrlTree(['/student/dashboard']);
-        }
-        if (!ensureLiveSession(role, appAuth, liveAuth)) {
-          return router.createUrlTree(['/login']);
-        }
-        return true;
-      })
-    );
-  }
-
-  if (!ensureLiveSession(role, appAuth, liveAuth)) {
+  if (!ensureLiveSession(role, appAuth, liveAuth, profileService)) {
     return router.createUrlTree(['/login']);
   }
   return true;

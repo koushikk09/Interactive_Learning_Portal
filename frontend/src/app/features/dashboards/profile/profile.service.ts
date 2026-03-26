@@ -33,5 +33,6 @@ export class ProfileService {
 
   clearProfile() {
     this.profileSubject.next(null);
+       sessionStorage.removeItem('profile');
   }
 }

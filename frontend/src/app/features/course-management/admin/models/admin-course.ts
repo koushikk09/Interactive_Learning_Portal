@@ -3,11 +3,11 @@ export interface Course {
   title: string;
   description?: string | null;
   thumbnailUrl?: string | null;
-  price?: number | null;
-  validityDays?: number | null;
-  examId?: number | null;
-  subjectId?: number | null;
-  courseTypeId?: number | null;
+  price?: number ;
+  validityDays?: number;
+  examId?: number ;
+  subjectId?: number ;
+  courseTypeId?: number ;
   createdBy?: number | null;
   isActive?: boolean | null;
   enrollmentCount?: number | null;

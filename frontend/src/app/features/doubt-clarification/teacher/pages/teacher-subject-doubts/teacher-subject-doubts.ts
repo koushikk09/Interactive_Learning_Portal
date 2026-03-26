@@ -63,7 +63,7 @@ export class TeacherSubjectDoubtsComponent implements OnInit {
   // ── Auth check ─────────────────────────────────────────────────────────────
 
   checkAuthAndLoad() {
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     this.isLoggedIn = !!token;
     this.userRole = this.authService.getUserRole();
 
