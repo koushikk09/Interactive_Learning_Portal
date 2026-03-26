@@ -7,6 +7,9 @@ package com.interactive_learning_portal.backend.liveclass.realtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
+import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
+import com.interactive_learning_portal.backend.liveclass.service.AttendanceService;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
@@ -41,14 +44,23 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
  */
     private final Map<String, RoomState> rooms = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper;
+    private final AttendanceService attendanceService;
+    private final StudentRepository studentRepository;
+    private final LiveClassRepository liveClassRepository;
 
 /**
  * Purpose: Initializes the class with required dependencies.
  * Inputs: ObjectMapper objectMapper
  * Output: Instance of class
  */
-    public LiveClassWebSocketHandler(ObjectMapper objectMapper) {
+    public LiveClassWebSocketHandler(ObjectMapper objectMapper,
+                                     AttendanceService attendanceService,
+                                     StudentRepository studentRepository,
+                                     LiveClassRepository liveClassRepository) {
         this.objectMapper = objectMapper;
+        this.attendanceService = attendanceService;
+        this.studentRepository = studentRepository;
+        this.liveClassRepository = liveClassRepository;
     }
 
 /**
@@ -69,7 +81,15 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionClosed(@NonNull WebSocketSession session, @NonNull CloseStatus status) {
         sessions.remove(session.getId());
+        String role = asText(session.getAttributes().get("role"));
         String roomId = asText(session.getAttributes().get("roomId"));
+        String userId = asText(session.getAttributes().get("userId"));
+        Long liveClassId = resolveLiveClassId(roomId, asLong(session.getAttributes().get("liveClassId")));
+        Long studentId = resolveStudentId(userId, asLong(session.getAttributes().get("studentId")));
+        if ("student".equalsIgnoreCase(role) && liveClassId != null && studentId != null) {
+            attendanceService.trackLeaveIfActive(liveClassId, studentId);
+        }
+
         if (roomId == null || roomId.isBlank()) {
             return;
         }
@@ -122,6 +142,7 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
             case "student-joined" -> onStudentJoined(session, payload);
             case "start-broadcast" -> onStartBroadcast(session, payload);
             case "stop-broadcast" -> onStopBroadcast(session, payload);
+            case "leave-room" -> onLeaveRoom(session, payload);
             case "webrtc-offer" -> onWebrtcOffer(session, payload);
             case "webrtc-answer" -> onWebrtcAnswer(session, payload);
             case "ice-candidate" -> onIceCandidate(session, payload);
@@ -170,6 +191,8 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
 
         String teacherId = trim(text(payload, "teacherId"));
         String role = "teacher".equalsIgnoreCase(text(payload, "role")) ? "teacher" : "student";
+        Long liveClassId = resolveLiveClassId(roomId, longOrNull(payload, "liveClassId"));
+        Long studentId = resolveStudentId(userId, longOrNull(payload, "studentId"));
 
         RoomState room = rooms.computeIfAbsent(roomId, key -> new RoomState());
         if ("teacher".equals(role)) {
@@ -183,6 +206,22 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
 
         session.getAttributes().put("roomId", roomId);
         session.getAttributes().put("role", role);
+        session.getAttributes().put("userId", userId);
+        if ("student".equals(role)) {
+            if (liveClassId != null) {
+                session.getAttributes().put("liveClassId", liveClassId);
+            }
+            if (studentId != null) {
+                session.getAttributes().put("studentId", studentId);
+            }
+            if (liveClassId != null && studentId != null) {
+                try {
+                    attendanceService.trackJoin(liveClassId, studentId);
+                } catch (Exception ignored) {
+                    // ignore attendance join errors for websocket flow
+                }
+            }
+        }
 
         room.clients.put(session.getId(), new ClientInfo(session.getId(), userId, userName, role));
         emitParticipants(roomId, room);
@@ -200,6 +239,33 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
 
         if ("student".equals(role) && room.broadcastStarted && room.teacherSocketId != null && !room.teacherSocketId.isBlank()) {
             emitToSocketId(room.teacherSocketId, "student-joined", mapOf("socketId", session.getId()));
+        }
+    }
+
+/**
+ * Purpose: Handles leave room.
+ * Inputs: WebSocketSession session, JsonNode payload
+ * Output: void
+ */
+    private void onLeaveRoom(WebSocketSession session, JsonNode payload) {
+        String roomId = trim(text(payload, "roomId"));
+        String userId = trim(text(payload, "userId"));
+        Long liveClassId = resolveLiveClassId(roomId, longOrNull(payload, "liveClassId"));
+        Long studentId = resolveStudentId(userId, longOrNull(payload, "studentId"));
+        if (liveClassId == null) {
+            liveClassId = resolveLiveClassId(asText(session.getAttributes().get("roomId")),
+                    asLong(session.getAttributes().get("liveClassId")));
+        }
+        if (studentId == null) {
+            studentId = resolveStudentId(asText(session.getAttributes().get("userId")),
+                    asLong(session.getAttributes().get("studentId")));
+        }
+        if (liveClassId != null && studentId != null) {
+            attendanceService.trackLeaveIfActive(liveClassId, studentId);
+        }
+        try {
+            session.close();
+        } catch (IOException ignored) {
         }
     }
 
@@ -524,6 +590,105 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
 /**
+ * Purpose: Handles as long.
+ * Inputs: Object value
+ * Output: Long
+ */
+    private static Long asLong(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return Long.parseLong(String.valueOf(value));
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+/**
+ * Purpose: Handles long.
+ * Inputs: JsonNode node, String field
+ * Output: Long
+ */
+    private static Long longOrNull(JsonNode node, String field) {
+        if (node == null || node.isMissingNode()) {
+            return null;
+        }
+        JsonNode value = node.path(field);
+        if (value.isMissingNode() || value.isNull()) {
+            return null;
+        }
+        if (value.isNumber()) {
+            return value.asLong();
+        }
+        String text = value.asText();
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.parseLong(text.trim());
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+/**
+ * Purpose: Resolves live class id.
+ * Inputs: String roomId, Long liveClassId
+ * Output: Long
+ */
+    private Long resolveLiveClassId(String roomId, Long liveClassId) {
+        if (liveClassId != null) {
+            return liveClassId;
+        }
+        if (roomId == null || roomId.isBlank()) {
+            return null;
+        }
+        String candidate = roomId.trim();
+        if (candidate.startsWith("class-")) {
+            candidate = candidate.substring("class-".length());
+        }
+        try {
+            return Long.parseLong(candidate);
+        } catch (Exception ignored) {
+        }
+        return liveClassRepository.findByMeetingLink(roomId)
+                .map(lc -> lc.getId())
+                .orElse(null);
+    }
+
+/**
+ * Purpose: Resolves student id.
+ * Inputs: String userId, Long studentId
+ * Output: Long
+ */
+    private Long resolveStudentId(String userId, Long studentId) {
+        if (studentId != null) {
+            return studentId;
+        }
+        if (userId == null || userId.isBlank()) {
+            return null;
+        }
+        Long parsed = null;
+        try {
+            parsed = Long.parseLong(userId.trim());
+        } catch (Exception ignored) {
+        }
+        if (parsed == null) {
+            return null;
+        }
+        if (studentRepository.existsById(parsed)) {
+            return parsed;
+        }
+        return studentRepository.findByUserId(parsed)
+                .map(student -> student.getId())
+                .orElse(null);
+    }
+
+/**
  * Purpose: Handles of.
  * Inputs: Object... kv
  * Output: Map<String, Object>
@@ -556,4 +721,3 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     private record ClientInfo(String socketId, String userId, String userName, String role) {
     }
 }
-

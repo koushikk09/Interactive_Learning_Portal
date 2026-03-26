@@ -70,6 +70,8 @@ export class BuyCoursesComponent implements OnInit {
     this.examService.getExams().subscribe(data => {
       this.exams.set(data);
 
+      
+
       // ✅ Default: JEE Main
       const defaultExam = data.find((e: any) =>
         e.name.toLowerCase().includes('jee main')
@@ -78,6 +80,8 @@ export class BuyCoursesComponent implements OnInit {
       if (defaultExam) {
         this.selectedExam.set(defaultExam);
       }
+
+      
     });
   }
 

@@ -38,6 +38,9 @@ public class Attendance {
     @Column(name = "attendance_status", nullable = false)
     private AttendanceStatus status;
 
+    @Column(name = "attended_seconds", nullable = false)
+    private Long attendedSeconds = 0L;
+
     // ðŸ”¹ Constructors
 /**
  * Purpose: Initializes the class with required dependencies.
@@ -146,5 +149,22 @@ public class Attendance {
     public void setStatus(AttendanceStatus status) {
         this.status = status;
     }
-}
 
+/**
+ * Purpose: Gets attended seconds.
+ * Inputs: None
+ * Output: Long
+ */
+    public Long getAttendedSeconds() {
+        return attendedSeconds;
+    }
+
+/**
+ * Purpose: Sets attended seconds.
+ * Inputs: Long attendedSeconds
+ * Output: void
+ */
+    public void setAttendedSeconds(Long attendedSeconds) {
+        this.attendedSeconds = attendedSeconds == null ? 0L : attendedSeconds;
+    }
+}

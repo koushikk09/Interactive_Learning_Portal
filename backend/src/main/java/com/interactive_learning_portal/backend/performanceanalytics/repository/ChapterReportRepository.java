@@ -35,4 +35,6 @@ public interface ChapterReportRepository extends JpaRepository<ChapterReport, Lo
 
     // Used in teacher dashboard — all chapter rows for a list of students
     List<ChapterReport> findByStudentIdIn(List<Long> studentIds);
+    // Fetch chapter reports for a student scoped to specific test IDs
+    List<ChapterReport> findByStudentIdAndTestIdIn(Long studentId, List<Long> testIds);
 }
