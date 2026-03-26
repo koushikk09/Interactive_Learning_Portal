@@ -16,7 +16,7 @@ public class LiveClassStatusConverter implements AttributeConverter<LiveClassSta
 // Section: Fields and dependencies
 
 /**
- * Purpose: Converts between liveclass enum and database value.
+ * Purpose: Handles to database column.
  * Inputs: LiveClassStatus status
  * Output: String
  */
@@ -35,7 +35,7 @@ public class LiveClassStatusConverter implements AttributeConverter<LiveClassSta
     }
 
 /**
- * Purpose: Converts between liveclass enum and database value.
+ * Purpose: Handles to entity attribute.
  * Inputs: String dbValue
  * Output: LiveClassStatus
  */

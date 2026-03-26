@@ -14,7 +14,7 @@ public class OptionResponse {
     private String optionText;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets option id.
  * Inputs: None
  * Output: Long
  */
@@ -23,7 +23,7 @@ public class OptionResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets option id.
  * Inputs: Long optionId
  * Output: void
  */
@@ -32,7 +32,7 @@ public class OptionResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets option text.
  * Inputs: None
  * Output: String
  */
@@ -41,7 +41,7 @@ public class OptionResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets option text.
  * Inputs: String optionText
  * Output: void
  */

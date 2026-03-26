@@ -29,7 +29,7 @@ public class LiveClassWebSocketConfig implements WebSocketConfigurer {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Handles web socket handlers.
  * Inputs: WebSocketHandlerRegistry registry
  * Output: void
  */

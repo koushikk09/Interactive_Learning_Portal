@@ -68,7 +68,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Starts quiz.
  * Inputs: Long quizId, Long studentId
  * Output: QuizAttempt
  */
@@ -101,7 +101,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Submits quiz.
  * Inputs: Long attemptId, SubmitQuizRequest request
  * Output: QuizResultResponse
  */
@@ -186,7 +186,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets score for student.
  * Inputs: Long liveClassId, Long studentId
  * Output: QuizScoreResponse
  */
@@ -224,7 +224,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Resolves live class for quiz.
  * Inputs: Quiz quiz
  * Output: LiveClass
  */
@@ -244,7 +244,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Resolves total marks.
  * Inputs: Quiz quiz, List<QuizQuestion> questions
  * Output: int
  */

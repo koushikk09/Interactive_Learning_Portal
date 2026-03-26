@@ -34,7 +34,7 @@ public class LiveClassEventPublisher {
     }
 
 /**
- * Purpose: Handles realtime messaging for liveclass feature.
+ * Purpose: Publishes data.
  * Inputs: String type, Long liveClassId
  * Output: void
  */

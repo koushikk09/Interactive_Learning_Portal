@@ -1,3 +1,8 @@
+/**
+ * @author srujana
+ * @purpose API service for analytics data management
+ * This service handles all API calls for performance analytics data, currently using mock services for testing
+ */
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AnalyticsMock } from '../mock/analytics-mock';

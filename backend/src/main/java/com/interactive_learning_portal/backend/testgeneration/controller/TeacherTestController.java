@@ -53,7 +53,7 @@ public class TeacherTestController {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test test = testGenerationService.createPracticeTest(
                 request.getTestName(),
-                request.getExamCode(),
+                request.getExamId(),
                 request.getSubjectId(),
                 request.getSubjectIds(),
                 request.getTopicId(),
@@ -81,7 +81,7 @@ public class TeacherTestController {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         Test test = testGenerationService.createCustomTest(
                 request.getTestName(),
-                request.getExamCode(),
+                request.getExamId(),
                 request.getSubjectId(),
                 request.getSubjectIds(),
                 request.getTopicId(),
@@ -110,30 +110,30 @@ public class TeacherTestController {
         );
     }
 
-    @GetMapping("/number/{testNumber}")
-    // Purpose: Handles the getTestByNumber operation for this feature.
-    // Inputs: Integer testNumber
+    @GetMapping("/{testId}")
+    // Purpose: Handles the getTestById operation for this feature.
+    // Inputs: Long testId
     // Output: ResponseEntity<TestViewResponse>
-    public ResponseEntity<TestViewResponse> getTestByNumber(@PathVariable Integer testNumber) {
+    public ResponseEntity<TestViewResponse> getTestById(@PathVariable Long testId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
         return ResponseEntity.ok(
                 testGenerationService.toTestResponse(
-                        testGenerationService.getTestByNumber(resolvedTeacherId, testNumber),
+                        testGenerationService.getTestByIdAndCreator(resolvedTeacherId, testId),
                         true
                 )
         );
     }
 
-    @PutMapping("/number/{testNumber}")
-    // Purpose: Handles the updateTestByNumber operation for this feature.
-    // Inputs: Integer testNumber, UpdateTestRequest request
+    @PutMapping("/{testId}")
+    // Purpose: Handles the updateTestById operation for this feature.
+    // Inputs: Long testId, UpdateTestRequest request
     // Output: ResponseEntity<TestViewResponse>
-    public ResponseEntity<TestViewResponse> updateTestByNumber(@PathVariable Integer testNumber,
+    public ResponseEntity<TestViewResponse> updateTestById(@PathVariable Long testId,
                                                                @RequestBody UpdateTestRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        Test updated = testGenerationService.updateTestByNumber(
+        Test updated = testGenerationService.updateTestById(
                 resolvedTeacherId,
-                testNumber,
+                testId,
                 request.getTestName(),
                 request.getDurationMinutes(),
                 request.getStatus()
@@ -141,26 +141,26 @@ public class TeacherTestController {
         return ResponseEntity.ok(testGenerationService.toTestResponse(updated, true));
     }
 
-    @DeleteMapping("/number/{testNumber}")
-    // Purpose: Handles the deleteTestByNumber operation for this feature.
-    // Inputs: Integer testNumber
+    @DeleteMapping("/{testId}")
+    // Purpose: Handles the deleteTestById operation for this feature.
+    // Inputs: Long testId
     // Output: ResponseEntity<Void>
-    public ResponseEntity<Void> deleteTestByNumber(@PathVariable Integer testNumber) {
+    public ResponseEntity<Void> deleteTestById(@PathVariable Long testId) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        testGenerationService.deleteTestByNumber(resolvedTeacherId, testNumber);
+        testGenerationService.deleteTestById(resolvedTeacherId, testId);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/number/{testNumber}/questions")
+    @PostMapping("/{testId}/questions")
     // Purpose: Handles the addQuestionsById operation for this feature.
-    // Inputs: Integer testNumber, AddQuestionsByIdRequest request
+    // Inputs: Long testId, AddQuestionsByIdRequest request
     // Output: ResponseEntity<TestViewResponse>
-    public ResponseEntity<TestViewResponse> addQuestionsById(@PathVariable Integer testNumber,
+    public ResponseEntity<TestViewResponse> addQuestionsById(@PathVariable Long testId,
                                                              @RequestBody AddQuestionsByIdRequest request) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
-        Test updated = testGenerationService.addQuestionsToTestByNumber(
+        Test updated = testGenerationService.addQuestionsToTestById(
                 resolvedTeacherId,
-                testNumber,
+                testId,
                 request.getQuestionIds()
         );
         return ResponseEntity.ok(testGenerationService.toTestResponse(updated, true));

@@ -28,7 +28,7 @@ public class LiveClassStatusResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets class id.
  * Inputs: None
  * Output: Long
  */
@@ -37,7 +37,7 @@ public class LiveClassStatusResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets status.
  * Inputs: None
  * Output: LiveClassStatus
  */
@@ -46,7 +46,7 @@ public class LiveClassStatusResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets message.
  * Inputs: None
  * Output: String
  */

@@ -19,35 +19,35 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 // Section: Fields and dependencies
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Counts by live class id.
  * Inputs: Long liveClassId
  * Output: long
  */
     long countByLiveClass_Id(Long liveClassId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Counts by live class id and status.
  * Inputs: Long liveClassId, AttendanceStatus status
  * Output: long
  */
     long countByLiveClass_IdAndStatus(Long liveClassId, AttendanceStatus status);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by live class id and student id.
  * Inputs: Long liveClassId, Long studentId
  * Output: Optional<Attendance>
  */
     Optional<Attendance> findByLiveClass_IdAndStudent_Id(Long liveClassId, Long studentId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by live class id.
  * Inputs: Long liveClassId
  * Output: List<Attendance>
  */
     List<Attendance> findByLiveClass_Id(Long liveClassId);
 
 /**
- * Purpose: Interacts with database for liveclass data.
+ * Purpose: Finds by student id and live class status.
  * Inputs: Long studentId, LiveClassStatus status
  * Output: List<Attendance>
  */

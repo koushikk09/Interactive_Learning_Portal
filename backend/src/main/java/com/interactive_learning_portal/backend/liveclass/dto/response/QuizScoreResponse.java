@@ -18,78 +18,78 @@ public class QuizScoreResponse {
     private Double percentage;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets percentage.
  * Inputs: None
  * Output: Long
  */
     public Long getLiveClassId() { return liveClassId; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets percentage.
  * Inputs: Long liveClassId
  * Output: void
  */
     public void setLiveClassId(Long liveClassId) { this.liveClassId = liveClassId; }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets percentage.
  * Inputs: None
  * Output: Long
  */
     public Long getQuizId() { return quizId; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets percentage.
  * Inputs: Long quizId
  * Output: void
  */
     public void setQuizId(Long quizId) { this.quizId = quizId; }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets percentage.
  * Inputs: None
  * Output: Long
  */
     public Long getStudentId() { return studentId; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets percentage.
  * Inputs: Long studentId
  * Output: void
  */
     public void setStudentId(Long studentId) { this.studentId = studentId; }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets percentage.
  * Inputs: None
  * Output: Integer
  */
     public Integer getScore() { return score; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets percentage.
  * Inputs: Integer score
  * Output: void
  */
     public void setScore(Integer score) { this.score = score; }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets percentage.
  * Inputs: None
  * Output: Integer
  */
     public Integer getTotalMarks() { return totalMarks; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets percentage.
  * Inputs: Integer totalMarks
  * Output: void
  */
     public void setTotalMarks(Integer totalMarks) { this.totalMarks = totalMarks; }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Sets percentage.
  * Inputs: None
  * Output: Double
  */
     public Double getPercentage() { return percentage; }
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets percentage.
  * Inputs: Double percentage
  * Output: void
  */

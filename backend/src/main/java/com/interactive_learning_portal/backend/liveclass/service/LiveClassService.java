@@ -82,7 +82,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Creates instant meeting.
  * Inputs: LiveClass liveClass
  * Output: LiveClass
  */
@@ -104,7 +104,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Schedules meeting.
  * Inputs: LiveClass liveClass
  * Output: LiveClass
  */
@@ -137,7 +137,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Starts meeting.
  * Inputs: Long id
  * Output: LiveClass
  */
@@ -164,7 +164,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Ends meeting.
  * Inputs: Long id
  * Output: LiveClass
  */
@@ -185,7 +185,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Joins as student.
  * Inputs: Long id, Long studentId
  * Output: LiveClass
  */
@@ -201,7 +201,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Deletes scheduled live class.
  * Inputs: Long id
  * Output: void
  */
@@ -221,7 +221,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Updates meeting.
  * Inputs: Long id, LiveClass request
  * Output: LiveClass
  */
@@ -259,7 +259,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets attendance report.
  * Inputs: Long liveClassId
  * Output: AttendanceReportResponse
  */
@@ -284,7 +284,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets attendance report by course.
  * Inputs: Long courseId
  * Output: AttendanceReportResponse
  */
@@ -320,7 +320,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets by id.
  * Inputs: Long id
  * Output: LiveClass
  */
@@ -333,7 +333,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets all.
  * Inputs: None
  * Output: List<LiveClass>
  */
@@ -342,7 +342,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets all.
  * Inputs: Pageable pageable
  * Output: List<LiveClass>
  */
@@ -351,7 +351,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets upcoming.
  * Inputs: None
  * Output: List<LiveClass>
  */
@@ -360,7 +360,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets upcoming.
  * Inputs: Pageable pageable
  * Output: List<LiveClass>
  */
@@ -369,7 +369,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets ongoing.
  * Inputs: None
  * Output: List<LiveClass>
  */
@@ -378,7 +378,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets ongoing.
  * Inputs: Pageable pageable
  * Output: List<LiveClass>
  */
@@ -387,7 +387,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets completed.
  * Inputs: None
  * Output: List<LiveClass>
  */
@@ -396,7 +396,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets completed.
  * Inputs: Pageable pageable
  * Output: List<LiveClass>
  */
@@ -405,7 +405,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets latest page.
  * Inputs: int page, int size
  * Output: Pageable
  */
@@ -416,7 +416,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets counts.
  * Inputs: Long liveClassId
  * Output: LiveClassCountsResponse
  */
@@ -429,7 +429,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets session summary.
  * Inputs: Long liveClassId
  * Output: LiveClassSummaryResponse
  */
@@ -439,7 +439,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets session details.
  * Inputs: Long liveClassId
  * Output: LiveClassDetailsResponse
  */
@@ -473,7 +473,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets session summaries.
  * Inputs: LiveClassStatus status
  * Output: List<LiveClassSummaryResponse>
  */
@@ -483,7 +483,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Converts to summary.
  * Inputs: LiveClass liveClass
  * Output: LiveClassSummaryResponse
  */
@@ -512,7 +512,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Ensures room id.
  * Inputs: LiveClass liveClass
  * Output: void
  */
@@ -523,7 +523,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Validates foreign keys.
  * Inputs: LiveClass liveClass
  * Output: void
  */
@@ -554,7 +554,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Gets lookup data.
  * Inputs: List<Long> teacherIds, List<Long> courseIds, List<Long> subjectIds
  * Output: LiveClassLookupResponse
  */
@@ -593,7 +593,7 @@ public class LiveClassService {
     }
 
 /**
- * Purpose: Processes business logic for liveclass feature.
+ * Purpose: Converts to filter set.
  * Inputs: List<Long> rawIds
  * Output: Set<Long>
  */

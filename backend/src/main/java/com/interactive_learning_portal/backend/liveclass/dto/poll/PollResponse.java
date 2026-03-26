@@ -22,7 +22,7 @@ public class PollResponse {
     private LocalDateTime createdAt;
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -31,7 +31,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets id.
  * Inputs: Long id
  * Output: void
  */
@@ -40,7 +40,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class id.
  * Inputs: None
  * Output: Long
  */
@@ -49,7 +49,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class id.
  * Inputs: Long liveClassId
  * Output: void
  */
@@ -58,7 +58,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question.
  * Inputs: None
  * Output: String
  */
@@ -67,7 +67,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question.
  * Inputs: String question
  * Output: void
  */
@@ -76,7 +76,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets options.
  * Inputs: None
  * Output: List<String>
  */
@@ -85,7 +85,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets options.
  * Inputs: List<String> options
  * Output: void
  */
@@ -94,7 +94,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets votes.
  * Inputs: None
  * Output: Map<String, Long>
  */
@@ -103,7 +103,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets votes.
  * Inputs: Map<String, Long> votes
  * Output: void
  */
@@ -112,7 +112,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets active.
  * Inputs: None
  * Output: Boolean
  */
@@ -121,7 +121,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets active.
  * Inputs: Boolean active
  * Output: void
  */
@@ -130,7 +130,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets created at.
  * Inputs: None
  * Output: LocalDateTime
  */
@@ -139,7 +139,7 @@ public class PollResponse {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets created at.
  * Inputs: LocalDateTime createdAt
  * Output: void
  */

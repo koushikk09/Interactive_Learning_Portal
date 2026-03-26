@@ -55,10 +55,10 @@ public class TestGenerationService {
     }
 
     // Purpose: Handles the createPracticeTest operation for this feature.
-    // Inputs: String testName, String examCode, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, List<QuestionType> questionTypes, Integer questionCount, String createdRole
+    // Inputs: String testName, Long examId, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, List<QuestionType> questionTypes, Integer questionCount, String createdRole
     // Output: Test
     public Test createPracticeTest(String testName,
-            String examCode,
+            Long examId,
             Long subjectId,
             List<Long> subjectIds,
             Long topicId,
@@ -75,7 +75,7 @@ public class TestGenerationService {
             String createdRole) {
         return createPracticeTest(
                 testName,
-                examCode,
+                examId,
                 subjectId,
                 subjectIds,
                 topicId,
@@ -95,10 +95,10 @@ public class TestGenerationService {
     }
 
     // Purpose: Handles the createPracticeTest operation for this feature.
-    // Inputs: String testName, String examCode, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, List<QuestionType> questionTypes, Integer questionCount, String createdRole, Long createdBy
+    // Inputs: String testName, Long examId, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, List<QuestionType> questionTypes, Integer questionCount, String createdRole, Long createdBy
     // Output: Test
     public Test createPracticeTest(String testName,
-            String examCode,
+            Long examId,
             Long subjectId,
             List<Long> subjectIds,
             Long topicId,
@@ -115,8 +115,8 @@ public class TestGenerationService {
             String createdRole,
             Long createdBy) {
 
-        if (questionCount == null || questionCount <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount is required");
+        if (questionCount != null && questionCount <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount must be at least 1");
         }
 
         FilterContext filterContext = resolveFilterContext(
@@ -125,11 +125,17 @@ public class TestGenerationService {
                 chapterId, chapterIds,
                 subjectName, topicName, chapterName
         );
+        TestPreset preset = resolveJeeMathPreset(examId, filterContext.subjectIds());
+        if (questionCount == null && preset == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount is required");
+        }
+        int effectiveQuestionCount = preset == null ? questionCount : preset.questionCount();
+        Integer effectiveDurationMinutes = preset == null ? null : preset.durationMinutes();
         validateExamConstraintsForSelectedSubjects(
-                examCode,
+                examId,
                 filterContext.subjectIds(),
-                questionCount,
-                null
+                effectiveQuestionCount,
+                effectiveDurationMinutes
         );
 
         List<Question> questions = findQuestionsByFilters(
@@ -145,25 +151,36 @@ public class TestGenerationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions found");
         }
 
-        if (questionCount > questions.size()) {
+        if (effectiveQuestionCount > questions.size()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Requested questionCount exceeds available questions");
         }
 
         Collections.shuffle(questions);
-        questions = questions.subList(0, questionCount);
+        questions = questions.subList(0, effectiveQuestionCount);
 
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
 
-        return buildAndSaveTest(testName, TestType.PRACTICE, chapter, questions, null, createdRole, examCode, createdBy);
+        Integer totalMarksOverride = preset == null ? null : preset.totalMarks();
+        return buildAndSaveTest(
+                testName,
+                TestType.PRACTICE,
+                chapter,
+                questions,
+                effectiveDurationMinutes,
+                totalMarksOverride,
+                createdRole,
+                examId,
+                createdBy
+        );
     }
 
     // Purpose: Handles the createCustomTest operation for this feature.
-    // Inputs: String testName, String examCode, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, String createdRole
+    // Inputs: String testName, Long examId, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, String createdRole
     // Output: Test
     public Test createCustomTest(String testName,
-            String examCode,
+            Long examId,
             Long subjectId,
             List<Long> subjectIds,
             Long topicId,
@@ -178,7 +195,7 @@ public class TestGenerationService {
             String createdRole) {
         return createCustomTest(
                 testName,
-                examCode,
+                examId,
                 subjectId,
                 subjectIds,
                 topicId,
@@ -196,10 +213,10 @@ public class TestGenerationService {
     }
 
     // Purpose: Handles the createCustomTest operation for this feature.
-    // Inputs: String testName, String examCode, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, String createdRole, Long createdBy
+    // Inputs: String testName, Long examId, Long subjectId, List<Long> subjectIds, Long topicId, List<Long> topicIds, Long chapterId, List<Long> chapterIds, String subjectName, String topicName, String chapterName, Difficulty difficulty, List<Difficulty> difficulties, String createdRole, Long createdBy
     // Output: Test
     public Test createCustomTest(String testName,
-            String examCode,
+            Long examId,
             Long subjectId,
             List<Long> subjectIds,
             Long topicId,
@@ -216,8 +233,8 @@ public class TestGenerationService {
         if ((difficulty == null) && (difficulties == null || difficulties.isEmpty())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "difficulty is required");
         }
-        if (examCode == null || examCode.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "examCode is required for custom tests");
+        if (examId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "examId is required for custom tests");
         }
 
         FilterContext filterContext = resolveFilterContext(
@@ -226,12 +243,17 @@ public class TestGenerationService {
                 chapterId, chapterIds,
                 subjectName, topicName, chapterName
         );
-        Integer examQuestionCount = resolveExamQuestionCountLenient(examCode, filterContext.subjectIds());
-        Integer examDurationMinutes = resolveExamDurationMinutesLenient(examCode);
+        TestPreset preset = resolveJeeMathPreset(examId, filterContext.subjectIds());
+        Integer examQuestionCount = preset == null
+                ? resolveExamQuestionCountLenient(examId, filterContext.subjectIds())
+                : Integer.valueOf(preset.questionCount());
+        Integer examDurationMinutes = preset == null
+                ? resolveExamDurationMinutesLenient(examId)
+                : Integer.valueOf(preset.durationMinutes());
 
         if (examQuestionCount != null) {
             validateExamConstraintsForSelectedSubjects(
-                    examCode,
+                    examId,
                     filterContext.subjectIds(),
                     examQuestionCount,
                     examDurationMinutes
@@ -272,14 +294,16 @@ public class TestGenerationService {
 
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
 
+        Integer totalMarksOverride = preset == null ? null : preset.totalMarks();
         return buildAndSaveTest(
                 testName,
                 TestType.CUSTOM,
                 chapter,
                 questions,
                 resolvedDurationMinutes,
+                totalMarksOverride,
                 createdRole,
-                examCode,
+                examId,
                 createdBy
         );
     }
@@ -311,7 +335,7 @@ public class TestGenerationService {
                         b.getId() == null ? Long.MAX_VALUE : b.getId()))
                 .collect(Collectors.toList());
         return java.util.stream.IntStream.range(0, ordered.size())
-                .mapToObj(i -> toTestResponse(ordered.get(i), includeHints, i + 1))
+                .mapToObj(i -> toTestResponse(ordered.get(i), includeHints, ordered.get(i).getId()))
                 .collect(Collectors.toList());
     }
 
@@ -319,16 +343,15 @@ public class TestGenerationService {
     // Inputs: Test test, boolean includeHints
     // Output: TestViewResponse
     public TestViewResponse toTestResponse(Test test, boolean includeHints) {
-        Integer testNumber = resolveTestNumber(test);
-        return toTestResponse(test, includeHints, testNumber);
+        return toTestResponse(test, includeHints, test == null ? null : test.getId());
     }
 
     // Purpose: Handles the toTestResponse operation for this feature.
-    // Inputs: Test test, boolean includeHints, Integer testNumber
+    // Inputs: Test test, boolean includeHints, Long testId
     // Output: TestViewResponse
-    private TestViewResponse toTestResponse(Test test, boolean includeHints, Integer testNumber) {
+    private TestViewResponse toTestResponse(Test test, boolean includeHints, Long testId) {
         TestViewResponse response = new TestViewResponse();
-        response.setTestNumber(testNumber);
+        response.setTestId(testId);
         response.setTestName(test.getTitle());
         response.setTestType(test.getTestType() == null ? null : test.getTestType().name());
         response.setStatus(test.getStatus() == null ? null : test.getStatus().name());
@@ -352,26 +375,26 @@ public class TestGenerationService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
     }
 
+    // Purpose: Handles the getTestById operation for this feature.
+    // Inputs: Long createdBy, Long testId
+    // Output: Test
+    public Test getTestByIdAndCreator(Long createdBy, Long testId) {
+        if (createdBy == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createdBy is required");
+        }
+        if (testId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "testId is required");
+        }
+        return testRepository.findByIdAndCreatedBy(testId, createdBy)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
+    }
+
     // Purpose: Handles the getTestByName operation for this feature.
     // Inputs: String testName
     // Output: Test
     public Test getTestByName(String testName) {
         return testRepository.findByTitleIgnoreCase(testName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
-    }
-
-    // Purpose: Handles the getTestByNumber operation for this feature.
-    // Inputs: Integer testNumber
-    // Output: Test
-    public Test getTestByNumber(Integer testNumber) {
-        return resolveTestByNumber(testNumber);
-    }
-
-    // Purpose: Handles the getTestByNumber operation for this feature.
-    // Inputs: Long createdBy, Integer testNumber
-    // Output: Test
-    public Test getTestByNumber(Long createdBy, Integer testNumber) {
-        return resolveTestByNumber(createdBy, testNumber);
     }
 
     // Purpose: Handles the updateTestByName operation for this feature.
@@ -395,32 +418,11 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
-    // Purpose: Handles the updateTestByNumber operation for this feature.
-    // Inputs: Integer testNumber, String updatedTestName, Integer durationMinutes, Status status
+    // Purpose: Handles the updateTestById operation for this feature.
+    // Inputs: Long createdBy, Long testId, String updatedTestName, Integer durationMinutes, Status status
     // Output: Test
-    public Test updateTestByNumber(Integer testNumber, String updatedTestName, Integer durationMinutes, Status status) {
-        Test test = resolveTestByNumber(testNumber);
-
-        if (updatedTestName != null && !updatedTestName.isBlank()) {
-            test.setTestName(updatedTestName.trim());
-        }
-        if (durationMinutes != null) {
-            if (durationMinutes <= 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "durationMinutes must be greater than 0");
-            }
-            test.setDurationMinutes(durationMinutes);
-        }
-        if (status != null) {
-            test.setStatus(status);
-        }
-        return testRepository.save(test);
-    }
-
-    // Purpose: Handles the updateTestByNumber operation for this feature.
-    // Inputs: Long createdBy, Integer testNumber, String updatedTestName, Integer durationMinutes, Status status
-    // Output: Test
-    public Test updateTestByNumber(Long createdBy, Integer testNumber, String updatedTestName, Integer durationMinutes, Status status) {
-        Test test = resolveTestByNumber(createdBy, testNumber);
+    public Test updateTestById(Long createdBy, Long testId, String updatedTestName, Integer durationMinutes, Status status) {
+        Test test = getTestByIdAndCreator(createdBy, testId);
 
         if (updatedTestName != null && !updatedTestName.isBlank()) {
             test.setTestName(updatedTestName.trim());
@@ -447,18 +449,67 @@ public class TestGenerationService {
     }
 
     @Transactional
-    // Purpose: Handles the deleteTestByNumber operation for this feature.
-    // Inputs: Integer testNumber
+    // Purpose: Handles the deleteTestById operation for this feature.
+    // Inputs: Long createdBy, Long testId
     // Output: void
-    public void deleteTestByNumber(Integer testNumber) {
-        deleteTestWithDependencies(resolveTestByNumber(testNumber));
+    public void deleteTestById(Long createdBy, Long testId) {
+        deleteTestWithDependencies(getTestByIdAndCreator(createdBy, testId));
     }
 
-    // Purpose: Handles the deleteTestByNumber operation for this feature.
-    // Inputs: Long createdBy, Integer testNumber
-    // Output: void
-    public void deleteTestByNumber(Long createdBy, Integer testNumber) {
-        deleteTestWithDependencies(resolveTestByNumber(createdBy, testNumber));
+    // Purpose: Handles the addQuestionsToTestById operation for this feature.
+    // Inputs: Long createdBy, Long testId, List<Long> questionIds
+    // Output: Test
+    public Test addQuestionsToTestById(Long createdBy, Long testId, List<Long> questionIds) {
+        if (questionIds == null || questionIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
+        }
+
+        Test test = getTestByIdAndCreator(createdBy, testId);
+        List<Long> normalized = questionIds.stream()
+                .filter(id -> id != null && id > 0)
+                .distinct()
+                .collect(Collectors.toList());
+        if (normalized.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
+        }
+
+        List<Question> questions = questionRepository.findByIdIn(normalized);
+        if (questions.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No matching questions found");
+        }
+
+        List<TestQuestion> existing = test.getTestQuestions() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(test.getTestQuestions());
+        int nextDisplayOrder = existing.size() + 1;
+
+        for (Question question : questions) {
+            boolean alreadyExists = existing.stream()
+                    .anyMatch(tq -> tq.getQuestion() != null
+                            && tq.getQuestion().getId() != null
+                            && tq.getQuestion().getId().equals(question.getId()));
+            if (alreadyExists) {
+                continue;
+            }
+            TestQuestion tq = new TestQuestion();
+            tq.setTest(test);
+            tq.setQuestion(question);
+            tq.setMarks(question.getMarks() != null ? question.getMarks() : 1);
+            tq.setDisplayOrder(nextDisplayOrder++);
+            existing.add(tq);
+        }
+
+        if (existing.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions available to add");
+        }
+
+        test.setTestQuestions(existing);
+        test.setTotalQuestions(existing.size());
+        int totalMarks = existing.stream()
+                .mapToInt(tq -> tq.getMarks() != null ? tq.getMarks() : 1)
+                .sum();
+        test.setTotalMarks(totalMarks);
+        return testRepository.save(test);
     }
 
     // Purpose: Handles the addQuestionsToTestByName operation for this feature.
@@ -517,131 +568,17 @@ public class TestGenerationService {
         return testRepository.save(test);
     }
 
-    // Purpose: Handles the addQuestionsToTestByNumber operation for this feature.
-    // Inputs: Integer testNumber, List<Long> questionIds
-    // Output: Test
-    public Test addQuestionsToTestByNumber(Integer testNumber, List<Long> questionIds) {
-        if (questionIds == null || questionIds.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
-        }
-
-        Test test = resolveTestByNumber(testNumber);
-        List<Long> normalized = questionIds.stream()
-                .filter(id -> id != null && id > 0)
-                .distinct()
-                .collect(Collectors.toList());
-        if (normalized.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
-        }
-
-        List<Question> questions = questionRepository.findByIdIn(normalized);
-        if (questions.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No matching questions found");
-        }
-
-        List<TestQuestion> existing = test.getTestQuestions() == null
-                ? new ArrayList<>()
-                : new ArrayList<>(test.getTestQuestions());
-        int nextDisplayOrder = existing.size() + 1;
-
-        for (Question question : questions) {
-            boolean alreadyExists = existing.stream()
-                    .anyMatch(tq -> tq.getQuestion() != null
-                            && tq.getQuestion().getId() != null
-                            && tq.getQuestion().getId().equals(question.getId()));
-            if (alreadyExists) {
-                continue;
-            }
-            TestQuestion tq = new TestQuestion();
-            tq.setTest(test);
-            tq.setQuestion(question);
-            tq.setMarks(question.getMarks() != null ? question.getMarks() : 1);
-            tq.setDisplayOrder(nextDisplayOrder++);
-            existing.add(tq);
-        }
-
-        if (existing.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions available to add");
-        }
-
-        test.setTestQuestions(existing);
-        test.setTotalQuestions(existing.size());
-        int totalMarks = existing.stream()
-                .mapToInt(tq -> tq.getMarks() != null ? tq.getMarks() : 1)
-                .sum();
-        test.setTotalMarks(totalMarks);
-        return testRepository.save(test);
-    }
-
-    // Purpose: Handles the addQuestionsToTestByNumber operation for this feature.
-    // Inputs: Long createdBy, Integer testNumber, List<Long> questionIds
-    // Output: Test
-    public Test addQuestionsToTestByNumber(Long createdBy, Integer testNumber, List<Long> questionIds) {
-        if (createdBy == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createdBy is required");
-        }
-        if (questionIds == null || questionIds.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
-        }
-
-        Test test = resolveTestByNumber(createdBy, testNumber);
-        List<Long> normalized = questionIds.stream()
-                .filter(id -> id != null && id > 0)
-                .distinct()
-                .collect(Collectors.toList());
-        if (normalized.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds cannot be empty");
-        }
-
-        List<Question> questions = questionRepository.findByCreatedByAndIdIn(createdBy, normalized);
-        if (questions.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No matching questions found");
-        }
-
-        List<TestQuestion> existing = test.getTestQuestions() == null
-                ? new ArrayList<>()
-                : new ArrayList<>(test.getTestQuestions());
-        int nextDisplayOrder = existing.size() + 1;
-
-        for (Question question : questions) {
-            boolean alreadyExists = existing.stream()
-                    .anyMatch(tq -> tq.getQuestion() != null
-                            && tq.getQuestion().getId() != null
-                            && tq.getQuestion().getId().equals(question.getId()));
-            if (alreadyExists) {
-                continue;
-            }
-            TestQuestion tq = new TestQuestion();
-            tq.setTest(test);
-            tq.setQuestion(question);
-            tq.setMarks(question.getMarks() != null ? question.getMarks() : 1);
-            tq.setDisplayOrder(nextDisplayOrder++);
-            existing.add(tq);
-        }
-
-        if (existing.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions available to add");
-        }
-
-        test.setTestQuestions(existing);
-        test.setTotalQuestions(existing.size());
-        int totalMarks = existing.stream()
-                .mapToInt(tq -> tq.getMarks() != null ? tq.getMarks() : 1)
-                .sum();
-        test.setTotalMarks(totalMarks);
-        return testRepository.save(test);
-    }
-
     // Purpose: Handles the buildAndSaveTest operation for this feature.
-    // Inputs: String testName, TestType testType, Chapter chapter, List<Question> questions, Integer durationMinutes, String createdRole, String examCode, Long createdBy
+    // Inputs: String testName, TestType testType, Chapter chapter, List<Question> questions, Integer durationMinutes, String createdRole, Long examId, Long createdBy
     // Output: Test
     private Test buildAndSaveTest(String testName,
             TestType testType,
             Chapter chapter,
             List<Question> questions,
             Integer durationMinutes,
+            Integer totalMarksOverride,
             String createdRole,
-            String examCode,
+            Long examId,
             Long createdBy) {
 
         Test test = new Test();
@@ -655,7 +592,7 @@ public class TestGenerationService {
         test.setCourseId(questions.isEmpty() || questions.get(0).getCourseId() == null
                 ? 1L
                 : questions.get(0).getCourseId().longValue());
-        test.setExamId(resolveExamId(examCode, questions));
+        test.setExamId(resolveExamId(examId, questions));
         test.setCreatedBy(createdBy != null ? createdBy : 1L);
         test.setCreatedRole(createdRole == null || createdRole.isBlank() ? "STUDENT" : createdRole);
         test.setTotalQuestions(questions.size());
@@ -670,9 +607,11 @@ public class TestGenerationService {
                 })
                 .collect(Collectors.toList());
 
-        int totalMarks = questions.stream()
-                .mapToInt(q -> q.getMarks() != null ? q.getMarks() : 1)
-                .sum();
+        int totalMarks = totalMarksOverride != null
+                ? totalMarksOverride
+                : questions.stream()
+                        .mapToInt(q -> q.getMarks() != null ? q.getMarks() : 1)
+                        .sum();
 
         test.setTotalMarks(totalMarks);
         test.setTestQuestions(testQuestions);
@@ -699,76 +638,15 @@ public class TestGenerationService {
         view.setNumericalMax(question.getNumericalMax());
         view.setHint(includeHints ? question.getHint() : null);
         view.setOptions(
-                question.getOptions() == null ? List.of()
-                        : question.getOptions().stream().map(qo -> qo.getOptionText()).collect(Collectors.toList())
+                question.getOptions() == null ? List.<TestViewResponse.QuestionView.OptionView>of()
+                        : question.getOptions().stream().map(qo -> {
+                            TestViewResponse.QuestionView.OptionView optionView = new TestViewResponse.QuestionView.OptionView();
+                            optionView.setOptionId(qo.getId());
+                            optionView.setOptionText(qo.getOptionText());
+                            return optionView;
+                        }).collect(Collectors.toList())
         );
         return view;
-    }
-
-    // Purpose: Handles the resolveTestByNumber operation for this feature.
-    // Inputs: Integer testNumber
-    // Output: Test
-    private Test resolveTestByNumber(Integer testNumber) {
-        if (testNumber == null || testNumber <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "testNumber must be at least 1");
-        }
-        List<Test> ordered = getAllTests().stream()
-                .sorted((a, b) -> Long.compare(
-                        a.getId() == null ? Long.MAX_VALUE : a.getId(),
-                        b.getId() == null ? Long.MAX_VALUE : b.getId()))
-                .collect(Collectors.toList());
-        if (testNumber > ordered.size()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "testNumber " + testNumber + " is out of range. Total tests: " + ordered.size()
-            );
-        }
-        return ordered.get(testNumber - 1);
-    }
-
-    // Purpose: Handles the resolveTestByNumber operation for this feature.
-    // Inputs: Long createdBy, Integer testNumber
-    // Output: Test
-    private Test resolveTestByNumber(Long createdBy, Integer testNumber) {
-        if (createdBy == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createdBy is required");
-        }
-        if (testNumber == null || testNumber <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "testNumber must be at least 1");
-        }
-        List<Test> ordered = testRepository.findByCreatedBy(createdBy).stream()
-                .sorted((a, b) -> Long.compare(
-                        a.getId() == null ? Long.MAX_VALUE : a.getId(),
-                        b.getId() == null ? Long.MAX_VALUE : b.getId()))
-                .collect(Collectors.toList());
-        if (testNumber > ordered.size()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "testNumber " + testNumber + " is out of range. Total tests: " + ordered.size()
-            );
-        }
-        return ordered.get(testNumber - 1);
-    }
-
-    // Purpose: Handles the resolveTestNumber operation for this feature.
-    // Inputs: Test test
-    // Output: Integer
-    private Integer resolveTestNumber(Test test) {
-        if (test == null || test.getId() == null) {
-            return null;
-        }
-        List<Test> ordered = getAllTests().stream()
-                .sorted((a, b) -> Long.compare(
-                        a.getId() == null ? Long.MAX_VALUE : a.getId(),
-                        b.getId() == null ? Long.MAX_VALUE : b.getId()))
-                .collect(Collectors.toList());
-        for (int i = 0; i < ordered.size(); i++) {
-            Long id = ordered.get(i).getId();
-            if (id != null && id.equals(test.getId())) {
-                return i + 1;
-            }
-        }
-        return null;
     }
 
     // Purpose: Handles the validateExamConstraints operation for this feature.
@@ -1021,6 +899,139 @@ public class TestGenerationService {
         return topicIds;
     }
 
+    // Purpose: Handles the resolveExamQuestionCountLenient operation for this feature.
+    // Inputs: Long examId, Set<Long> subjectIds
+    // Output: Integer
+    private Integer resolveExamQuestionCountLenient(Long examId, Set<Long> subjectIds) {
+        if (examId == null || subjectIds == null || subjectIds.isEmpty()) {
+            return null;
+        }
+        int total = 0;
+        for (Long subjectId : subjectIds) {
+            if (subjectId == null) {
+                continue;
+            }
+            Integer maxQuestions = jdbcTemplate.query(
+                    "SELECT max_questions FROM exam_subject_limits WHERE exam_id = ? AND subject_id = ?",
+                    rs -> rs.next() ? rs.getInt("max_questions") : null,
+                    examId,
+                    subjectId
+            );
+            if (maxQuestions != null && maxQuestions > 0) {
+                total += maxQuestions;
+            }
+        }
+        return total > 0 ? total : null;
+    }
+
+    // Purpose: Handles the resolveExamDurationMinutesLenient operation for this feature.
+    // Inputs: Long examId
+    // Output: Integer
+    private Integer resolveExamDurationMinutesLenient(Long examId) {
+        if (examId == null) {
+            return null;
+        }
+        Integer examDuration = jdbcTemplate.query(
+                "SELECT duration_minutes FROM exam_patterns WHERE exam_id = ? ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getInt("duration_minutes") : null,
+                examId
+        );
+        return (examDuration != null && examDuration > 0) ? examDuration : null;
+    }
+
+    // Purpose: Handles the validateExamConstraintsForSelectedSubjects operation for this feature.
+    // Inputs: Long examId, Set<Long> subjectIds, Integer questionCount, Integer durationMinutes
+    // Output: void
+    private void validateExamConstraintsForSelectedSubjects(Long examId,
+                                                            Set<Long> subjectIds,
+                                                            Integer questionCount,
+                                                            Integer durationMinutes) {
+        if (examId == null || subjectIds == null || subjectIds.isEmpty()) {
+            return;
+        }
+        if (subjectIds.size() == 1) {
+            Long subjectId = subjectIds.iterator().next();
+            String subjectName = jdbcTemplate.query(
+                    "SELECT name FROM subjects WHERE id = ?",
+                    rs -> rs.next() ? rs.getString("name") : null,
+                    subjectId
+            );
+            validateExamConstraints(examId, subjectName, questionCount, durationMinutes);
+            return;
+        }
+
+        Integer examDuration = jdbcTemplate.query(
+                "SELECT duration_minutes FROM exam_patterns WHERE exam_id = ? ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getInt("duration_minutes") : null,
+                examId
+        );
+        if (durationMinutes != null && examDuration != null && examDuration > 0 && durationMinutes > examDuration) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "durationMinutes must be <= exam duration " + examDuration + " for exam " + examId
+            );
+        }
+        int totalSubjectMaxQuestions = subjectIds.stream()
+                .mapToInt(subjectId -> Objects.requireNonNullElse(
+                        jdbcTemplate.query(
+                                "SELECT max_questions FROM exam_subject_limits WHERE exam_id = ? AND subject_id = ?",
+                                rs -> rs.next() ? rs.getInt("max_questions") : null,
+                                examId,
+                                subjectId
+                        ),
+                        0
+                ))
+                .sum();
+        if (totalSubjectMaxQuestions > 0 && questionCount != null && questionCount > totalSubjectMaxQuestions) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "questionCount must be <= " + totalSubjectMaxQuestions + " for selected subjects in exam " + examId
+            );
+        }
+    }
+
+    // Purpose: Handles the validateExamConstraints operation for this feature.
+    // Inputs: Long examId, String subjectName, Integer questionCount, Integer durationMinutes
+    // Output: void
+    private void validateExamConstraints(Long examId,
+                                         String subjectName,
+                                         Integer questionCount,
+                                         Integer durationMinutes) {
+        if (examId == null) {
+            return;
+        }
+        if (subjectName == null || subjectName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectName is required for exam validation");
+        }
+
+        Long subjectId = resolveSubjectIdByName(subjectName);
+
+        Integer maxQuestions = jdbcTemplate.query(
+                "SELECT max_questions FROM exam_subject_limits WHERE exam_id = ? AND subject_id = ?",
+                rs -> rs.next() ? rs.getInt("max_questions") : null,
+                examId,
+                subjectId
+        );
+        if (maxQuestions != null && maxQuestions > 0 && questionCount != null && questionCount > maxQuestions) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "questionCount must be <= " + maxQuestions + " for " + subjectName + " in exam " + examId
+            );
+        }
+
+        Integer examDuration = jdbcTemplate.query(
+                "SELECT duration_minutes FROM exam_patterns WHERE exam_id = ? ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getInt("duration_minutes") : null,
+                examId
+        );
+        if (durationMinutes != null && examDuration != null && examDuration > 0 && durationMinutes > examDuration) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "durationMinutes must be <= exam duration " + examDuration + " for exam " + examId
+            );
+        }
+    }
+
     // Purpose: Handles the resolveExamQuestionCount operation for this feature.
     // Inputs: String examCode, Set<Long> subjectIds
     // Output: int
@@ -1123,6 +1134,35 @@ public class TestGenerationService {
         return (examDuration != null && examDuration > 0) ? examDuration : null;
     }
 
+    // Purpose: Resolves the hard-coded JEE Maths preset when the selected exam and subject match it.
+    // Inputs: Long examId, Set<Long> subjectIds
+    // Output: TestPreset
+    private TestPreset resolveJeeMathPreset(Long examId, Set<Long> subjectIds) {
+        if (examId == null || subjectIds == null || subjectIds.size() != 1) {
+            return null;
+        }
+        String examName = jdbcTemplate.query(
+                "SELECT name FROM exams WHERE id = ?",
+                rs -> rs.next() ? rs.getString("name") : null,
+                examId
+        );
+        if (examName == null) {
+            return null;
+        }
+        String normalizedExam = normalizeExamToken(examName);
+        if (!normalizedExam.equals("JEEMAINS") && !normalizedExam.equals("JEEMAIN")) {
+            return null;
+        }
+
+        Long subjectId = subjectIds.iterator().next();
+        String subjectName = subjectNameById(subjectId);
+        if (subjectName == null || !normalizeSubject(subjectName).contains("MATHEMATICS")) {
+            return null;
+        }
+
+        return new TestPreset(25, 100, 60);
+    }
+
     // Purpose: Handles the findQuestionsByFilters operation for this feature.
     // Inputs: Set<Long> subjectIds, Set<Long> topicIds, Set<Long> chapterIds, Set<String> difficulties, List<QuestionType> questionTypes, Long createdBy
     // Output: List<Question>
@@ -1132,20 +1172,79 @@ public class TestGenerationService {
                                                   Set<String> difficulties,
                                                   List<QuestionType> questionTypes,
                                                   Long createdBy) {
-        Set<String> questionTypeNames = new LinkedHashSet<>(normalizeQuestionTypes(questionTypes));
+        List<Long> questionIds = findQuestionIdsByFilters(
+                subjectIds,
+                topicIds,
+                chapterIds,
+                difficulties,
+                questionTypes,
+                createdBy
+        );
+        if (questionIds.isEmpty()) {
+            return List.of();
+        }
 
-        List<Question> base = createdBy == null
-                ? questionRepository.findAll()
-                : questionRepository.findByCreatedBy(createdBy);
-
-        return base.stream()
-                .filter(q -> q.getSubjectId() != null && subjectIds.contains(q.getSubjectId().longValue()))
-                .filter(q -> q.getTopicId() != null && topicIds.contains(q.getTopicId().longValue()))
-                .filter(q -> q.getChapterId() != null && chapterIds.contains(q.getChapterId().longValue()))
-                .filter(q -> difficulties.isEmpty() || (q.getDifficulty() != null && difficulties.contains(q.getDifficulty())))
-                .filter(q -> questionTypeNames.isEmpty()
-                        || (q.getQuestionType() != null && questionTypeNames.contains(q.getQuestionType())))
+        List<Question> questions = questionRepository.findByIdIn(questionIds);
+        java.util.Map<Long, Question> byId = questions.stream()
+                .filter(q -> q.getId() != null)
+                .collect(Collectors.toMap(Question::getId, q -> q, (left, right) -> left));
+        return questionIds.stream()
+                .map(byId::get)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toList());
+    }
+
+    // Purpose: Handles the findQuestionIdsByFilters operation for this feature.
+    // Inputs: Set<Long> subjectIds, Set<Long> topicIds, Set<Long> chapterIds, Set<String> difficulties, List<QuestionType> questionTypes, Long createdBy
+    // Output: List<Long>
+    private List<Long> findQuestionIdsByFilters(Set<Long> subjectIds,
+                                                Set<Long> topicIds,
+                                                Set<Long> chapterIds,
+                                                Set<String> difficulties,
+                                                List<QuestionType> questionTypes,
+                                                Long createdBy) {
+        Set<String> questionTypeNames = new LinkedHashSet<>(normalizeQuestionTypes(questionTypes));
+        StringBuilder sql = new StringBuilder("SELECT id FROM questions WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+
+        if (createdBy != null) {
+            sql.append(" AND created_by = ?");
+            params.add(createdBy);
+        }
+        appendInClause(sql, params, "subject_id", subjectIds);
+        appendInClause(sql, params, "topic_id", topicIds);
+        appendInClause(sql, params, "chapter_id", chapterIds);
+        appendStringInClause(sql, params, "difficulty", difficulties);
+        appendStringInClause(sql, params, "question_type", questionTypeNames);
+        sql.append(" ORDER BY id");
+
+        return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> rs.getLong("id"), params.toArray());
+    }
+
+    // Purpose: Handles the appendInClause operation for this feature.
+    // Inputs: StringBuilder sql, List<Object> params, String column, Set<Long> values
+    // Output: void
+    private void appendInClause(StringBuilder sql, List<Object> params, String column, Set<Long> values) {
+        if (values == null || values.isEmpty()) {
+            return;
+        }
+        sql.append(" AND ").append(column).append(" IN (");
+        String placeholders = values.stream().map(value -> "?").collect(Collectors.joining(","));
+        sql.append(placeholders).append(")");
+        params.addAll(values);
+    }
+
+    // Purpose: Handles the appendStringInClause operation for this feature.
+    // Inputs: StringBuilder sql, List<Object> params, String column, Set<String> values
+    // Output: void
+    private void appendStringInClause(StringBuilder sql, List<Object> params, String column, Set<String> values) {
+        if (values == null || values.isEmpty()) {
+            return;
+        }
+        sql.append(" AND ").append(column).append(" IN (");
+        String placeholders = values.stream().map(value -> "?").collect(Collectors.joining(","));
+        sql.append(placeholders).append(")");
+        params.addAll(values);
     }
 
     // Purpose: Handles the normalizeQuestionTypes operation for this feature.
@@ -1296,16 +1395,12 @@ public class TestGenerationService {
     }
 
     // Purpose: Handles the resolveExamId operation for this feature.
-    // Inputs: String examCode, List<Question> questions
+    // Inputs: Long examId, List<Question> questions
     // Output: Long
-    private Long resolveExamId(String examCode, List<Question> questions) {
-        if (examCode != null && !examCode.isBlank()) {
-            Long byName = resolveExamIdByCodeLenient(examCode);
-            if (byName != null) {
-                return byName;
-            }
+    private Long resolveExamId(Long examId, List<Question> questions) {
+        if (examId != null) {
+            return examId;
         }
-
         Long fromQuestion = questions.stream()
                 .map(Question::getExamId)
                 .filter(Objects::nonNull)
@@ -1397,6 +1492,9 @@ public class TestGenerationService {
     }
 
     private record SubjectRow(Long id, String name) {
+    }
+
+    private record TestPreset(int questionCount, int totalMarks, int durationMinutes) {
     }
 
     // Purpose: Handles the deleteTestWithDependencies operation for this feature.

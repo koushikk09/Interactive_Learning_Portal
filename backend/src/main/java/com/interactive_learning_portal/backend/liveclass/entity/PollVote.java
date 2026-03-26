@@ -37,7 +37,7 @@ public class PollVote {
     private String selectedOption;
 
 /**
- * Purpose: Performs module logic for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: None
  * Output: LocalDateTime votedAt = LocalDateTime.
  */
@@ -45,7 +45,7 @@ public class PollVote {
     private LocalDateTime votedAt = LocalDateTime.now();
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -54,7 +54,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets poll.
  * Inputs: None
  * Output: Poll
  */
@@ -63,7 +63,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets poll.
  * Inputs: Poll poll
  * Output: void
  */
@@ -72,7 +72,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets student.
  * Inputs: None
  * Output: Student
  */
@@ -81,7 +81,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets student.
  * Inputs: Student student
  * Output: void
  */
@@ -90,7 +90,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets student id.
  * Inputs: None
  * Output: Long
  */
@@ -99,7 +99,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets student id.
  * Inputs: Long studentId
  * Output: void
  */
@@ -115,7 +115,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets selected option.
  * Inputs: None
  * Output: String
  */
@@ -124,7 +124,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets selected option.
  * Inputs: String selectedOption
  * Output: void
  */
@@ -133,7 +133,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets voted at.
  * Inputs: None
  * Output: LocalDateTime
  */
@@ -142,7 +142,7 @@ public class PollVote {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets voted at.
  * Inputs: LocalDateTime votedAt
  * Output: void
  */

@@ -89,7 +89,7 @@
         <!-- Info -->
         <div class="text-sm text-gray-700 space-y-1 mb-4">
           <p>🎯 Exam: {{ course.exam?.name }}</p>
-          <p>📘 Subject: {{ course.subject?.name ?? 'All' }}</p>
+          <p>📘 Subject: {{ course.subject?.name || 'All' }}</p>
           <p>📊 Enrolled: {{ course.enrollmentCount }}</p>
           <p>⏳ Validity: {{ course.validityDays }} days</p>
         </div>

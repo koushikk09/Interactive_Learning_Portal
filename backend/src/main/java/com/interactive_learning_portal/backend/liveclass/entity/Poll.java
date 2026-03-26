@@ -43,7 +43,7 @@ public class Poll {
     private Boolean active = true;
 
 /**
- * Purpose: Performs module logic for liveclass feature.
+ * Purpose: Handles task.
  * Inputs: None
  * Output: LocalDateTime createdAt = LocalDateTime.
  */
@@ -51,7 +51,7 @@ public class Poll {
     private LocalDateTime createdAt = LocalDateTime.now();
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -60,7 +60,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class.
  * Inputs: None
  * Output: LiveClass
  */
@@ -69,7 +69,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class.
  * Inputs: LiveClass liveClass
  * Output: void
  */
@@ -78,7 +78,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets question.
  * Inputs: None
  * Output: String
  */
@@ -87,7 +87,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets question.
  * Inputs: String question
  * Output: void
  */
@@ -96,7 +96,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets options json.
  * Inputs: None
  * Output: String
  */
@@ -105,7 +105,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets options json.
  * Inputs: String optionsJson
  * Output: void
  */
@@ -114,7 +114,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets option1.
  * Inputs: None
  * Output: String
  */
@@ -123,7 +123,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets option1.
  * Inputs: String option1
  * Output: void
  */
@@ -132,7 +132,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets option2.
  * Inputs: None
  * Output: String
  */
@@ -141,7 +141,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets option2.
  * Inputs: String option2
  * Output: void
  */
@@ -150,7 +150,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets option3.
  * Inputs: None
  * Output: String
  */
@@ -159,7 +159,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets option3.
  * Inputs: String option3
  * Output: void
  */
@@ -168,7 +168,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets active.
  * Inputs: None
  * Output: Boolean
  */
@@ -177,7 +177,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets active.
  * Inputs: Boolean active
  * Output: void
  */
@@ -186,7 +186,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets created at.
  * Inputs: None
  * Output: LocalDateTime
  */
@@ -195,7 +195,7 @@ public class Poll {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets created at.
  * Inputs: LocalDateTime createdAt
  * Output: void
  */

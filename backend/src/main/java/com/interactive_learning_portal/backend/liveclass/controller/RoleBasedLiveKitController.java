@@ -43,7 +43,7 @@ public class RoleBasedLiveKitController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Issues teacher token.
  * Inputs: Long classId, String roomId, String userId, String userName, HttpServletRequest request
  * Output: Map<String, String>
  */
@@ -64,7 +64,7 @@ public class RoleBasedLiveKitController {
     }
 
 /**
- * Purpose: Handles API endpoint for liveclass feature.
+ * Purpose: Issues student token.
  * Inputs: Long classId, String roomId, String userId, String userName, HttpServletRequest request
  * Output: Map<String, String>
  */

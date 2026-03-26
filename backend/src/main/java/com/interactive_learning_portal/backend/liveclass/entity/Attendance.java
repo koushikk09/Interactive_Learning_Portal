@@ -60,7 +60,7 @@ public class Attendance {
 
     // ðŸ”¹ Getters and Setters
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets id.
  * Inputs: None
  * Output: Long
  */
@@ -69,7 +69,7 @@ public class Attendance {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets live class.
  * Inputs: None
  * Output: LiveClass
  */
@@ -78,7 +78,7 @@ public class Attendance {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets live class.
  * Inputs: LiveClass liveClass
  * Output: void
  */
@@ -87,7 +87,7 @@ public class Attendance {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets student.
  * Inputs: None
  * Output: Student
  */
@@ -96,7 +96,7 @@ public class Attendance {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets student.
  * Inputs: Student student
  * Output: void
  */
@@ -105,7 +105,7 @@ public class Attendance {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets student id.
  * Inputs: None
  * Output: Long
  */
@@ -114,7 +114,7 @@ public class Attendance {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets student id.
  * Inputs: Long studentId
  * Output: void
  */
@@ -130,7 +130,7 @@ public class Attendance {
     }
 
 /**
- * Purpose: Gets the requested value.
+ * Purpose: Gets status.
  * Inputs: None
  * Output: AttendanceStatus
  */
@@ -139,7 +139,7 @@ public class Attendance {
     }
 
 /**
- * Purpose: Sets the provided value.
+ * Purpose: Sets status.
  * Inputs: AttendanceStatus status
  * Output: void
  */
