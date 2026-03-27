@@ -63,6 +63,36 @@ export const routes: Routes = [
 
   // ───────── STUDENT ─────────
   {
+  path: 'exam/scheduled-tests/instructions/:examType',
+  loadComponent: () =>
+    import('./features/test-generator/scheduled-tests/components/scheduled-tests-instructions copy/scheduled-tests-instructions')
+      .then(m => m.ScheduledTestsInstructions)
+},
+{
+  path: 'exam/custom-test/:testId',
+  loadComponent: () =>
+    import('./features/test-generator/custom-tests/pages/custom-tests-attempt/custom-tests-attempt/custom-tests-attempt')
+      .then(m => m.CustomTestsAttempt)
+},
+{
+  path: 'exam/custom-test/:testId/results/:attemptId',
+  loadComponent: () =>
+    import('./features/test-generator/custom-tests/pages/custom-tests-results/custom-tests-results/custom-tests-results')
+      .then(m => m.CustomTestsResults)
+},
+{
+  path: 'exam/practice-test/:testId',
+  loadComponent: () =>
+    import('./features/test-generator/practice-tests/pages/practice-test-attempt/practice-test-attempt')
+      .then(m => m.PracticeTestAttempt)
+},
+{
+  path: 'exam/practice-test/:testId/results/:attemptId',
+  loadComponent: () =>
+    import('./features/test-generator/practice-tests/pages/practice-test-results/practice-test-results')
+      .then(m => m.PracticeTestResults)
+},
+  {
     path: 'student',
     canActivate: [authGuard, roleGuard],
     data: { role: 'STUDENT' },
