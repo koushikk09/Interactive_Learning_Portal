@@ -35,7 +35,7 @@ public class Course {
     private LocalDateTime publishedAt;
 
     @Column(name = "is_active")
-    private Boolean isActive = true;
+    private Boolean isActive = false ;
 
     @Column(name = "enrollment_count")
     private Integer enrollmentCount = 0;
