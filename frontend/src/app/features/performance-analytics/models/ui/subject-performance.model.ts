@@ -25,7 +25,12 @@ export interface RawTestReport {
     attemptId: number;
     testId: number;
     testName: string;
+    examId?: number;
+    examName?: string;
+    courseId?: number;
+    courseName?: string;
     submittedAt: string;
+    durationMinutes?: number;
   };
   summary: {
     score: number;
@@ -44,4 +49,13 @@ export interface RawTestReport {
   };
   weakTopics?: any[];
   strongTopics?: any[];
+  accuracyAnalysis?: {
+    difficultyAccuracy?: {
+      difficulty: string;
+      questions: number;
+      correct: number;
+      incorrect: number;
+      accuracy: number;
+    }[];
+  };
 }

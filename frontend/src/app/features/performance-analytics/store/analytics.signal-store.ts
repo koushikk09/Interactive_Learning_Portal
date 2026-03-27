@@ -5,14 +5,22 @@
  */
 import { Injectable, signal, computed, } from '@angular/core'
 import { AnalyticsApiService } from '../services/api/analytics-api.service'
+import { LeaderboardApiService } from '../services/api/leaderboard-api'
+import { LeaderboardResponse, LeaderboardEntry } from '../models/ui/leaderboard.model'
 import { RawTestReport, SubjectPerformance, RawSubjectData } from '../models/ui/subject-performance.model'
 import { SubjectAnalysis } from '../models/ui/subject-analysis.model'
 import { Router, ActivatedRoute } from '@angular/router';
-import { OverallDifficulty, OverallWeakStrong, ScoreTrendResponse, TestTrackingResponse } from '../assets/mock-data/overall-analytics.mock';
-import { OverallAnalyticsResponse } from '../assets/mock-data/overall-analytics.mock';
-import { OverallAccuracyResponse } from '../assets/mock-data/overall-analytics.mock';
-import { OverallTimeAnalysis } from '../assets/mock-data/overall-analytics.mock';
-import { SubjectOverallAnalytics } from '../assets/mock-data/overall-analytics.mock';
+import {
+  OverallDifficulty,
+  OverallWeakStrong,
+  ScoreTrendResponse,
+  TestTrackingResponse,
+  OverallAnalyticsResponse,
+  OverallAccuracyResponse,
+  OverallTimeAnalysis,
+  SubjectOverallAnalytics,
+  CourseItem
+} from '../assets/mock-data/overall-analytics.mock';
 
 @Injectable({
   providedIn: 'root'
@@ -21,6 +29,7 @@ export class AnalyticsSignalStore {
 
   constructor(
     private api: AnalyticsApiService,
+    private leaderboardApi: LeaderboardApiService,
     private router: Router,
     private route: ActivatedRoute
   ) { }
@@ -64,7 +73,23 @@ export class AnalyticsSignalStore {
   private subjectOverallSignal = signal<SubjectOverallAnalytics | null>(null)
   subjectOverall = computed(() => this.subjectOverallSignal())
 
+  /* Student profile & courses */
+  studentName = signal<string>('--')
+  courses = signal<CourseItem[]>([])
+  selectedCourseId = signal<string>('')
+  selectedCourseName = computed(() => {
+    const id = this.selectedCourseId()
+    const list = this.courses()
+    const found = list.find(c => c.id === id)
+    return found ? found.name : (list[0]?.name ?? '--')
+  })
 
+  /* Login-based streak */
+  streak = signal<number>(0)
+
+  /* Leaderboard & Rank */
+  private leaderboardSignal = signal<LeaderboardResponse | null>(null)
+  leaderboardEntries = computed(() => this.leaderboardSignal()?.entries ?? [])
 
   isOverallView = computed(() => this.selectedSubject() === 'ALL')
   /* ================================
@@ -79,7 +104,10 @@ export class AnalyticsSignalStore {
 
     return {
       title: report.test.testName,
-      completedAt: report.test.submittedAt
+      examName: report.test.examName,
+      courseName: report.test.courseName,
+      completedAt: report.test.submittedAt,
+      duration: report.test.durationMinutes
     }
 
   })
@@ -235,6 +263,10 @@ export class AnalyticsSignalStore {
   difficultyDistributionValues = computed(() =>
     this.difficultyValues().map(v => v.value)
   )
+
+  difficultyAccuracyData = computed(() => {
+    return this.reportSignal()?.accuracyAnalysis?.difficultyAccuracy ?? []
+  })
 
 
 
@@ -394,11 +426,15 @@ export class AnalyticsSignalStore {
 
   overallRank = computed(() => {
 
-    const report = this.reportSignal()
+    const data = this.leaderboardSignal()
 
-    if (!report) return '--'
+    if (!data) return '--'
 
-    return `${report.summary.rank} / ${report.summary.totalStudents}`
+    const me = data.entries.find(e => e.isCurrentUser)
+
+    if (!me) return '--'
+
+    return `${me.rank} / ${data.totalStudents}`
 
   })
 
@@ -447,15 +483,10 @@ export class AnalyticsSignalStore {
    * For now we mock it.
    */
 
-  streak = signal<number>(6)
   streakDisplay = computed(() => {
-
-    const streak = this.streak()
-
-    if (!streak) return '--'
-
-    return `${streak} Tests`
-
+    const s = this.streak()
+    if (!s) return '--'
+    return `${s} Days`
   })
 
 
@@ -505,22 +536,40 @@ export class AnalyticsSignalStore {
 
 
 
-  initSubjectFromRoute() {
-
+  initStateFromRoute() {
     this.route.queryParams.subscribe(params => {
-
       const subject = params['subject'] || 'ALL'
+      const courseId = params['courseId'] || ''
 
-      this.selectedSubject.set(subject)
-
-      if (subject === 'ALL') {
-        this.subjectOverallSignal.set(null)
-      } else {
-        this.loadSubjectOverallAnalytics(subject)
+      // 1. Handle Course Change
+      if (courseId && courseId !== this.selectedCourseId()) {
+        this.selectedCourseId.set(courseId)
+        this.loadAllCourseData(courseId)
       }
 
+      // 2. Handle Subject Change
+      if (subject !== this.selectedSubject()) {
+        this.selectedSubject.set(subject)
+        if (subject === 'ALL') {
+          this.subjectOverallSignal.set(null)
+          this.subjectAnalysisSignal.set(null)
+        } else {
+          this.loadSubjectOverallAnalytics(subject)
+          this.loadSubjectAnalysis(subject)
+        }
+      }
     })
+  }
 
+  loadAllCourseData(courseId: string) {
+    this.loadLeaderboard(courseId)
+    this.loadScoreTrend()
+    this.loadOverallSubjectPerformance()
+    this.loadOverallDifficulty()
+    this.loadOverallAccuracy()
+    this.loadOverallTimeAnalysis()
+    this.loadOverallWeakStrong()
+    this.loadTestTracking()
   }
 
 
@@ -543,6 +592,20 @@ export class AnalyticsSignalStore {
   subjectScoreTrendValues = computed(() =>
     this.subjectOverall()?.scoreTrend.map(t => t.score) ?? []
   )
+
+  subjectScoreTrendHighest = computed(() => {
+    const vals = this.subjectScoreTrendValues()
+    return vals.length ? Math.max(...vals) : '--'
+  })
+
+  subjectScoreTrendLowest = computed(() => {
+    const vals = this.subjectScoreTrendValues()
+    return vals.length ? Math.min(...vals) : '--'
+  })
+
+  subjectScoreTrendAverage = computed(() => {
+    return this.subjectOverall()?.metrics.avgScore ?? '--'
+  })
 
 
   subjectPerformanceChart = computed(() => {
@@ -575,18 +638,11 @@ export class AnalyticsSignalStore {
   ================================= */
 
   selectSubject(subject: string) {
-    if (subject === 'ALL') {
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: {}
-      })
-    } else {
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { subject },
-        queryParamsHandling: 'merge'
-      })
-    }
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { subject: subject === 'ALL' ? null : subject },
+      queryParamsHandling: 'merge'
+    })
   }
 
   syncSubject(subject: string) {
@@ -595,10 +651,12 @@ export class AnalyticsSignalStore {
 
     if (subject === 'ALL') {
       this.subjectOverallSignal.set(null)
+      this.subjectAnalysisSignal.set(null)
       return
     }
 
     this.loadSubjectOverallAnalytics(subject)
+    this.loadSubjectAnalysis(subject)
 
   }
 
@@ -632,7 +690,7 @@ export class AnalyticsSignalStore {
   //score trend
   loadScoreTrend() {
 
-    this.api.getScoreTrend().subscribe({
+    this.api.getScoreTrend(this.selectedCourseId()).subscribe({
 
       next: (data) => {
         this.scoreTrendSignal.set(data)
@@ -654,10 +712,20 @@ export class AnalyticsSignalStore {
   scoreTrendAverage = computed(() =>
     this.scoreTrendSignal()?.averageScore ?? '--'
   )
+
+  scoreTrendHighest = computed(() => {
+    const vals = this.scoreTrendValues()
+    return vals.length ? Math.max(...vals) : '--'
+  })
+
+  scoreTrendLowest = computed(() => {
+    const vals = this.scoreTrendValues()
+    return vals.length ? Math.min(...vals) : '--'
+  })
   //overall subject performance 
   loadOverallSubjectPerformance() {
 
-    this.api.getOverallSubjectPerformance().subscribe({
+    this.api.getOverallSubjectPerformance(this.selectedCourseId()).subscribe({
 
       next: (data) => {
         this.overallSubjectSignal.set(data)
@@ -672,7 +740,7 @@ export class AnalyticsSignalStore {
 
   loadOverallDifficulty() {
 
-    this.api.getOverallDifficulty().subscribe({
+    this.api.getOverallDifficulty(this.selectedCourseId()).subscribe({
 
       next: (data) => {
         this.overallDifficultySignal.set(data)
@@ -700,14 +768,14 @@ export class AnalyticsSignalStore {
 
   }
   loadOverallAccuracy() {
-    this.api.getOverallAccuracy().subscribe({
+    this.api.getOverallAccuracy(this.selectedCourseId()).subscribe({
       next: (data) => this.overallAccuracySignal.set(data),
       error: () => console.error('Accuracy load failed')
     })
   }
 
   loadOverallTimeAnalysis() {
-    this.api.getOverallTimeAnalysis().subscribe({
+    this.api.getOverallTimeAnalysis(this.selectedCourseId()).subscribe({
       next: (data) => this.overallTimeSignal.set(data),
       error: () => console.error('Time load failed')
     })
@@ -716,7 +784,7 @@ export class AnalyticsSignalStore {
 
   loadOverallWeakStrong() {
 
-    this.api.getOverallWeakStrong().subscribe({
+    this.api.getOverallWeakStrong(this.selectedCourseId()).subscribe({
       next: (data) => this.overallWeakStrongSignal.set(data),
       error: () => console.error('Weak/Strong failed')
     })
@@ -725,7 +793,7 @@ export class AnalyticsSignalStore {
 
   loadTestTracking() {
 
-    this.api.getTestTracking().subscribe({
+    this.api.getTestTracking(this.selectedCourseId()).subscribe({
       next: (data) => this.testTrackingSignal.set(data),
       error: () => console.error('Test tracking failed')
     })
@@ -745,6 +813,53 @@ export class AnalyticsSignalStore {
 
     })
 
+  }
+
+  loadLoginStreak() {
+    this.api.getLoginStreak().subscribe({
+      next: (data) => this.streak.set(data.streak),
+      error: () => console.error('Login streak load failed')
+    })
+  }
+
+  loadStudentProfile() {
+    this.api.getStudentProfile().subscribe({
+      next: (data) => this.studentName.set(data.name),
+      error: () => console.error('Student profile load failed')
+    })
+  }
+
+  loadCourses() {
+    this.api.getCourses().subscribe({
+      next: (data) => {
+        this.courses.set(data.courses)
+        if (data.courses.length) {
+          const urlId = this.route.snapshot.queryParams['courseId']
+          const exists = data.courses.some(c => c.id === urlId)
+          if (exists) {
+            this.selectCourse(urlId)
+          } else {
+            this.selectCourse(data.courses[0].id)
+          }
+        }
+      },
+      error: () => console.error('Courses load failed')
+    })
+  }
+
+  selectCourse(id: string) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { courseId: id },
+      queryParamsHandling: 'merge'
+    })
+  }
+
+  loadLeaderboard(courseId: string) {
+    this.leaderboardApi.getLeaderboard(courseId).subscribe({
+      next: (data) => this.leaderboardSignal.set(data),
+      error: () => console.error('Leaderboard load failed')
+    })
   }
 
 }

@@ -58,7 +58,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             // Validate JWT
             if (!jwtUtil.validateToken(token)) {
-                filterChain.doFilter(request, response); // ✅ allow request
+                filterChain.doFilter(request, response); //
                 return;
             }
 
@@ -78,6 +78,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "User not found");
                     return;
                 }
+
+                System.out.println("Authorities: " + userDetails.getAuthorities());
 
 //                System.out.println("DB SESSION = " + dbUser.getActiveSessionId());
 

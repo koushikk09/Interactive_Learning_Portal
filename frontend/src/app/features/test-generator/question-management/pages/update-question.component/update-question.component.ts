@@ -7,7 +7,7 @@ import {
   Validators,
   ReactiveFormsModule
 } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { QuestionService } from '../../services/question.service';
 import { CourseService } from '../../services/course.service';
@@ -24,8 +24,9 @@ export class UpdateQuestionComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private questionService = inject(QuestionService);
   private courseService = inject(CourseService);
+  private router=inject(Router);
 
-  questionNumber!: number;
+  questionId!: number;
   teacherId!: number;
 
   courses = signal<any[]>([]);
@@ -62,27 +63,9 @@ export class UpdateQuestionComponent implements OnInit {
 
   ngOnInit(): void {
 
-    /* Decode JWT */
-
-    const token = sessionStorage.getItem("token");
-
-    if (token) {
-      const decoded = this.decodeJwt(token);
-      const resolvedId = this.resolveTeacherId(decoded);
-      if (resolvedId) {
-        this.teacherId = resolvedId;
-      } else {
-        console.error('Teacher ID missing in token payload:', decoded);
-      }
-    }
-
-    /* Get Question ID */
-
-    this.questionNumber = Number(
-      this.route.snapshot.paramMap.get('questionNumber')
+    this.questionId = Number(
+      this.route.snapshot.paramMap.get('questionId')
     );
-
-    /* Load Question */
 
     this.loadQuestion();
 
@@ -115,130 +98,34 @@ export class UpdateQuestionComponent implements OnInit {
 
   loadQuestion() {
 
-    this.questionService.getQuestionById(this.questionNumber)
+    this.questionService.getQuestionById(this.questionId)
       .subscribe((q: any) => {
 
         console.log('Loaded question:', q);
-        /* patch main fields */
 
-        this.form.patchValue({
-          questionText: q.questionText,
-          marks: q.marks,
-          difficulty: q.difficulty,
-          questionType: q.questionType,
-          hint: q.hint,
-          solution: q.solution
-        });
+        /* Patch basic fields */
+        this.patchQuestionFields(q);
 
+        /* Clear options before adding */
         this.options.clear();
 
         if (q.options) {
-
           q.options.forEach((opt: any) => {
-
             this.options.push(
               this.fb.group({
                 optionText: [opt.optionText, Validators.required],
                 correct: [opt.correct]
               })
             );
-
           });
-
         }
 
-
-        /* load courses */
-
-        this.courseService.getAllCourses().subscribe(courses => {
-
-          this.courses.set(courses);
-
-          //     let course = courses.find(
-          //    (c: any) =>{ 
-          //      console.log('Comparing course:', c.name, 'with question course:', q.courseName);
-          //       return c.name === q.courseName}
-
-          // );
-          const course = {
-            id: 1,
-            name: 'JEE Main',
-          }; // Replace with actual course ID if available
-
-          // if (!course) return;
-          console.log('Loaded courses:', courses);
-
-          /* patch course */
-          this.form.patchValue({ courseName: course.id });
-          console.log('Patched course ID:', course.id);
-
-          /* load subjects */
-
-          this.courseService.getSubjectsByExam(course.id)
-            .subscribe(subjects => {
-
-              this.subjects.set(subjects);
-              console.log('Loaded subjects:', subjects);
-
-              const subject = subjects.find(
-                (s: any) => s.name === q.subjectName
-              );
-
-              if (!subject) return;
-              console.log('Matched subject:', subject);
-
-              /* patch subject */
-              this.form.patchValue({ subjectName: subject.id });
-
-              /* load topics */
-
-              this.courseService.getTopicsBySubject(subject.id)
-                .subscribe(topics => {
-
-                  this.topics.set(topics);
-
-                  const topic = topics.find(
-                    (t: any) =>{ 
-                      console.log('Comparing topic:', t.name, 'with question topic:', q.topicName);
-                       return  t.name === q.topicName}
-                  );
-
-                  if (!topic) return;
-                  console.log('Matched topic:', topic);
-
-                  /* patch topic */
-                  this.form.patchValue({ topicName: topic.id });
-
-                  /* load chapters */
-
-                  this.courseService.getChaptersByTopic(topic.id)
-                    .subscribe(chapters => {
-
-                      this.chapters.set(chapters);
-
-                      const chapter = chapters.find(
-                        (c: any) => c.name === q.chapterName
-                      );
-
-                      if (!chapter) return;
-
-                      /* patch chapter */
-                      this.form.patchValue({
-                        chapterName: chapter.id
-                      });
-
-                    });
-
-                });
-
-            });
-
-        });
+        /* 🔥 CLEAN DEPENDENT DROPDOWN FLOW */
+        this.loadCourses(q);
 
       });
 
   }
-
   /* ---------------- PATCH BASIC FIELDS ---------------- */
 
   patchQuestionFields(q: any) {
@@ -274,92 +161,72 @@ export class UpdateQuestionComponent implements OnInit {
   /* ---------------- COURSES ---------------- */
 
   loadCourses(q: any) {
+    this.courseService.getAllCourses().subscribe(courses => {
 
-    this.courseService.getAllCourses()
-      .subscribe(courses => {
+  this.courses.set(courses);
 
-        this.courses.set(courses);
+  this.form.patchValue({
+    courseName: q.courseId   // ⚠️ storing ID
+  });
 
-        const course = courses.find(
-          (c: any) => c.name === q.courseName
-        );
+  this.loadSubjects(q);
 
-        if (!course) return;
-
-        this.form.patchValue({ courseName: course.id });
-
-        this.loadSubjects(course.id, q);
-
-      });
-
+});
   }
 
   /* ---------------- SUBJECTS ---------------- */
 
-  loadSubjects(courseId: number, q: any) {
+  loadSubjects(q: any) {
 
-    this.courseService.getSubjectsByExam(courseId)
-      .subscribe(subjects => {
+  this.courseService.getSubjectsByExam(q.courseId)
+    .subscribe(subjects => {
 
-        this.subjects.set(subjects);
+      this.subjects.set(subjects);
 
-        const subject = subjects.find(
-          (s: any) => s.name === q.subjectName
-        );
-
-        if (!subject) return;
-
-        this.form.patchValue({ subjectName: subject.id });
-
-        this.loadTopics(subject.id, q);
-
+      this.form.patchValue({
+        subjectName: q.subjectId
       });
 
-  }
+      this.loadTopics(q);
 
+    });
+
+}
   /* ---------------- TOPICS ---------------- */
 
-  loadTopics(subjectId: number, q: any) {
+  loadTopics(q: any) {
 
-    this.courseService.getTopicsBySubject(subjectId)
-      .subscribe(topics => {
+  this.courseService.getTopicsBySubject(q.subjectId)
+    .subscribe(topics => {
 
-        this.topics.set(topics);
+      this.topics.set(topics);
 
-        const topic = topics.find(
-          (t: any) => t.name === q.topicName
-        );
-
-        if (!topic) return;
-
-        this.form.patchValue({ topicName: topic.id });
-
-        this.loadChapters(topic.id, q);
-
+      this.form.patchValue({
+        topicName: q.topicId
       });
 
-  }
+      this.loadChapters(q);
+
+    });
+
+}
 
   /* ---------------- CHAPTERS ---------------- */
 
-  loadChapters(topicId: number, q: any) {
+ loadChapters(q: any) {
 
-    this.courseService.getChaptersByTopic(topicId)
-      .subscribe(chapters => {
+  this.courseService.getChaptersByTopic(q.topicId)
+    .subscribe(chapters => {
 
-        this.chapters.set(chapters);
+      this.chapters.set(chapters);
 
-        const chapter = chapters.find(
-          (c: any) => c.name === q.chapterName
-        );
-
-        if (!chapter) return;
-
-        this.form.patchValue({ chapterName: chapter.id });
-
+      this.form.patchValue({
+        chapterName: q.chapterId
       });
 
-  }
+    });
+
+}
 
   /* ---------------- MCQ SINGLE SELECT ---------------- */
 
@@ -381,34 +248,8 @@ export class UpdateQuestionComponent implements OnInit {
     return String.fromCharCode(65 + index);
   }
 
-  private decodeJwt(token: string): any | null {
-    try {
-      const payload = token.split('.')[1];
-      if (!payload) return null;
-      const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-      const padded = base64.padEnd(
-        Math.ceil(base64.length / 4) * 4,
-        '='
-      );
-      return JSON.parse(atob(padded));
-    } catch (err) {
-      console.error('Failed to decode JWT', err);
-      return null;
-    }
-  }
 
-  private resolveTeacherId(decoded: any): number | null {
-    if (!decoded) return null;
-    const candidate =
-      decoded.teacherId ??
-      decoded.teacherID ??
-      decoded.teacher_id ??
-      decoded.userId ??
-      decoded.id ??
-      decoded.sub;
-    const id = Number(candidate);
-    return Number.isFinite(id) && id > 0 ? id : null;
-  }
+
 
   /* ---------------- UPDATE QUESTION ---------------- */
 
@@ -436,7 +277,7 @@ export class UpdateQuestionComponent implements OnInit {
 
     const payload: any = {
 
-      teacherId: this.teacherId,
+
 
       courseName: course?.name,
       subjectName: subject?.name,
@@ -461,20 +302,37 @@ export class UpdateQuestionComponent implements OnInit {
 
     if (type === 'BOOLEAN') {
       payload.correctAnswer = this.form.value.correctAnswer;
+       const answer = this.form.value.correctAnswer;
+
+  payload.options = [
+    { optionText: 'True', correct: answer === true },
+    { optionText: 'False', correct: answer === false }
+  ];
     }
 
     if (type === 'NUMERICAL') {
-      payload.minAnswer = this.form.value.minAnswer;
-      payload.maxAnswer = this.form.value.maxAnswer;
+      payload.numericalMin = this.form.value.minAnswer;
+      payload.numericalMax = this.form.value.maxAnswer;
     }
 
     this.questionService.updateQuestion(
-      this.questionNumber,
+      this.questionId,
       payload
     ).subscribe({
 
       next: () => {
         alert("Question Updated Successfully");
+       this.router.navigate(
+  ['/instructor/test-generator/question-management/all-questions'],
+  {
+    queryParams: {
+      subjectId: this.form.value.subjectName,
+      topicId: this.form.value.topicName,
+      chapterId: this.form.value.chapterName
+    }
+  }
+);
+
       },
 
       error: (err) => {

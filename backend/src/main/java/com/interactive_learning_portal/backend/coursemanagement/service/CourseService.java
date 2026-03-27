@@ -15,7 +15,10 @@ import com.interactive_learning_portal.backend.coursemanagement.repository.Cours
 import com.interactive_learning_portal.backend.coursemanagement.repository.CourseTypeRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.ExamRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
+import com.interactive_learning_portal.backend.payment.entity.StudentPurchase;
 import org.springframework.stereotype.Service;
+import com.interactive_learning_portal.backend.authnotes.enums.VerificationStatus;
+import com.interactive_learning_portal.backend.payment.repository.StudentPurchaseRepository;
 
 
 import java.util.List;
@@ -31,12 +34,14 @@ public class CourseService {
     private final CourseTypeRepository courseTypeRepository;
     private final UserRepository userRepository;
     private final TeacherRepository teacherRepository;
+    private final StudentPurchaseRepository studentPurchaseRepository;
 
     public CourseService(CourseRepository courseRepository,
                          SubjectRepository subjectRepository,
                          ExamRepository examRepository,
                          CourseTypeRepository courseTypeRepository,
-                         UserRepository userRepository,TeacherRepository teacherRepository) {
+                         UserRepository userRepository,TeacherRepository teacherRepository,
+                         StudentPurchaseRepository studentPurchaseRepository) {
 
         this.courseRepository = courseRepository;
         this.subjectRepository = subjectRepository;
@@ -44,10 +49,12 @@ public class CourseService {
         this.courseTypeRepository = courseTypeRepository;
         this.userRepository=userRepository;
         this.teacherRepository=teacherRepository;
+        this.studentPurchaseRepository=studentPurchaseRepository;
     }
     public List<TeacherResponseDTO> getAllTeachers() {
 
-        return teacherRepository.findAll()
+        return teacherRepository
+                .findByVerificationStatus(VerificationStatus.APPROVED)
                 .stream()
                 .map(teacher -> {
                     TeacherResponseDTO dto = new TeacherResponseDTO();
@@ -96,7 +103,7 @@ public class CourseService {
 
         course.setCreatedAt(LocalDateTime.now());
         course.setUpdatedAt(LocalDateTime.now());
-        course.setIsActive(true);
+        course.setIsActive(false);
         course.setEnrollmentCount(0);
         Teacher teacher = teacherRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new RuntimeException("Teacher not found"));
@@ -185,5 +192,30 @@ public class CourseService {
         course.setUpdatedAt(java.time.LocalDateTime.now());
 
         courseRepository.save(course);
+    }
+    public List<CourseResponseDTO> getCoursesByTeacher(Long teacherId) {
+
+        List<Course> courses = courseRepository.findByTeacherId(teacherId);
+
+        return courses.stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+    public List<CourseResponseDTO> getCoursesByExam(Long examId) {
+
+        return courseRepository.findByExamId(examId)
+                .stream()
+                .map(this::mapToResponse)  // you already have this method
+                .toList();
+    }
+    public List<CourseResponseDTO> getMyCourses(Long studentId) {
+
+        List<StudentPurchase> purchases =
+                studentPurchaseRepository.findActivePurchasesWithCourse(studentId);
+
+        return purchases.stream()
+                .map(StudentPurchase::getCourse)
+                .map(this::mapToResponse)   // reuse your existing method
+                .toList();
     }
 }

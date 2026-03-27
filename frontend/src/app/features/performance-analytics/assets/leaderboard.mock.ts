@@ -6,32 +6,42 @@
 import { Injectable } from '@angular/core'
 import { Observable, of } from 'rxjs'
 import { LeaderboardResponse } from '../models/ui/leaderboard.model'
+
 @Injectable({
   providedIn: 'root'
 })
 export class LeaderboardMock {
 
-  getLeaderboard(): Observable<LeaderboardResponse> {
+  getLeaderboard(courseId?: string): Observable<LeaderboardResponse> {
 
-    const data: LeaderboardResponse = {
-      entries: [
-        { rank: 1, name: 'Aarav Sharma' },
-        { rank: 2, name: 'Diya Patel' },
-        { rank: 3, name: 'Rohan Verma' },
-        { rank: 4, name: 'Sneha Reddy' },
-        { rank: 5, name: 'Arjun Mehta' },
-        { rank: 6, name: 'Kiran Kumar' },
-        { rank: 7, name: 'Meera Nair' },
-        { rank: 8, name: 'Rahul Das' },
-        { rank: 9, name: 'Ananya Singh' },
-        { rank: 10, name: 'Vikram Rao' },
+    const isBitsat = courseId === 'bitsat-2026'
 
-        // current logged in user
-        { rank: 37, name: 'You', isCurrentUser: true }
-      ]
+    if (isBitsat) {
+      return of({
+        totalStudents: 5000,
+        entries: [
+          { rank: 1, name: 'Priya Desai', score: 380 },
+          { rank: 2, name: 'Rohan Sharma', score: 375 },
+          { rank: 3, name: 'Aditi Rao', score: 360 },
+          { rank: 4, name: 'Karan Kumar', score: 355 },
+          { rank: 5, name: 'Sneha Reddy', score: 350 },
+          { rank: 37, name: 'You', isCurrentUser: true, score: 280 }
+        ]
+      })
     }
 
-    return of(data)
+    // Default (e.g. JEE)
+    return of({
+      totalStudents: 15000,
+      entries: [
+        { rank: 1, name: 'Aarav Sharma', score: 290 },
+        { rank: 2, name: 'Diya Patel', score: 285 },
+        { rank: 3, name: 'Rohan Verma', score: 282 },
+        { rank: 4, name: 'Isha Gupta', score: 275 },
+        { rank: 5, name: 'Arjun Mehta', score: 270 },
+        { rank: 124, name: 'You', isCurrentUser: true, score: 180 }
+      ]
+    })
   }
 
 }
