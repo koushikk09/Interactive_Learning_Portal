@@ -134,6 +134,10 @@ export class CustomTestsComponent implements OnInit {
 
   }
 
+
+
+  
+
   // Generate Test
   generateTest(): void {
 
@@ -159,14 +163,24 @@ export class CustomTestsComponent implements OnInit {
 
       alert('Test Created Successfully');
 
-      // Navigate to test page if needed
+      
       const testId=response.testId;
-     
+      const url = this.router.serializeUrl(
+    this.router.createUrlTree(['/exam/custom-test', testId])
+  );
 
-      this.router.navigate([
-        '/student/test-generator/exam/custom-test',
+ const examWindow = window.open(url, '_blank');
+
+if (examWindow) {
+  examWindow.onload = () => {
+    examWindow.focus();
+  };
+}
+
+    /*  this.router.navigate([
+        '/exam/custom-test',
         testId
-      ]);
+      ]);*/
     },
 
     error: (err) => {

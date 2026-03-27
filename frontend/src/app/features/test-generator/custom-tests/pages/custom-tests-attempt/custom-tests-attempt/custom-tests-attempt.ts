@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CustomTestsService } from '../../../services/custom-tests-service';
 
 interface Option {
@@ -26,23 +26,26 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
 
   constructor(
     private route: ActivatedRoute,
+    private router: Router,
     private cdr: ChangeDetectorRef,
     private customTestsService: CustomTestsService
-  ) {}
+  ) { }
 
   testId!: number;
 
   questions: Question[] = [];
 
   currentQuestionIndex = 0;
-
+  reviewMarked: { [questionId: number]: boolean } = {};
   selectedAnswers: { [questionId: number]: number } = {};
 
   timeLeft: number = 0;
 
   private timerInterval?: any;
 
-  response:any;
+  isFullscreen = false;
+
+  response: any;
 
   get currentQuestion(): Question {
     return this.questions[this.currentQuestionIndex] ?? ({} as Question);
@@ -70,9 +73,9 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
     const minutes = Math.floor(this.timeLeft / 60);
     const seconds = this.timeLeft % 60;
 
-    return `${minutes.toString().padStart(2,'0')}:${seconds
+    return `${minutes.toString().padStart(2, '0')}:${seconds
       .toString()
-      .padStart(2,'0')}`;
+      .padStart(2, '0')}`;
   }
 
   get isFirstQuestion(): boolean {
@@ -93,7 +96,56 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
 
     });
 
+  /*  document.addEventListener('click', () => {
+      this.enterFullscreen();
+    }, { once: true });
+
+
+    document.addEventListener("visibilitychange", () => {
+
+      if (document.hidden) {
+
+        alert("Tab switching is not allowed during the exam!");
+
+      }
+
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+
+  if (!document.fullscreenElement) {
+
+    alert("Exiting fullscreen is not allowed. Exam will be submitted.");
+
+    this.submitTest();
+
   }
+
+});
+    window.addEventListener("beforeunload", (event) => {
+
+      this.submitTest();
+
+    });
+
+  }
+ enterFullscreen(): void {
+
+  const elem = document.documentElement as any;
+
+  if (!document.fullscreenElement) {
+
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen();
+    } else if (elem.webkitRequestFullscreen) { // Safari
+      elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) { // IE
+      elem.msRequestFullscreen();
+    }
+
+  }*/
+
+}
 
   ngOnDestroy(): void {
     this.stopTimer();
@@ -102,7 +154,7 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
   loadTest(): void {
 
     this.customTestsService.getTest(this.testId).subscribe(res => {
-     this.response=res;
+      this.response = res;
       this.questions = res.testAttemptQuestions.map((q: any) => ({
         attemptQuestionId: q.id,
         questionId: q.question.id,
@@ -120,6 +172,7 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
       this.cdr.detectChanges();
 
     });
+    ;
 
   }
 
@@ -205,52 +258,73 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
 
   }
 
-  getQuestionStatus(index: number): 'attempted' | 'current' | 'unattempted' {
+  toggleReview(): void {
+
+    const qId = this.currentQuestion.questionId;
+
+    if (!qId) return;
+
+    this.reviewMarked[qId] = !this.reviewMarked[qId];
+
+  }
+
+  isMarkedForReview(): boolean {
+
+    const qId = this.currentQuestion.questionId;
+
+    return this.reviewMarked[qId] || false;
+
+  }
+
+  getQuestionStatus(index: number): 'attempted' | 'current' | 'review' | 'unattempted' {
 
     if (index === this.currentQuestionIndex) return 'current';
 
     const qId = this.questions[index]?.questionId;
 
+    if (qId && this.reviewMarked[qId]) return 'review';
+
     if (qId && this.selectedAnswers[qId]) return 'attempted';
 
     return 'unattempted';
-
   }
 
-submitTest(): void {
+  submitTest(): void {
 
-  this.stopTimer();
+    this.stopTimer();
 
-  const responses = this.questions
-    .filter(q => this.selectedAnswers[q.questionId])
-    .map(q => ({
-      attemptQuestionId: q.attemptQuestionId,
-      selectedOptionId: this.selectedAnswers[q.questionId]
-    }));
+    const answers = this.questions
+      .filter(q => this.selectedAnswers[q.questionId])
+      .map(q => ({
+        attemptQuestionId: q.attemptQuestionId,
+        selectedOptionId: this.selectedAnswers[q.questionId]
+      }));
 
-  const payload = {
-    testId: this.testId,
-    responses: responses
-  };
+    const payload = {
+      answers
+    };
 
-  console.log('Submitting test payload:', payload);
+    console.log('Submitting test payload:', payload);
 
-  this.customTestsService
-    .submitTest(payload, this.response?.id)
-    .subscribe({
-      next: (res) => {
+    this.customTestsService
+      .submitTest(payload, this.response?.id)
+      .subscribe({
+        next: (res) => {
 
-        console.log('Submit response:', res);
+          console.log('Submit response:', res);
 
-        alert(`Test submitted! You answered ${this.attemptedCount} out of ${this.totalQuestions} questions.`);
+          this.router.navigate(
+            ['/exam/custom-test', this.testId, 'results', res.id],
+            { state: { attempt: res } }
+          );
 
-      },
-      error: (err) => {
+        },
+        error: (err) => {
 
-        console.error('Submit error:', err);
+          console.error('Submit error:', err);
 
-      }
-    });
+        }
+      });
 
-}
+  }
 }
