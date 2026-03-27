@@ -63,28 +63,29 @@ export class AllQuestionsList implements OnInit {
   }
 
   // ✅ Edit (unchanged)
-  editQuestion(questionNumber: number): void {
+  editQuestion(questionId: number): void {
     this.router.navigate([
       'instructor/test-generator/question-management/update-question',
-      questionNumber
+      questionId
     ]);
   }
 
   // ✅ Delete (unchanged)
-  deleteQuestion(questionNumber: number): void {
+  deleteQuestion(questionId: number): void {
 
     const confirmDelete = confirm('Are you sure you want to delete this question?');
     if (!confirmDelete) return;
 
-    this.questionService.deleteQuestion(questionNumber).subscribe({
-      next: () => {
-        this.questions.update(qs =>
-          qs.filter(q => q.questionNumber !== questionNumber)
-        );
+    this.questionService.deleteQuestion(questionId).subscribe({
+      next: (res) => {
+        console.log('Delete response:', res);
+         this.questions.update(qs =>
+        qs.filter(q => q.questionId !== questionId)   // ✅ FIX
+      );
 
-        this.allQuestions.update(qs =>
-          qs.filter(q => q.questionNumber !== questionNumber)
-        );
+      this.allQuestions.update(qs =>
+        qs.filter(q => q.questionId !== questionId)   // ✅ FIX
+      );
       },
       error: (err) => {
         alert('Failed to delete question. Please try again.');

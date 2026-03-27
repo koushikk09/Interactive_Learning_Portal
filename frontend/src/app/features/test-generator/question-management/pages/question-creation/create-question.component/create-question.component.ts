@@ -333,8 +333,30 @@ optionPreviews: { [key: number]: string | null } = {};
       status: 'ACTIVE'
 
     };
+    if (type === 'NUMERICAL') {
+  payload.numericalMin = this.form.value.minAnswer;
+  payload.numericalMax = this.form.value.maxAnswer;
+}
 
     const buildOptionsPayload = (imageUrls?: (string | null)[]) => {
+       if (type === 'NUMERICAL') {
+         console.log("hello world");
+    return [
+      {
+        numericalMin: this.form.value.minAnswer,
+        numericalMax: this.form.value.maxAnswer
+      }
+    ];
+  }
+
+  if (type === 'BOOLEAN') {
+  const answer = this.form.value.correctAnswer; // true / false
+
+  return [
+    { optionText: 'True', correct: answer === true },
+    { optionText: 'False', correct: answer === false }
+  ];
+}
       if (type !== 'MCQ' && type !== 'MSQ') {
         return undefined;
       }

@@ -95,17 +95,14 @@ export class PerformanceOverviewComponent {
   );
 
   difficultyAccuracy = computed(() => {
-    const diff = this.store.difficulty();
-    if (!diff) return [0, 0, 0];
+    const accuracyData = this.store.difficultyAccuracyData();
+    if (!accuracyData.length) return [0, 0, 0];
 
-    const total = (diff.easy || 0) + (diff.medium || 0) + (diff.hard || 0);
-    if (total === 0) return [0, 0, 0];
-
-    return [
-      Math.round((diff.easy / total) * 100),
-      Math.round((diff.medium / total) * 100),
-      Math.round((diff.hard / total) * 100)
-    ];
+    // Find accuracy for each labeled difficulty
+    return this.difficultyLabels.map(label => {
+      const match = accuracyData.find(d => d.difficulty.toUpperCase() === label.toUpperCase());
+      return match ? Math.round(match.accuracy * 100) : 0;
+    });
   });
 
   /* ========================================================
@@ -119,6 +116,15 @@ export class PerformanceOverviewComponent {
   timeValues = computed(() =>
     this.store.subjects().map((s: SubjectPerformance) => s.timeTaken ?? 0)
   );
+
+  timeValuesWithAvg = computed(() => {
+    const times = this.store.timeValues();
+    const avgs = this.store.avgTimePerQuestionValues();
+    return times.map(t => {
+      const avgMatch = avgs.find(a => a.subject === t.subject);
+      return { ...t, avgTime: avgMatch ? avgMatch.avg : 0 };
+    });
+  });
 
   timeDataset = computed(() => [
     {

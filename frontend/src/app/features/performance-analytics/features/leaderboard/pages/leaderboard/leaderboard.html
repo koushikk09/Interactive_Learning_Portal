@@ -13,7 +13,7 @@
   <!-- List -->
   <div class="flex-1 space-y-2 overflow-y-auto">
 
-    @for (entry of entries(); track entry.rank) {
+    @for (entry of store.leaderboardEntries(); track entry.rank) {
 
       <div
         class="flex items-center justify-between px-4 py-2 rounded-xl transition-all duration-200"

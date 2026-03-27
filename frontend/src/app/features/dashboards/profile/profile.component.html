@@ -111,12 +111,25 @@
       <div class="info-card">
         <div class="card-title">Account Settings</div>
 
+        <!-- Password -->
         <div class="setting-row" (click)="openPasswordModal()">
           <div class="setting-info">
             <div class="setting-name">Password</div>
             <div class="setting-sub">Change your password</div>
           </div>
           <button class="setting-action-btn">Change</button>
+        </div>
+
+        <!-- Two-Factor Authentication -->
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-name">Two-Factor Authentication</div>
+            <div class="setting-sub">Add an extra layer of security</div>
+          </div>
+          <button class="setting-action-btn" [class.enabled]="twoFAEnabled"
+            (click)="twoFAEnabled = !twoFAEnabled">
+            {{ twoFAEnabled ? 'Disable' : 'Enable' }}
+          </button>
         </div>
 
       </div>

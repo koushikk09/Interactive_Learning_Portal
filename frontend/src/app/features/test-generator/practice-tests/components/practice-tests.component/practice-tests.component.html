@@ -1,3 +1,193 @@
-<div class="bg-gray-50 border rounded-xl p-6">
-      <p class="font-medium">Available Practice Tests</p>
+<form [formGroup]="form">
+
+<div class="bg-white border border-gray-200 rounded-2xl p-6 w-full max-w-2xl shadow-sm">
+
+  <div class="flex items-center gap-2 mb-6">
+    <span class="font-semibold text-gray-800 text-base">
+      Practice Test Configuration
+    </span>
+  </div>
+
+  <!-- Test Name -->
+  <div class="mb-5">
+
+    <label class="text-sm font-medium text-gray-600">
+      Test Name
+    </label>
+
+    <input
+      type="text"
+      formControlName="testName"
+      placeholder="Enter Test Name"
+      class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+
+  </div>
+
+  <!-- Dropdown Grid -->
+  <div class="grid grid-cols-2 gap-4">
+
+    <!-- Exam -->
+    <div>
+
+      <label class="text-sm font-medium text-gray-600">Exam</label>
+
+      <select formControlName="examId"
+        class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+        <option value="">Select Exam</option>
+
+        @for (course of courses(); track course.id) {
+
+          <option [value]="course.id">
+            {{course.name}}
+          </option>
+
+        }
+
+      </select>
+
     </div>
+
+
+    <!-- Subject -->
+    <div>
+
+      <label class="text-sm font-medium text-gray-600">Subject</label>
+
+      <select formControlName="subjectId"
+        class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+        <option value="">Select Subject</option>
+
+        @for (subject of subjects(); track subject.id) {
+
+          <option [value]="subject.id">
+            {{subject.name}}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+
+    <!-- Topic -->
+    <div>
+
+      <label class="text-sm font-medium text-gray-600">Topic</label>
+
+      <select formControlName="topicId"
+        class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+        <option value="">Select Topic</option>
+
+        @for (topic of topics(); track topic.id) {
+
+          <option [value]="topic.id">
+            {{topic.name}}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+
+    <!-- Chapter -->
+    <div>
+
+      <label class="text-sm font-medium text-gray-600">Chapter</label>
+
+      <select formControlName="chapterId"
+        class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+        <option value="">Select Chapter</option>
+
+        @for (chapter of chapters(); track chapter.id) {
+
+          <option [value]="chapter.id">
+            {{chapter.name}}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+  </div>
+
+
+  <!-- Questions -->
+  <div class="grid grid-cols-2 gap-4 mt-5">
+
+    <div>
+
+      <label class="text-sm font-medium text-gray-600">
+        No of Questions
+      </label>
+
+      <input
+        type="number"
+        formControlName="numberOfQuestions"
+        placeholder="Enter number"
+        class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+
+    </div>
+
+    <div>
+
+      <label class="text-sm font-medium text-gray-600">
+        Question Type
+      </label>
+
+      <select
+        formControlName="questionType"
+        class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+        <option value="">Select Type</option>
+        <option value="MCQ">MCQ</option>
+        <option value="MSQ">MSQ</option>
+        <option value="NUMERICAL">Numerical</option>
+
+      </select>
+
+    </div>
+
+  </div>
+
+
+  <!-- Difficulty -->
+  <div class="mt-5">
+
+    <label class="text-sm font-medium text-gray-600">
+      Difficulty
+    </label>
+
+    <select
+      formControlName="difficulty"
+      class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+      <option value="EASY">Easy</option>
+      <option value="MEDIUM">Medium</option>
+      <option value="HARD">Hard</option>
+
+    </select>
+
+  </div>
+
+
+  <button
+    type="button"
+    (click)="generatePracticeTest()"
+    class="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-xl transition">
+
+    Generate Practice Test
+
+  </button>
+
+</div>
+
+</form>

@@ -1,6 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterLink, RouterModule } from '@angular/router';
 import { ScheduledTestsComponent} from '../../../scheduled-tests/components/scheduled-tests.component/scheduled-tests.component';
 import { CustomTestsComponent } from '../../../custom-tests/components/custom-tests.component/custom-tests.component';
 import { PracticeTestsComponent } from '../../../practice-tests/components/practice-tests.component/practice-tests.component';
@@ -14,5 +14,17 @@ type TabType = 'scheduled' | 'custom' | 'practice';
   templateUrl: './test-generator-page.component.html',
 })
 export class TestGeneratorPageComponent {
+  constructor(private route: ActivatedRoute) {}
+
   selectedTab = signal<TabType>('scheduled');
+
+  ngOnInit(): void {
+    this.route.queryParamMap.subscribe(params => {
+      const tab = params.get('tab');
+
+      if (tab === 'scheduled' || tab === 'custom' || tab === 'practice') {
+        this.selectedTab.set(tab);
+      }
+    });
+  }
 }
