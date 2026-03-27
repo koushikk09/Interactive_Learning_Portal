@@ -1,0 +1,293 @@
+<!-- ========================================================
+     OVERALL ANALYTICS PANEL
+     Merged: Subject Breakdown · Difficulty · Accuracy · Time · Weak/Strong · Test Tracking
+     ======================================================== -->
+
+<!-- ROW 1: Subject Breakdown + Difficulty -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+  <!-- Subject-wise Performance -->
+  <app-analytics-chart-card title="Subject-wise Performance" class="flex flex-col h-full">
+    <div class="flex-1 w-full min-h-[260px] flex flex-col justify-center">
+      <app-bar-chart [labels]="subjectLabels()" [datasets]="subjectDatasets()"></app-bar-chart>
+    </div>
+    <div class="mt-auto pt-4 border-t border-gray-100 flex flex-wrap gap-3">
+      @if (store.isSubjectView()) {
+        @if (store.subjectOverall(); as subjectData) {
+        <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+          <span class="font-semibold text-gray-700">{{ subjectData.subject }}</span>
+          <span class="text-green-600 font-medium">{{ subjectData.performance.correct }}✓</span>
+          <span class="text-red-500 font-medium">{{ subjectData.performance.wrong }}✗</span>
+          <span class="text-gray-400">{{ subjectData.performance.unattempted }} skipped</span>
+        </div>
+        }
+      } @else {
+        @for (s of store.overallSubjects(); track s.subject) {
+        <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(s.subject)">
+          <span class="font-semibold text-gray-700">{{ s.subject }}</span>
+          <span class="text-green-600 font-medium">{{ s.avgCorrect }}✓</span>
+          <span class="text-red-500 font-medium">{{ s.avgWrong }}✗</span>
+          <span class="text-gray-400">{{ s.avgUnattempted }} skipped</span>
+        </div>
+        }
+      }
+    </div>
+  </app-analytics-chart-card>
+
+  <!-- Difficulty Distribution -->
+  <app-analytics-chart-card title="Difficulty Distribution" class="flex flex-col h-full">
+    <div class="flex-1 w-full min-h-[260px] flex flex-col justify-center">
+      <app-donut-chart class="block w-full h-full" [labels]="difficultyLabels()" [values]="difficultyValues()"></app-donut-chart>
+    </div>
+    <div class="mt-auto pt-4 border-t border-gray-100">
+      <div class="flex flex-wrap gap-3 justify-center">
+        <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
+          <span class="text-gray-700 font-medium">Easy</span>
+          <span class="text-indigo-600">{{ difficultyValues()[0] }} Qs</span>
+        </div>
+        <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
+          <span class="text-gray-700 font-medium">Medium</span>
+          <span class="text-indigo-600">{{ difficultyValues()[1] }} Qs</span>
+        </div>
+        <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
+          <span class="text-gray-700 font-medium">Hard</span>
+          <span class="text-indigo-600">{{ difficultyValues()[2] }} Qs</span>
+        </div>
+      </div>
+    </div>
+  </app-analytics-chart-card>
+
+</div>
+
+<!-- ROW 2: Accuracy Analysis + Time Analysis -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+
+  <!-- Accuracy Analysis -->
+  <app-analytics-chart-card title="Accuracy Analysis" class="flex flex-col h-full">
+    <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="flex flex-col">
+        <p class="text-sm font-medium text-gray-700 mb-2">Subject-wise Accuracy</p>
+        <div class="flex-1 min-h-[220px] flex flex-col justify-center">
+          <app-bar-chart [labels]="accSubjectLabels()" [datasets]="accSubjectDataset()"></app-bar-chart>
+        </div>
+      </div>
+      <div class="flex flex-col">
+        <p class="text-sm font-medium text-gray-700 mb-2">Difficulty-wise Accuracy</p>
+        <div class="flex-1 min-h-[220px] flex flex-col justify-center">
+          <app-bar-chart [labels]="accDifficultyLabels()" [datasets]="accDifficultyDataset()"></app-bar-chart>
+        </div>
+      </div>
+    </div>
+    <div class="mt-auto pt-4 border-t border-gray-100">
+      <div class="flex flex-wrap gap-3">
+        @if (store.isSubjectView()) {
+          @if (store.subjectOverall(); as subjectData) {
+          <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs">
+            <span class="font-semibold text-gray-700">{{subjectData.subject}}</span>
+            <span class="text-indigo-600 ml-1">{{subjectData.accuracyAnalysis.subjectAccuracy}}%</span>
+          </div>
+          }
+        } @else {
+          @for (s of store.overallSubjectAccuracy(); track s.subject) {
+          <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(s.subject)">
+            <span class="font-semibold text-gray-700">{{s.subject}}</span>
+            <span class="text-indigo-600 ml-1">{{s.accuracy}}%</span>
+          </div>
+          }
+        }
+      </div>
+    </div>
+  </app-analytics-chart-card>
+
+  <!-- Time Analysis -->
+  <app-analytics-chart-card title="Subject Time Analysis" class="flex flex-col h-full">
+    <div class="flex-1 w-full min-h-[240px] flex flex-col justify-center">
+      <app-bar-chart [labels]="timeLabels()" [datasets]="timeDataset()"></app-bar-chart>
+    </div>
+    <div class="mt-auto pt-4 border-t border-gray-100">
+      <div class="flex flex-wrap gap-3">
+        @if (store.isSubjectView()) {
+          @if (store.subjectOverall(); as subjectData) {
+          <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs">
+            <span class="font-semibold text-gray-700">{{subjectData.subject}}</span>
+            <span class="text-orange-500 ml-1">{{subjectData.timeAnalysis.avgTimePerQuestion}} min</span>
+          </div>
+          }
+        } @else {
+          @for (s of store.overallSubjectTime(); track s.subject) {
+          <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(s.subject)">
+            <span class="font-semibold text-gray-700">{{s.subject}}</span>
+            <span class="text-orange-500 ml-1">{{s.avgTime}} min</span>
+          </div>
+          }
+        }
+      </div>
+    </div>
+  </app-analytics-chart-card>
+
+</div>
+
+<!-- ROW 3: Weak / Strong Chapters -->
+<div class="mt-8 bg-white border border-gray-100 rounded-2xl shadow-sm p-6">
+
+  <h2 class="text-lg font-semibold text-gray-900 mb-6">Chapter Analysis</h2>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- Strong -->
+    <div>
+      <h3 class="text-sm font-semibold text-emerald-600 mb-4">Strong Chapters</h3>
+      <div class="space-y-3">
+        @if (store.isSubjectView()) {
+          @for (chapter of store.subjectOverall()?.strongChapters ?? []; track chapter.chapter) {
+          <div class="flex items-center justify-between bg-emerald-50 rounded-xl px-4 py-3">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center justify-center w-7 h-7 rounded-full bg-white shadow-sm text-sm">🔥</span>
+              <div class="flex flex-col">
+                <span class="text-sm font-medium text-gray-800">{{ chapter.chapter }}</span>
+                <span class="text-xs text-gray-400">High performance</span>
+              </div>
+            </div>
+          </div>
+          }
+        } @else {
+          @for (chapter of store.overallStrongChapters(); track chapter.chapter) {
+          <div class="flex items-center justify-between bg-emerald-50 rounded-xl px-4 py-3">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center justify-center w-7 h-7 rounded-full bg-white shadow-sm text-sm">🔥</span>
+              <div class="flex flex-col">
+                <span class="text-sm font-medium text-gray-800">{{ chapter.chapter }}</span>
+                <span class="text-xs text-gray-400">High performance</span>
+              </div>
+            </div>
+          </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Weak -->
+    <div>
+      <h3 class="text-sm font-semibold text-red-500 mb-4">Weak Chapters</h3>
+      <div class="space-y-3">
+        @if (store.isSubjectView()) {
+          @for (chapter of store.subjectOverall()?.weakChapters ?? []; track chapter.chapter) {
+          <div class="flex items-center justify-between bg-red-50 rounded-xl px-4 py-3">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center justify-center w-7 h-7 rounded-full bg-white shadow-sm text-sm">⚠️</span>
+              <div class="flex flex-col">
+                <span class="text-sm font-medium text-gray-800">{{ chapter.chapter }}</span>
+                <span class="text-xs text-gray-400">Needs improvement</span>
+              </div>
+            </div>
+          </div>
+          }
+        } @else {
+          @for (chapter of store.overallWeakChapters(); track chapter.chapter) {
+          <div class="flex items-center justify-between bg-red-50 rounded-xl px-4 py-3">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center justify-center w-7 h-7 rounded-full bg-white shadow-sm text-sm">⚠️</span>
+              <div class="flex flex-col">
+                <span class="text-sm font-medium text-gray-800">{{ chapter.chapter }}</span>
+                <span class="text-xs text-gray-400">Needs improvement</span>
+              </div>
+            </div>
+          </div>
+          }
+        }
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ROW 4: Test Tracking -->
+<div class="mt-8 bg-white border border-gray-100 rounded-2xl shadow-sm p-6">
+
+  <!-- Table Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+      <h2 class="text-lg font-semibold text-gray-900">Test Tracking</h2>
+      <p class="text-xs text-gray-500 mt-0.5">Filter and track your test history</p>
+    </div>
+    <div class="flex items-center gap-2 bg-gray-50/50 p-1 rounded-xl border border-gray-100">
+      <button (click)="setFilter('ALL')"
+        [class]="filterStatus() === 'ALL' ? 'bg-white text-indigo-600 shadow-sm border-gray-200' : 'text-gray-500 border-transparent hover:text-gray-700'"
+        class="text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200 border">
+        All Tests
+      </button>
+      <button (click)="setFilter('ATTEMPTED')"
+        [class]="filterStatus() === 'ATTEMPTED' ? 'bg-white text-green-600 shadow-sm border-gray-200' : 'text-gray-500 border-transparent hover:text-gray-700'"
+        class="text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200 border">
+        Attempted ({{store.testsAttempted()}})
+      </button>
+      <button (click)="setFilter('MISSED')"
+        [class]="filterStatus() === 'MISSED' ? 'bg-white text-red-600 shadow-sm border-gray-200' : 'text-gray-500 border-transparent hover:text-gray-700'"
+        class="text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200 border">
+        Missed ({{store.testsMissed()}})
+      </button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="overflow-x-auto min-h-[300px]">
+    <table class="w-full text-sm">
+      <thead class="text-gray-500 text-xs uppercase border-b border-gray-100">
+        <tr>
+          <th class="text-left py-4 font-semibold tracking-wider">Test Name</th>
+          <th class="py-4 font-semibold tracking-wider text-center">Date &amp; Time</th>
+          <th class="py-4 font-semibold tracking-wider text-center">Score</th>
+          <th class="py-4 font-semibold tracking-wider text-center">Status</th>
+          <th class="py-4"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        @for (test of filteredTests(); track test.testId) {
+        <tr class="hover:bg-gray-50/80 transition-colors group">
+          <td class="py-4">
+            <span class="font-semibold text-gray-900 group-hover:text-indigo-600 transition-colors">{{test.testName}}</span>
+          </td>
+          <td class="py-4 text-center">
+            <div class="flex flex-col items-center">
+              <span class="text-gray-700 font-medium">{{test.date}}</span>
+              <span class="text-[10px] text-gray-400 uppercase">{{test.time}}</span>
+            </div>
+          </td>
+          <td class="py-4 text-center">
+            <span class="font-bold text-gray-900">{{test.score ?? test.subjectScore}} / {{test.total}}</span>
+          </td>
+          <td class="py-4 text-center">
+            <span class="inline-flex items-center px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
+              [ngClass]="test.status === 'ATTEMPTED' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-500'">
+              {{test.status}}
+            </span>
+          </td>
+          <td class="py-4 text-right">
+            @if (test.status === 'ATTEMPTED') {
+            <button (click)="goToReport(test.testId)"
+              class="text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors">
+              View Report →
+            </button>
+            }
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="5" class="py-20 text-center">
+            <div class="flex flex-col items-center justify-center">
+              <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+              </div>
+              <h3 class="text-sm font-semibold text-gray-900">No tests found</h3>
+              <p class="text-xs text-gray-500 mt-1">Try changing your filter settings</p>
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+</div>

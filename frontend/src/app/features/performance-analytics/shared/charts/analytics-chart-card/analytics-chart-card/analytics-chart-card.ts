@@ -8,5 +8,8 @@ import { Component, Input } from '@angular/core';
   styleUrl: './analytics-chart-card.css',
 })
 export class AnalyticsChartCard {
-     @Input() title: string = '';
+  @Input() title: string = '';
+  @Input() badgeText?: string;
+  @Input() badgeClasses?: string;
+  @Input() dynamicHeight: boolean = false;
 }

@@ -9,10 +9,21 @@ import { AnalyticsMock } from '../mock/analytics-mock';
 import { RawTestReport } from '../../models/ui/subject-performance.model';
 import { SubjectAnalysis } from '../../models/ui/subject-analysis.model';
 import { OverallAnalyticsMock } from '../../assets/mock-data/overall-analytics.mock';
-import { ScoreTrendResponse } from '../../assets/mock-data/overall-analytics.mock';
-import { OverallAnalyticsResponse } from '../../assets/mock-data/overall-analytics.mock';
-import { OverallDifficulty } from '../../assets/mock-data/overall-analytics.mock';
-import { SubjectOverallAnalytics } from '../../assets/mock-data/overall-analytics.mock';
+import { StudentAnalyticsMock } from '../mock/student-analytics.mock';
+import {
+  ScoreTrendResponse,
+  OverallAnalyticsResponse,
+  OverallDifficulty,
+  SubjectOverallAnalytics,
+  StudentProfile,
+  CourseListResponse,
+  LoginStreakResponse
+} from '../../assets/mock-data/overall-analytics.mock';
+import {
+  StudentCoursesResponse,
+  StudentAnalyticsResponse,
+  SubjectAnalyticsResponse
+} from '../mock/student-analytics.mock';
 
 
 @Injectable({
@@ -22,8 +33,41 @@ export class AnalyticsApiService {
 
   constructor(
     private mock: AnalyticsMock,
-    private overallMock: OverallAnalyticsMock
+    private overallMock: OverallAnalyticsMock,
+    private studentMock: StudentAnalyticsMock
   ) { }
+
+  /* ================================
+     STUDENT API - Hierarchical Structure
+  ================================= */
+
+  /**
+   * GET /api/student/courses
+   * Returns student's enrolled courses
+   */
+  getStudentCourses(studentId: string): Observable<StudentCoursesResponse> {
+    return this.studentMock.getStudentCourses(studentId);
+  }
+
+  /**
+   * GET /api/analytics/student?courseId=xyz
+   * Returns complete analytics for a selected course
+   */
+  getStudentAnalytics(courseId: string): Observable<StudentAnalyticsResponse> {
+    return this.studentMock.getStudentAnalytics(courseId);
+  }
+
+  /**
+   * GET /api/analytics/student/subject?courseId=xyz&subject=Physics
+   * Returns subject-specific analytics for a course
+   */
+  getStudentSubjectAnalytics(courseId: string, subject: string): Observable<SubjectAnalyticsResponse> {
+    return this.studentMock.getSubjectAnalytics(courseId, subject);
+  }
+
+  /* ================================
+     LEGACY APIs (for backward compatibility)
+  ================================= */
 
   getTestReport(testId: string): Observable<RawTestReport> {
     return this.mock.getTestReport(testId);
@@ -32,40 +76,51 @@ export class AnalyticsApiService {
   getSubjectAnalysis(subject: string): Observable<SubjectAnalysis> {
     return this.mock.getSubjectAnalysis(subject);
   }
-  getScoreTrend(): Observable<ScoreTrendResponse> {
-    return this.overallMock.getScoreTrend()
+  getScoreTrend(courseId?: string): Observable<ScoreTrendResponse> {
+    return this.overallMock.getScoreTrend(courseId)
   }
 
-  getOverallSubjectPerformance(): Observable<OverallAnalyticsResponse> {
-    return this.overallMock.getOverallSubjectPerformance()
+  getOverallSubjectPerformance(courseId?: string): Observable<OverallAnalyticsResponse> {
+    return this.overallMock.getOverallSubjectPerformance(courseId)
   }
 
-  getOverallDifficulty(): Observable<{
+  getOverallDifficulty(courseId?: string): Observable<{
     easy: number
     medium: number
     hard: number
   }> {
-    return this.overallMock.getOverallDifficulty()
+    return this.overallMock.getOverallDifficulty(courseId)
   }
 
-  getOverallAccuracy() {
-    return this.overallMock.getOverallAccuracy()
+  getOverallAccuracy(courseId?: string) {
+    return this.overallMock.getOverallAccuracy(courseId)
   }
 
-  getOverallTimeAnalysis() {
-    return this.overallMock.getOverallTimeAnalysis()
+  getOverallTimeAnalysis(courseId?: string) {
+    return this.overallMock.getOverallTimeAnalysis(courseId)
   }
 
-  getOverallWeakStrong() {
-    return this.overallMock.getOverallWeakStrong()
+  getOverallWeakStrong(courseId?: string) {
+    return this.overallMock.getOverallWeakStrong(courseId)
   }
 
-  getTestTracking() {
-    return this.overallMock.getTestTracking()
+  getTestTracking(courseId?: string) {
+    return this.overallMock.getTestTracking(courseId)
   }
   getSubjectOverallAnalytics(subject: string) {
     return this.overallMock.getSubjectOverallAnalytics(subject)
   }
 
+  getStudentProfile(): Observable<StudentProfile> {
+    return this.overallMock.getStudentProfile()
+  }
+
+  getCourses(): Observable<CourseListResponse> {
+    return this.overallMock.getCourses()
+  }
+
+  getLoginStreak(): Observable<LoginStreakResponse> {
+    return this.overallMock.getLoginStreak()
+  }
 
 }
