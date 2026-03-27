@@ -43,7 +43,7 @@ export class CreateCourseComponent implements OnInit {
     isActive: 0
   };
 
-  constructor(private service: CourseService) {}
+  constructor(private service: CourseService) { }
 
   ngOnInit() {
     this.service.getExams().subscribe(res => {
@@ -73,7 +73,7 @@ export class CreateCourseComponent implements OnInit {
   filterTeachers() {
     this.filteredTeachers = this.teachers.filter(t =>
       t.fullName.toLowerCase().includes(this.searchTeacher.toLowerCase())
-    );
+    )
   }
 
   addTeacher(t: any) {
@@ -124,7 +124,7 @@ export class CreateCourseComponent implements OnInit {
 
       let subjectId: number | null = null;
 
-      if (this.data.courseTypeId == 1) {
+      if (this.data.courseTypeId == 1 || this.data.courseTypeId == 2) {
 
         if (!this.data.subject.name?.trim()) {
           return alert('Enter Subject Name');
@@ -149,23 +149,24 @@ export class CreateCourseComponent implements OnInit {
         subjectId = subject.id;
       }
 
-      const coursePayload = {
+      const coursePayload: any = {
         title: this.data.title,
         description: this.data.description,
         thumbnailUrl: this.data.thumbnailUrl || null,
         price,
         validityDays: days,
         examId: this.data.examId,
-        subjectId,
         courseTypeId: Number(this.data.courseTypeId),
         teacherId: this.data.teachers[0].id,
         isActive: 0
       };
 
-      console.log('Course Payload:', coursePayload);
-      console.log('Subject ID:', subjectId);
-      console.log('Token:', token);
+      // ✅ add subjectId only when it exists
+      if (subjectId !== null) {
+        coursePayload.subjectId = subjectId;
+      }
 
+      
       await lastValueFrom(
         this.service.createCourse(coursePayload)
       );

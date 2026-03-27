@@ -46,7 +46,7 @@
       </select>
 
       <!-- SUBJECT (ONLY VIDEO) -->
-      <ng-container *ngIf="data.courseTypeId==1">
+      <ng-container *ngIf="data.courseTypeId==1 || data.courseTypeId==2">
 
         <input [(ngModel)]="data.subject.name" type="text" placeholder="Subject Name *"
           class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />

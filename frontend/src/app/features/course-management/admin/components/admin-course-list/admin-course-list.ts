@@ -72,7 +72,7 @@ export class AdminCourseListComponent implements OnInit {
             .filter(id => id !== null && id !== undefined)
         )];
 
-        console.log('Exam IDs:', examIds);
+        
 
         // ✅ Fetch subjects per exam
         examIds.forEach((examId: number) => {
