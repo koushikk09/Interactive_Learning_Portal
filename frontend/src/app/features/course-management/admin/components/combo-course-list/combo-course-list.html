@@ -1,0 +1,69 @@
+<div class="p-8 bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl border border-white/30">
+  <div class="flex flex-wrap justify-between items-center mb-8 gap-4">
+    <div>
+      <button (click)="close.emit()" class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-lg hover:shadow-xl transition-transform duration-300 hover:-translate-y-0.5">
+        <span class="text-lg">←</span>
+        <span>Back</span>
+      </button>
+    </div>
+
+    <div class="text-right">
+      <h1 class="text-3xl font-extrabold text-gray-900">Create Combo Course</h1>
+      <p class="text-sm text-gray-500">Select at least 2 courses and bundle them into a high-value combo.</p>
+      <div class="mt-2 h-1 w-24 bg-gradient-to-r from-blue-500 to-blue-700 rounded-full"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <div class="space-y-2">
+      <label class="text-sm font-semibold text-gray-700">Select Exam</label>
+      <select [(ngModel)]="selectedExamId" (change)="onExamChange()" class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none transition">
+        <option *ngFor="let exam of exams" [value]="exam.id">{{ exam.name }}</option>
+      </select>
+    </div>
+
+    <div class="space-y-2">
+      <label class="text-sm font-semibold text-gray-700">Selected Courses</label>
+      <p class="text-lg font-bold text-blue-700">{{ selectedCourses.length }} selected</p>
+      <p class="text-sm text-gray-500">Choose at least 2 courses for combo creation.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
+    <div *ngFor="let course of courses"
+         (click)="toggleSelection(course.id)"
+         class="relative overflow-hidden rounded-2xl p-4 border transition-all duration-300 cursor-pointer hover:-translate-y-1 hover:shadow-2xl"
+         [ngClass]="selectedCourses.includes(course.id) ? 'border-blue-500 bg-blue-50 shadow-xl' : 'border-gray-200 bg-white'">
+
+      <div class="h-36 w-full overflow-hidden rounded-xl mb-3">
+        <img [src]="course.thumbnailUrl" alt="{{ course.title }}" class="h-full w-full object-cover transition-transform duration-300 hover:scale-105"/>
+      </div>
+
+      <h2 class="text-lg font-bold text-gray-800 mb-1">{{ course.title }}</h2>
+      <p class="text-sm text-gray-500">₹{{ course.price }}</p>
+
+      <div class="absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-semibold text-white" [ngClass]="selectedCourses.includes(course.id) ? 'bg-green-600' : 'bg-gray-400'">
+        {{ selectedCourses.includes(course.id) ? 'Selected' : 'Select' }}
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-end gap-3">
+    <button (click)="close.emit()" class="px-5 py-2.5 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-100 transition">
+      Cancel
+    </button>
+
+    <button (click)="openDialog()"
+            [disabled]="selectedCourses.length < 2"
+            class="px-6 py-3 rounded-xl font-semibold text-white transition-all duration-300 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:opacity-50 disabled:cursor-not-allowed">
+      Create Combo
+    </button>
+  </div>
+
+  <app-combo-course-dialog
+    *ngIf="showDialog"
+    [selectedCourses]="selectedCourses"
+    [examId]="selectedExamId"
+    (close)="closeDialog()">
+  </app-combo-course-dialog>
+</div>

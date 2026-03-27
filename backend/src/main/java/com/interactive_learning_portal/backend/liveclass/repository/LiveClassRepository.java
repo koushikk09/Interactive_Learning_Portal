@@ -47,4 +47,11 @@ public interface LiveClassRepository extends JpaRepository<LiveClass, Long> {
  * Output: Optional<LiveClass>
  */
     Optional<LiveClass> findTopByCourse_IdAndStatusOrderByScheduledTimeDesc(Long courseId, LiveClassStatus status);
+
+/**
+ * Purpose: Finds by meeting link.
+ * Inputs: String meetingLink
+ * Output: Optional<LiveClass>
+ */
+    Optional<LiveClass> findByMeetingLink(String meetingLink);
 }

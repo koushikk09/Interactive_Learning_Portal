@@ -279,7 +279,7 @@ export class TeacherQuizComponent implements OnInit {
    * Output: Does not return a value.
    */
   goBack(): void {
-    this.router.navigate(['/live/teacher']);
+    this.router.navigate(['/instructor', 'live-sessions']);
   }
 
   /**

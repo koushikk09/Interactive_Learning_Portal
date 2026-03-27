@@ -24,7 +24,7 @@ export class ParentLayoutComponent implements OnInit{
   }
   private restoreProfile() {
     if (!this.profileService.getProfile()) {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       if (token) {
         this.http.get<any>('http://localhost:8080/api/auth/me', {
           headers: { Authorization: `Bearer ${token}` }
@@ -65,8 +65,8 @@ export class ParentLayoutComponent implements OnInit{
   logout() {
     this.dropdownOpen = false;
     this.profileService.clearProfile();
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('role');
     this.router.navigate(['/login']);
   }
 

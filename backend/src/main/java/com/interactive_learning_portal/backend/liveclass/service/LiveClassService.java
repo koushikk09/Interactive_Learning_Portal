@@ -177,9 +177,12 @@ public class LiveClassService {
                     "Only live class can be ended");
         }
 
+        LocalDateTime now = LocalDateTime.now();
+        attendanceService.closeOpenSessionsForClass(id, now);
         liveClass.setStatus(LiveClassStatus.COMPLETED);
         liveClass.setIsLive(Boolean.FALSE);
         LiveClass saved = liveRepo.save(liveClass);
+        attendanceService.refreshStatuses(id);
         eventPublisher.publish("CLASS_ENDED", saved.getId());
         return saved;
     }
@@ -604,4 +607,3 @@ public class LiveClassService {
         return rawIds.stream().filter(id -> id != null && id > 0).collect(Collectors.toSet());
     }
 }
-
