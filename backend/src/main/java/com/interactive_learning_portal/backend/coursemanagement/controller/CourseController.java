@@ -68,4 +68,8 @@ public class CourseController {
     public List<CourseResponseDTO> getCoursesByExam(@PathVariable Long examId) {
         return courseService.getCoursesByExam(examId);
     }
+    @GetMapping("/my-courses/{studentId}")
+    public List<CourseResponseDTO> getMyCourses(@PathVariable Long studentId) {
+        return courseService.getMyCourses(studentId);
+    }
 }
