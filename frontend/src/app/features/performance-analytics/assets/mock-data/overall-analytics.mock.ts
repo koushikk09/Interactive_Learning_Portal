@@ -2,6 +2,32 @@ import { Injectable } from '@angular/core'
 import { Observable, of } from 'rxjs'
 
 /* ===============================
+   STUDENT PROFILE
+================================ */
+export interface StudentProfile {
+  name: string
+  avatarInitials: string
+}
+
+/* ===============================
+   COURSE LIST
+================================ */
+export interface CourseItem {
+  id: string
+  name: string
+}
+export interface CourseListResponse {
+  courses: CourseItem[]
+}
+
+/* ===============================
+   LOGIN STREAK
+================================ */
+export interface LoginStreakResponse {
+  streak: number
+}
+
+/* ===============================
    SCORE TREND
 ================================ */
 
@@ -19,7 +45,8 @@ export interface OverallSubjectPerformance {
   avgCorrect: number
   avgWrong: number
   avgUnattempted: number
-  avgTime: number
+  highestScore: number
+  lowestScore: number
 }
 
 export interface OverallAnalyticsResponse {
@@ -34,20 +61,14 @@ export interface OverallDifficulty {
 
 export interface OverallChapterInsight {
   chapter: string
-  correct: number
-  total: number
 }
 
 export interface OverallWeakStrong {
   weakChapters: {
     chapter: string
-    correct: number
-    total: number
   }[]
   strongChapters: {
     chapter: string
-    correct: number
-    total: number
   }[]
 }
 export interface SubjectAccuracy {
@@ -74,8 +95,9 @@ export interface OverallTimeAnalysis {
 export interface TestTracking {
   testName: string
   date: string
-  time: string   // ✅ ADD THIS
-  score: number
+  time: string
+  score?: number
+  subjectScore?: number
   total: number
   status: 'ATTEMPTED' | 'MISSED'
   testId: number
@@ -129,14 +151,10 @@ export interface SubjectOverallAnalytics {
 
   weakChapters: {
     chapter: string
-    correct: number
-    total: number
   }[]
 
   strongChapters: {
     chapter: string
-    correct: number
-    total: number
   }[]
 
   testTracking: {
@@ -157,7 +175,19 @@ export interface SubjectOverallAnalytics {
 export class OverallAnalyticsMock {
 
   /* ===== Score Trend ===== */
-  getScoreTrend(): Observable<ScoreTrendResponse> {
+  getScoreTrend(courseId?: string): Observable<ScoreTrendResponse> {
+    const isBitsat = courseId === 'bitsat-2026';
+    if (isBitsat) {
+      return of({
+        trend: [
+          { testName: 'BITSAT Mock 1', score: 180 },
+          { testName: 'BITSAT Mock 2', score: 210 },
+          { testName: 'BITSAT Mock 3', score: 250 },
+          { testName: 'BITSAT Mock 4', score: 280 }
+        ],
+        averageScore: 230
+      });
+    }
 
     return of({
       trend: [
@@ -172,7 +202,19 @@ export class OverallAnalyticsMock {
   }
 
   /* ===== Subject Performance ===== */
-  getOverallSubjectPerformance(): Observable<OverallAnalyticsResponse> {
+  getOverallSubjectPerformance(courseId?: string): Observable<OverallAnalyticsResponse> {
+    const isBitsat = courseId === 'bitsat-2026';
+    if (isBitsat) {
+      return of({
+        subjectPerformance: [
+          { subject: 'Physics', avgCorrect: 22, avgWrong: 5, avgUnattempted: 3, highestScore: 280, lowestScore: 180 },
+          { subject: 'Chemistry', avgCorrect: 25, avgWrong: 3, avgUnattempted: 2, highestScore: 290, lowestScore: 210 },
+          { subject: 'Mathematics', avgCorrect: 30, avgWrong: 7, avgUnattempted: 3, highestScore: 320, lowestScore: 250 },
+          { subject: 'English Proficiency', avgCorrect: 12, avgWrong: 2, avgUnattempted: 1, highestScore: 95, lowestScore: 85 },
+          { subject: 'Logical Reasoning', avgCorrect: 18, avgWrong: 1, avgUnattempted: 1, highestScore: 100, lowestScore: 90 }
+        ]
+      });
+    }
 
     return of({
       subjectPerformance: [
@@ -181,28 +223,34 @@ export class OverallAnalyticsMock {
           avgCorrect: 18,
           avgWrong: 4,
           avgUnattempted: 3,
-          avgTime: 42
+          highestScore: 182,
+          lowestScore: 120
         },
         {
           subject: 'Chemistry',
           avgCorrect: 16,
           avgWrong: 5,
           avgUnattempted: 4,
-          avgTime: 38
+          highestScore: 175,
+          lowestScore: 110
         },
         {
           subject: 'Mathematics',
           avgCorrect: 14,
           avgWrong: 8,
           avgUnattempted: 3,
-          avgTime: 48
+          highestScore: 165,
+          lowestScore: 95
         }
       ]
     })
 
   }
-  getOverallDifficulty(): Observable<OverallDifficulty> {
-
+  getOverallDifficulty(courseId?: string): Observable<OverallDifficulty> {
+    const isBitsat = courseId === 'bitsat-2026';
+    if (isBitsat) {
+      return of({ easy: 45, medium: 55, hard: 30 })
+    }
     return of({
       easy: 24,
       medium: 30,
@@ -212,7 +260,25 @@ export class OverallAnalyticsMock {
   }
 
 
-  getOverallAccuracy() {
+  getOverallAccuracy(courseId?: string) {
+    const isBitsat = courseId === 'bitsat-2026';
+
+    if (isBitsat) {
+      return of({
+        subjectAccuracy: [
+          { subject: 'Physics', accuracy: 85 },
+          { subject: 'Chemistry', accuracy: 92 },
+          { subject: 'Mathematics', accuracy: 80 },
+          { subject: 'English Proficiency', accuracy: 95 },
+          { subject: 'Logical Reasoning', accuracy: 90 }
+        ],
+        difficultyAccuracy: [
+          { level: 'Easy', accuracy: 90 },
+          { level: 'Medium', accuracy: 82 },
+          { level: 'Hard', accuracy: 65 }
+        ]
+      });
+    }
 
     return of({
       subjectAccuracy: [
@@ -229,7 +295,20 @@ export class OverallAnalyticsMock {
 
   }
 
-  getOverallTimeAnalysis() {
+  getOverallTimeAnalysis(courseId?: string) {
+    const isBitsat = courseId === 'bitsat-2026';
+    
+    if (isBitsat) {
+      return of({
+        subjectTime: [
+          { subject: 'Physics', avgTime: 30 },
+          { subject: 'Chemistry', avgTime: 25 },
+          { subject: 'Mathematics', avgTime: 40 },
+          { subject: 'English Proficiency', avgTime: 10 },
+          { subject: 'Logical Reasoning', avgTime: 15 }
+        ]
+      })
+    }
 
     return of({
       subjectTime: [
@@ -240,23 +319,32 @@ export class OverallAnalyticsMock {
     })
 
   }
-  getOverallWeakStrong(): Observable<OverallWeakStrong> {
-
+  getOverallWeakStrong(courseId?: string): Observable<OverallWeakStrong> {
     return of({
       weakChapters: [
-        { chapter: 'Mathematics: Calculus', correct: 1, total: 4 },
-        { chapter: 'Physics: Electromagnetism', correct: 2, total: 5 }
+        { chapter: 'Mathematics: Calculus' },
+        { chapter: 'Physics: Electromagnetism' }
       ],
       strongChapters: [
-        { chapter: 'Physics: Kinematics', correct: 5, total: 5 },
-        { chapter: 'Chemistry: Organic Reactions', correct: 4, total: 5 }
+        { chapter: 'Physics: Kinematics' },
+        { chapter: 'Chemistry: Organic Reactions' }
       ]
     })
 
   }
 
-  getTestTracking(): Observable<TestTrackingResponse> {
-
+  getTestTracking(courseId?: string): Observable<TestTrackingResponse> {
+    const isBitsat = courseId === 'bitsat-2026';
+    if (isBitsat) {
+      return of({
+        tests: [
+          { testId: 600, testName: 'BITSAT Full Mock 1', date: '2026-03-25', time: '10:00 AM', score: 280, total: 390, status: 'ATTEMPTED' },
+          { testId: 601, testName: 'BITSAT Full Mock 2', date: '2026-03-28', time: '10:00 AM', score: 0, total: 390, status: 'MISSED' }
+        ],
+        attempted: 1,
+        missed: 1
+      })
+    }
     return of({
       tests: [
         { testId: 1, testName: 'Mock Test 1', date: '2026-03-01', time: '10:00 AM', score: 120, total: 300, status: 'ATTEMPTED' },
@@ -318,11 +406,11 @@ export class OverallAnalyticsMock {
       },
 
       strongChapters: [
-        { chapter: 'Kinematics', correct: 5, total: 5 }
+        { chapter: 'Kinematics' }
       ],
 
       weakChapters: [
-        { chapter: 'Electromagnetism', correct: 2, total: 5 }
+        { chapter: 'Electromagnetism' }
       ],
 
       testTracking: [
@@ -348,6 +436,31 @@ export class OverallAnalyticsMock {
 
     })
 
+  }
+
+  /* ===== Student Profile ===== */
+  getStudentProfile(): Observable<StudentProfile> {
+    return of({
+      name: 'Srujana D',
+      avatarInitials: 'SD'
+    })
+  }
+
+  /* ===== Course List ===== */
+  getCourses(): Observable<CourseListResponse> {
+    return of({
+      courses: [
+        { id: 'jee-2026', name: 'JEE 2026' },
+        { id: 'bitsat-2026', name: 'BITSAT 2026' }
+      ]
+    })
+  }
+
+  /* ===== Login Streak (consecutive login days) ===== */
+  getLoginStreak(): Observable<LoginStreakResponse> {
+    return of({
+      streak: 5
+    })
   }
 
 }

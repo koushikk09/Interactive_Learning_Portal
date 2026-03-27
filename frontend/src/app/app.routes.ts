@@ -409,6 +409,11 @@ export const routes: Routes = [
       import('./features/live-classes/live-classes.routes')
         .then(m => m.LIVE_CLASSES_ROUTES)
   },
+   { 
+    path: 'analytics', 
+    loadChildren: () => 
+      import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
+
   
   {
     path: 'notifications',

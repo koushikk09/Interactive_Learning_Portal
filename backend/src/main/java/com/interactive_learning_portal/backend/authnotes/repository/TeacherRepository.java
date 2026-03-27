@@ -5,6 +5,8 @@ import com.interactive_learning_portal.backend.authnotes.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import java.util.List;
+import com.interactive_learning_portal.backend.authnotes.enums.VerificationStatus;
 
 import java.util.Optional;
 
@@ -53,5 +55,6 @@ public interface TeacherRepository
            WHERE LOWER(t.user.email) = LOWER(:email)
            """)
     Optional<Long> findUserIdByEmail(String email);
+    List<Teacher> findByVerificationStatus(VerificationStatus verificationStatus);
 
 }
