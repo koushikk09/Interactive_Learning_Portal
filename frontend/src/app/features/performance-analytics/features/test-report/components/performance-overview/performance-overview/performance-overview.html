@@ -1,0 +1,223 @@
+<!-- ================= EXISTING SECTION (UNCHANGED) ================= -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+  <!-- SUBJECT-WISE PERFORMANCE -->
+  <app-analytics-chart-card title="Subject-wise Performance">
+
+    <div class="w-full h-[260px]">
+      <app-bar-chart
+        [labels]="subjectLabels()"
+        [datasets]="subjectDatasets()">
+      </app-bar-chart>
+    </div>
+
+    <!-- SUBJECT SUMMARY PILLS -->
+    <div class="mt-6 pt-4 border-t border-gray-100">
+      <div class="flex flex-wrap gap-3">
+
+        @for (s of store.filteredSubjects(); track s.subject) {
+          <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(s.subject)">
+
+            <span class="font-semibold text-gray-700">{{ s.subject }}</span>
+
+            <span class="text-green-600 font-medium">{{ s.correct }}✓</span>
+
+            <span class="text-red-500 font-medium">{{ s.wrong }}✗</span>
+
+            <span class="text-gray-400">{{ s.unattempted }} skipped</span>
+
+          </div>
+        }
+
+      </div>
+    </div>
+
+  </app-analytics-chart-card>
+
+
+  <!-- DIFFICULTY DISTRIBUTION -->
+  <app-analytics-chart-card title="Difficulty Distribution">
+
+    <div class="w-full overflow-hidden">
+      <app-donut-chart
+        [labels]="difficultyLabels"
+        [values]="difficultyValues()">
+      </app-donut-chart>
+    </div>
+
+    <!-- PILLS -->
+    <div class="mt-5 pt-4 border-t border-gray-100">
+      <div class="flex flex-wrap gap-2 sm:gap-3">
+
+        @for (d of store.difficultyValues(); track d.label) {
+          <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+
+            <span class="font-semibold text-gray-700">{{ d.label }}</span>
+
+            <span class="text-indigo-600 font-medium">{{ d.value }} Qs</span>
+
+          </div>
+        }
+
+      </div>
+    </div>
+
+  </app-analytics-chart-card>
+
+</div>
+
+
+<!-- ================= NEW SECTION: ACCURACY + TIME ================= -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+
+  <!-- ACCURACY -->
+  <!-- ACCURACY -->
+<app-analytics-chart-card title="Accuracy Analysis">
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+    <!-- SUBJECT ACCURACY -->
+    <div>
+      <h4 class="text-sm font-semibold text-gray-700 mb-2">
+        Subject-wise Accuracy
+      </h4>
+
+      <app-bar-chart
+        [labels]="accuracyLabels()"
+        [datasets]="[
+          {
+            label:'Accuracy %',
+            data:subjectAccuracy(),
+            backgroundColor:'#6366f1'
+          }
+        ]">
+      </app-bar-chart>
+    </div>
+
+    <!-- DIFFICULTY ACCURACY -->
+    <div>
+      <h4 class="text-sm font-semibold text-gray-700 mb-2">
+        Difficulty-wise Accuracy
+      </h4>
+
+      <app-bar-chart
+        [labels]="difficultyLabels"
+        [datasets]="[
+          {
+            label:'Accuracy %',
+            data:difficultyAccuracy(),
+            backgroundColor:'#22c55e'
+          }
+        ]">
+      </app-bar-chart>
+    </div>
+
+    </div>
+
+    <!-- PILLS -->
+    <div class="mt-4 flex flex-wrap gap-3">
+
+      @for (a of store.accuracyValues(); track a.subject) {
+
+        <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(a.subject)">
+
+          <!-- Subject -->
+          <span class="font-semibold text-gray-700">
+            {{ a.subject }}
+          </span>
+
+          <!-- Accuracy -->
+          <span class="text-indigo-600 font-medium">
+            {{ a.accuracy }}%
+          </span>
+
+        </div>
+
+      }
+
+    </div>
+
+  </app-analytics-chart-card>
+
+  <!-- TIME -->
+  <app-analytics-chart-card title="Time Analysis">
+
+    <app-bar-chart
+      [labels]="timeLabels()"
+      [datasets]="timeDataset()">
+    </app-bar-chart>
+
+    <!-- PILLS -->
+    <div class="mt-5 pt-4 border-t border-gray-100">
+      <div class="flex flex-wrap gap-3">
+
+        @for (t of store.timeValues(); track t.subject) {
+          <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(t.subject)">
+
+            <span class="font-semibold text-gray-700">{{ t.subject }}</span>
+
+            <span class="text-indigo-600 font-medium">{{ t.time }} min</span>
+
+          </div>
+        }
+
+      </div>
+    </div>
+
+  </app-analytics-chart-card>
+
+</div>
+
+
+<!-- ================= NEW SECTION: WEAK / STRONG ================= -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+
+  <!-- WEAK -->
+  <app-analytics-chart-card title="Weak Topics" subtitle="Needs Improvement">
+
+    <div class="space-y-4">
+      <!-- Topics Grid -->
+      <div class="grid grid-cols-2 gap-2">
+        @for (t of store.weakTopicsReport(); track t.topic) {
+          <div class="bg-red-50 rounded-md p-2 border border-red-200 hover:bg-red-100 transition-colors duration-200 relative">
+            <div class="absolute top-1 right-1">
+              <span class="text-xs font-medium text-red-600 bg-red-100 px-2 py-1 rounded-full">Need Improvement</span>
+            </div>
+            <div class="flex flex-col space-y-1 pt-4">
+              <span class="text-xs font-semibold text-red-800">{{ t.topic }}</span>
+              
+            </div>
+          </div>
+        }
+      </div>
+
+      
+    </div>
+
+  </app-analytics-chart-card>
+
+  <!-- STRONG -->
+  <app-analytics-chart-card title="Strong Topics" subtitle="Well Done">
+
+    <div class="space-y-4">
+      <!-- Topics Grid -->
+      <div class="grid grid-cols-2 gap-2">
+        @for (t of store.strongTopicsReport(); track t.topic) {
+          <div class="bg-green-50 rounded-md p-2 border border-green-200 hover:bg-green-100 transition-colors duration-200 relative">
+            <div class="absolute top-1 right-1">
+              <span class="text-xs font-medium text-green-600 bg-green-100 px-2 py-1 rounded-full">Well Done</span>
+            </div>
+            <div class="flex flex-col space-y-1 pt-4">
+              <span class="text-xs font-semibold text-green-800">{{ t.topic }}</span>
+              
+            </div>
+          </div>
+        }
+      </div>
+
+      
+    </div>
+
+  </app-analytics-chart-card>
+
+</div>

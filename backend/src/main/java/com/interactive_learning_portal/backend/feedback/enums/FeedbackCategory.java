@@ -11,18 +11,19 @@ package com.interactive_learning_portal.backend.feedback.enums;
  *
  * TEST and COURSE feedback leave category null.
  */
+/**
+ * Updated categories for new Parent Feedback structure
+ */
 public enum FeedbackCategory {
 
-    // APPLICATION sub-categories
+    // ───────────── APPLICATION (student + parent) ─────────────
     PAYMENT,
     COURSE_ISSUES,
     APPLICATION_FEEDBACK,
 
-    // PARENT sub-categories
-    ATTENDANCE,
-    PERFORMANCE,
-    RESULTS,
-
-    // Shared fallback
-    OTHERS
+    // ───────────── PARENT NEW STRUCTURE ─────────────
+    STUDENT_PERFORMANCE,
+    COURSE,
+    APPLICATION,
+    OTHER
 }

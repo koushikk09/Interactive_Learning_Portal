@@ -42,6 +42,22 @@ public class AttendanceRuntimeTracker {
     }
 
 /**
+ * Purpose: Joins session with persisted accumulated seconds.
+ * Inputs: Long liveClassId, Long studentId, LocalDateTime now, long accumulatedSeconds
+ * Output: void
+ */
+    public void joinWithAccumulated(Long liveClassId, Long studentId, LocalDateTime now, long accumulatedSeconds) {
+        StudentClassKey key = new StudentClassKey(liveClassId, studentId);
+        SessionState state = states.computeIfAbsent(key, ignored -> new SessionState());
+        synchronized (state) {
+            if (state.activeJoinedAt == null) {
+                state.accumulatedSeconds = Math.max(state.accumulatedSeconds, Math.max(accumulatedSeconds, 0L));
+                state.activeJoinedAt = now;
+            }
+        }
+    }
+
+/**
  * Purpose: Leaves session.
  * Inputs: Long liveClassId, Long studentId, LocalDateTime now
  * Output: void

@@ -11,7 +11,9 @@ import com.interactive_learning_portal.backend.liveclass.security.TeacherAuthGua
 import com.interactive_learning_portal.backend.authnotes.entity.User;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import com.interactive_learning_portal.backend.liveclass.dto.LiveKitTokenRequest;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -64,6 +66,24 @@ public class RoleBasedLiveKitController {
     }
 
 /**
+ * Purpose: Issues teacher token (POST).
+ * Inputs: LiveKitTokenRequest body, HttpServletRequest request
+ * Output: Map<String, String>
+ */
+    @PostMapping("/api/teacher/livekit/token")
+    public Map<String, String> issueTeacherTokenPost(@org.springframework.web.bind.annotation.RequestBody LiveKitTokenRequest body,
+                                                     HttpServletRequest request) {
+        User actor = teacherAuthGuard.requireTeacher(request);
+        String role = "teacher";
+        String token = tokenService.issueToken(body.classId(), body.roomId(), body.userId(), body.userName(), role, actor.getId(), role);
+        return Map.of(
+                "url", tokenService.getLiveKitUrl(),
+                "token", token,
+                "identity", tokenService.buildIdentity(body.userId(), role)
+        );
+    }
+
+/**
  * Purpose: Issues student token.
  * Inputs: Long classId, String roomId, String userId, String userName, HttpServletRequest request
  * Output: Map<String, String>
@@ -81,6 +101,24 @@ public class RoleBasedLiveKitController {
                 "url", tokenService.getLiveKitUrl(),
                 "token", token,
                 "identity", tokenService.buildIdentity(userId, role)
+        );
+    }
+
+/**
+ * Purpose: Issues student token (POST).
+ * Inputs: LiveKitTokenRequest body, HttpServletRequest request
+ * Output: Map<String, String>
+ */
+    @PostMapping("/api/student/livekit/token")
+    public Map<String, String> issueStudentTokenPost(@org.springframework.web.bind.annotation.RequestBody LiveKitTokenRequest body,
+                                                     HttpServletRequest request) {
+        User actor = studentAuthGuard.requireStudent(request);
+        String role = "student";
+        String token = tokenService.issueToken(body.classId(), body.roomId(), body.userId(), body.userName(), role, actor.getId(), role);
+        return Map.of(
+                "url", tokenService.getLiveKitUrl(),
+                "token", token,
+                "identity", tokenService.buildIdentity(body.userId(), role)
         );
     }
 }

@@ -190,34 +190,68 @@ public class FeedbackService {
             FeedbackRequest.ParentFeedbackRequest request,
             List<MultipartFile> files
     ) {
-        // Q1 — scalar: only parents.id, no User/roles join
+        // ───────────── 1. Parent Validation ─────────────
         Long parentId = feedbackRepo.findParentIdByUserId(userId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN, "Only parents can submit parent feedback"));
+                        HttpStatus.FORBIDDEN, "Only parents can submit feedback"));
 
-        // Q2 — verify the studentId in the request is actually linked to this parent
-        //      Uses ParentStudentMappingRepository.existsByParentIdAndStudentId()
-        //      which is already in the codebase — single indexed lookup
         if (!parentStudentMappingRepo.existsByParentIdAndStudentId(parentId, request.getStudentId())) {
-            // Distinguish "no children at all" from "wrong student"
             boolean hasAnyChildren = !parentStudentMappingRepo.findByParentId(parentId).isEmpty();
             if (!hasAnyChildren) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Your child has not been enrolled yet. Please contact the admin.");
+                        "Your child has not been enrolled yet.");
             }
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "The student ID provided is not linked to your account");
+                    "Invalid student mapping");
         }
 
-        // Q3 — single COUNT query: replaces two purchaseRepo calls (direct + bundle)
         if (feedbackRepo.countActivePurchases(request.getStudentId()) == 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Your child has not enrolled in any course yet.");
+                    "Student is not enrolled in any course");
         }
 
+        // ───────────── 2. CATEGORY BASED VALIDATION ─────────────
+        switch (request.getCategory()) {
+
+            case STUDENT_PERFORMANCE:
+            case COURSE:
+                if (request.getRating() == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rating is required");
+                }
+                if (request.getDescription() == null || request.getDescription().isBlank()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment is required");
+                }
+                break;
+
+            case APPLICATION:
+                if (request.getTitle() == null || request.getTitle().isBlank()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
+                }
+                if (request.getDescription() == null || request.getDescription().isBlank()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Description is required");
+                }
+                if (request.getSeverity() == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Severity is required");
+                }
+                break;
+
+            case OTHER:
+                if (request.getTitle() == null || request.getTitle().isBlank()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
+                }
+                if (request.getDescription() == null || request.getDescription().isBlank()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Description is required");
+                }
+                break;
+
+            default:
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid category");
+        }
+
+        // ───────────── 3. SAVE FEEDBACK ─────────────
         Feedback feedback = new Feedback();
         feedback.setFeedbackType(FeedbackType.PARENT);
         feedback.setFeedbackSource(FeedbackSource.PARENT);
@@ -225,13 +259,20 @@ public class FeedbackService {
         feedback.setParentId(parentId);
         feedback.setStudentId(request.getStudentId());
         feedback.setCategory(request.getCategory());
+
+        // Common mapping
         feedback.setTitle(request.getTitle());
         feedback.setDescription(request.getDescription());
-        feedback.setSeverity(request.getSeverity() != null ? request.getSeverity() : FeedbackSeverity.LOW);
+        feedback.setRating(request.getRating());
 
-        // Q4 — INSERT
+        // Only APPLICATION
+        if (request.getCategory() == FeedbackCategory.APPLICATION) {
+            feedback.setSeverity(request.getSeverity());
+        }
+
         Feedback saved = feedbackRepo.save(feedback);
 
+        // ───────────── 4. ATTACHMENTS ─────────────
         if (files != null && !files.isEmpty()) {
             saveAttachments(saved, files);
         }

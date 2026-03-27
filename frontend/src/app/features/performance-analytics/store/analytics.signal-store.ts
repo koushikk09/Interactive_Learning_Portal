@@ -595,10 +595,12 @@ export class AnalyticsSignalStore {
 
     if (subject === 'ALL') {
       this.subjectOverallSignal.set(null)
+      this.subjectAnalysisSignal.set(null)
       return
     }
 
     this.loadSubjectOverallAnalytics(subject)
+    this.loadSubjectAnalysis(subject)
 
   }
 

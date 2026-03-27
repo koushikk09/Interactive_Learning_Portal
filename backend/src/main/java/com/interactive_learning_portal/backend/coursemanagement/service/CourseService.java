@@ -16,6 +16,7 @@ import com.interactive_learning_portal.backend.coursemanagement.repository.Cours
 import com.interactive_learning_portal.backend.coursemanagement.repository.ExamRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import org.springframework.stereotype.Service;
+import com.interactive_learning_portal.backend.authnotes.enums.VerificationStatus;
 
 
 import java.util.List;
@@ -47,7 +48,8 @@ public class CourseService {
     }
     public List<TeacherResponseDTO> getAllTeachers() {
 
-        return teacherRepository.findAll()
+        return teacherRepository
+                .findByVerificationStatus(VerificationStatus.APPROVED)
                 .stream()
                 .map(teacher -> {
                     TeacherResponseDTO dto = new TeacherResponseDTO();
@@ -96,7 +98,7 @@ public class CourseService {
 
         course.setCreatedAt(LocalDateTime.now());
         course.setUpdatedAt(LocalDateTime.now());
-        course.setIsActive(true);
+        course.setIsActive(false);
         course.setEnrollmentCount(0);
         Teacher teacher = teacherRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new RuntimeException("Teacher not found"));
@@ -185,5 +187,20 @@ public class CourseService {
         course.setUpdatedAt(java.time.LocalDateTime.now());
 
         courseRepository.save(course);
+    }
+    public List<CourseResponseDTO> getCoursesByTeacher(Long teacherId) {
+
+        List<Course> courses = courseRepository.findByTeacherId(teacherId);
+
+        return courses.stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+    public List<CourseResponseDTO> getCoursesByExam(Long examId) {
+
+        return courseRepository.findByExamId(examId)
+                .stream()
+                .map(this::mapToResponse)  // you already have this method
+                .toList();
     }
 }
