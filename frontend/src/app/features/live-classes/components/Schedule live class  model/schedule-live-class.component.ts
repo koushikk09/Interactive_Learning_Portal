@@ -111,9 +111,12 @@ export class ScheduleLiveClassComponent implements OnInit {
       meetingLink: this.description?.trim() || undefined,
     }).subscribe({
       next: (created) => {
-        // backend returned the newly created live class, navigate directly to it
-        console.log('scheduled live class', created);
-        this.router.navigate(['/live', created.id, 'teacher']);
+        this.router.navigate(['/instructor', 'live-sessions', 'live-room', created.id], {
+          queryParams: {
+            role: 'teacher',
+            autojoin: '1',
+          },
+        });
       },
       error: (err) => {
         console.error('schedule error', err);
@@ -128,7 +131,7 @@ export class ScheduleLiveClassComponent implements OnInit {
    * Output: Does not return a value.
    */
   cancel(): void {
-    this.router.navigate(['/live/teacher']);
+    this.router.navigate(['/instructor', 'live-sessions']);
   }
 
   /**
@@ -136,6 +139,7 @@ export class ScheduleLiveClassComponent implements OnInit {
    * Inputs: dateValue - Date string, timeValue - Time string.
    * Output: Returns a combined timestamp string or null when the input is invalid.
    */
+  
   private buildScheduledTime(dateValue: string, timeValue: string): string | null {
     const isoDate = this.normalizeDate(dateValue);
     if (!isoDate) return null;

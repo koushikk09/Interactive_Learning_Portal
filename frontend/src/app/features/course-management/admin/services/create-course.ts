@@ -8,9 +8,8 @@ export class CourseService {
 
   constructor(private http: HttpClient) {}
 
-  // Common headers with Bearer token
   private getHeaders() {
-    const token = localStorage.getItem('token') || '';
+    const token = sessionStorage.getItem('token') || '';
     return new HttpHeaders({
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json'
@@ -27,18 +26,6 @@ export class CourseService {
 
   createSubject(examId: number, data: any) {
     return this.http.post(`${this.base}/exams/${examId}/subjects`, data, { headers: this.getHeaders() });
-  }
-
-  createTopic(data: any) {
-    return this.http.post(`${this.base}/topics`, data, { headers: this.getHeaders() });
-  }
-
-  createChapter(data: any) {
-    return this.http.post(`${this.base}/chapters`, data, { headers: this.getHeaders() });
-  }
-
-  createVideo(data: any) {
-    return this.http.post(`${this.base}/videos`, data, { headers: this.getHeaders() });
   }
 
   createCourse(data: any) {

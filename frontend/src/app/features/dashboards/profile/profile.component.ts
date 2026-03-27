@@ -48,6 +48,7 @@ export class ProfileComponent implements OnInit {
   saveSuccess = false;
 
   avatarUrl: string | null = null;
+  twoFAEnabled = false;
 
   ngOnInit() {
 
@@ -63,7 +64,7 @@ export class ProfileComponent implements OnInit {
 
   // ================= LOAD PROFILE =================
   loadProfile() {
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     this.http.get<ProfileResponse>(
       'http://localhost:8080/api/auth/me',
@@ -157,7 +158,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     this.http.post(
       'http://localhost:8080/api/auth/change-password',

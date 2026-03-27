@@ -8,13 +8,10 @@ package com.interactive_learning_portal.backend.liveclass.service;
 import com.interactive_learning_portal.backend.liveclass.dto.AttendanceSummaryResponse;
 import com.interactive_learning_portal.backend.liveclass.entity.Attendance;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
-import com.interactive_learning_portal.backend.liveclass.entity.Quiz;
 import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
 import com.interactive_learning_portal.backend.liveclass.repository.AttendanceRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
-import com.interactive_learning_portal.backend.liveclass.repository.QuizAttemptRepository;
-import com.interactive_learning_portal.backend.liveclass.repository.QuizRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -31,8 +28,6 @@ public class AttendanceService {
     private final AttendanceRepository attendanceRepo;
     private final LiveClassRepository liveClassRepo;
     private final AttendanceRuntimeTracker runtimeTracker;
-    private final QuizRepository quizRepository;
-    private final QuizAttemptRepository quizAttemptRepository;
 
 /**
  * Purpose: Initializes the class with required dependencies.
@@ -41,14 +36,10 @@ public class AttendanceService {
  */
     public AttendanceService(AttendanceRepository attendanceRepo,
                              LiveClassRepository liveClassRepo,
-                             AttendanceRuntimeTracker runtimeTracker,
-                             QuizRepository quizRepository,
-                             QuizAttemptRepository quizAttemptRepository) {
+                             AttendanceRuntimeTracker runtimeTracker) {
         this.attendanceRepo = attendanceRepo;
         this.liveClassRepo = liveClassRepo;
         this.runtimeTracker = runtimeTracker;
-        this.quizRepository = quizRepository;
-        this.quizAttemptRepository = quizAttemptRepository;
     }
 
 /**
@@ -66,7 +57,8 @@ public class AttendanceService {
 
         attendance.setLiveClass(liveClass);
         attendance.setStudentId(studentId);
-        runtimeTracker.join(liveClassId, studentId, LocalDateTime.now());
+        long persistedSeconds = attendance.getAttendedSeconds() == null ? 0L : attendance.getAttendedSeconds();
+        runtimeTracker.joinWithAccumulated(liveClassId, studentId, LocalDateTime.now(), persistedSeconds);
         attendance.setStatus(AttendanceStatus.PRESENT);
         return attendanceRepo.save(attendance);
     }
@@ -100,9 +92,74 @@ public class AttendanceService {
 
         attendance.setLiveClass(liveClass);
         attendance.setStudentId(studentId);
-        runtimeTracker.leave(liveClassId, studentId, LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        runtimeTracker.leave(liveClassId, studentId, now);
+        long totalSeconds = runtimeTracker.totalSeconds(liveClassId, studentId, now);
+        attendance.setAttendedSeconds(Math.max(attendance.getAttendedSeconds(), totalSeconds));
         attendance.setStatus(AttendanceStatus.LEFT);
         return attendanceRepo.save(attendance);
+    }
+
+/**
+ * Purpose: Tracks leave safely (no error if already left).
+ * Inputs: Long liveClassId, Long studentId
+ * Output: void
+ */
+    public void trackLeaveIfActive(Long liveClassId, Long studentId) {
+        if (liveClassId == null || studentId == null) {
+            return;
+        }
+
+        Attendance attendance = attendanceRepo
+                .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
+                .orElse(null);
+        if (attendance == null) {
+            return;
+        }
+
+        if (runtimeTracker.isActive(liveClassId, studentId)) {
+            LocalDateTime now = LocalDateTime.now();
+            runtimeTracker.leave(liveClassId, studentId, now);
+            long totalSeconds = runtimeTracker.totalSeconds(liveClassId, studentId, now);
+            attendance.setAttendedSeconds(Math.max(attendance.getAttendedSeconds(), totalSeconds));
+            attendanceRepo.save(attendance);
+        }
+
+        if (attendance.getStatus() != AttendanceStatus.LEFT) {
+            attendance.setStatus(AttendanceStatus.LEFT);
+            attendanceRepo.save(attendance);
+        }
+    }
+
+/**
+ * Purpose: Closes any open sessions when class ends.
+ * Inputs: Long liveClassId, LocalDateTime now
+ * Output: void
+ */
+    public void closeOpenSessionsForClass(Long liveClassId, LocalDateTime now) {
+        if (liveClassId == null) {
+            return;
+        }
+        List<Attendance> list = attendanceRepo.findByLiveClass_Id(liveClassId);
+        boolean changed = false;
+        for (Attendance attendance : list) {
+            Long studentId = attendance.getStudentId();
+            if (studentId == null) {
+                continue;
+            }
+            if (runtimeTracker.isActive(liveClassId, studentId)) {
+                runtimeTracker.leave(liveClassId, studentId, now);
+                long totalSeconds = runtimeTracker.totalSeconds(liveClassId, studentId, now);
+                attendance.setAttendedSeconds(Math.max(attendance.getAttendedSeconds(), totalSeconds));
+                changed = true;
+                if (attendance.getStatus() == AttendanceStatus.PRESENT) {
+                    attendance.setStatus(AttendanceStatus.LEFT);
+                }
+            }
+        }
+        if (changed) {
+            attendanceRepo.saveAll(list);
+        }
     }
 
 /**
@@ -116,7 +173,7 @@ public class AttendanceService {
         Attendance attendance = attendanceRepo
                 .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
                 .orElseThrow(() -> new RuntimeException("Attendance not found"));
-        attendance.setStatus(resolveStatus(attendance.getLiveClass(), studentId));
+        attendance.setStatus(resolveStatus(attendance));
         return attendanceRepo.save(attendance);
     }
 
@@ -159,7 +216,7 @@ public class AttendanceService {
     public List<Attendance> refreshStatuses(Long liveClassId) {
         List<Attendance> list = attendanceRepo.findByLiveClass_Id(liveClassId);
         for (Attendance attendance : list) {
-            attendance.setStatus(resolveStatus(attendance.getLiveClass(), attendance.getStudentId()));
+            attendance.setStatus(resolveStatus(attendance));
         }
         return attendanceRepo.saveAll(list);
     }
@@ -183,11 +240,7 @@ public class AttendanceService {
                 continue;
             }
             long attendedSeconds = runtimeTracker.totalSeconds(liveClass.getId(), attendance.getStudentId(), LocalDateTime.now());
-            if (attendedSeconds <= 0 && attendance.getStatus() == AttendanceStatus.PRESENT) {
-                // Preserve present status if runtime data was lost (server restart) but student had joined.
-                continue;
-            }
-            attendance.setStatus(resolveStatus(liveClass, attendance.getStudentId()));
+            attendance.setStatus(resolveStatus(attendance));
         }
         attendanceRepo.saveAll(list);
 
@@ -216,6 +269,10 @@ public class AttendanceService {
         LiveClass liveClass = liveClassRepo.findById(liveClassId)
                 .orElseThrow(() -> new RuntimeException("Live class not found"));
 
+        if (liveClass.getStatus() != LiveClassStatus.COMPLETED) {
+            return false;
+        }
+
         Attendance attendance = attendanceRepo
                 .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
                 .orElse(null);
@@ -224,7 +281,7 @@ public class AttendanceService {
             return false;
         }
 
-        AttendanceStatus status = resolveStatus(liveClass, studentId);
+        AttendanceStatus status = resolveStatus(attendance);
         if (attendance.getStatus() != status) {
             attendance.setStatus(status);
             attendanceRepo.save(attendance);
@@ -234,48 +291,50 @@ public class AttendanceService {
 
 /**
  * Purpose: Resolves status.
- * Inputs: LiveClass liveClass, Long studentId
+ * Inputs: Attendance attendance
  * Output: AttendanceStatus
  */
-    private AttendanceStatus resolveStatus(LiveClass liveClass, Long studentId) {
+    private AttendanceStatus resolveStatus(Attendance attendance) {
+        if (attendance == null) {
+            return AttendanceStatus.ABSENT;
+        }
+        LiveClass liveClass = attendance.getLiveClass();
+        Long studentId = attendance.getStudentId();
+        AttendanceStatus storedStatus = attendance.getStatus();
+        long persistedSeconds = attendance.getAttendedSeconds() == null ? 0L : attendance.getAttendedSeconds();
         if (liveClass == null || studentId == null) {
             return AttendanceStatus.ABSENT;
         }
-        long attendedSeconds = runtimeTracker.totalSeconds(liveClass.getId(), studentId, LocalDateTime.now());
+        long runtimeSeconds = runtimeTracker.totalSeconds(liveClass.getId(), studentId, LocalDateTime.now());
+        long attendedSeconds = Math.max(persistedSeconds, runtimeSeconds);
+        boolean active = runtimeTracker.isActive(liveClass.getId(), studentId);
 
         if (liveClass.getStatus() == LiveClassStatus.CANCELLED) {
             return AttendanceStatus.ABSENT;
         }
 
         if (liveClass.getStatus() != LiveClassStatus.COMPLETED) {
-            return AttendanceStatus.PRESENT;
+            if (active) {
+                return AttendanceStatus.PRESENT;
+            }
+            if (attendedSeconds > 0) {
+                return AttendanceStatus.LEFT;
+            }
+            if (storedStatus == AttendanceStatus.LEFT) {
+                return AttendanceStatus.LEFT;
+            }
+            if (storedStatus == AttendanceStatus.PRESENT) {
+                return AttendanceStatus.PRESENT;
+            }
+            return AttendanceStatus.ABSENT;
         }
 
         if (attendedSeconds <= 0) {
-            return hasQuizAttempt(liveClass.getId(), studentId)
-                    ? AttendanceStatus.PRESENT
-                    : AttendanceStatus.ABSENT;
+            return AttendanceStatus.ABSENT;
         }
         int durationMinutes = liveClass.getDurationMinutes() == null ? 0 : liveClass.getDurationMinutes();
         long halfDurationSeconds = (durationMinutes * 60L) / 2L;
         return attendedSeconds >= halfDurationSeconds ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT;
     }
 
-/**
- * Purpose: Checks quiz attempt.
- * Inputs: Long liveClassId, Long studentId
- * Output: boolean
- */
-    private boolean hasQuizAttempt(Long liveClassId, Long studentId) {
-        if (liveClassId == null || studentId == null) {
-            return false;
-        }
-        Quiz quiz = quizRepository.findTopByLiveClass_IdOrderByIdDesc(liveClassId)
-                .orElseGet(() -> quizRepository.findTopByClassIdNative(liveClassId).orElse(null));
-        if (quiz == null || quiz.getId() == null) {
-            return false;
-        }
-        return quizAttemptRepository.existsByQuiz_IdAndStudent_Id(quiz.getId(), studentId);
-    }
 }
-

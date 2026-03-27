@@ -155,10 +155,12 @@ export class QuizService {
    * Inputs: quizId - Quiz id, studentId - Student id.
    * Output: Returns an observable with the created attempt record.
    */
-  startQuiz(quizId: number, studentId: number): Observable<QuizAttempt> {
-    return this.http.post<QuizAttempt>(`${this.apiBase}/student/quizzes/${quizId}/start`, null, {
-      params: { studentId },
-    });
+  startQuiz(quizId: number, studentId?: number): Observable<QuizAttempt> {
+    const params: Record<string, string | number> = {};
+    if (studentId && studentId > 0) {
+      params['studentId'] = studentId;
+    }
+    return this.http.post<QuizAttempt>(`${this.apiBase}/student/quizzes/${quizId}/start`, null, { params });
   }
 
   /**

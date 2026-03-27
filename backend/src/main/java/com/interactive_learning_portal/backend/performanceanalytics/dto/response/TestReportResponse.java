@@ -27,4 +27,11 @@ public class TestReportResponse {
     private List<ChapterBreakdownDTO> strongTopics;
 
     private List<String> availableSubjects;
+    // true = student has full course access, all subjects shown
+    // false = student enrolled in one subject only
+    private Boolean hasAllSubjects;
+
+    // null if hasAllSubjects = true
+    // subjectId of enrolled subject if hasAllSubjects = false
+    private Long enrolledSubjectId;
 }

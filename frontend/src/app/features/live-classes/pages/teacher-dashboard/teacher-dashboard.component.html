@@ -64,8 +64,8 @@
       </div>
     }
 
-    <!-- ── ONGOING SESSIONS ── -->
     @if (activeTab === 'ONGOING') {
+    <!-- ── ONGOING SESSIONS ── -->
     <div class="mb-6">
       <div class="flex items-center gap-2 mb-3">
         <lucide-icon [img]="RadioIcon" [size]="14" [strokeWidth]="2" [color]="'#ef4444'"></lucide-icon>
@@ -130,14 +130,14 @@
       </div>
       <div class="mt-4 flex justify-center">
         <div class="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-sm">
-          <button type="button" (click)="prevPage(activeTab)" [disabled]="!hasPrev(activeTab)"
+          <button type="button" (click)="prevPage('ONGOING')" [disabled]="!hasPrev('ONGOING')"
             class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             <svg class="icon icon-16" viewBox="0 0 24 24">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
           </button>
-          <div class="px-2 text-xs font-semibold text-slate-600">Page {{ pageLabel(activeTab) }}</div>
-          <button type="button" (click)="nextPage(activeTab)" [disabled]="!hasNext(activeTab)"
+          <div class="px-2 text-xs font-semibold text-slate-600">Page {{ pageLabel('ONGOING') }}</div>
+          <button type="button" (click)="nextPage('ONGOING')" [disabled]="!hasNext('ONGOING')"
             class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             <svg class="icon icon-16" viewBox="0 0 24 24">
               <polyline points="9 18 15 12 9 6"/>
@@ -148,8 +148,8 @@
     </div>
     }
 
-    <!-- ── UPCOMING SESSIONS ── -->
     @if (activeTab === 'UPCOMING') {
+    <!-- ── UPCOMING SESSIONS ── -->
     <div class="mb-6">
       <h2 class="text-sm font-semibold text-gray-800 mb-3">Upcoming Sessions</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -204,14 +204,14 @@
       </div>
       <div class="mt-4 flex justify-center">
         <div class="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-sm">
-          <button type="button" (click)="prevPage(activeTab)" [disabled]="!hasPrev(activeTab)"
+          <button type="button" (click)="prevPage('UPCOMING')" [disabled]="!hasPrev('UPCOMING')"
             class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             <svg class="icon icon-16" viewBox="0 0 24 24">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
           </button>
-          <div class="px-2 text-xs font-semibold text-slate-600">Page {{ pageLabel(activeTab) }}</div>
-          <button type="button" (click)="nextPage(activeTab)" [disabled]="!hasNext(activeTab)"
+          <div class="px-2 text-xs font-semibold text-slate-600">Page {{ pageLabel('UPCOMING') }}</div>
+          <button type="button" (click)="nextPage('UPCOMING')" [disabled]="!hasNext('UPCOMING')"
             class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             <svg class="icon icon-16" viewBox="0 0 24 24">
               <polyline points="9 18 15 12 9 6"/>
@@ -222,8 +222,8 @@
     </div>
     }
 
-    <!-- ── PAST SESSIONS ── -->
     @if (activeTab === 'COMPLETED') {
+    <!-- ── PAST SESSIONS ── -->
     <div>
       <h2 class="text-sm font-semibold text-gray-800 mb-3">Past Sessions</h2>
       <div class="flex flex-col gap-4">
@@ -283,14 +283,14 @@
       </div>
       <div class="mt-4 flex justify-center">
         <div class="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-sm">
-          <button type="button" (click)="prevPage(activeTab)" [disabled]="!hasPrev(activeTab)"
+          <button type="button" (click)="prevPage('COMPLETED')" [disabled]="!hasPrev('COMPLETED')"
             class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             <svg class="icon icon-16" viewBox="0 0 24 24">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
           </button>
-          <div class="px-2 text-xs font-semibold text-slate-600">Page {{ pageLabel(activeTab) }}</div>
-          <button type="button" (click)="nextPage(activeTab)" [disabled]="!hasNext(activeTab)"
+          <div class="px-2 text-xs font-semibold text-slate-600">Page {{ pageLabel('COMPLETED') }}</div>
+          <button type="button" (click)="nextPage('COMPLETED')" [disabled]="!hasNext('COMPLETED')"
             class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             <svg class="icon icon-16" viewBox="0 0 24 24">
               <polyline points="9 18 15 12 9 6"/>

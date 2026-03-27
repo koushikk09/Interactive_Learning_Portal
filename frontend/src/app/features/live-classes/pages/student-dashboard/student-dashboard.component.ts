@@ -102,7 +102,7 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
     this.studentName = user.userName;
     this.studentId = user.userId;
     this.refresh(true, true);
-    this.refreshTimer = setInterval(() => this.refresh(false), 10000);
+    this.refreshTimer = setInterval(() => this.refresh(false, true), 10000);
   }
 
   /**
@@ -238,10 +238,10 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
       this.loading = true;
     }
     const request = tab === 'UPCOMING'
-      ? this.api.getUpcomingClasses(page, this.pageSize, this.studentId)
+      ? this.api.getUpcomingClasses(page, this.pageSize)
       : tab === 'ONGOING'
-        ? this.api.getOngoingClasses(page, this.pageSize, this.studentId)
-        : this.api.getCompletedClasses(page, this.pageSize, this.studentId);
+        ? this.api.getOngoingClasses(page, this.pageSize)
+        : this.api.getCompletedClasses(page, this.pageSize);
 
     request.subscribe({
       next: (items) => {
@@ -371,21 +371,12 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
    * Output: Does not return a value.
    */
   joinClass(item: LiveClass): void {
-    const user = this.session.getSession();
     const classId = this.resolveClassId(item);
-    // Guard against missing session data before attempting to join the room.
-    if (!user?.userId || !classId) {
-      this.showNotice('Please login again to join this class.');
+    if (!classId) {
+      this.showNotice('Unable to open this live class right now.');
       return;
     }
-
-    this.api.joinClassAsStudent(classId, user.userId).subscribe({
-      next: () => undefined,
-      error: () => undefined,
-    });
-
     this.openLiveRoom(classId, {
-      skipAccess: '1',
       autojoin: '1',
     });
   }
@@ -411,7 +402,7 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
       this.showNotice('Recording details are not available yet.');
       return;
     }
-    this.router.navigate(['/student/live-sessions/recording', classId], {
+    this.router.navigate(['/student', 'live-sessions', 'recording', classId], {
       state: {
         title: item.title,
         recordingUrl: item.recordingUrl,
@@ -428,7 +419,12 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
    * Output: Does not return a value.
    */
   openQuiz(item: LiveClass): void {
-    this.router.navigate(['/live/student/quiz', item.id]);
+    const classId = this.resolveClassId(item);
+    if (!classId) {
+      this.showNotice('Quiz details are not available for this class yet.');
+      return;
+    }
+    this.router.navigate(['/student', 'live-sessions', 'quiz', classId]);
   }
 
   /**
@@ -473,7 +469,7 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
    * Output: Does not return a value.
    */
   private openLiveRoom(classId: number, queryParams: Record<string, string>): void {
-    this.router.navigate(['/live', classId, 'student'], { queryParams }).catch(() => {
+    this.router.navigate(['/student', 'live-sessions', 'live-room', classId], { queryParams }).catch(() => {
       this.showNotice('Unable to open this live class right now.');
     });
   }
@@ -578,7 +574,7 @@ export class StudentDashboardComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.api.getLiveClassLookups({ teacherIds, courseIds, subjectIds }).subscribe({
+    this.api.getLiveClassLookups({ teacherIds, courseIds, subjectIds }, 'student').subscribe({
       next: (lookups) => {
         this.mergeIntoMap(this.teacherNameById, lookups.teachers ?? []);
         this.mergeIntoMap(this.courseNameById, lookups.courses ?? []);

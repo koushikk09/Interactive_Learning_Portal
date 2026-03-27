@@ -10,6 +10,7 @@ import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 import com.interactive_learning_portal.backend.coursemanagement.repository.CourseRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.ExamRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -63,5 +64,33 @@ public class SubjectService {
                         courseRepository.findBySubjectId(s.getId()).size()
                 ))
                 .collect(Collectors.toList());
+    }
+    @Transactional
+    public SubjectResponseDTO updateSubject(Long id, SubjectRequestDTO request) {
+
+        Subject subject = subjectRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Subject not found"));
+
+        subject.setName(request.getName());
+
+        subject = subjectRepository.save(subject);
+
+        return mapToDTO(subject);
+    }
+    @Transactional
+    public void deleteSubject(Long id) {
+
+        Subject subject = subjectRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Subject not found"));
+
+        subjectRepository.delete(subject);
+    }
+    private SubjectResponseDTO mapToDTO(Subject subject) {
+        return new SubjectResponseDTO(
+                subject.getId(),
+                subject.getName(),
+                subject.getDescription(),
+                0   // no course count available
+        );
     }
 }

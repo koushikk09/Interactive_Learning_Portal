@@ -71,7 +71,7 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
 
   private restoreProfile() {
   if (!this.profileService.getProfile()) {
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     if (token) {
       this.http.get<any>('http://localhost:8080/api/auth/me', {
         headers: { Authorization: `Bearer ${token}` }
@@ -159,7 +159,7 @@ saveNote() {
   logout() {
     this.dropdownOpen = false;
     this.profileService.clearProfile(); 
-    localStorage.removeItem('role');     
+    sessionStorage.removeItem('role');     
     this.router.navigate(['/login']); 
   }
 

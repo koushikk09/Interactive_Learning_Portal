@@ -1,16 +1,3 @@
-export interface Topic {
-  name: string;
-  displayOrder?: number;
-  chapters: Chapter[];
-}
-
-export interface Chapter {
-  name: string;
-  displayOrder?: number;
-  videoUrl: string;
-  studyMaterialUrl: string;
-}
-
 export interface CreateCourseData {
   title: string;
   description: string;
@@ -25,6 +12,8 @@ export interface CreateCourseData {
     displayOrder?: number;
   };
 
-  topics: Topic[];
   teachers: any[];
+
+  // ✅ NEW FIELD
+  isActive?: number; // 0 = inactive
 }

@@ -40,10 +40,10 @@ export class NotesService {
   // ── Helper: attach Bearer token ────────────────────────────────────────────
   private getHeaders(): HttpHeaders {
     const token =
-      localStorage.getItem('token') ||
-      localStorage.getItem('authToken') ||
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('jwt') ||
+      sessionStorage.getItem('token') ||
+      sessionStorage.getItem('authToken') ||
+      sessionStorage.getItem('access_token') ||
+      sessionStorage.getItem('jwt') ||
       sessionStorage.getItem('token') ||
       sessionStorage.getItem('authToken');
 

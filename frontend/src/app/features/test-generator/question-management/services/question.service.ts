@@ -18,8 +18,8 @@ export class QuestionService {
 
   createQuestion(data: any) {
 
-  const token = localStorage.getItem("token");
-  console.log("Token retrieved from localStorage:", token);
+  const token = sessionStorage.getItem("token");
+  console.log("Token retrieved from sessionStorage:", token);
 
   return this.http.post(
     "http://localhost:8080/api/teacher/questions",
@@ -69,7 +69,7 @@ loadQuestions() {
     for (let pair of formData.entries()) {
   console.log(pair[0], pair[1]);
 }
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("token");
     return this.http.post(
       `${this.apiUrl}/upload-pdf`,
       formData,
@@ -91,7 +91,7 @@ loadQuestions() {
   uploadImage(file: File) {
     const formData = new FormData();
     formData.append('file', file);
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("token");
     return this.http.post<{ fileName: string; imageUrl: string }>(
       `${this.apiUrl}/upload-image`,
       formData,
@@ -107,7 +107,7 @@ loadQuestions() {
 
 
     getQuestionSummary() {
-    const token = localStorage.getItem('token'); 
+    const token = sessionStorage.getItem('token'); 
 
     const headers = new HttpHeaders({
       Authorization: `Bearer ${token}`

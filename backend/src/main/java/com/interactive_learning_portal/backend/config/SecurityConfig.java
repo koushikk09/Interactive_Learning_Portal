@@ -92,16 +92,16 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/student/quizzes/**").permitAll()
                         .requestMatchers("/api/doubts/**").authenticated()
-                        .requestMatchers("/api/feedback/**").authenticated()
-                        .requestMatchers("/api/notes/**").authenticated()
                         .requestMatchers("/api/analytics/**").permitAll()   // Analytics test_report_1
 
                         // Test generation APIs: require authentication
+                        .requestMatchers("/api/feedback/**").authenticated()
+                        .requestMatchers("/api/notes/**").authenticated()
                         .requestMatchers("/api/teacher/questions/**").authenticated()
                         .requestMatchers("/api/teacher/tests/**").authenticated()
                         .requestMatchers("/api/profile/me").authenticated()
                         .requestMatchers("/api/auth/change-password").authenticated()
-
+                        .requestMatchers("/api/parent/**").hasAuthority("PARENT")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
