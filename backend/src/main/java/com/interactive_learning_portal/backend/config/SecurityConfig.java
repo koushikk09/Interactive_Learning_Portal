@@ -95,7 +95,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/feedback/**").authenticated()
                         .requestMatchers("/api/notes/**").authenticated()
                         .requestMatchers("/api/analytics/**").permitAll()   // Analytics test_report_1
-
+                        .requestMatchers("/api/payments/webhook").permitAll()
                         // Test generation APIs: require authentication
                         .requestMatchers("/api/teacher/questions/**").authenticated()
                         .requestMatchers("/api/teacher/tests/**").authenticated()
