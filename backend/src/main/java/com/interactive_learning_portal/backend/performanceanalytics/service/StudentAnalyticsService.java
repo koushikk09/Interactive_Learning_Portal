@@ -186,9 +186,11 @@ public class StudentAnalyticsService {
         response.setScoreTrend(scoreTrend);
         response.setSubjectPerformance(subjectPerformance);
         response.setDifficultyDistribution(difficultyDistribution);
-        response.setAccuracyAnalysis(accuracyAnalysis);
-        response.setTimeAnalysis(timeAnalysis);
-        response.setWeakStrongAnalysis(weakStrongAnalysis);
+        response.setSubjectAccuracy(accuracyAnalysis.getSubjectAccuracy());
+        response.setDifficultyAccuracy(accuracyAnalysis.getDifficultyAccuracy());
+        response.setSubjectTime(timeAnalysis.getSubjectTime());
+        response.setStrongChapters(weakStrongAnalysis.getStrongChapters());
+        response.setWeakChapters(weakStrongAnalysis.getWeakChapters());
         response.setTestTracking(testTracking);
         return response;
     }
@@ -256,8 +258,6 @@ public class StudentAnalyticsService {
         }
 
         LeaderboardResponseDTO response = new LeaderboardResponseDTO();
-        response.setTestId(lastTestId);
-        response.setTestName(lastTestName);
         response.setEntries(entries);
         return response;
     }

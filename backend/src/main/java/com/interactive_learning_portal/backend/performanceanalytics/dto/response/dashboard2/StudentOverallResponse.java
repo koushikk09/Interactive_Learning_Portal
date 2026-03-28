@@ -8,29 +8,40 @@ import java.util.List;
 
 /**
  * Root response for Dashboard 2 — Student Overall Analytics.
- * Used by both student and parent (parent validates access via PARENT_STUDENT_MAPPING).
- * dataContext tells frontend how many tests the aggregations are based on
- * e.g. "Based on your last 5 test attempts".
- * All subject-level data is dynamic — never hardcoded.
- * When subjectId filter active, scoreTrend shows subject marks instead of overall score.
+ * Used by both STUDENT and PARENT roles.
+ * All sections use last 5 attempts except metrics.rank and leaderboard
+ * which use the last attempted test only.
+ * subjectAccuracy, difficultyAccuracy, subjectTime are flat at root
+ * — not nested inside wrappers, matching frontend contract exactly.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
+@Data @NoArgsConstructor @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class StudentOverallResponse {
+
     private Long studentId;
     private String studentName;
     private Long courseId;
     private String courseName;
-    // Dynamic context string e.g. "Based on your last 5 test attempts"
     private String dataContext;
+
     private MetricsDTO metrics;
     private ScoreTrendDTO scoreTrend;
+    private LeaderboardResponseDTO leaderboard;
+
     private List<SubjectPerformanceDTO> subjectPerformance;
     private DifficultyDistributionDetailDTO difficultyDistribution;
-    private AccuracyAnalysisD2DTO accuracyAnalysis;
-    private TimeAnalysisDTO timeAnalysis;
-    private WeakStrongAnalysisDTO weakStrongAnalysis;
+
+    // Flat at root — not inside accuracyAnalysis wrapper
+    private List<AccuracyAnalysisD2DTO.SubjectAccuracy> subjectAccuracy;
+    private List<AccuracyAnalysisD2DTO.DifficultyAccuracy> difficultyAccuracy;
+
+    // Flat at root — not inside timeAnalysis wrapper
+    private List<TimeAnalysisDTO.SubjectTime> subjectTime;
+
+    // Chapter name only — "Physics: Kinematics" for ALL tab
+    // Just "Kinematics" for subject tab
+    private List<WeakStrongAnalysisDTO.ChapterSummary> strongChapters;
+    private List<WeakStrongAnalysisDTO.ChapterSummary> weakChapters;
+
     private TestTrackingDTO testTracking;
 }
