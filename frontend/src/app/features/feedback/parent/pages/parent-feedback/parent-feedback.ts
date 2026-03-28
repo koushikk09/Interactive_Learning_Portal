@@ -1,7 +1,8 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 
 import { FeedbackService } from '../../services/feedback.service';
 import {
@@ -11,16 +12,12 @@ import {
   FeedbackSubmitResponse,
 } from '../../models/feedback';
 
-// ─── Category meta displayed in the UI ───────────────────────────────────────
-
 interface CategoryOption {
   value: ParentFeedbackCategory;
   label: string;
-  icon: string;        // Tailwind / SVG icon class or emoji — kept as emoji for zero dependency
+  icon: string;
   description: string;
 }
-
-// ─── Component ────────────────────────────────────────────────────────────────
 
 @Component({
   selector: 'app-parent-feedback',
@@ -29,13 +26,8 @@ interface CategoryOption {
   templateUrl: './parent-feedback.html',
 })
 export class ParentFeedbackComponent implements OnInit {
-  /**
-   * The linked student's ID — must be passed in from the parent (pun intended)
-   * shell component that knows which child the parent is viewing.
-   */
-  @Input() studentId!: number;
 
-  // ── category metadata ──────────────────────────────────────────────────────
+  studentId!: number;
 
   readonly categories: CategoryOption[] = [
     {
@@ -64,75 +56,75 @@ export class ParentFeedbackComponent implements OnInit {
     },
   ];
 
-  readonly severityOptions: { value: FeedbackSeverity; label: string; color: string }[] = [
-    { value: 'LOW',      label: 'Low',      color: 'text-emerald-600' },
-    { value: 'MEDIUM',   label: 'Medium',   color: 'text-amber-500'   },
-    { value: 'HIGH',     label: 'High',     color: 'text-orange-500'  },
-    { value: 'CRITICAL', label: 'Critical', color: 'text-red-600'     },
-  ];
+  readonly severityOptions = [
+    { value: 'LOW', label: 'Low', color: 'text-emerald-600' },
+    { value: 'MEDIUM', label: 'Medium', color: 'text-amber-500' },
+    { value: 'HIGH', label: 'High', color: 'text-orange-500' },
+    { value: 'CRITICAL', label: 'Critical', color: 'text-red-600' },
+  ] as const;
 
-  // ── form state ─────────────────────────────────────────────────────────────
-
+  // ── form state ─────────────────────────────────────────────
   selectedCategory: ParentFeedbackCategory | null = null;
-  rating = 0;           // 1–5; 0 = not selected
+  rating = 0;
   hoveredStar = 0;
   title = '';
   description = '';
   severity: FeedbackSeverity = 'LOW';
   attachedFiles: File[] = [];
 
-  // ── UI state ───────────────────────────────────────────────────────────────
-
+  // ── signals (UI state) ─────────────────────────────────────
   isSubmitting = false;
-  submitSuccess: FeedbackSubmitResponse | null = null;
+  showThankYouPopup = signal(false);
+  submitResponse = signal<FeedbackSubmitResponse | null>(null);
+
   errorMessage = '';
   fieldErrors: Record<string, string> = {};
 
-  constructor(private feedbackService: FeedbackService) {}
+  constructor(
+    private feedbackService: FeedbackService,
+    private router: Router
+  ) {}
 
-  ngOnInit(): void {}
-
-  // ─── Category helpers ──────────────────────────────────────────────────────
+  ngOnInit(): void {
+    const id = sessionStorage.getItem('studentId');
+    if (id) {
+      this.studentId = Number(id);
+    } else {
+      this.errorMessage = 'Student information not found. Please log in again.';
+    }
+  }
 
   selectCategory(cat: ParentFeedbackCategory): void {
     this.selectedCategory = cat;
     this.resetFields();
   }
 
-  get needsRating(): boolean {
-    return (
-      this.selectedCategory === 'STUDENT_PERFORMANCE' ||
-      this.selectedCategory === 'COURSE'
-    );
+  get needsRating() {
+    return this.selectedCategory === 'STUDENT_PERFORMANCE' || this.selectedCategory === 'COURSE';
   }
 
-  get needsTitle(): boolean {
-    return (
-      this.selectedCategory === 'APPLICATION' ||
-      this.selectedCategory === 'OTHER'
-    );
+  get needsTitle() {
+    return this.selectedCategory === 'APPLICATION' || this.selectedCategory === 'OTHER';
   }
 
-  get needsSeverity(): boolean {
+  get needsSeverity() {
     return this.selectedCategory === 'APPLICATION';
   }
 
-  get allowsAttachments(): boolean {
+  get allowsAttachments() {
     return this.selectedCategory === 'APPLICATION';
   }
 
-  // ─── Star rating ───────────────────────────────────────────────────────────
-
-  setRating(value: number): void {
+  setRating(value: number) {
     this.rating = value;
     delete this.fieldErrors['rating'];
   }
 
-  setHover(value: number): void {
+  setHover(value: number) {
     this.hoveredStar = value;
   }
 
-  clearHover(): void {
+  clearHover() {
     this.hoveredStar = 0;
   }
 
@@ -140,23 +132,19 @@ export class ParentFeedbackComponent implements OnInit {
     return star <= (this.hoveredStar || this.rating);
   }
 
-  // ─── File handling ─────────────────────────────────────────────────────────
-
-  onFileChange(event: Event): void {
+  onFileChange(event: Event) {
     const input = event.target as HTMLInputElement;
     if (input.files) {
       const incoming = Array.from(input.files);
-      // Deduplicate by name
-      const existingNames = new Set(this.attachedFiles.map((f) => f.name));
-      incoming.forEach((f) => {
-        if (!existingNames.has(f.name)) this.attachedFiles.push(f);
+      const existing = new Set(this.attachedFiles.map(f => f.name));
+      incoming.forEach(f => {
+        if (!existing.has(f.name)) this.attachedFiles.push(f);
       });
     }
-    // Reset input so same file can be re-added after removal
     input.value = '';
   }
 
-  removeFile(index: number): void {
+  removeFile(index: number) {
     this.attachedFiles.splice(index, 1);
   }
 
@@ -165,8 +153,6 @@ export class ParentFeedbackComponent implements OnInit {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
-
-  // ─── Validation ────────────────────────────────────────────────────────────
 
   private validate(): boolean {
     this.fieldErrors = {};
@@ -195,8 +181,6 @@ export class ParentFeedbackComponent implements OnInit {
     return Object.keys(this.fieldErrors).length === 0;
   }
 
-  // ─── Submit ────────────────────────────────────────────────────────────────
-
   submit(): void {
     this.errorMessage = '';
     if (!this.validate()) return;
@@ -207,8 +191,8 @@ export class ParentFeedbackComponent implements OnInit {
       description: this.description.trim(),
     };
 
-    if (this.needsRating)   payload.rating = this.rating;
-    if (this.needsTitle)    payload.title  = this.title.trim();
+    if (this.needsRating) payload.rating = this.rating;
+    if (this.needsTitle) payload.title = this.title.trim();
     if (this.needsSeverity) payload.severity = this.severity;
 
     this.isSubmitting = true;
@@ -217,33 +201,42 @@ export class ParentFeedbackComponent implements OnInit {
       .submitParentFeedback(payload, this.allowsAttachments ? this.attachedFiles : [])
       .subscribe({
         next: (res) => {
+           console.log('SUCCESS', res);
           this.isSubmitting = false;
-          this.submitSuccess = res;
+
+          this.submitResponse.set(res);
+          this.showThankYouPopup.set(true);
+
+          // optional delay (increase if needed)
+          setTimeout(() => {
+            this.router.navigate(['/parent/dashboard']);
+          }, 3000);
         },
         error: (err: HttpErrorResponse) => {
           this.isSubmitting = false;
+
           if (err.status === 400) {
-            this.errorMessage =
-              err.error?.message || 'Validation failed. Please check your inputs.';
+            this.errorMessage = err.error?.message || 'Validation failed.';
           } else if (err.status === 403) {
-            this.errorMessage =
-              err.error?.message || 'You are not authorized to submit this feedback.';
+            this.errorMessage = err.error?.message || 'Not authorized.';
           } else {
-            this.errorMessage =
-              'Something went wrong. Please try again later.';
+            this.errorMessage = 'Something went wrong.';
           }
         },
       });
   }
 
-  // ─── Reset ─────────────────────────────────────────────────────────────────
-
-  resetAll(): void {
-    this.selectedCategory = null;
-    this.submitSuccess = null;
-    this.errorMessage = '';
-    this.resetFields();
+  goToDashboard(): void {
+    this.router.navigate(['/parent/dashboard']);
   }
+
+resetAll(): void {
+  this.selectedCategory = null;
+  this.showThankYouPopup.set(false);
+  this.submitResponse.set(null);
+  this.errorMessage = '';
+  this.resetFields();
+}
 
   private resetFields(): void {
     this.rating = 0;

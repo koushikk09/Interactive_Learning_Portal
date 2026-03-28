@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ParentFeedback } from './parent-feedback';
+import { ParentFeedbackComponent } from './parent-feedback';
 
-describe('ParentFeedback', () => {
-  let component: ParentFeedback;
-  let fixture: ComponentFixture<ParentFeedback>;
+describe('ParentFeedbackComponent', () => {
+  let component: ParentFeedbackComponent;
+  let fixture: ComponentFixture<ParentFeedbackComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ParentFeedback]
+      imports: [ParentFeedbackComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ParentFeedback);
+    fixture = TestBed.createComponent(ParentFeedbackComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

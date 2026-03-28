@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { TestFeedback } from './test-feedback';
+import { TestFeedbackComponent } from './test-feedback';
 
-describe('TestFeedback', () => {
-  let component: TestFeedback;
-  let fixture: ComponentFixture<TestFeedback>;
+describe('TestFeedbackComponent', () => {
+  let component: TestFeedbackComponent;
+  let fixture: ComponentFixture<TestFeedbackComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TestFeedback]
+      imports: [TestFeedbackComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(TestFeedback);
+    fixture = TestBed.createComponent(TestFeedbackComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

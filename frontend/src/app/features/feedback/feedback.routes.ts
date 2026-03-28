@@ -30,6 +30,12 @@ export const feedbackRoutes: Routes = [
     loadComponent :()=>
       import('./parent/pages/parent-feedback/parent-feedback')
     .then(m => m.ParentFeedbackComponent)
+  },
+   {
+    path:'admin',
+    loadComponent :()=>
+      import('./admin/pages/admin-feedback/admin-feedback')
+    .then(m => m.AdminFeedbackComponent)
   }
 
 ];
