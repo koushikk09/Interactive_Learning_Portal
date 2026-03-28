@@ -6,5 +6,6 @@ export interface LeaderboardEntry {
 }
 
 export interface LeaderboardResponse {
+  totalStudents: number
   entries: LeaderboardEntry[]
 }

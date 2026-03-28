@@ -1,9 +1,18 @@
 <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex flex-col h-full">
 
-  <h3 class="text-sm font-semibold text-gray-700 mb-4">
-    {{ title }}
-  </h3>
-  <div class="flex-1 min-h-[220px] sm:min-h-[240px] lg:min-h-[260px]">
+  <div class="flex justify-between items-start mb-4">
+    <h3 class="text-sm font-semibold text-gray-700">
+      {{ title }}
+    </h3>
+    @if (badgeText) {
+      <span [class]="badgeClasses">{{ badgeText }}</span>
+    }
+  </div>
+
+  <div class="flex-1"
+       [class.min-h-[220px]]="!dynamicHeight"
+       [class.sm:min-h-[240px]]="!dynamicHeight"
+       [class.lg:min-h-[260px]]="!dynamicHeight">
     <ng-content></ng-content>
   </div>
 

@@ -36,6 +36,7 @@
     "chart.js": "^4.5.1",
     "feather-icons": "^4.29.2",
     "katex": "^0.16.37",
+    "livekit-client": "^2.18.0",
     "lucide": "^0.577.0",
     "lucide-angular": "^0.577.0",
     "ng2-charts": "^10.0.0",

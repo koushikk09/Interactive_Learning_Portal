@@ -24,6 +24,11 @@ public class ProfileResponse {
     private Integer experienceYears;
     private String bio;
 
+    private Long studentId;
+    private Long parentId;
+    private Long teacherId;
+    private Long adminId;
+
 
 
 

@@ -17,8 +17,8 @@ export class LeaderboardApiService {
 
   constructor(private mock: LeaderboardMock) {}
 
-  getLeaderboard(): Observable<LeaderboardResponse> {
-    return this.mock.getLeaderboard()
+  getLeaderboard(courseId?: string): Observable<LeaderboardResponse> {
+    return this.mock.getLeaderboard(courseId)
   }
 
 }

@@ -135,7 +135,15 @@ public interface StudentPurchaseRepository extends JpaRepository<StudentPurchase
     /**
      * All active purchases for a student (student dashboard).
      */
-    List<StudentPurchase> findByStudentIdAndIsActiveTrue(Long studentId);
+    @Query("""
+    SELECT sp FROM StudentPurchase sp
+    JOIN FETCH sp.course c
+    WHERE sp.student.id = :studentId
+      AND sp.isActive = true
+      AND (sp.expiryDate IS NULL OR sp.expiryDate > CURRENT_TIMESTAMP)
+    ORDER BY sp.purchaseDate DESC
+""")
+    List<StudentPurchase> findActivePurchasesWithCourse(@Param("studentId") Long studentId);
 
     /**
      * Find a purchase by its PaymentOrder ID (invoice lookup).

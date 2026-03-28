@@ -131,6 +131,8 @@ export class TeacherDashboardComponent implements OnInit {
         userName: profileName,
       });
     }
+    // Start loading summaries immediately; lookups can arrive in parallel.
+    this.refresh();
     this.api.getLiveClassLookups().subscribe({
       next: (lookups) => {
         this.teachers = lookups.teachers ?? [];
@@ -141,13 +143,11 @@ export class TeacherDashboardComponent implements OnInit {
         if (mappedId > 0) {
           this.teacherId = mappedId;
         }
-        this.refresh();
       },
       error: () => {
         this.teachers = [];
         this.courses = [];
         this.subjects = [];
-        this.refresh();
       },
     });
   }
@@ -161,9 +161,9 @@ export class TeacherDashboardComponent implements OnInit {
     this.loading = true;
     this.teacherId = this.resolveTeacherId();
     forkJoin([
-      this.api.getSessionSummaries('UPCOMING'),
-      this.api.getSessionSummaries('ONGOING'),
-      this.api.getSessionSummaries('COMPLETED'),
+      this.api.getSessionSummaries('UPCOMING').pipe(catchError(() => of([]))),
+      this.api.getSessionSummaries('ONGOING').pipe(catchError(() => of([]))),
+      this.api.getSessionSummaries('COMPLETED').pipe(catchError(() => of([]))),
     ]).subscribe({
       next: ([upcoming, ongoing, completed]) => {
         const upcomingPage = this.byTeacherSorted(this.mapSummariesToClasses(upcoming ?? []));

@@ -1,75 +1,54 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
-import { ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { CustomTestsService } from '../../../services/custom-tests-service';
 
 interface Option {
-  id: string;
-  label: string;
-  text: string;
+  optionId: number;
+  optionText: string;
 }
 
 interface Question {
-  id: number;
-  text: string;
+  attemptQuestionId: number;
+  questionId: number;
+  questionText: string;
   options: Option[];
-  correctAnswer: string;
 }
 
 @Component({
   selector: 'app-custom-tests-attempt',
+  standalone: true,
   imports: [CommonModule],
   templateUrl: './custom-tests-attempt.html',
-  styleUrls: ['./custom-tests-attempt.css'],
+  styleUrls: ['./custom-tests-attempt.css']
 })
 export class CustomTestsAttempt implements OnInit, OnDestroy {
-  constructor(private route: ActivatedRoute, private cdr: ChangeDetectorRef) {}
 
-  questions: Question[] = [
-    { id: 1, text: 'What is the derivative of sin(x)?', options: [
-        { id: 'A', label: 'A', text: 'cos(x)' },
-        { id: 'B', label: 'B', text: '-cos(x)' },
-        { id: 'C', label: 'C', text: '-sin(x)' },
-        { id: 'D', label: 'D', text: 'tan(x)' },
-      ], correctAnswer: 'A'
-    },
-    { id: 2, text: 'If f(x) = x³ + 2x² - 5x + 3, what is f\'(x)?', options: [
-        { id: 'A', label: 'A', text: '3x² + 4x - 5' },
-        { id: 'B', label: 'B', text: '3x² + 2x - 5' },
-        { id: 'C', label: 'C', text: 'x² + 4x - 5' },
-        { id: 'D', label: 'D', text: '3x³ + 4x - 5' },
-      ], correctAnswer: 'A'
-    },
-    { id: 3, text: 'What is the integral of 2x dx?', options: [
-        { id: 'A', label: 'A', text: 'x² + C' },
-        { id: 'B', label: 'B', text: '2x² + C' },
-        { id: 'C', label: 'C', text: 'x + C' },
-        { id: 'D', label: 'D', text: '2 + C' },
-      ], correctAnswer: 'A'
-    },
-    { id: 4, text: 'Which of the following is the limit of (sin x)/x as x → 0?', options: [
-        { id: 'A', label: 'A', text: '0' },
-        { id: 'B', label: 'B', text: '∞' },
-        { id: 'C', label: 'C', text: '1' },
-        { id: 'D', label: 'D', text: 'undefined' },
-      ], correctAnswer: 'C'
-    },
-    { id: 5, text: 'What is the second derivative of f(x) = x⁴ - 3x² + 2?', options: [
-        { id: 'A', label: 'A', text: '12x² - 6' },
-        { id: 'B', label: 'B', text: '4x³ - 6x' },
-        { id: 'C', label: 'C', text: '12x - 6' },
-        { id: 'D', label: 'D', text: '4x² - 3' },
-      ], correctAnswer: 'A'
-    }
-  ];
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private cdr: ChangeDetectorRef,
+    private customTestsService: CustomTestsService
+  ) { }
+
+  testId!: number;
+
+  questions: Question[] = [];
 
   currentQuestionIndex = 0;
-  selectedAnswers: { [key: number]: string } = {};
-  timeLeft?: number; // undefined if no timer
+  reviewMarked: { [questionId: number]: boolean } = {};
+  selectedAnswers: { [questionId: number]: number } = {};
+
+  timeLeft: number = 0;
+
   private timerInterval?: any;
 
+  isFullscreen = false;
+
+  response: any;
+
   get currentQuestion(): Question {
-    return this.questions[this.currentQuestionIndex];
+    return this.questions[this.currentQuestionIndex] ?? ({} as Question);
   }
 
   get totalQuestions(): number {
@@ -85,14 +64,18 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
   }
 
   get progressPercent(): number {
+    if (this.totalQuestions === 0) return 0;
     return (this.attemptedCount / this.totalQuestions) * 100;
   }
 
   get formattedTime(): string {
-    if (!this.timeLeft) return '';
+
     const minutes = Math.floor(this.timeLeft / 60);
     const seconds = this.timeLeft % 60;
-    return `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+
+    return `${minutes.toString().padStart(2, '0')}:${seconds
+      .toString()
+      .padStart(2, '0')}`;
   }
 
   get isFirstQuestion(): boolean {
@@ -104,70 +87,244 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    const timerParam = this.route.snapshot.paramMap.get('timer');
 
-    if (timerParam && !isNaN(parseInt(timerParam))) {
-      this.timeLeft = parseInt(timerParam) * 60;
-      this.startTimer();
-    } else {
-      this.timeLeft = undefined; // no timer
-    }
+    this.route.paramMap.subscribe(params => {
+
+      this.testId = Number(params.get('testId'));
+
+      this.loadTest();
+
+    });
+
+  /*  document.addEventListener('click', () => {
+      this.enterFullscreen();
+    }, { once: true });
+
+
+    document.addEventListener("visibilitychange", () => {
+
+      if (document.hidden) {
+
+        alert("Tab switching is not allowed during the exam!");
+
+      }
+
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+
+  if (!document.fullscreenElement) {
+
+    alert("Exiting fullscreen is not allowed. Exam will be submitted.");
+
+    this.submitTest();
+
   }
+
+});
+    window.addEventListener("beforeunload", (event) => {
+
+      this.submitTest();
+
+    });
+
+  }
+ enterFullscreen(): void {
+
+  const elem = document.documentElement as any;
+
+  if (!document.fullscreenElement) {
+
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen();
+    } else if (elem.webkitRequestFullscreen) { // Safari
+      elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) { // IE
+      elem.msRequestFullscreen();
+    }
+
+  }*/
+
+}
 
   ngOnDestroy(): void {
     this.stopTimer();
   }
 
+  loadTest(): void {
+
+    this.customTestsService.getTest(this.testId).subscribe(res => {
+      this.response = res;
+      this.questions = res.testAttemptQuestions.map((q: any) => ({
+        attemptQuestionId: q.id,
+        questionId: q.question.id,
+        questionText: q.question.questionText,
+        options: q.question.options.map((opt: any) => ({
+          optionId: opt.id,
+          optionText: opt.optionText
+        }))
+      }));
+
+      this.timeLeft = 25 * 60;
+
+      this.startTimer();
+
+      this.cdr.detectChanges();
+
+    });
+    ;
+
+  }
+
   startTimer(): void {
+
     if (!this.timeLeft || this.timeLeft <= 0) return;
 
     this.timerInterval = setInterval(() => {
-      if (this.timeLeft && this.timeLeft > 0) {
+
+      if (this.timeLeft > 0) {
+
         this.timeLeft--;
+
         this.cdr.detectChanges();
+
       } else {
+
         this.stopTimer();
+
         this.submitTest();
+
       }
+
     }, 1000);
+
   }
 
   stopTimer(): void {
-    if (this.timerInterval) clearInterval(this.timerInterval);
+
+    if (this.timerInterval) {
+
+      clearInterval(this.timerInterval);
+
+    }
+
   }
 
-  selectAnswer(optionId: string): void {
-    this.selectedAnswers[this.currentQuestion.id] = optionId;
+  selectAnswer(optionId: number): void {
+
+    if (!this.currentQuestion || !this.currentQuestion.questionId) return;
+
+    this.selectedAnswers[this.currentQuestion.questionId] = optionId;
+
   }
 
-  getSelectedAnswer(): string | null {
-    return this.selectedAnswers[this.currentQuestion.id] || null;
+  getSelectedAnswer(): number | null {
+
+    if (!this.currentQuestion || !this.currentQuestion.questionId) return null;
+
+    return this.selectedAnswers[this.currentQuestion.questionId] || null;
+
   }
 
-  isSelected(optionId: string): boolean {
+  isSelected(optionId: number): boolean {
+
     return this.getSelectedAnswer() === optionId;
+
   }
 
   goToQuestion(index: number): void {
+
     this.currentQuestionIndex = index;
+
   }
 
   previousQuestion(): void {
-    if (!this.isFirstQuestion) this.currentQuestionIndex--;
+
+    if (!this.isFirstQuestion) {
+
+      this.currentQuestionIndex--;
+
+    }
+
   }
 
   nextQuestion(): void {
-    if (!this.isLastQuestion) this.currentQuestionIndex++;
+
+    if (!this.isLastQuestion) {
+
+      this.currentQuestionIndex++;
+
+    }
+
   }
 
-  getQuestionStatus(index: number): 'attempted' | 'current' | 'unattempted' {
+  toggleReview(): void {
+
+    const qId = this.currentQuestion.questionId;
+
+    if (!qId) return;
+
+    this.reviewMarked[qId] = !this.reviewMarked[qId];
+
+  }
+
+  isMarkedForReview(): boolean {
+
+    const qId = this.currentQuestion.questionId;
+
+    return this.reviewMarked[qId] || false;
+
+  }
+
+  getQuestionStatus(index: number): 'attempted' | 'current' | 'review' | 'unattempted' {
+
     if (index === this.currentQuestionIndex) return 'current';
-    if (this.selectedAnswers[this.questions[index].id]) return 'attempted';
+
+    const qId = this.questions[index]?.questionId;
+
+    if (qId && this.reviewMarked[qId]) return 'review';
+
+    if (qId && this.selectedAnswers[qId]) return 'attempted';
+
     return 'unattempted';
   }
 
   submitTest(): void {
+
     this.stopTimer();
-    alert(`Test submitted! You answered ${this.attemptedCount} out of ${this.totalQuestions} questions.`);
+
+    const answers = this.questions
+      .filter(q => this.selectedAnswers[q.questionId])
+      .map(q => ({
+        attemptQuestionId: q.attemptQuestionId,
+        selectedOptionId: this.selectedAnswers[q.questionId]
+      }));
+
+    const payload = {
+      answers
+    };
+
+    console.log('Submitting test payload:', payload);
+
+    this.customTestsService
+      .submitTest(payload, this.response?.id)
+      .subscribe({
+        next: (res) => {
+
+          console.log('Submit response:', res);
+
+          this.router.navigate(
+            ['/exam/custom-test', this.testId, 'results', res.id],
+            { state: { attempt: res } }
+          );
+
+        },
+        error: (err) => {
+
+          console.error('Submit error:', err);
+
+        }
+      });
+
   }
 }

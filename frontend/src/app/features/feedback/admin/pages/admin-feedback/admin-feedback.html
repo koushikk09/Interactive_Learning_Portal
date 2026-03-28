@@ -1,0 +1,455 @@
+<div class="min-h-screen bg-slate-50 font-sans">
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- TOP HEADER                                                     -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg font-semibold text-slate-800 leading-none">Feedback Dashboard</h1>
+        <p class="text-xs text-slate-400 mt-0.5">Interactive Learning Portal — Admin</p>
+      </div>
+    </div>
+    <button
+      (click)="loadFeedbacks()"
+      class="flex items-center gap-1.5 text-sm text-indigo-600 hover:text-indigo-700 font-medium transition-colors">
+      <svg class="w-4 h-4" [class.animate-spin]="loading()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+      Refresh
+    </button>
+  </header>
+
+  <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- SUMMARY STATS                                                  -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+      <div class="bg-white rounded-xl border border-slate-200 px-4 py-3">
+        <p class="text-2xl font-bold text-slate-800">{{ summaryStats().total }}</p>
+        <p class="text-xs text-slate-400 mt-0.5">Total</p>
+      </div>
+      <div class="bg-white rounded-xl border border-sky-200 px-4 py-3">
+        <p class="text-2xl font-bold text-sky-600">{{ summaryStats().open }}</p>
+        <p class="text-xs text-sky-400 mt-0.5">Open</p>
+      </div>
+      <div class="bg-white rounded-xl border border-amber-200 px-4 py-3">
+        <p class="text-2xl font-bold text-amber-600">{{ summaryStats().inProgress }}</p>
+        <p class="text-xs text-amber-400 mt-0.5">In Progress</p>
+      </div>
+      <div class="bg-white rounded-xl border border-emerald-200 px-4 py-3">
+        <p class="text-2xl font-bold text-emerald-600">{{ summaryStats().resolved }}</p>
+        <p class="text-xs text-emerald-400 mt-0.5">Resolved</p>
+      </div>
+      <div class="bg-white rounded-xl border border-red-200 px-4 py-3">
+        <p class="text-2xl font-bold text-red-600">{{ summaryStats().critical }}</p>
+        <p class="text-xs text-red-400 mt-0.5">Critical</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- FILTERS                                                         -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-5">
+      <div class="flex flex-wrap items-end gap-3">
+
+        <!-- Search -->
+        <div class="flex-1 min-w-[180px]">
+          <label class="block text-xs font-medium text-slate-500 mb-1">Search</label>
+          <div class="relative">
+            <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none"
+              stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              [(ngModel)]="searchQuery"
+              (ngModelChange)="onSearchChange()"
+              placeholder="Search by title, name, ID..."
+              class="w-full pl-8 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400 bg-slate-50" />
+          </div>
+        </div>
+
+        <!-- Type -->
+        <div class="min-w-[140px]">
+          <label class="block text-xs font-medium text-slate-500 mb-1">Type</label>
+          <select [(ngModel)]="selectedType"
+            class="w-full py-2 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-slate-50 text-slate-700">
+            @for (opt of typeOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Source -->
+        <div class="min-w-[140px]">
+          <label class="block text-xs font-medium text-slate-500 mb-1">Source</label>
+          <select [(ngModel)]="selectedSource"
+            class="w-full py-2 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-slate-50 text-slate-700">
+            @for (opt of sourceOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Status -->
+        <div class="min-w-[140px]">
+          <label class="block text-xs font-medium text-slate-500 mb-1">Status</label>
+          <select [(ngModel)]="selectedStatus"
+            class="w-full py-2 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-slate-50 text-slate-700">
+            @for (opt of statusOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Severity -->
+        <div class="min-w-[140px]">
+          <label class="block text-xs font-medium text-slate-500 mb-1">Severity</label>
+          <select [(ngModel)]="selectedSeverity"
+            class="w-full py-2 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-slate-50 text-slate-700">
+            @for (opt of severityOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex gap-2">
+          <button
+            (click)="applyFilters()"
+            class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 active:scale-95 transition-all">
+            Apply
+          </button>
+          <button
+            (click)="clearFilters()"
+            class="px-4 py-2 bg-slate-100 text-slate-600 text-sm font-medium rounded-lg hover:bg-slate-200 active:scale-95 transition-all">
+            Clear
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- ERROR BANNER                                                    -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    @if (error()) {
+      <div class="mb-4 flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+        <svg class="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <p class="text-sm text-red-700">{{ error() }}</p>
+        <button (click)="error.set(null)" class="ml-auto text-red-400 hover:text-red-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    }
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- MAIN LAYOUT: TABLE + DETAIL PANEL                              -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div class="flex gap-5 items-start">
+
+      <!-- FEEDBACK TABLE -->
+      <div class="flex-1 min-w-0 bg-white rounded-xl border border-slate-200 overflow-hidden">
+
+        <!-- Table header bar -->
+        <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+          <span class="text-sm font-semibold text-slate-700">
+            {{ filteredFeedbacks().length }} feedback entries
+          </span>
+          @if (loading()) {
+            <span class="flex items-center gap-1.5 text-xs text-indigo-500">
+              <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Loading...
+            </span>
+          }
+        </div>
+
+        <!-- Loading skeleton -->
+        @if (loading() && feedbacks().length === 0) {
+          <div class="divide-y divide-slate-100">
+            @for (i of [1,2,3,4,5]; track i) {
+              <div class="px-5 py-4 animate-pulse flex gap-4">
+                <div class="w-8 h-8 bg-slate-200 rounded-lg flex-shrink-0"></div>
+                <div class="flex-1 space-y-2">
+                  <div class="h-3.5 bg-slate-200 rounded w-1/3"></div>
+                  <div class="h-3 bg-slate-100 rounded w-2/3"></div>
+                </div>
+                <div class="w-20 h-6 bg-slate-200 rounded-full"></div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Empty state -->
+        @if (!loading() && filteredFeedbacks().length === 0) {
+          <div class="flex flex-col items-center justify-center py-16 text-center">
+            <div class="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mb-3">
+              <svg class="w-7 h-7 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-slate-600">No feedback found</p>
+            <p class="text-xs text-slate-400 mt-1">Try adjusting your filters</p>
+          </div>
+        }
+
+        <!-- Feedback rows -->
+        @if (!loading() || feedbacks().length > 0) {
+          <div class="divide-y divide-slate-100 overflow-y-auto max-h-[calc(100vh-280px)]">
+            @for (fb of filteredFeedbacks(); track trackById($index, fb)) {
+              <div
+                (click)="openDetail(fb)"
+                [class.bg-indigo-50]="selectedFeedback()?.id === fb.id"
+                class="px-5 py-4 hover:bg-slate-50 cursor-pointer transition-colors group">
+
+                <div class="flex items-start gap-3">
+                  <!-- Type icon -->
+                  <div class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0 text-base group-hover:bg-indigo-100 transition-colors">
+                    {{ getTypeIcon(fb.feedbackType) }}
+                  </div>
+
+                  <!-- Content -->
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-sm font-semibold text-slate-800 truncate">
+                        {{ fb.referenceName || fb.title || ('Feedback #' + fb.id) }}
+                      </span>
+                      @if (fb.rating) {
+                        <span class="text-xs text-amber-500 tracking-tight">{{ getRatingStars(fb.rating) }}</span>
+                      }
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5 line-clamp-1">
+                      {{ fb.description || '—' }}
+                    </p>
+                    <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <span class="text-xs text-slate-400">
+                        {{ fb.feedbackType }} · {{ fb.feedbackSource }}
+                        @if (fb.category) { · {{ fb.category }} }
+                      </span>
+                      <span class="text-xs text-slate-300">·</span>
+                      <span class="text-xs text-slate-400">{{ formatDate(fb.createdAt) }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Right badges -->
+                  <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ getStatusClasses(fb.status) }}">
+                      {{ fb.status.replace('_', ' ') }}
+                    </span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs {{ getSeverityClasses(fb.severity) }}">
+                      {{ fb.severity }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════ -->
+      <!-- DETAIL PANEL (slides in when feedback selected)            -->
+      <!-- ══════════════════════════════════════════════════════════ -->
+      @if (showDetailPanel() && selectedFeedback()) {
+        <div class="w-[420px] flex-shrink-0 bg-white rounded-xl border border-slate-200 overflow-hidden sticky top-[76px]">
+
+          <!-- Panel header -->
+          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">{{ getTypeIcon(selectedFeedback()!.feedbackType) }}</span>
+              <div>
+                <p class="text-sm font-semibold text-slate-800 leading-none">Feedback #{{ selectedFeedback()!.id }}</p>
+                <p class="text-xs text-slate-400 mt-0.5">{{ selectedFeedback()!.feedbackType }}</p>
+              </div>
+            </div>
+            <button (click)="closeDetail()"
+              class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Panel body -->
+          <div class="overflow-y-auto max-h-[calc(100vh-200px)] px-5 py-4 space-y-5">
+
+            <!-- Status + Severity row -->
+            <div class="flex gap-2">
+              <span class="flex-1 text-center py-1.5 rounded-lg text-xs font-medium {{ getStatusClasses(selectedFeedback()!.status) }}">
+                {{ selectedFeedback()!.status.replace('_', ' ') }}
+              </span>
+              <span class="flex-1 text-center py-1.5 rounded-lg text-xs {{ getSeverityClasses(selectedFeedback()!.severity) }}">
+                {{ selectedFeedback()!.severity }}
+              </span>
+            </div>
+
+            <!-- Rating -->
+            @if (selectedFeedback()!.rating) {
+              <div>
+                <p class="text-xs text-slate-400 mb-1">Rating</p>
+                <p class="text-xl text-amber-400 tracking-wider">{{ getRatingStars(selectedFeedback()!.rating) }}</p>
+              </div>
+            }
+
+            <!-- Reference -->
+            @if (selectedFeedback()!.referenceName) {
+              <div class="bg-slate-50 rounded-lg px-3 py-2.5">
+                <p class="text-xs text-slate-400 mb-0.5">Reference</p>
+                <p class="text-sm font-medium text-slate-700">{{ selectedFeedback()!.referenceName }}</p>
+              </div>
+            }
+
+            <!-- Title -->
+            @if (selectedFeedback()!.title) {
+              <div>
+                <p class="text-xs text-slate-400 mb-1">Title</p>
+                <p class="text-sm font-medium text-slate-800">{{ selectedFeedback()!.title }}</p>
+              </div>
+            }
+
+            <!-- Description -->
+            @if (selectedFeedback()!.description) {
+              <div>
+                <p class="text-xs text-slate-400 mb-1">Description</p>
+                <p class="text-sm text-slate-700 leading-relaxed bg-slate-50 rounded-lg p-3">
+                  {{ selectedFeedback()!.description }}
+                </p>
+              </div>
+            }
+
+            <!-- Meta info grid -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-50 rounded-lg px-3 py-2">
+                <p class="text-xs text-slate-400">Source</p>
+                <p class="text-xs font-medium text-slate-700 mt-0.5">{{ selectedFeedback()!.feedbackSource }}</p>
+              </div>
+              @if (selectedFeedback()!.category) {
+                <div class="bg-slate-50 rounded-lg px-3 py-2">
+                  <p class="text-xs text-slate-400">Category</p>
+                  <p class="text-xs font-medium text-slate-700 mt-0.5">{{ selectedFeedback()!.category }}</p>
+                </div>
+              }
+              @if (selectedFeedback()!.studentId) {
+                <div class="bg-slate-50 rounded-lg px-3 py-2">
+                  <p class="text-xs text-slate-400">Student ID</p>
+                  <p class="text-xs font-medium text-slate-700 mt-0.5">#{{ selectedFeedback()!.studentId }}</p>
+                </div>
+              }
+              @if (selectedFeedback()!.parentId) {
+                <div class="bg-slate-50 rounded-lg px-3 py-2">
+                  <p class="text-xs text-slate-400">Parent ID</p>
+                  <p class="text-xs font-medium text-slate-700 mt-0.5">#{{ selectedFeedback()!.parentId }}</p>
+                </div>
+              }
+              <div class="bg-slate-50 rounded-lg px-3 py-2">
+                <p class="text-xs text-slate-400">User ID</p>
+                <p class="text-xs font-medium text-slate-700 mt-0.5">#{{ selectedFeedback()!.userId }}</p>
+              </div>
+              <div class="bg-slate-50 rounded-lg px-3 py-2">
+                <p class="text-xs text-slate-400">Submitted</p>
+                <p class="text-xs font-medium text-slate-700 mt-0.5">{{ formatDate(selectedFeedback()!.createdAt) }}</p>
+              </div>
+            </div>
+
+            <!-- Attachments -->
+            @if (selectedFeedback()!.attachments?.length) {
+              <div>
+                <p class="text-xs text-slate-400 mb-2">Attachments ({{ selectedFeedback()!.attachments.length }})</p>
+                <div class="space-y-2">
+                  @for (att of selectedFeedback()!.attachments; track att.id) {
+                    <a
+                      [href]="'http://localhost:8080' + att.fileUrl"
+                      target="_blank"
+                      class="flex items-center gap-2.5 bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 rounded-lg px-3 py-2 transition-colors group">
+                      @if (isImageAttachment(att.fileType)) {
+                        <svg class="w-4 h-4 text-indigo-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      } @else {
+                        <svg class="w-4 h-4 text-rose-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                      }
+                      <span class="text-xs text-slate-600 group-hover:text-indigo-700 truncate transition-colors">
+                        {{ att.fileName }}
+                      </span>
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- ── STATUS ACTION BUTTONS ────────────────────────────── -->
+            <div>
+              <p class="text-xs text-slate-400 mb-2">Update Status</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  (click)="updateStatus(selectedFeedback()!.id, 'OPEN')"
+                  [disabled]="statusUpdating() || selectedFeedback()!.status === 'OPEN'"
+                  class="px-3 py-2 text-xs font-medium rounded-lg border transition-all
+                    enabled:hover:bg-sky-50 enabled:hover:border-sky-300 enabled:active:scale-95
+                    disabled:opacity-40 disabled:cursor-not-allowed
+                    {{ selectedFeedback()!.status === 'OPEN' ? 'bg-sky-100 border-sky-300 text-sky-700' : 'bg-white border-slate-200 text-slate-600' }}">
+                  Open
+                </button>
+                <button
+                  (click)="updateStatus(selectedFeedback()!.id, 'IN_PROGRESS')"
+                  [disabled]="statusUpdating() || selectedFeedback()!.status === 'IN_PROGRESS'"
+                  class="px-3 py-2 text-xs font-medium rounded-lg border transition-all
+                    enabled:hover:bg-amber-50 enabled:hover:border-amber-300 enabled:active:scale-95
+                    disabled:opacity-40 disabled:cursor-not-allowed
+                    {{ selectedFeedback()!.status === 'IN_PROGRESS' ? 'bg-amber-100 border-amber-300 text-amber-700' : 'bg-white border-slate-200 text-slate-600' }}">
+                  In Progress
+                </button>
+                <button
+                  (click)="updateStatus(selectedFeedback()!.id, 'RESOLVED')"
+                  [disabled]="statusUpdating() || selectedFeedback()!.status === 'RESOLVED'"
+                  class="px-3 py-2 text-xs font-medium rounded-lg border transition-all
+                    enabled:hover:bg-emerald-50 enabled:hover:border-emerald-300 enabled:active:scale-95
+                    disabled:opacity-40 disabled:cursor-not-allowed
+                    {{ selectedFeedback()!.status === 'RESOLVED' ? 'bg-emerald-100 border-emerald-300 text-emerald-700' : 'bg-white border-slate-200 text-slate-600' }}">
+                  ✓ Resolved
+                </button>
+                <button
+                  (click)="updateStatus(selectedFeedback()!.id, 'REJECTED')"
+                  [disabled]="statusUpdating() || selectedFeedback()!.status === 'REJECTED'"
+                  class="px-3 py-2 text-xs font-medium rounded-lg border transition-all
+                    enabled:hover:bg-rose-50 enabled:hover:border-rose-300 enabled:active:scale-95
+                    disabled:opacity-40 disabled:cursor-not-allowed
+                    {{ selectedFeedback()!.status === 'REJECTED' ? 'bg-rose-100 border-rose-300 text-rose-700' : 'bg-white border-slate-200 text-slate-600' }}">
+                  ✕ Reject
+                </button>
+              </div>
+
+              @if (statusUpdating()) {
+                <p class="text-xs text-indigo-500 text-center mt-2 animate-pulse">Updating status...</p>
+              }
+            </div>
+
+          </div>
+        </div>
+      }
+
+    </div>
+  </div>
+</div>

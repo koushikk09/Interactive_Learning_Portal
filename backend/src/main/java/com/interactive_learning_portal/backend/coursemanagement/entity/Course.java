@@ -73,6 +73,6 @@ public class Course {
     private List<Subject> subjects;
 
     @ManyToOne
-    @JoinColumn(name = "teacher_id")
+    @JoinColumn(name = "teacher_id",nullable=true)
     private Teacher teacher;
 }
