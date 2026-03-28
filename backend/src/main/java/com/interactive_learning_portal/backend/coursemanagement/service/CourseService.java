@@ -105,10 +105,13 @@ public class CourseService {
         course.setUpdatedAt(LocalDateTime.now());
         course.setIsActive(false);
         course.setEnrollmentCount(0);
-        Teacher teacher = teacherRepository.findById(request.getTeacherId())
-                .orElseThrow(() -> new RuntimeException("Teacher not found"));
-
-        course.setTeacher(teacher);
+        if (request.getTeacherId() != null) {
+            Teacher teacher = teacherRepository.findById(request.getTeacherId())
+                    .orElseThrow(() -> new RuntimeException("Teacher not found"));
+            course.setTeacher(teacher);
+        } else {
+            course.setTeacher(null); // for combo courses
+        }
 
         return mapToResponse(courseRepository.save(course));
     }
