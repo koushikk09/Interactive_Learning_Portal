@@ -24,6 +24,12 @@ export const feedbackRoutes: Routes = [
     loadComponent: () =>
       import('./student/pages/application-feedback/application-feedback')
         .then(m => m.ApplicationFeedbackComponent),
+  },
+  {
+    path:'parent',
+    loadComponent :()=>
+      import('./parent/pages/parent-feedback/parent-feedback')
+    .then(m => m.ParentFeedbackComponent)
   }
 
 ];

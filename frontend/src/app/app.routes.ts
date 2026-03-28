@@ -4,6 +4,14 @@ import { authGuard } from './core/guards/auth.guards';
 import { liveClassesSessionGuard } from './features/live-classes/live-classes.guard';
 
 export const routes: Routes = [
+  {
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'STUDENT' },
+    path: 'parent/feedback',
+    loadChildren: () =>
+      import('./features/feedback/feedback.routes')
+        .then(m => m.feedbackRoutes)
+  },
 
   {
     path: 'student/feedback',
