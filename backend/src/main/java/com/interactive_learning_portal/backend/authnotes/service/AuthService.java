@@ -569,6 +569,7 @@ public class AuthService {
 
         if(role.equals("STUDENT")){
             studentRepo.findByUserId(userId).ifPresent(s -> {
+                res.setStudentId(s.getId());  // ✅ ADD THIS
                 res.setParentName(s.getParentName());
                 res.setParentEmail(s.getParentEmail());
                 res.setDateOfBirth(s.getDateOfBirth());
@@ -576,12 +577,25 @@ public class AuthService {
             });
         }
 
+        else if(role.equals("PARENT")){
+            parentRepo.findByUserId(userId).ifPresent(p -> {
+                res.setParentId(p.getId());  // ✅ ADD THIS
+            });
+        }
+
         else if(role.equals("TEACHER")){
             teacherRepo.findByUser(user).ifPresent(t -> {
+                res.setTeacherId(t.getId()); // ✅ ADD THIS
                 res.setQualification(t.getQualification());
                 res.setSpecialization(t.getSpecialization());
                 res.setExperienceYears(t.getExperienceYears());
                 res.setBio(t.getBio());
+            });
+        }
+
+        else if(role.equals("ADMIN")){
+            adminRepo.findByUserId(userId).ifPresent(a -> {
+                res.setAdminId(a.getId());
             });
         }
 

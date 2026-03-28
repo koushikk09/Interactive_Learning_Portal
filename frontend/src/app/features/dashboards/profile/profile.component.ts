@@ -48,6 +48,7 @@ export class ProfileComponent implements OnInit {
   saveSuccess = false;
 
   avatarUrl: string | null = null;
+  twoFAEnabled = false;
 
   ngOnInit() {
 

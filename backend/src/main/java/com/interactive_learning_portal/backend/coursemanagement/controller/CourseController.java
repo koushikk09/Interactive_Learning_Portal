@@ -58,4 +58,18 @@ public class CourseController {
         courseService.deleteCourse(id);
         return "Course deleted successfully";
     }
+    @GetMapping("/teacher/{teacherId}")
+    public List<CourseResponseDTO> getCoursesByTeacher(
+            @PathVariable Long teacherId) {
+
+        return courseService.getCoursesByTeacher(teacherId);
+    }
+    @GetMapping("/exam/{examId}")
+    public List<CourseResponseDTO> getCoursesByExam(@PathVariable Long examId) {
+        return courseService.getCoursesByExam(examId);
+    }
+    @GetMapping("/my-courses/{studentId}")
+    public List<CourseResponseDTO> getMyCourses(@PathVariable Long studentId) {
+        return courseService.getMyCourses(studentId);
+    }
 }
