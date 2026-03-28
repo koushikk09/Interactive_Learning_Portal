@@ -78,6 +78,7 @@ interface RealtimePacket {
 }
 
 type RoomPanel = 'poll' | 'chat' | 'participants' | 'none';
+type LocalPublicationStub<TTrack> = { track: TTrack };
 
 @Directive()
 export abstract class LiveRoomBase implements OnInit, OnDestroy {
@@ -181,8 +182,8 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
   private remoteStream?: MediaStream;
   private localAudioTrack?: LocalAudioTrack;
   private localVideoTrack?: LocalVideoTrack;
-  private localAudioPublication?: LocalTrackPublication;
-  private localVideoPublication?: LocalTrackPublication;
+  private localAudioPublication?: LocalTrackPublication | LocalPublicationStub<LocalAudioTrack>;
+  private localVideoPublication?: LocalTrackPublication | LocalPublicationStub<LocalVideoTrack>;
   private deviceChangeHandler?: () => void;
   private recoveringAudioDevice = false;
   private lastKnownMicDeviceId = '';
