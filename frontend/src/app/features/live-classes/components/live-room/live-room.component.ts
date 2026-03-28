@@ -43,7 +43,7 @@ import {
   Room,
   RoomEvent,
   Track,
-} from '../../services/livekit-client-shim';
+} from 'livekit-client';
 import { LiveSessionService, LiveClass, LiveKitTokenRequest, Poll } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
 import { ProfileService } from '../../../dashboards/profile/profile.service';
@@ -189,8 +189,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
   private realtimeSocketId = '';
   private teacherSocketId = '';
   private screenShareStream?: MediaStream;
-  private readonly peerConnections = new Map<string, RTCPeerConnection>();
-  private readonly pendingIceCandidates = new Map<string, RTCIceCandidateInit[]>();
 
   /**
    * Purpose: Validates the session and loads the live room data.
@@ -667,7 +665,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       next: (updated) => {
         this.liveClass = updated;
         this.unpublishLocalVideoTracks();
-        this.closeAllPeerConnections();
         this.navigateToQuizIfNeeded('teacher');
       },
     });
@@ -700,7 +697,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     const enabled = this.localAudioTrack.mediaStreamTrack.enabled;
     this.localAudioTrack.mediaStreamTrack.enabled = !enabled;
     this.micOn = !enabled;
-    await this.syncAllPeerConnections();
   }
 
   /**
@@ -721,7 +717,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     const enabled = this.localVideoTrack.mediaStreamTrack.enabled;
     this.localVideoTrack.mediaStreamTrack.enabled = !enabled;
     this.cameraOn = !enabled;
-    await this.syncAllPeerConnections();
   }
 
   /**
@@ -1284,7 +1279,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     this.unregisterMediaDeviceListener();
     this.cleanupMedia();
     this.cleanupRemoteVideo();
-    this.closeAllPeerConnections();
     this.disconnectRealtimeSocket();
     this.room?.disconnect();
     this.room = undefined;
@@ -1832,7 +1826,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
           this.startClassTimer();
         } else {
           this.sessionPhase = !this.isTeacher && this.wasLiveDuringSession ? 'ENDED' : 'LOBBY';
-          this.closeAllPeerConnections();
           this.cleanupRemoteVideo();
           this.stopClassTimer(true);
           if (!this.isTeacher && this.wasLiveDuringSession) {
@@ -1889,291 +1882,18 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
         if (!this.isTeacher || !this.isBroadcastLive) {
           break;
         }
-        void this.handleStudentJoined(String(payload?.socketId || ''));
-        break;
-      }
-      case 'webrtc-offer': {
-        if (this.isTeacher) {
-          break;
-        }
-        void this.handleTeacherOffer(
-          String(payload?.fromSocketId || ''),
-          payload?.sdp as RTCSessionDescriptionInit | undefined,
-        );
-        break;
-      }
-      case 'webrtc-answer': {
-        if (!this.isTeacher) {
-          break;
-        }
-        void this.handleStudentAnswer(
-          String(payload?.fromSocketId || ''),
-          payload?.sdp as RTCSessionDescriptionInit | undefined,
-        );
-        break;
-      }
-      case 'ice-candidate': {
-        void this.handleRemoteIceCandidate(
-          String(payload?.fromSocketId || ''),
-          payload?.candidate as RTCIceCandidateInit | undefined,
-        );
+        this.refreshParticipants();
         break;
       }
       case 'peer-left': {
         const socketId = String(payload?.socketId || '');
         if (!socketId) break;
-        this.closePeerConnection(socketId);
         this.participants = this.participants.filter((item) => item.socketId !== socketId);
         break;
       }
       default:
         break;
     }
-  }
-
-  /**
-   * Purpose: Creates an offer for a newly joined student so teacher media reaches that student.
-   * Inputs: socketId - Student websocket id.
-   * Output: Returns Promise<void>.
-   */
-  private async handleStudentJoined(socketId: string): Promise<void> {
-    if (!socketId || socketId === this.realtimeSocketId || !this.isTeacher) {
-      return;
-    }
-    await this.publishLocalTracks();
-    const peer = this.ensurePeerConnection(socketId);
-    await this.syncPeerConnectionTracks(peer);
-    const offer = await peer.createOffer();
-    await peer.setLocalDescription(offer);
-    this.sendRealtimeSocketEvent('webrtc-offer', {
-      roomId: this.roomId,
-      toSocketId: socketId,
-      sdp: peer.localDescription,
-    });
-  }
-
-  /**
-   * Purpose: Accepts the teacher media offer on the student room and responds with an answer.
-   * Inputs: fromSocketId - Teacher websocket id. sdp - Offer description.
-   * Output: Returns Promise<void>.
-   */
-  private async handleTeacherOffer(fromSocketId: string, sdp?: RTCSessionDescriptionInit): Promise<void> {
-    if (!fromSocketId || !sdp) {
-      return;
-    }
-    this.teacherSocketId = fromSocketId;
-    const peer = this.ensurePeerConnection(fromSocketId);
-    await peer.setRemoteDescription(new RTCSessionDescription(sdp));
-    await this.flushPendingIceCandidates(fromSocketId);
-    const answer = await peer.createAnswer();
-    await peer.setLocalDescription(answer);
-    this.sendRealtimeSocketEvent('webrtc-answer', {
-      roomId: this.roomId,
-      toSocketId: fromSocketId,
-      sdp: peer.localDescription,
-    });
-  }
-
-  /**
-   * Purpose: Applies the student's answer on the teacher side after sending an offer.
-   * Inputs: fromSocketId - Student websocket id. sdp - Answer description.
-   * Output: Returns Promise<void>.
-   */
-  private async handleStudentAnswer(fromSocketId: string, sdp?: RTCSessionDescriptionInit): Promise<void> {
-    if (!fromSocketId || !sdp) {
-      return;
-    }
-    const peer = this.peerConnections.get(fromSocketId);
-    if (!peer) {
-      return;
-    }
-    await peer.setRemoteDescription(new RTCSessionDescription(sdp));
-    await this.flushPendingIceCandidates(fromSocketId);
-  }
-
-  /**
-   * Purpose: Adds remote ICE candidates received through the websocket signaling channel.
-   * Inputs: fromSocketId - Remote websocket id. candidate - ICE candidate payload.
-   * Output: Returns Promise<void>.
-   */
-  private async handleRemoteIceCandidate(fromSocketId: string, candidate?: RTCIceCandidateInit): Promise<void> {
-    if (!fromSocketId || !candidate) {
-      return;
-    }
-    const peer = this.peerConnections.get(fromSocketId);
-    if (!peer || !peer.remoteDescription) {
-      const list = this.pendingIceCandidates.get(fromSocketId) ?? [];
-      list.push(candidate);
-      this.pendingIceCandidates.set(fromSocketId, list);
-      return;
-    }
-    try {
-      await peer.addIceCandidate(new RTCIceCandidate(candidate));
-    } catch {
-      // Ignore invalid late ICE candidates.
-    }
-  }
-
-  /**
-   * Purpose: Ensures a peer connection exists for the requested websocket peer.
-   * Inputs: socketId - Remote websocket id.
-   * Output: Returns RTCPeerConnection.
-   */
-  private ensurePeerConnection(socketId: string): RTCPeerConnection {
-    const existing = this.peerConnections.get(socketId);
-    if (existing) {
-      return existing;
-    }
-
-    const peer = new RTCPeerConnection(this.peerConnectionConfig());
-    peer.onicecandidate = (event) => {
-      if (!event.candidate) {
-        return;
-      }
-      this.sendRealtimeSocketEvent('ice-candidate', {
-        roomId: this.roomId,
-        toSocketId: socketId,
-        candidate: event.candidate.toJSON ? event.candidate.toJSON() : {
-          candidate: event.candidate.candidate,
-          sdpMid: event.candidate.sdpMid,
-          sdpMLineIndex: event.candidate.sdpMLineIndex,
-          usernameFragment: (event.candidate as any).usernameFragment,
-        },
-      });
-    };
-    peer.ontrack = (event) => {
-      if (!this.isTeacher) {
-        const stream = event.streams?.[0];
-        this.attachRemoteMediaTrack(event.track, stream);
-      }
-    };
-    peer.onconnectionstatechange = () => {
-      const state = peer.connectionState;
-      if (state === 'failed' || state === 'closed' || state === 'disconnected') {
-        this.closePeerConnection(socketId);
-      }
-    };
-
-    this.peerConnections.set(socketId, peer);
-    return peer;
-  }
-
-  /**
-   * Purpose: Synchronizes the current teacher media tracks to one peer connection.
-   * Inputs: peer - Peer connection to update.
-   * Output: Returns Promise<void>.
-   */
-  private async syncPeerConnectionTracks(peer: RTCPeerConnection): Promise<void> {
-    const audioTrack = this.localAudioTrack?.mediaStreamTrack
-      ?? this.localStream?.getAudioTracks()[0]
-      ?? null;
-    const videoTrack = this.localVideoTrack?.mediaStreamTrack
-      ?? this.localStream?.getVideoTracks()[0]
-      ?? null;
-
-    await this.syncPeerConnectionTrack(peer, 'audio', audioTrack);
-    await this.syncPeerConnectionTrack(peer, 'video', videoTrack);
-  }
-
-  /**
-   * Purpose: Synchronizes the active local track of a single kind to the peer connection.
-   * Inputs: peer - Peer connection. kind - Media kind. track - Local media track.
-   * Output: Returns Promise<void>.
-   */
-  private async syncPeerConnectionTrack(
-    peer: RTCPeerConnection,
-    kind: 'audio' | 'video',
-    track: MediaStreamTrack | null,
-  ): Promise<void> {
-    const sender = peer.getSenders().find((item) => item.track?.kind === kind);
-    if (sender) {
-      await sender.replaceTrack(track);
-      return;
-    }
-    if (track) {
-      peer.addTrack(track, this.localStream ?? new MediaStream([track]));
-    }
-  }
-
-  /**
-   * Purpose: Updates every active student peer connection after a teacher media change.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
-  private async syncAllPeerConnections(): Promise<void> {
-    const peers = Array.from(this.peerConnections.values());
-    for (const peer of peers) {
-      await this.syncPeerConnectionTracks(peer);
-    }
-  }
-
-  /**
-   * Purpose: Flushes ICE candidates that arrived before the remote description was applied.
-   * Inputs: socketId - Remote websocket id.
-   * Output: Returns Promise<void>.
-   */
-  private async flushPendingIceCandidates(socketId: string): Promise<void> {
-    const peer = this.peerConnections.get(socketId);
-    if (!peer || !peer.remoteDescription) {
-      return;
-    }
-    const queued = this.pendingIceCandidates.get(socketId) ?? [];
-    if (!queued.length) {
-      return;
-    }
-    this.pendingIceCandidates.delete(socketId);
-    for (const candidate of queued) {
-      try {
-        await peer.addIceCandidate(new RTCIceCandidate(candidate));
-      } catch {
-        // Ignore invalid queued ICE candidates.
-      }
-    }
-  }
-
-  /**
-   * Purpose: Closes one peer connection and clears associated signaling state.
-   * Inputs: socketId - Remote websocket id.
-   * Output: Does not return a value.
-   */
-  private closePeerConnection(socketId: string): void {
-    const peer = this.peerConnections.get(socketId);
-    if (peer) {
-      try {
-        peer.onicecandidate = null;
-        peer.ontrack = null;
-        peer.onconnectionstatechange = null;
-        peer.close();
-      } catch {
-        // Ignore close errors.
-      }
-      this.peerConnections.delete(socketId);
-    }
-    this.pendingIceCandidates.delete(socketId);
-  }
-
-  /**
-   * Purpose: Closes all peer connections for the current live room.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  private closeAllPeerConnections(): void {
-    for (const socketId of Array.from(this.peerConnections.keys())) {
-      this.closePeerConnection(socketId);
-    }
-  }
-
-  /**
-   * Purpose: Provides the ICE configuration used for browser WebRTC connections.
-   * Inputs: None.
-   * Output: Returns RTCConfiguration.
-   */
-  private peerConnectionConfig(): RTCConfiguration {
-    return {
-      iceServers: [
-        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
-      ],
-    };
   }
 
   /**
@@ -2502,7 +2222,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       void this.localVideo.nativeElement.play().catch(() => {});
     }
     this.renderTeacherStagePreview(this.localStream);
-    await this.syncAllPeerConnections();
   }
 
   /**
@@ -2874,7 +2593,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     this.lastKnownMicDeviceId = this.localAudioTrack.mediaStreamTrack.getSettings?.().deviceId || '';
     this.replaceRecordingAudioTrack(this.localAudioTrack.mediaStreamTrack);
     this.micOn = this.localAudioTrack.mediaStreamTrack.enabled;
-    await this.syncAllPeerConnections();
   }
 
   /**
