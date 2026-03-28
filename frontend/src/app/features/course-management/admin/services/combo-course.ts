@@ -4,38 +4,63 @@ import { Observable } from 'rxjs';
 import { Course } from '../models/admin-course';
 import { Exam } from '../models/exam.model';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({
+  providedIn: 'root'
+})
 export class ComboCourseService {
 
-  base = 'http://localhost:8080/api';
+  private base = 'http://localhost:8080/api';
 
   constructor(private http: HttpClient) {}
 
-  private getHeaders() {
+  private getHeaders(): HttpHeaders {
     const token = localStorage.getItem('token') || '';
+
     return new HttpHeaders({
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json'
     });
   }
 
+  // ================= GET EXAMS =================
   getExams(): Observable<Exam[]> {
-    return this.http.get<Exam[]>(`${this.base}/exams`, { headers: this.getHeaders() });
+    return this.http.get<Exam[]>(
+      `${this.base}/exams`,
+      { headers: this.getHeaders() }
+    );
   }
 
+  // ================= GET COURSES BY EXAM =================
   getCoursesByExam(examId: number): Observable<Course[]> {
-    return this.http.get<Course[]>(`${this.base}/courses/exams/${examId}`, { headers: this.getHeaders() });
+    return this.http.get<Course[]>(
+      `${this.base}/courses/exam/${examId}`,   // ✅ correct API
+      { headers: this.getHeaders() }
+    );
   }
 
+  // ================= CREATE COMBO =================
   createCombo(form: any, selectedCourseIds: number[]): Observable<any> {
-    // Service handles courseTypeId, teacherId, isActive, includedCourseIds
+
     const body = {
-      ...form,
+      title: form.title,
+      description: form.description,
+      thumbnailUrl: form.thumbnailUrl,
+      price: Number(form.price),
+      validityDays: Number(form.validityDays),
+      examId: Number(form.examId),
+
+      // fixed values
       courseTypeId: 4,
-      teacherId: 1, // replace with actual logged-in teacher
-      isActive: true,
+      teacherId: 1, // ⚠️ replace later with logged-in user
       includedCourseIds: selectedCourseIds
     };
-    return this.http.post(`${this.base}/combos`, body, { headers: this.getHeaders() });
+
+    console.log('FINAL COMBO BODY:', body);
+
+    return this.http.post(
+      `${this.base}/combos`,
+      body,
+      { headers: this.getHeaders() }
+    );
   }
 }

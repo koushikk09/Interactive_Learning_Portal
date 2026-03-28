@@ -45,8 +45,8 @@
         <option value="2">Worksheets</option>
       </select>
 
-      <!-- SUBJECT (ONLY VIDEO) -->
-      <ng-container *ngIf="data.courseTypeId==1 || data.courseTypeId==2">
+      <!-- SUBJECT  -->
+      <ng-container *ngIf="data.courseTypeId && data.courseTypeId !== '3'">  <!-- Hide for Test Series -->
 
         <input [(ngModel)]="data.subject.name" type="text" placeholder="Subject Name *"
           class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
@@ -61,10 +61,17 @@
 
     </div>
 
-    <!-- STEP 2 (FINAL FOR ALL) -->
+    <!-- STEP -->
     <div *ngIf="step===2" class="space-y-4">
 
       <!-- Teacher -->
+      <div class="mb-2 flex gap-2 items-center">
+        <button type="button" (click)="selectNoneTeacher()"
+          [class.font-bold]="data.isNoneTeacher"
+          class="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200">None</button>
+        <span class="text-sm text-gray-500">(select to send null teacher)</span>
+      </div>
+
       <input [(ngModel)]="searchTeacher" (input)="filterTeachers()" placeholder="Search Teacher"
         class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
 
@@ -77,6 +84,11 @@
 
       <!-- ✅ SELECTED TEACHERS (WITH REMOVE) -->
 <div class="flex flex-wrap gap-2 mt-2">
+  <span *ngIf="data.isNoneTeacher"
+    class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm">
+    None selected
+  </span>
+
   <span *ngFor="let t of data.teachers; let i = index"
     class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm flex items-center gap-2">
 

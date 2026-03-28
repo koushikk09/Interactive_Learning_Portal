@@ -40,6 +40,7 @@ export class CreateCourseComponent implements OnInit {
       displayOrder: 1
     },
     teachers: [],
+    isNoneTeacher: false,
     isActive: 0
   };
 
@@ -77,10 +78,17 @@ export class CreateCourseComponent implements OnInit {
   }
 
   addTeacher(t: any) {
-    const exists = this.data.teachers.some((x: any) => x.id === t.id);
-    if (!exists) {
-      this.data.teachers.push(t);
-    }
+    this.data.teachers = [t]; // Only allow one teacher
+    this.data.isNoneTeacher = false;
+    this.searchTeacher = t.fullName; // Update search input to show selected teacher
+    this.filteredTeachers = [];
+  }
+
+  selectNoneTeacher() {
+    this.data.teachers = [];
+    this.data.isNoneTeacher = true;
+    this.searchTeacher = '';
+    this.filteredTeachers = this.teachers;
   }
 
   removeTeacher(index: number) {
@@ -106,15 +114,18 @@ export class CreateCourseComponent implements OnInit {
     if (!this.data.description?.trim()) return alert('Enter Description');
     if (!this.data.examId) return alert('Select Exam');
     if (!this.data.courseTypeId) return alert('Select Course Type');
-    if (!this.data.teachers?.length) return alert('Select Teacher');
-
+    if (!this.data.teachers?.length && !this.data.isNoneTeacher) return alert('Select Teacher or choose None');
+    if (this.data.teachers?.length > 1) {
+      alert('Only one teacher can be selected for a course');
+      return;
+    }
     const price = Number(this.data.price);
     const days = Number(this.data.validityDays);
 
     if (isNaN(price) || price < 0) return alert('Invalid price');
     if (isNaN(days) || days < 1) return alert('Invalid validity days');
 
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     if (!token) {
       alert('User not authenticated. Please login again.');
       return;
@@ -124,17 +135,19 @@ export class CreateCourseComponent implements OnInit {
 
       let subjectId: number | null = null;
 
-      if (this.data.courseTypeId == 1 || this.data.courseTypeId == 2) {
-
-        if (!this.data.subject.name?.trim()) {
-          return alert('Enter Subject Name');
+      // Create subject only for Video Lectures (1) and Worksheets (2), not for Test Series (3)
+      if (Number(this.data.courseTypeId) !== 3) {
+        let subjectName = this.data.subject.name?.trim();
+        if (!subjectName) {
+          // Use default based on course type
+          const courseType = Number(this.data.courseTypeId);
+          subjectName = courseType === 2 ? 'Worksheets' : 'Video Lectures';
         }
 
         const subjectPayload = {
-          name: this.data.subject.name,
+          name: subjectName,
           description: this.data.subject.description || 'null',
-          iconUrl: this.data.subject.iconUrl || 'null',
-          examId: this.data.examId
+          iconUrl: this.data.subject.iconUrl || 'null'
         };
 
         const subject: any = await lastValueFrom(
@@ -157,7 +170,7 @@ export class CreateCourseComponent implements OnInit {
         validityDays: days,
         examId: this.data.examId,
         courseTypeId: Number(this.data.courseTypeId),
-        teacherId: this.data.teachers[0].id,
+        teacherId: this.data.teachers?.length ? this.data.teachers[0].id : null,
         isActive: 0
       };
 
@@ -166,7 +179,7 @@ export class CreateCourseComponent implements OnInit {
         coursePayload.subjectId = subjectId;
       }
 
-      
+
       await lastValueFrom(
         this.service.createCourse(coursePayload)
       );

@@ -35,14 +35,20 @@ export class ComboCourseDialogComponent implements OnInit {
   }
 
   create(): void {
-    if (!this.form.title || !this.form.description || !this.form.thumbnailUrl || !this.form.examId ||
+    if (!this.form.title || !this.form.description || !this.form.examId ||
         !this.form.price || !this.form.validityDays || this.selectedCourses.length < 2) {
-      alert('Please fill all fields and select at least 2 courses');
+      alert('Please fill all required fields and select at least 2 courses');
       return;
     }
 
+    // Prepare form data - send null for empty thumbnailUrl
+    const formData = {
+      ...this.form,
+      thumbnailUrl: this.form.thumbnailUrl.trim() === '' ? null : this.form.thumbnailUrl
+    };
+
     // Send form + selected courses directly, service handles courseTypeId, etc.
-    this.service.createCombo(this.form, this.selectedCourses).subscribe(() => {
+    this.service.createCombo(formData, this.selectedCourses).subscribe(() => {
       alert('Combo Created Successfully!');
       this.close.emit();
     });
