@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-parent-dashboard',
@@ -9,6 +10,11 @@ import { CommonModule } from '@angular/common';
   styleUrls: ['./parent-dashboard.component.css']
 })
 export class ParentDashboardComponent {
+  private router = inject(Router);
+
+  goToAnalytics() {
+    this.router.navigate(['/parent/analytics/parent-dashboard']);
+  }
 
   faculty = [
     { initials: 'DSC', name: 'Dr. Sarah Chen',   subject: 'Mathematics' },

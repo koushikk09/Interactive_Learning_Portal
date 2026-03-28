@@ -40,18 +40,18 @@
         </div>
       </div>
     </div>
-    <button class="view-profile-btn">
+    <button class="view-profile-btn" (click)="goToAnalytics()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
         <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="2"/>
         <polyline points="14,2 14,8 20,8" stroke="currentColor" stroke-width="2"/>
       </svg>
-      View Profile
+      Academic Performance
     </button>
   </div>
 
   <!-- STATS -->
   <div class="stats-grid">
-    <div class="stat-card">
+    <div class="stat-card clickable" (click)="goToAnalytics()">
       <div class="stat-left">
         <div class="stat-label">Overall Score</div>
         <div class="stat-value">78%</div>
@@ -82,7 +82,7 @@
       </div>
     </div>
 
-    <div class="stat-card">
+    <div class="stat-card clickable" (click)="goToAnalytics()">
       <div class="stat-left">
         <div class="stat-label">Tests Taken</div>
         <div class="stat-value">12</div>
@@ -98,7 +98,7 @@
       </div>
     </div>
 
-    <div class="stat-card">
+    <div class="stat-card clickable" (click)="goToAnalytics()">
       <div class="stat-left">
         <div class="stat-label">Rank Progress</div>
         <div class="stat-value">↑ 245</div>
@@ -153,6 +153,7 @@
         </svg>
         <span>JEE Mock Test Results</span>
       </div>
+      <a class="view-all-link" (click)="goToAnalytics()">View Detailed Analysis ›</a>
     </div>
     <div class="test-table">
       <div class="test-row header-row">

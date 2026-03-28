@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
+import { Router, NavigationEnd, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { ThemeService } from '../dashboard-student/theme.service';
 import { ProfileService } from '../profile/profile.service';
@@ -34,7 +34,7 @@ export class ParentLayoutComponent implements OnInit{
   }
   sidebarItems = [
     { key: 'child',      label: 'Child Overview',       route: '/parent/dashboard' },
-    { key: 'academic',   label: 'Academic Performance', route: '/parent/dashboard' },
+    { key: 'academic',   label: 'Academic Performance', route: '/parent/analytics/parent-dashboard' },
     { key: 'attendance', label: 'Attendance',           route: '/parent/dashboard' },
     { key: 'fee',        label: 'Fee Payment',          route: '/parent/dashboard' },
     { key: 'feedback',   label: 'Feedback',             route: '/parent/dashboard' },
