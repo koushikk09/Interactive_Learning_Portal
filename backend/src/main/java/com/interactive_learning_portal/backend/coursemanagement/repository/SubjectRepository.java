@@ -10,5 +10,6 @@ public interface SubjectRepository extends JpaRepository<Subject, Long> {
 
     List<Subject> findByExamId(Long examId);
     List<Subject> findByName(String name);
-
+    @Query("SELECT s.id FROM Subject s WHERE s.name = :name")
+    List<Long> findIdsByName(@Param("name") String name);
 }

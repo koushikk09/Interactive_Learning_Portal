@@ -143,9 +143,6 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
             case "start-broadcast" -> onStartBroadcast(session, payload);
             case "stop-broadcast" -> onStopBroadcast(session, payload);
             case "leave-room" -> onLeaveRoom(session, payload);
-            case "webrtc-offer" -> onWebrtcOffer(session, payload);
-            case "webrtc-answer" -> onWebrtcAnswer(session, payload);
-            case "ice-candidate" -> onIceCandidate(session, payload);
             case "chat-message" -> onChatMessage(session, payload);
             case "poll-updated" -> onPollUpdated(session, payload);
             case "reaction" -> onReaction(session, payload);
@@ -348,60 +345,6 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         emitToRoom(roomId, "broadcast-status", mapOf(
                 "started", false,
                 "teacherSocketId", room.teacherSocketId == null ? "" : room.teacherSocketId
-        ));
-    }
-
-/**
- * Purpose: Handles webrtc offer.
- * Inputs: WebSocketSession session, JsonNode payload
- * Output: void
- */
-    private void onWebrtcOffer(WebSocketSession session, JsonNode payload) {
-        String toSocketId = trim(text(payload, "toSocketId"));
-        JsonNode sdp = payload.path("sdp");
-        if (toSocketId == null || toSocketId.isBlank() || sdp.isMissingNode() || sdp.isNull()) {
-            return;
-        }
-
-        emitToSocketId(toSocketId, "webrtc-offer", mapOf(
-                "fromSocketId", session.getId(),
-                "sdp", objectMapper.convertValue(sdp, Object.class)
-        ));
-    }
-
-/**
- * Purpose: Handles webrtc answer.
- * Inputs: WebSocketSession session, JsonNode payload
- * Output: void
- */
-    private void onWebrtcAnswer(WebSocketSession session, JsonNode payload) {
-        String toSocketId = trim(text(payload, "toSocketId"));
-        JsonNode sdp = payload.path("sdp");
-        if (toSocketId == null || toSocketId.isBlank() || sdp.isMissingNode() || sdp.isNull()) {
-            return;
-        }
-
-        emitToSocketId(toSocketId, "webrtc-answer", mapOf(
-                "fromSocketId", session.getId(),
-                "sdp", objectMapper.convertValue(sdp, Object.class)
-        ));
-    }
-
-/**
- * Purpose: Handles ice candidate.
- * Inputs: WebSocketSession session, JsonNode payload
- * Output: void
- */
-    private void onIceCandidate(WebSocketSession session, JsonNode payload) {
-        String toSocketId = trim(text(payload, "toSocketId"));
-        JsonNode candidate = payload.path("candidate");
-        if (toSocketId == null || toSocketId.isBlank() || candidate.isMissingNode() || candidate.isNull()) {
-            return;
-        }
-
-        emitToSocketId(toSocketId, "ice-candidate", mapOf(
-                "fromSocketId", session.getId(),
-                "candidate", objectMapper.convertValue(candidate, Object.class)
         ));
     }
 

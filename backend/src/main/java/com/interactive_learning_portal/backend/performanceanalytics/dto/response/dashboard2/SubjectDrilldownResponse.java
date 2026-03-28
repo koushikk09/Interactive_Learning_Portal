@@ -26,10 +26,10 @@ public class SubjectDrilldownResponse {
     private Metrics metrics;
     private List<ScoreTrendDTO.TrendPoint> scoreTrend;
     private Performance performance;
-    // private DifficultyDistributionDetailDTO difficultyDistribution;
-    private AccuracyAnalysis accuracyAnalysis;
+    private DifficultyDistributionDetailDTO difficulty;    private AccuracyAnalysis accuracyAnalysis;
     private TimeAnalysis timeAnalysis;
-    private WeakStrongAnalysisDTO weakStrongAnalysis;
+    private List<WeakStrongAnalysisDTO.ChapterSummary> strongChapters;
+    private List<WeakStrongAnalysisDTO.ChapterSummary> weakChapters;
     private List<TestRow> testTracking;
 
     /** Subject-level KPIs */

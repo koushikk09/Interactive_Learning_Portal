@@ -1,1 +1,123 @@
-<p>parent-dashboard works!</p>
+<div class="max-w-7xl mx-auto px-6 py-4">
+
+  <!-- ===================== -->
+  <!-- HEADER                -->
+  <!-- ===================== -->
+
+  <div class="mb-4">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-semibold text-gray-900">Children's Analytics</h1>
+        <p class="text-sm text-gray-500 mt-1">
+          Monitor your children's academic progress and performance across all courses.
+        </p>
+      </div>
+
+      <!-- Filters: Child + Course as top-right buttons -->
+      <div class="flex gap-2">
+        @if (parentStore.hasMultipleChildren()) {
+         <div class="relative" data-dropdown-container>
+           <button
+             (click)="toggleChildDropdown()"
+             class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all duration-200">
+             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                 d="M12 4.354a4 4 0 110 8.048M12 4.354a4 4 0 11-8.048 0M5.324 10a4 4 0 110 8M12 14.5a4 4 0 100 8M19.676 14a4 4 0 110 8" />
+             </svg>
+             <span class="whitespace-nowrap">{{ parentStore.selectedChildName() }}</span>
+             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-gray-400" [class.rotate-180]="showChildDropdown()" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+             </svg>
+           </button>
+           @if (showChildDropdown()) {
+             <div class="absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20">
+               <div class="py-1">
+                 @for (child of parentStore.children(); track child.id) {
+                   <button (click)="selectChild(child.id)" class="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-indigo-50 transition-colors flex items-center justify-between" [class.bg-indigo-50]="parentStore.selectedChildId() === child.id">
+                     <span class="font-medium">{{ child.name }}</span>
+                     @if (parentStore.selectedChildId() === child.id) {
+                       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                     }
+                   </button>
+                 }
+               </div>
+             </div>
+           }
+         </div>
+        }
+
+        @if (analyticsStore.courses().length > 1) {
+         <div class="relative" data-dropdown-container>
+           <button
+             (click)="toggleCourseDropdown()"
+             class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all duration-200">
+             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+             </svg>
+             <span class="whitespace-nowrap">{{ analyticsStore.selectedCourseName() }}</span>
+             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-gray-400" [class.rotate-180]="showCourseDropdown()" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+           </button>
+           @if (showCourseDropdown()) {
+             <div class="absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20">
+               <div class="py-1">
+                 @for (course of analyticsStore.courses(); track course.id) {
+                   <button (click)="selectCourse(course.id)" class="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-indigo-50 transition-colors flex items-center justify-between" [class.bg-indigo-50]="analyticsStore.selectedCourseId() === course.id">
+                     <span [class.font-semibold]="analyticsStore.selectedCourseId() === course.id" [class.text-indigo-600]="analyticsStore.selectedCourseId() === course.id">{{ course.name }}</span>
+                     @if (analyticsStore.selectedCourseId() === course.id) {
+                       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                     }
+                   </button>
+                 }
+               </div>
+             </div>
+           }
+         </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== -->
+  <!-- EMPTY STATE           -->
+  <!-- ===================== -->
+
+  @if (!parentStore.loading() && parentStore.children().length === 0) {
+    <div class="text-center py-16">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 4.354a4 4 0 110 8.048M12 4.354a4 4 0 11-8 0M18.5 20a4 4 0 100-8 4 4 0 000 8z" />
+      </svg>
+      <h3 class="text-lg font-semibold text-gray-900 mb-2">No children added</h3>
+      <p class="text-gray-600 mb-6">You don't have any children linked to your account yet.</p>
+    </div>
+  }
+
+  <!-- ===================== -->
+  <!-- LOADING STATE         -->
+  <!-- ===================== -->
+
+  @if (parentStore.loading()) {
+    <div class="text-center py-16">
+      <div class="inline-flex items-center gap-2">
+        <div class="w-2 h-2 bg-indigo-600 rounded-full animate-bounce"></div>
+        <div class="w-2 h-2 bg-indigo-600 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+        <div class="w-2 h-2 bg-indigo-600 rounded-full animate-bounce" style="animation-delay: 0.4s"></div>
+      </div>
+      <p class="text-gray-600 mt-4">Loading data...</p>
+    </div>
+  }
+
+  <!-- ===================== -->
+  <!-- STUDENT DASHBOARD     -->
+  <!-- ===================== -->
+
+  @if (!parentStore.loading() && parentStore.isChildViewReady()) {
+    <app-student-dashboard
+      [childId]="parentStore.selectedChildId()"
+      [hideHeader]="true">
+    </app-student-dashboard>
+  }
+
+
+
+

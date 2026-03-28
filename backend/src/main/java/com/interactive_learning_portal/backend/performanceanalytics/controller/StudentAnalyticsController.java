@@ -1,109 +1,143 @@
 package com.interactive_learning_portal.backend.performanceanalytics.controller;
 
-import com.interactive_learning_portal.backend.authnotes.entity.Parent;
-import com.interactive_learning_portal.backend.authnotes.entity.Student;
-import com.interactive_learning_portal.backend.authnotes.repository.ParentRepository;
-import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
-import com.interactive_learning_portal.backend.performanceanalytics.dto.response.dashboard2.EnrollmentsResponseDTO;
-import com.interactive_learning_portal.backend.performanceanalytics.dto.response.dashboard2.LeaderboardResponseDTO;
-import com.interactive_learning_portal.backend.performanceanalytics.dto.response.dashboard2.StudentOverallResponse;
+import com.interactive_learning_portal.backend.authnotes.service.ParentService;
+import com.interactive_learning_portal.backend.authnotes.service.StudentService;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.dashboard2.*;
+import com.interactive_learning_portal.backend.performanceanalytics.service.ParentAnalyticsService;
 import com.interactive_learning_portal.backend.performanceanalytics.service.StudentAnalyticsService;
+import com.interactive_learning_portal.backend.performanceanalytics.service.SubjectAnalyticsService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 
+/**
+ * Controller for Dashboard 2 — Student Overall Analytics.
+ * Student endpoints extract studentId from JWT directly.
+ * Parent endpoints take studentId as param and validate
+ * parent-child link before returning any data.
+ * Same response structure for both roles.
+ */
 @RestController
-@RequestMapping("/api/analytics/student")
+@RequestMapping("/api/analytics")
 @RequiredArgsConstructor
 public class StudentAnalyticsController {
 
     private final StudentAnalyticsService studentAnalyticsService;
-    private final StudentRepository studentRepository;
-    private final ParentRepository parentRepository;
+    private final SubjectAnalyticsService subjectAnalyticsService;
+    private final ParentAnalyticsService parentAnalyticsService;
+    private final StudentService studentService;
+    private final ParentService parentService;
 
-    @GetMapping("/enrollments")
+    // ─────────────────────────────────────────────────────────────
+    // STUDENT ENDPOINTS
+    // ─────────────────────────────────────────────────────────────
+
+    // GET /api/analytics/student/enrollments
+    // Called once on page load — returns courses + defaultCourseId
+    @GetMapping("/student/enrollments")
     public ResponseEntity<EnrollmentsResponseDTO> getEnrollments(
-            @RequestParam(required = false) Long studentId) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        Student student = resolveStudent(studentId);
-        EnrollmentsResponseDTO response = studentAnalyticsService.getEnrollments(
-                student.getId(),
-                student.getUser().getFullName());
-        return ResponseEntity.ok(response);
+        Long studentId = resolveStudentId(userDetails);
+        String studentName = userDetails.getUsername();
+        return ResponseEntity.ok(
+                studentAnalyticsService.getEnrollments(studentId, studentName));
     }
 
-    @GetMapping("/overall")
-    public ResponseEntity<StudentOverallResponse> getOverallAnalytics(
-            @RequestParam(required = false) Long studentId,
+    // GET /api/analytics/student/overall?courseId=5&last=5
+    // GET /api/analytics/student/overall?courseId=5&last=5&subjectId=1
+    // Main dashboard — called after enrollment selected
+    // subjectId optional — when subject tab clicked
+    @GetMapping("/student/overall")
+    public ResponseEntity<StudentOverallResponse> getOverall(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestParam Long courseId,
-            @RequestParam(required = false) Long subjectId,
-            @RequestParam(defaultValue = "5") int last) {
+            @RequestParam(defaultValue = "5") int last,
+            @RequestParam(required = false) Long subjectId) {
 
-        if (last <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "`last` must be greater than 0");
-        }
-
-        Student student = resolveStudent(studentId);
-        StudentOverallResponse response = studentAnalyticsService.getOverallAnalytics(
-                student.getId(),
-                student.getUser().getFullName(),
-                courseId,
-                subjectId,
-                last);
-        return ResponseEntity.ok(response);
+        Long studentId = resolveStudentId(userDetails);
+        String studentName = resolveStudentName(userDetails);
+        return ResponseEntity.ok(
+                studentAnalyticsService.getOverallAnalytics(
+                        studentId, studentName, courseId, subjectId, last));
     }
 
-    @GetMapping("/leaderboard")
-    public ResponseEntity<LeaderboardResponseDTO> getLeaderboard(
-            @RequestParam(required = false) Long studentId,
-            @RequestParam Long courseId) {
+    // ─────────────────────────────────────────────────────────────
+    // PARENT ENDPOINTS
+    // ─────────────────────────────────────────────────────────────
 
-        Student student = resolveStudent(studentId);
-        LeaderboardResponseDTO response = studentAnalyticsService.getLeaderboard(student.getId(), courseId);
-        return ResponseEntity.ok(response);
+    // GET /api/analytics/parent/children
+    // Called once when parent opens dashboard
+    // Returns children list + defaultStudentId
+    @GetMapping("/parent/children")
+    public ResponseEntity<ChildrenResponseDTO> getChildren(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        Long parentId = resolveParentId(userDetails);
+        return ResponseEntity.ok(
+                parentAnalyticsService.getChildren(parentId));
     }
 
-    private Student resolveStudent(Long requestedStudentId) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !(authentication.getPrincipal() instanceof CustomUserDetails userDetails)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+    // GET /api/analytics/parent/child/enrollments?studentId=2
+    // Called after parent selects a child
+    // Returns that child's courses + defaultCourseId
+    @GetMapping("/parent/child/enrollments")
+    public ResponseEntity<EnrollmentsResponseDTO> getChildEnrollments(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam Long studentId) {
+
+        Long parentId = resolveParentId(userDetails);
+        validateParentChildAccess(parentId, studentId);
+
+        String studentName = studentService.getStudentById(studentId).getFullName();
+        return ResponseEntity.ok(
+                studentAnalyticsService.getEnrollments(studentId, studentName));
+    }
+
+    // GET /api/analytics/parent/child/overall?studentId=2&courseId=5&last=5
+    // GET /api/analytics/parent/child/overall?studentId=2&courseId=5&last=5&subjectId=1
+    // Same analytics as student but for parent viewing child
+    @GetMapping("/parent/child/overall")
+    public ResponseEntity<StudentOverallResponse> getChildOverall(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam Long studentId,
+            @RequestParam Long courseId,
+            @RequestParam(defaultValue = "5") int last,
+            @RequestParam(required = false) Long subjectId) {
+
+        Long parentId = resolveParentId(userDetails);
+        validateParentChildAccess(parentId, studentId);
+
+        String studentName = studentService.getStudentById(studentId).getFullName();
+        return ResponseEntity.ok(
+                studentAnalyticsService.getOverallAnalytics(
+                        studentId, studentName, courseId, subjectId, last));
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // PRIVATE HELPERS
+    // ─────────────────────────────────────────────────────────────
+
+    private Long resolveStudentId(CustomUserDetails userDetails) {
+        return studentService.getStudentByUserId(userDetails.getId()).getId();
+    }
+
+    private String resolveStudentName(CustomUserDetails userDetails) {
+        return userDetails.getUsername();
+    }
+
+    private Long resolveParentId(CustomUserDetails userDetails) {
+        return parentService.getParentByUserId(userDetails.getId()).getId();
+    }
+
+    private void validateParentChildAccess(Long parentId, Long studentId) {
+        boolean linked = parentAnalyticsService.isParentOfStudent(parentId, studentId);
+        if (!linked) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN,
+                    "Access denied — not linked to this student");
         }
-
-        String role = authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .map(authority -> authority.startsWith("ROLE_") ? authority.substring(5) : authority)
-                .filter(authority -> "STUDENT".equals(authority) || "PARENT".equals(authority))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN, "Only STUDENT or PARENT can access student analytics"));
-
-        if ("STUDENT".equals(role)) {
-            return studentRepository.findByUserId(userDetails.getId())
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND, "Student profile not found for authenticated user"));
-        }
-
-        if (requestedStudentId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "`studentId` is required for parent access");
-        }
-
-        Parent parent = parentRepository.findByUserId(userDetails.getId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Parent profile not found for authenticated user"));
-
-        Student student = studentRepository.findByIdWithUser(requestedStudentId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found"));
-
-        studentAnalyticsService.validateStudentAccess(student.getId(), role, parent.getId());
-        return student;
     }
 }
