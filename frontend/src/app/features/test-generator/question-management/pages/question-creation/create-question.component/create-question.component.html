@@ -7,10 +7,7 @@
     <section class="overflow-hidden rounded-[32px] border border-sky-200/70 bg-white/85 shadow-[0_24px_80px_rgba(14,116,144,0.12)] backdrop-blur">
       <div class="grid gap-6 px-6 py-7 lg:grid-cols-[minmax(0,1.2fr)_360px] lg:px-8">
         <div class="space-y-4">
-          <div class="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-100/80 px-4 py-1 text-xs font-semibold uppercase tracking-[0.32em] text-sky-700">
-            SME Question Studio
-          </div>
-
+         
           <div class="space-y-3">
             <h2 class="text-3xl font-black tracking-tight text-slate-900 md:text-4xl">
               {{ route.snapshot.paramMap.get('questionNumber') ? 'Edit Question' : 'Create Question' }}
