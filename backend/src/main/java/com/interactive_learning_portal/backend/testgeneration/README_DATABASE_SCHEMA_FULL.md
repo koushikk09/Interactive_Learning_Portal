@@ -963,3 +963,90 @@ CREATE TABLE NOTIFICATION_EVENTS (
     CONSTRAINT fk_ne_user FOREIGN KEY (triggered_by_user_id) REFERENCES USERS(id) ON DELETE SET NULL
 );
 ```
+CREATE TABLE IF NOT EXISTS sme_tests (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    exam_id BIGINT NULL,
+    exam_code VARCHAR(100) NOT NULL,
+    pattern_version VARCHAR(100) NULL,
+    test_number VARCHAR(100) NULL,
+    title VARCHAR(255) NOT NULL,
+    instructions TEXT NULL,
+    status VARCHAR(50) NOT NULL,
+    duration_minutes INT NULL,
+    start_at DATETIME NULL,
+    end_at DATETIME NULL,
+    timezone VARCHAR(50) NULL,
+    created_by BIGINT NULL,
+    created_at DATETIME NULL,
+    updated_at DATETIME NULL,
+    deleted_at DATETIME NULL,
+    version BIGINT NULL,
+    INDEX idx_sme_tests_exam_code (exam_code),
+    INDEX idx_sme_tests_exam_id (exam_id),
+    INDEX idx_sme_tests_status (status)
+);
+
+CREATE TABLE IF NOT EXISTS sme_exam_patterns (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    exam_id BIGINT NULL,
+    exam_code VARCHAR(100) NOT NULL,
+    exam_name VARCHAR(255) NOT NULL,
+    version VARCHAR(100) NULL,
+    duration_minutes INT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    INDEX idx_sme_exam_patterns_exam_code (exam_code),
+    INDEX idx_sme_exam_patterns_exam_id (exam_id),
+    INDEX idx_sme_exam_patterns_active (active)
+);
+
+CREATE TABLE IF NOT EXISTS sme_exam_pattern_sections (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pattern_id BIGINT NOT NULL,
+    subject_id BIGINT NULL,
+    section_name VARCHAR(100) NULL,
+    question_type VARCHAR(50) NULL,
+    question_count INT NULL,
+    marks_per_question DECIMAL(5,2) NULL,
+    negative_marks DECIMAL(5,2) NULL,
+    CONSTRAINT fk_sme_exam_pattern_sections_pattern
+        FOREIGN KEY (pattern_id) REFERENCES sme_exam_patterns(id)
+        ON DELETE CASCADE,
+    INDEX idx_sme_exam_pattern_sections_pattern_id (pattern_id),
+    INDEX idx_sme_exam_pattern_sections_subject_id (subject_id)
+);
+
+CREATE TABLE IF NOT EXISTS sme_test_questions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    test_id BIGINT NOT NULL,
+    question_id BIGINT NOT NULL,
+    subject_id BIGINT NULL,
+    section_name VARCHAR(100) NULL,
+    question_type VARCHAR(50) NULL,
+    marks DECIMAL(5,2) NULL,
+    negative_marks DECIMAL(5,2) NULL,
+    display_order INT NULL,
+    added_by BIGINT NULL,
+    added_at DATETIME NULL,
+    CONSTRAINT fk_sme_test_questions_test
+        FOREIGN KEY (test_id) REFERENCES sme_tests(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_sme_test_questions_question
+        FOREIGN KEY (question_id) REFERENCES questions(id)
+        ON DELETE CASCADE,
+    INDEX idx_sme_test_questions_test_id (test_id),
+    INDEX idx_sme_test_questions_question_id (question_id)
+);
+
+CREATE TABLE IF NOT EXISTS sme_test_audit_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    test_id BIGINT NOT NULL,
+    action VARCHAR(100) NOT NULL,
+    message TEXT NULL,
+    created_by BIGINT NULL,
+    created_at DATETIME NULL,
+    CONSTRAINT fk_sme_test_audit_logs_test
+        FOREIGN KEY (test_id) REFERENCES sme_tests(id)
+        ON DELETE CASCADE,
+    INDEX idx_sme_test_audit_logs_test_id (test_id),
+    INDEX idx_sme_test_audit_logs_action (action)
+);
