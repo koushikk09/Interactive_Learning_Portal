@@ -14,6 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.interactive_learning_portal.backend.authnotes.entity.Student;
+import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
@@ -32,17 +35,20 @@ public class TestAttemptService {
     private final TestAttemptRepository testAttemptRepository;
     private final TestAttemptQuestionRepository attemptQuestionRepository;
     private final TestRepository testRepository;
+    private final StudentRepository studentRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public TestAttemptService(
             TestAttemptRepository testAttemptRepository,
             TestAttemptQuestionRepository attemptQuestionRepository,
             TestRepository testRepository,
+            StudentRepository studentRepository,
             JdbcTemplate jdbcTemplate) {
 
         this.testAttemptRepository = testAttemptRepository;
         this.attemptQuestionRepository = attemptQuestionRepository;
         this.testRepository = testRepository;
+        this.studentRepository = studentRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -56,9 +62,9 @@ public class TestAttemptService {
 
     @Transactional
     // Purpose: Handles the startTestAttempt operation for this feature.
-    // Inputs: Long testId
+    // Inputs: Long testId, CustomUserDetails userDetails
     // Output: TestAttempt
-    public TestAttempt startTestAttempt(Long testId) {
+    public TestAttempt startTestAttempt(Long testId, CustomUserDetails userDetails) {
         Test test = testRepository.findByIdWithQuestions(testId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
 
@@ -66,7 +72,7 @@ public class TestAttemptService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test has no questions");
         }
 
-        Long studentId = resolveActiveStudentId();
+        Long studentId = resolveActiveStudentId(userDetails);
 
         TestAttempt attempt = new TestAttempt();
         attempt.setTestId(testId);
@@ -365,7 +371,15 @@ public class TestAttemptService {
     // Purpose: Handles the resolveActiveStudentId operation for this feature.
     // Inputs: None
     // Output: Long
-    private Long resolveActiveStudentId() {
+    private Long resolveActiveStudentId(CustomUserDetails userDetails) {
+        if (userDetails != null && userDetails.getId() != null) {
+            Student student = studentRepository.findByUserId(userDetails.getId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.FORBIDDEN,
+                            "Student profile not found for the logged in user"));
+            return student.getId();
+        }
+
         List<Long> studentIds = jdbcTemplate.query(
                 "SELECT id FROM students ORDER BY id LIMIT 1",
                 (rs, rowNum) -> rs.getLong("id")

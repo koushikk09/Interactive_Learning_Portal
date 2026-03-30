@@ -6,6 +6,7 @@
 package com.interactive_learning_portal.backend.testgeneration.entity;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -274,5 +275,20 @@ public class Question {
 
     public void setOptions(List<QuestionOption> options) {
         this.options = options;
+    }
+
+    @JsonProperty("correctOptionId")
+    public Long getCorrectOptionId() {
+        if (options == null) {
+            return null;
+        }
+
+        return options.stream()
+                .filter(Objects::nonNull)
+                .filter(QuestionOption::isCorrect)
+                .map(QuestionOption::getId)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 }

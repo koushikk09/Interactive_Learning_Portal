@@ -26,7 +26,6 @@ public interface TestRepository extends JpaRepository<Test, Long> {
             from Test t
             left join fetch t.testQuestions tq
             left join fetch tq.question q
-            left join fetch q.options
             """)
     List<Test> findAllWithQuestions();
 
@@ -35,7 +34,6 @@ public interface TestRepository extends JpaRepository<Test, Long> {
             from Test t
             left join fetch t.testQuestions tq
             left join fetch tq.question q
-            left join fetch q.options
             where t.id = :id
             """)
     Optional<Test> findByIdWithQuestions(@Param("id") Long id);
@@ -45,7 +43,6 @@ public interface TestRepository extends JpaRepository<Test, Long> {
             from Test t
             left join fetch t.testQuestions tq
             left join fetch tq.question q
-            left join fetch q.options
             where t.id = :id and t.createdBy = :createdBy
             """)
     Optional<Test> findByIdAndCreatedByWithQuestions(@Param("id") Long id,
@@ -56,7 +53,6 @@ public interface TestRepository extends JpaRepository<Test, Long> {
             from Test t
             left join fetch t.testQuestions tq
             left join fetch tq.question q
-            left join fetch q.options
             where t.createdBy = :createdBy
             """)
     List<Test> findByCreatedByWithQuestions(@Param("createdBy") Long createdBy);

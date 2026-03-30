@@ -23,7 +23,6 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
             from TestAttempt ta
             left join fetch ta.testAttemptQuestions taq
             left join fetch taq.question q
-            left join fetch q.options
             """)
     List<TestAttempt> findAllWithQuestions();
 
@@ -32,7 +31,6 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
             from TestAttempt ta
             left join fetch ta.testAttemptQuestions taq
             left join fetch taq.question q
-            left join fetch q.options
             where ta.id = :id
             """)
     Optional<TestAttempt> findByIdWithQuestions(@Param("id") Long id);

@@ -21,7 +21,6 @@ public interface TestAttemptQuestionRepository extends JpaRepository<TestAttempt
             select taq
             from TestAttemptQuestion taq
             join fetch taq.question q
-            left join fetch q.options
             where taq.testAttempt.id = :attemptId
             order by taq.id
             """)
