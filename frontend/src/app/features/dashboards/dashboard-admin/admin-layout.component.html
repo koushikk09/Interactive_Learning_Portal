@@ -92,6 +92,18 @@
         <span class="nav-label">Revenue</span>
       </div>
 
+    <div class="nav-item" [class.active]="activeKey === 'tests'" (click)="setActive('tests')">
+  <span class="nav-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+      <!-- Clipboard / checklist style icon -->
+      <path d="M9 3h6l1 2h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3l1-2z"/>
+      <path d="M9 12l2 2 4-4"/>
+    </svg>
+  </span>
+  <span   (click)="goToTests()" class="nav-label">Tests</span>
+</div>
+
+
     </nav>
 
   </aside>

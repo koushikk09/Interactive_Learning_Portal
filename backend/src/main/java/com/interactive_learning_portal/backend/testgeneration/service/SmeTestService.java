@@ -90,9 +90,9 @@ public class SmeTestService {
         test.setCreatedAt(LocalDateTime.now());
         test.setUpdatedAt(LocalDateTime.now());
 
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
         test.setTestNumber(buildTestNumber(test.getId()));
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
 
         logAction(test, adminUserId, "CREATE", "Created SME test");
         return toView(test, pattern);
@@ -116,7 +116,7 @@ public class SmeTestService {
             }
         }
         test.setUpdatedAt(LocalDateTime.now());
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "UPDATE", "Updated test details");
         return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
     }
@@ -141,11 +141,10 @@ public class SmeTestService {
         clone.setCreatedAt(LocalDateTime.now());
         clone.setUpdatedAt(LocalDateTime.now());
 
-        clone = testRepository.save(clone);
+        clone = testRepository.saveAndFlush(clone);
         clone.setTestNumber(buildTestNumber(clone.getId()));
-        clone = testRepository.save(clone);
+        clone = testRepository.saveAndFlush(clone);
 
-        List<SmeTestQuestion> copied = new ArrayList<>();
         if (original.getTestQuestions() != null) {
             for (SmeTestQuestion tq : original.getTestQuestions()) {
                 SmeTestQuestion copy = new SmeTestQuestion();
@@ -159,11 +158,10 @@ public class SmeTestService {
                 copy.setDisplayOrder(tq.getDisplayOrder());
                 copy.setAddedBy(adminUserId);
                 copy.setAddedAt(LocalDateTime.now());
-                copied.add(copy);
+                clone.addTestQuestion(copy);
             }
         }
-        clone.setTestQuestions(copied);
-        clone = testRepository.save(clone);
+        clone = testRepository.saveAndFlush(clone);
 
         logAction(clone, adminUserId, "CLONE", "Cloned from test " + original.getTestNumber());
         return toView(clone, pattern);
@@ -238,9 +236,7 @@ public class SmeTestService {
         SmeExamPatternResponse pattern = patternService.getPatternByExamCode(test.getExamCode());
         Map<SectionKey, SmeExamPatternResponse.SectionPattern> sectionMap = toSectionMap(pattern);
 
-        List<SmeTestQuestion> existing = test.getTestQuestions() == null
-                ? new ArrayList<>()
-                : new ArrayList<>(test.getTestQuestions());
+        List<SmeTestQuestion> existing = test.getTestQuestions();
         Map<SectionKey, Long> currentCounts = countBySection(existing);
 
         int nextDisplayOrder = existing.size() + 1;
@@ -277,7 +273,7 @@ public class SmeTestService {
             tq.setDisplayOrder(nextDisplayOrder++);
             tq.setAddedBy(adminUserId);
             tq.setAddedAt(LocalDateTime.now());
-            existing.add(tq);
+            test.addTestQuestion(tq);
 
             currentCounts.put(key, currentCounts.getOrDefault(key, 0L) + 1);
         }
@@ -286,9 +282,8 @@ public class SmeTestService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions added");
         }
 
-        test.setTestQuestions(existing);
         test.setUpdatedAt(LocalDateTime.now());
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "ADD_QUESTIONS", "Added " + request.getQuestions().size() + " questions");
         return toView(test, pattern);
     }
@@ -306,12 +301,8 @@ public class SmeTestService {
         if (incoming == null) {
             incoming = List.of();
         }
-        if (test.getTestQuestions() == null) {
-            test.setTestQuestions(new ArrayList<>());
-        } else {
-            test.getTestQuestions().clear();
-        }
-        testRepository.save(test);
+        test.clearTestQuestions();
+        testRepository.saveAndFlush(test);
 
         SmeTestAddQuestionsRequest addRequest = new SmeTestAddQuestionsRequest();
         addRequest.setQuestions(incoming);
@@ -333,23 +324,24 @@ public class SmeTestService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionIds are required");
         }
 
-        List<SmeTestQuestion> existing = test.getTestQuestions() == null
-                ? new ArrayList<>()
-                : new ArrayList<>(test.getTestQuestions());
+        List<SmeTestQuestion> existing = test.getTestQuestions();
         Set<Long> idSet = ids.stream().filter(Objects::nonNull).collect(Collectors.toSet());
 
-        List<SmeTestQuestion> remaining = existing.stream()
-                .filter(tq -> tq.getQuestion() == null || !idSet.contains(tq.getQuestion().getId()))
-                .collect(Collectors.toList());
+        existing.removeIf(tq -> {
+            boolean shouldRemove = tq.getQuestion() != null && idSet.contains(tq.getQuestion().getId());
+            if (shouldRemove) {
+                tq.setTest(null);
+            }
+            return shouldRemove;
+        });
 
         int order = 1;
-        for (SmeTestQuestion tq : remaining) {
+        for (SmeTestQuestion tq : existing) {
             tq.setDisplayOrder(order++);
         }
 
-        test.setTestQuestions(remaining);
         test.setUpdatedAt(LocalDateTime.now());
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "REMOVE_QUESTIONS", "Removed " + ids.size() + " questions");
         return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
     }
@@ -363,13 +355,9 @@ public class SmeTestService {
         ensureNotPublished(test);
         ensureVersionMatch(test, version);
 
-        if (test.getTestQuestions() == null) {
-            test.setTestQuestions(new ArrayList<>());
-        } else {
-            test.getTestQuestions().clear();
-        }
+        test.clearTestQuestions();
         test.setUpdatedAt(LocalDateTime.now());
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "RESET_QUESTIONS", "Cleared all questions");
         return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
     }
@@ -408,7 +396,7 @@ public class SmeTestService {
             tq.setDisplayOrder(index++);
         }
         test.setUpdatedAt(LocalDateTime.now());
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "REORDER", "Reordered questions");
         return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
     }
@@ -449,7 +437,7 @@ public class SmeTestService {
         applySchedule(test, request);
         test.setStatus(resolvePublishStatus(test));
         test.setUpdatedAt(LocalDateTime.now());
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "PUBLISH", "Published test schedule");
         return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
     }
@@ -467,7 +455,7 @@ public class SmeTestService {
         applySchedule(test, request);
         test.setStatus(resolvePublishStatus(test));
         test.setUpdatedAt(LocalDateTime.now());
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "RESCHEDULE", "Updated publish schedule");
         return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
     }
@@ -484,7 +472,7 @@ public class SmeTestService {
         test.setEndAt(null);
         test.setTimezone(null);
         test.setUpdatedAt(LocalDateTime.now());
-        test = testRepository.save(test);
+        test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "UNPUBLISH", "Unpublished test");
         return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
     }
@@ -498,7 +486,7 @@ public class SmeTestService {
         ensureVersionMatch(test, version);
         test.setDeletedAt(LocalDateTime.now());
         test.setUpdatedAt(LocalDateTime.now());
-        testRepository.save(test);
+        testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "DELETE", "Soft deleted test");
     }
 
