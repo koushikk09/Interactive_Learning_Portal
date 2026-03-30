@@ -146,6 +146,7 @@ export const routes: Routes = [
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
+      { path: 'notifications', loadChildren: () => import('./features/notifications/notifications.routes').then(m => m.NotificationsRoutes) },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },

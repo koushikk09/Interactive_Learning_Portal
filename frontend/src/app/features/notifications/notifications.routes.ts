@@ -10,7 +10,6 @@
 
 import { Routes } from '@angular/router';
 import { NotificationsDashboard } from './pages/notifications-dashboard/notifications-dashboard';
-import { DummyNotificationComponent } from './dummy/dummynotification/dummynotification';
 
 /**
  * Purpose: Route definitions for notifications module
@@ -36,9 +35,6 @@ export const NotificationsRoutes: Routes = [
    * Example:
    * /notifications/dummy/student/live-class
    */
-  {
-    path: 'dummy/:role/:page',
-    component: DummyNotificationComponent
-  }
+
 
 ];

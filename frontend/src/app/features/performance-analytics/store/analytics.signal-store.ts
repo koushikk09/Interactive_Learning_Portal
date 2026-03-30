@@ -662,12 +662,11 @@ export class AnalyticsSignalStore {
 
 
 
-  loadTestReport(testId: string, childId?: string) {
+  loadTestReport(testId: string) {
 
     this.loading.set(true)
 
-    const id = childId ? `${testId}-for-${childId}` : testId
-    this.api.getTestReport(id).subscribe({
+    this.api.getTestReport(testId).subscribe({
 
       next: (data) => {
 
@@ -816,27 +815,21 @@ export class AnalyticsSignalStore {
 
   }
 
-  loadLoginStreak(childId?: string) {
-    // Note: In production, you might have different endpoints for child data
-    // For now, we load the same data (same streak logic applies)
+  loadLoginStreak() {
     this.api.getLoginStreak().subscribe({
       next: (data) => this.streak.set(data.streak),
       error: () => console.error('Login streak load failed')
     })
   }
 
-  loadStudentProfile(childId?: string) {
-    // Note: In production, you might have different endpoints for child profile
-    // For now, we load the same profile data
+  loadStudentProfile() {
     this.api.getStudentProfile().subscribe({
       next: (data) => this.studentName.set(data.name),
       error: () => console.error('Student profile load failed')
     })
   }
 
-  loadCourses(childId?: string) {
-    // Note: In production, you might have different endpoints for child's courses
-    // For now, we load the same courses
+  loadCourses() {
     this.api.getCourses().subscribe({
       next: (data) => {
         this.courses.set(data.courses)

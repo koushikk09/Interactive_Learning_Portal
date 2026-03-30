@@ -5,8 +5,6 @@
  */
 import { Routes } from '@angular/router';
 import { AnalyticsSignalStore } from './store/analytics.signal-store';
-import { ParentAnalyticsSignalStore } from './store/parent-analytics.signal-store';
-import { roleGuard } from '../../core/guards/role.guard';
 
 /**
  * Lazy loaded routes for performance analytics module
@@ -33,9 +31,21 @@ export const PERFORMANCE_ANALYTICS_ROUTES: Routes = [
     loadComponent: () =>
       import('./features/parent-dashboard/pages/parent-dashboard/parent-dashboard')
         .then(m => m.ParentDashboard),
-    providers: [ParentAnalyticsSignalStore],
-    // canActivate: [roleGuard],
-    // data: { role: 'PARENT' }
+    providers: [AnalyticsSignalStore]
+  },
+  {
+    path: 'teacher-dashboard',
+    loadComponent: () =>
+      import('./features/teacher-dashboard/pages/teacher-dashboard/teacher-dashboard')
+        .then(m => m.TeacherDashboard),
+    providers: []
+  },
+  {
+    path: 'admin-analytics',
+    loadComponent: () =>
+      import('./features/admin-dashboard/pages/admin-dashboard/admin-dashboard')
+        .then(m => m.AdminDashboard),
+    providers: []
   },
   
   {

@@ -1,19 +1,28 @@
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, RouterModule } from '@angular/router';
 import { ThemeService } from '../dashboard-student/theme.service';
 import { ProfileService } from '../profile/profile.service';
 import { HttpClient } from '@angular/common/http';
+import { NotificationDropdownComponent } from '../../notifications/components/notification-dropdown/notification-dropdown';
+import { NotificationService } from '../../notifications/services/notification.service';
+import { MockAuthService } from '../../notifications/services/mock-auth.service';
 
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterModule],
+  imports: [CommonModule, RouterOutlet, RouterModule, NotificationDropdownComponent],
   templateUrl: './admin-layout.component.html',
   styleUrls: ['./admin-layout.component.css']
 })
 export class AdminLayoutComponent implements OnInit, OnDestroy {
+
+  notifDropdownOpen = false;
+  private notifTimeout: any;
+
+  private authService = inject(MockAuthService);
+  public notificationService = inject(NotificationService);
 
   constructor(
     private router: Router,
@@ -23,8 +32,9 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
-  this.restoreProfile();
-}
+    this.authService.setRole('ADMIN');
+    this.restoreProfile();
+  }
 
 // ADD this method
 private restoreProfile() {
@@ -60,13 +70,33 @@ private restoreProfile() {
     this.showUserDropdown = !this.showUserDropdown;
   }
 
+  toggleNotifDropdown() {
+    this.notifDropdownOpen = !this.notifDropdownOpen;
+  }
+
+  showNotifications() {
+    if (this.notifTimeout) clearTimeout(this.notifTimeout);
+    this.notifDropdownOpen = true;
+  }
+
+  hideNotifications() {
+    this.notifTimeout = setTimeout(() => {
+      this.notifDropdownOpen = false;
+    }, 300);
+  }
+
   @HostListener('document:click', ['$event'])
   onDocClick(e: MouseEvent) {
     const t = e.target as HTMLElement;
     if (!t.closest('.user-pill-wrap')) this.showUserDropdown = false;
+    if (!t.closest('.notif-dropdown-container')) this.notifDropdownOpen = false;
   }
 
  goProfile() { this.showUserDropdown = false; this.router.navigate(['/admin/profile']); }
+
+  goToNotifications() {
+    this.router.navigate(['/admin/notifications']);
+  }
 
  logout() {
   this.showUserDropdown = false;
