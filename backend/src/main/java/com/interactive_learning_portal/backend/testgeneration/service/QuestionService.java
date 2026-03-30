@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.stream.IntStream;
 import java.util.stream.Collectors;
  
@@ -49,6 +51,11 @@ public class QuestionService {
     private final QuestionRepository questionRepository;
     private final CatalogService catalogService;
     private final JdbcTemplate jdbcTemplate;
+    private final ConcurrentMap<Long, String> courseNameCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, String> examNameCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, String> subjectNameCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, String> topicNameCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, String> chapterNameCache = new ConcurrentHashMap<>();
  
     public QuestionService(QuestionRepository questionRepository,
                            CatalogService catalogService,
@@ -566,50 +573,54 @@ public class QuestionService {
             return;
         }
         if (question.getCourseId() != null) {
-            question.setCourseName(
-                    jdbcTemplate.query(
-                            "SELECT title FROM courses WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("title") : null,
-                            question.getCourseId()
-                    )
-            );
+            question.setCourseName(resolveCachedName(
+                    courseNameCache,
+                    question.getCourseId().longValue(),
+                    "SELECT title FROM courses WHERE id = ?"
+            ));
         }
         if (question.getExamId() != null) {
-            question.setExamName(
-                    jdbcTemplate.query(
-                            "SELECT name FROM exams WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("name") : null,
-                            question.getExamId()
-                    )
-            );
+            question.setExamName(resolveCachedName(
+                    examNameCache,
+                    question.getExamId().longValue(),
+                    "SELECT name FROM exams WHERE id = ?"
+            ));
         }
         if (question.getSubjectId() != null) {
-            question.setSubjectName(
-                    jdbcTemplate.query(
-                            "SELECT name FROM subjects WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("name") : null,
-                            question.getSubjectId()
-                    )
-            );
+            question.setSubjectName(resolveCachedName(
+                    subjectNameCache,
+                    question.getSubjectId().longValue(),
+                    "SELECT name FROM subjects WHERE id = ?"
+            ));
         }
         if (question.getTopicId() != null) {
-            question.setTopicName(
-                    jdbcTemplate.query(
-                            "SELECT name FROM topics WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("name") : null,
-                            question.getTopicId()
-                    )
-            );
+            question.setTopicName(resolveCachedName(
+                    topicNameCache,
+                    question.getTopicId().longValue(),
+                    "SELECT name FROM topics WHERE id = ?"
+            ));
         }
         if (question.getChapterId() != null) {
-            question.setChapterName(
-                    jdbcTemplate.query(
-                            "SELECT name FROM chapters WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("name") : null,
-                            question.getChapterId()
-                    )
-            );
+            question.setChapterName(resolveCachedName(
+                    chapterNameCache,
+                    question.getChapterId().longValue(),
+                    "SELECT name FROM chapters WHERE id = ?"
+            ));
         }
+    }
+
+    // Purpose: Handles the resolveCachedName operation for this feature.
+    // Inputs: ConcurrentMap<Long, String> cache, Long id, String sql
+    // Output: String
+    private String resolveCachedName(ConcurrentMap<Long, String> cache, Long id, String sql) {
+        if (id == null) {
+            return null;
+        }
+        return cache.computeIfAbsent(id, key -> jdbcTemplate.query(
+                sql,
+                rs -> rs.next() ? rs.getString(1) : null,
+                key
+        ));
     }
  
     // Purpose: Handles the validateCreateQuestionRequest operation for this feature.
