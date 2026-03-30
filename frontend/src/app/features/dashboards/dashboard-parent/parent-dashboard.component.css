@@ -94,6 +94,8 @@
 .stat-icon.orange { background: #fffbeb; }
 
 /* SECTION CARDS */
+.stat-card.clickable { cursor: pointer; }
+
 .section-card {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 14px; padding: 20px 24px; margin-bottom: 18px;
@@ -101,7 +103,14 @@
 }
 .section-card:hover { transform: translateY(-2px); box-shadow: 0 15px 30px rgba(37,99,235,0.1); border-color: #2563eb; }
 
-.section-header-row { margin-bottom: 18px; }
+.section-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+
+.view-all-link {
+  font-size: 13px; font-weight: 600; color: #2563eb;
+  cursor: pointer; transition: all 0.3s ease;
+  display: flex; align-items: center; gap: 4px;
+}
+.view-all-link:hover { text-decoration: underline; transform: translateX(3px); }
 
 .section-icon-title {
   display: flex; align-items: center; gap: 9px;

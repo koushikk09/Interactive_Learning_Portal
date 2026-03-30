@@ -19,4 +19,7 @@ public interface CourseBundleRepository extends JpaRepository<CourseBundle, Long
     List<CourseBundle> findByBundleCourse_Id(Long bundleCourseId);
     List<CourseBundle> findByBundleCourse(Course course);
     void deleteByBundleCourse(Course course);
+    @Query("SELECT cb.includedCourse.id FROM CourseBundle cb WHERE cb.bundleCourse.id = :bundleCourseId")
+    List<Long> findIncludedCourseIdsByBundleCourseId(@Param("bundleCourseId") Long bundleCourseId);
+
 }

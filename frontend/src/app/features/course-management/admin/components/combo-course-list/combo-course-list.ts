@@ -1,6 +1,7 @@
-import { Component, OnInit, Output, EventEmitter } from '@angular/core';
+import { Component, Signal, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+
 import { ComboCourseService } from '../../services/combo-course';
 import { Course } from '../../models/admin-course';
 import { Exam } from '../../models/exam.model';
@@ -12,55 +13,105 @@ import { ComboCourseDialogComponent } from '../combo-course-dialog/combo-course-
   imports: [CommonModule, FormsModule, ComboCourseDialogComponent],
   templateUrl: './combo-course-list.html'
 })
-export class ComboCourseListComponent implements OnInit {
+export class ComboCourseListComponent {
 
   @Output() close = new EventEmitter<void>();
 
-  exams: Exam[] = [];
-  selectedExamId: number | null = null;
+  // ================= SIGNALS =================
+  exams = signal<Exam[]>([]);
+  selectedExamId = signal<number | null>(null);
 
-  courses: Course[] = [];
-  selectedCourses: number[] = [];
-  showDialog = false;
+  courses = signal<Course[]>([]);
+  loading = signal(false);
 
-  constructor(private service: ComboCourseService) {}
+  selectedCoursesSet = signal(new Set<number>());
+  selectedCourses = computed(() => Array.from(this.selectedCoursesSet()));
 
-  ngOnInit(): void {
-    this.service.getExams().subscribe((res: Exam[]) => {
-      this.exams = res;
+  showDialog = signal(false);
 
-      // Default exam: JEE Main
-      const defaultExam = this.exams.find(e => e.name.toLowerCase() === 'jee main');
-      this.selectedExamId = defaultExam ? defaultExam.id : this.exams[0]?.id || null;
+  // ✅ Getter/Setter for ngModel
+  get examId(): number | null {
+    return this.selectedExamId();
+  }
+  set examId(val: number | null) {
+    this.selectedExamId.set(val);
+  }
 
-      if (this.selectedExamId) this.loadCourses(this.selectedExamId);
+  constructor(private service: ComboCourseService) {
+    this.fetchExams();
+
+    // Fetch courses whenever selectedExamId changes
+    effect(() => {
+      const examId = this.selectedExamId();
+      if (examId === null) return;
+
+      this.loading.set(true);
+      this.courses.set([]);
+      this.selectedCoursesSet.set(new Set());
+
+      this.service.getCoursesByExam(examId).subscribe({
+        next: (res: Course[]) => {
+          this.courses.set(res.filter(c => c.isActive));
+          this.loading.set(false);
+        },
+        error: (err) => {
+          console.error('Course API Error:', err);
+          this.loading.set(false);
+        }
+      });
     });
   }
 
-  loadCourses(examId: number) {
-    this.selectedCourses = [];
-    this.service.getCoursesByExam(examId).subscribe((res: Course[]) => {
-      this.courses = res.filter((c: Course) => c.isActive && c.courseTypeId !== 4);
+  // ================= FETCH EXAMS =================
+  fetchExams() {
+    this.service.getExams().subscribe({
+      next: (res: Exam[]) => {
+        this.exams.set(res);
+
+        const defaultExam = res.find(e => e.name.toLowerCase() === 'jee main');
+        this.selectedExamId.set(defaultExam ? defaultExam.id : res[0]?.id ?? null);
+      },
+      error: (err) => console.error('Exam API Error:', err)
     });
   }
 
-  onExamChange() {
-    if (this.selectedExamId) this.loadCourses(this.selectedExamId);
-  }
-
-  toggleSelection(courseId: number) {
-    if (this.selectedCourses.includes(courseId)) {
-      this.selectedCourses = this.selectedCourses.filter(c => c !== courseId);
-    } else {
-      this.selectedCourses.push(courseId);
+  // ================= EXAM CHANGE =================
+  onExamChange(value?: string | number) {
+    if (value != null) {
+      this.selectedExamId.set(Number(value));
     }
   }
 
+  // ================= SELECT COURSE =================
+  toggleSelection(courseId: number) {
+    const setCopy = new Set(this.selectedCoursesSet());
+    if (setCopy.has(courseId)) {
+      setCopy.delete(courseId);
+    } else {
+      setCopy.add(courseId);
+    }
+    this.selectedCoursesSet.set(setCopy);
+  }
+
+  // ================= TRACK BY =================
+  trackByCourseId(index: number, course: Course): number {
+    return course.id;
+  }
+
+  // ================= OPEN/CLOSE DIALOG =================
   openDialog() {
-    if (this.selectedCourses.length >= 2) this.showDialog = true;
+    if (this.selectedCourses().length < 2) {
+      alert('Please select at least 2 courses');
+      return;
+    }
+    this.showDialog.set(true);
   }
 
   closeDialog() {
-    this.showDialog = false;
+    this.showDialog.set(false);
+  }
+
+  closePage() {
+    this.close.emit();
   }
 }

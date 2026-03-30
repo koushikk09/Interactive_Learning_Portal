@@ -12,17 +12,38 @@ export class AdminCourseService {
 
   constructor(private http: HttpClient) { }
 
-  // GET courses by type
+  // ================= GET =================
   getCoursesByType(typeId: number): Observable<Course[]> {
     return this.http.get<Course[]>(`${this.baseUrl}/course-types/${typeId}`);
   }
 
-  // CREATE course
+  getExams() {
+  return this.http.get<any[]>('http://localhost:8080/api/exams');
+}
+
+
+
+  // ================= CREATE =================
   createCourse(course: any): Observable<any> {
     return this.http.post(`${this.baseUrl}`, course);
   }
 
-  //SUBJECT Name
+  // ================= UPDATE (EDIT) =================
+  updateCourse(course: any): Observable<any> {
+    return this.http.put(`${this.baseUrl}/${course.id}`, course);
+  }
+
+  // ================= DELETE =================
+  deleteCourse(courseId: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/${courseId}`);
+  }
+
+  // ================= TEACHERS =================
+  getTeachers(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/teachers`);
+  }
+
+  // ================= SUBJECT =================
   getSubjectsByExam(examId: number) {
     return this.http.get<any[]>(
       `http://localhost:8080/api/exams/${examId}/subjects`

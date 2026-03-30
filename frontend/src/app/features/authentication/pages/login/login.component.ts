@@ -80,7 +80,25 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
          this.http.get<any>('http://localhost:8080/api/auth/me', {
         headers: { Authorization: `Bearer ${response.token}` }
       }).subscribe(profile => {
+        console.log("Profile",profile);
         this.profileService.setProfile(profile);
+        sessionStorage.setItem("userId",profile.id);
+         if (profile.studentId) {
+          sessionStorage.setItem("studentId", profile.studentId);
+        }
+
+        if (profile.parentId) {
+          sessionStorage.setItem("parentId", profile.parentId);
+        }
+
+        if (profile.teacherId) {
+          sessionStorage.setItem("teacherId", profile.teacherId);
+        }
+
+        if (profile.adminId) {
+          sessionStorage.setItem("adminId", profile.adminId);
+        }
+
         this.redirectByRole(response.role);
       });
 

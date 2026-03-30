@@ -15,8 +15,10 @@ import com.interactive_learning_portal.backend.coursemanagement.repository.Cours
 import com.interactive_learning_portal.backend.coursemanagement.repository.CourseTypeRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.ExamRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
+import com.interactive_learning_portal.backend.payment.entity.StudentPurchase;
 import org.springframework.stereotype.Service;
 import com.interactive_learning_portal.backend.authnotes.enums.VerificationStatus;
+import com.interactive_learning_portal.backend.payment.repository.StudentPurchaseRepository;
 
 
 import java.util.List;
@@ -32,12 +34,14 @@ public class CourseService {
     private final CourseTypeRepository courseTypeRepository;
     private final UserRepository userRepository;
     private final TeacherRepository teacherRepository;
+    private final StudentPurchaseRepository studentPurchaseRepository;
 
     public CourseService(CourseRepository courseRepository,
                          SubjectRepository subjectRepository,
                          ExamRepository examRepository,
                          CourseTypeRepository courseTypeRepository,
-                         UserRepository userRepository,TeacherRepository teacherRepository) {
+                         UserRepository userRepository,TeacherRepository teacherRepository,
+                         StudentPurchaseRepository studentPurchaseRepository) {
 
         this.courseRepository = courseRepository;
         this.subjectRepository = subjectRepository;
@@ -45,6 +49,7 @@ public class CourseService {
         this.courseTypeRepository = courseTypeRepository;
         this.userRepository=userRepository;
         this.teacherRepository=teacherRepository;
+        this.studentPurchaseRepository=studentPurchaseRepository;
     }
     public List<TeacherResponseDTO> getAllTeachers() {
 
@@ -100,10 +105,13 @@ public class CourseService {
         course.setUpdatedAt(LocalDateTime.now());
         course.setIsActive(false);
         course.setEnrollmentCount(0);
-        Teacher teacher = teacherRepository.findById(request.getTeacherId())
-                .orElseThrow(() -> new RuntimeException("Teacher not found"));
-
-        course.setTeacher(teacher);
+        if (request.getTeacherId() != null) {
+            Teacher teacher = teacherRepository.findById(request.getTeacherId())
+                    .orElseThrow(() -> new RuntimeException("Teacher not found"));
+            course.setTeacher(teacher);
+        } else {
+            course.setTeacher(null); // for combo courses
+        }
 
         return mapToResponse(courseRepository.save(course));
     }
@@ -173,20 +181,17 @@ public class CourseService {
 
 
 
-    
+
 
     public List<Course> getCoursesByExamAndCourseType(Long examId, Long courseTypeId) {
         return courseRepository.findByExamIdAndCourseTypeId(examId, courseTypeId);
     }
     public void deleteCourse(Long id) {
+        if (!courseRepository.existsById(id)) {
+            throw new RuntimeException("Course not found with id: " + id);
+        }
 
-        Course course = courseRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Course not found"));
-
-        course.setIsActive(false);
-        course.setUpdatedAt(java.time.LocalDateTime.now());
-
-        courseRepository.save(course);
+        courseRepository.deleteById(id);
     }
     public List<CourseResponseDTO> getCoursesByTeacher(Long teacherId) {
 
@@ -201,6 +206,16 @@ public class CourseService {
         return courseRepository.findByExamId(examId)
                 .stream()
                 .map(this::mapToResponse)  // you already have this method
+                .toList();
+    }
+    public List<CourseResponseDTO> getMyCourses(Long studentId) {
+
+        List<StudentPurchase> purchases =
+                studentPurchaseRepository.findActivePurchasesWithCourse(studentId);
+
+        return purchases.stream()
+                .map(StudentPurchase::getCourse)
+                .map(this::mapToResponse)   // reuse your existing method
                 .toList();
     }
 }

@@ -21,6 +21,8 @@ public class ScoreTrendDTO {
 
     private List<TrendPoint> trend;
     private BigDecimal averageScore;
+    private BigDecimal highestScore;
+    private BigDecimal lowestScore;
 
     /**
      * Single point on the score trend chart.
