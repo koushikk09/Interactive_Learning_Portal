@@ -68,7 +68,7 @@ export interface PollCreateRequest {
 
 // Request body for voting in a live poll.
 export interface PollVoteRequest {
-  studentId: number;
+  studentId?: number;
   option: string;
 }
 

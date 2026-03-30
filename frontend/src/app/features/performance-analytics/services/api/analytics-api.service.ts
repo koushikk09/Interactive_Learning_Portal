@@ -10,6 +10,8 @@ import { RawTestReport } from '../../models/ui/subject-performance.model';
 import { SubjectAnalysis } from '../../models/ui/subject-analysis.model';
 import { OverallAnalyticsMock } from '../../assets/mock-data/overall-analytics.mock';
 import { StudentAnalyticsMock } from '../mock/student-analytics.mock';
+import { TeacherAnalyticsMock, TeacherAnalyticsResponse } from '../../assets/mock-data/teacher-analytics.mock';
+import { AdminAnalyticsMock, AdminAnalyticsResponse } from '../../assets/mock-data/admin-analytics.mock';
 import {
   ScoreTrendResponse,
   OverallAnalyticsResponse,
@@ -34,7 +36,9 @@ export class AnalyticsApiService {
   constructor(
     private mock: AnalyticsMock,
     private overallMock: OverallAnalyticsMock,
-    private studentMock: StudentAnalyticsMock
+    private studentMock: StudentAnalyticsMock,
+    private teacherMock: TeacherAnalyticsMock,
+    private adminMock: AdminAnalyticsMock
   ) { }
 
   /* ================================
@@ -121,6 +125,22 @@ export class AnalyticsApiService {
 
   getLoginStreak(): Observable<LoginStreakResponse> {
     return this.overallMock.getLoginStreak()
+  }
+
+  /* ================================
+     TEACHER API
+  ================================= */
+
+  getTeacherAnalytics(courseId: string): Observable<TeacherAnalyticsResponse> {
+    return this.teacherMock.getTeacherAnalytics(courseId);
+  }
+
+  /* ================================
+     ADMIN API
+  ================================= */
+
+  getAdminAnalytics(): Observable<AdminAnalyticsResponse> {
+    return this.adminMock.getAdminAnalytics();
   }
 
 }

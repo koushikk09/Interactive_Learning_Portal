@@ -77,25 +77,16 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
       error: (err) => {
         console.log("ERROR RESPONSE:",err);
         this.emailSent=false;
-        if(err.status===409 || err.status===403){
-          this.registerError="Account already exists with this mail ,Please register throgh another mail.";
+        if(err.error=="ACCOUNT_EXISTS"){
+          this.registerError="Account already exists .Please login.";
         }
-        else if(err.status===400){
+        else if(err.error=="EMAIL_NOT_VERIFIED"){
+          this.registerError="Verification email resent. Please check your inbox.";
+          this.emailSent=true;
+        }
+        else if(err.status==400){
           this.registerError="Invalid details entered";
         }
-        else if(err.status==0){
-          this.registerError="Server not reachable";
-        }
-        else
-          this.registerError="Something went wrong. Try again";
-
-        this.fullName='';
-        this.email='';
-        this.parentName='';
-        this.parentEmail='';
-        this.dob='';
-        this.grade='';
-        this.emailTouched=false;
         this.cd.detectChanges();
       }
     });

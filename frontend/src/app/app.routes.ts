@@ -168,11 +168,19 @@ export const routes: Routes = [
       import('./features/dashboards/dashboard-parent/parent-layout.component')
         .then(m => m.ParentLayoutComponent),
     children: [
+
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard',  loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
       { path: 'profile',    loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'analytics',  loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
       { path: 'feedback',   loadChildren: () => import('./features/feedback/feedback.routes').then(m => m.feedbackRoutes) },
+
+      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
+      { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
+      { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
+      { path: 'notifications', loadChildren: () => import('./features/notifications/notifications.routes').then(m => m.NotificationsRoutes) },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
+
     ]
   },
 

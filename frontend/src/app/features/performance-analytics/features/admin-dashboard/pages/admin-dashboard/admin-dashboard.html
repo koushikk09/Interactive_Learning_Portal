@@ -3,4 +3,13 @@
   @purpose HTML template for admin dashboard main page
   This template renders the main admin dashboard with analytics widgets and platform metrics
 -->
-<p>admin-dashboard works!</p>
+<div class="p-6 bg-gray-50 min-h-screen">
+  <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Platform Analytics (DEBUG)</h1>
+      <p class="text-sm text-gray-500">Monitor system-wide growth and performance metrics</p>
+    </div>
+  </div>
+
+  <app-overall-admin-content></app-overall-admin-content>
+</div>

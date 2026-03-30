@@ -12,6 +12,11 @@ export interface Child {
   studentId: string
 }
 
+/**
+ *  * @purpose Core management for parent analytics signal store
+ *  * @description Provides core functionality for parent analytics signal store, managing associated logic and encapsulated state.
+ *  
+ */
 @Injectable({
   providedIn: 'root'
 })
@@ -41,27 +46,67 @@ export class ParentAnalyticsSignalStore {
 
   /* MAIN STATE */
 
-  children = signal<Child[]>([])
-  selectedChildId = signal<string>('')
-  loading = signal(false)
-  error = signal<string | null>(null)
+  /**
+     *    * @purpose State for children
+     *    * @description Maintains the reactive state or data for children.
+     *    
+     */
+    children = signal<Child[]>([])
+  /**
+     *    * @purpose State for selected child id
+     *    * @description Maintains the reactive state or data for selected child id.
+     *    
+     */
+    selectedChildId = signal<string>('')
+  /**
+     *    * @purpose State for loading
+     *    * @description Maintains the reactive state or data for loading.
+     *    
+     */
+    loading = signal(false)
+  /**
+     *    * @purpose State for error
+     *    * @description Maintains the reactive state or data for error.
+     *    
+     */
+    error = signal<string | null>(null)
 
   /* COMPUTED */
 
-  selectedChild = computed(() => {
+  /**
+     *    * @purpose State for selected child
+     *    * @description Maintains the reactive state or data for selected child.
+     *    
+     */
+    selectedChild = computed(() => {
     const id = this.selectedChildId()
     const list = this.children()
     return list.find(c => c.id === id) || null
   })
 
-  selectedChildName = computed(() => {
+  /**
+     *    * @purpose State for selected child name
+     *    * @description Maintains the reactive state or data for selected child name.
+     *    
+     */
+    selectedChildName = computed(() => {
     const child = this.selectedChild()
     return child ? child.name : '--'
   })
 
-  hasMultipleChildren = computed(() => this.children().length > 1)
+  /**
+     *    * @purpose State for has multiple children
+     *    * @description Maintains the reactive state or data for has multiple children.
+     *    
+     */
+    hasMultipleChildren = computed(() => this.children().length > 1)
 
-  isChildViewReady = computed(() => this.selectedChildId() !== '')
+  /**
+     *    * @purpose State for is child view ready
+     *    * @description Maintains the reactive state or data for is child view ready.
+     *    
+     */
+    isChildViewReady = computed(() => this.selectedChildId() !== '')
 
   /* METHODS */
 

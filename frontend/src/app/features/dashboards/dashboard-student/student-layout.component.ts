@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterOutlet, RouterModule, NavigationEnd } from '@angular/router';
@@ -6,19 +6,27 @@ import { filter, Subscription } from 'rxjs';
 import { ThemeService } from './theme.service';
 import { NotesPanelService } from '../notes-panel.service';
 import { NotesService, NoteType } from '../../notes/notes.service';
-import { ProfileService } from '../profile/profile.service'; // adjust path
+import { ProfileService } from '../profile/profile.service'; 
 import { HttpClient } from '@angular/common/http';
-imports: [CommonModule, FormsModule, RouterOutlet, RouterModule]
+import { NotificationDropdownComponent } from '../../notifications/components/notification-dropdown/notification-dropdown';
+import { NotificationService } from '../../notifications/services/notification.service';
+import { MockAuthService } from '../../notifications/services/mock-auth.service';
+
 @Component({
   selector: 'app-student-layout',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterModule],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterModule, NotificationDropdownComponent],
   templateUrl: './student-layout.component.html',
   styleUrls: ['./student-layout.component.css']
 })
 export class StudentLayoutComponent implements OnInit, OnDestroy {
 
   dropdownOpen = false;
+  notifDropdownOpen = false;
+  private notifTimeout: any;
+
+  private authService = inject(MockAuthService);
+  public notificationService = inject(NotificationService);
   private routerSub!: Subscription;
 
   sidebarItems = [
@@ -64,6 +72,7 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
   categoryLabels: Record<string, string> = { 'STUDY':'Study','VIDEO':'Video','LIVE_CLASS':'Live Class','PERSONAL':'Personal' };
 
   ngOnInit() {
+    this.authService.setRole('STUDENT');
     this.routerSub = this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {});
     this.initPanelPosition();
     this.restoreProfile();
@@ -92,8 +101,7 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
   selectColor(c: { value: string; accent: string }) { this.panelForm.color = c.value; this.panelForm.accent = c.accent; }
   onTypeChange() { const c = this.typeColors[this.panelForm.type]; if (c) { this.panelForm.color = c.color; this.panelForm.accent = c.accent; } }
 
- // student-layout.component.ts
-saveNote() {
+  saveNote() {
   if (!this.panelForm.title.trim() || this.isSaving) return;
   this.isSaving = true;
   const req = { 
@@ -155,7 +163,28 @@ saveNote() {
 
   toggleDarkMode() { this.theme.toggle(); }
   toggleDropdown() { this.dropdownOpen = !this.dropdownOpen; }
+
+  toggleNotifDropdown() {
+    this.notifDropdownOpen = !this.notifDropdownOpen;
+  }
+
+  showNotifications() {
+    if (this.notifTimeout) clearTimeout(this.notifTimeout);
+    this.notifDropdownOpen = true;
+  }
+
+  hideNotifications() {
+    this.notifTimeout = setTimeout(() => {
+      this.notifDropdownOpen = false;
+    }, 300);
+  }
+
+  goToNotifications() {
+    this.router.navigate(['/student/notifications']);
+  }
+
   goProfile() { this.dropdownOpen = false; this.router.navigate(['/student/profile']); }
+
   logout() {
     this.dropdownOpen = false;
     this.profileService.clearProfile(); 
@@ -167,5 +196,6 @@ saveNote() {
   onDocClick(e: MouseEvent) {
     const t = e.target as HTMLElement;
     if (!t.closest('.user-pill-wrap')) this.dropdownOpen = false;
+    if (!t.closest('.notif-dropdown-container')) this.notifDropdownOpen = false;
   }
 }

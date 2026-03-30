@@ -466,6 +466,7 @@ public class QuestionService {
     // Purpose: Handles the updateQuestionById operation for this feature.
     // Inputs: Long teacherId, Long questionId, CreateQuestionRequest request
     // Output: Question
+    @Transactional
     public Question updateQuestionById(Long teacherId, Long questionId, CreateQuestionRequest request) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -509,6 +510,7 @@ public class QuestionService {
     // Purpose: Handles the deleteQuestionById operation for this feature.
     // Inputs: Long teacherId, Long questionId
     // Output: void
+    @Transactional
     public void deleteQuestionById(Long teacherId, Long questionId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -535,6 +537,9 @@ public class QuestionService {
     // Inputs: Question question
     // Output: void
     private void validateQuestionCatalog(Question question) {
+        if (question == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "question is required");
+        }
         if (question.getSubjectId() == null || question.getTopicId() == null || question.getChapterId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectId, topicId and chapterId are required");
         }
@@ -852,12 +857,27 @@ public class QuestionService {
         if (current == null) {
             question.setOptions(new ArrayList<>());
             current = question.getOptions();
-        } else {
-            current.clear();
         }
-        if (newOptions != null && !newOptions.isEmpty()) {
-            current.addAll(newOptions);
+
+        if (newOptions == null || newOptions.isEmpty()) {
+            attachQuestionToOptions(question);
+            return;
         }
+
+        int existingCount = current.size();
+        for (int i = 0; i < newOptions.size(); i++) {
+            QuestionOption incoming = newOptions.get(i);
+            if (i < existingCount) {
+                QuestionOption existing = current.get(i);
+                existing.setOptionText(incoming.getOptionText());
+                existing.setOptionImageUrl(incoming.getOptionImageUrl());
+                existing.setCorrect(incoming.isCorrect());
+            } else {
+                incoming.setQuestion(question);
+                current.add(incoming);
+            }
+        }
+
         attachQuestionToOptions(question);
     }
 
@@ -868,8 +888,31 @@ public class QuestionService {
         if (question == null || question.getId() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
         }
+
+        nullOutSelectedOptionReferences(question.getId());
         jdbcTemplate.update("DELETE FROM test_questions WHERE question_id = ?", question.getId());
         questionRepository.delete(question);
+    }
+
+    // Purpose: Handles the nullOutSelectedOptionReferences operation for this feature.
+    // Inputs: Long questionId
+    // Output: void
+    private void nullOutSelectedOptionReferences(Long questionId) {
+        List<Long> optionIds = jdbcTemplate.query(
+                "SELECT id FROM options WHERE question_id = ?",
+                (rs, rowNum) -> rs.getLong("id"),
+                questionId
+        );
+        if (optionIds.isEmpty()) {
+            return;
+        }
+
+        String placeholders = optionIds.stream()
+                .map(id -> "?")
+                .collect(Collectors.joining(", "));
+        String sql = "UPDATE test_answers SET selected_option_id = NULL " +
+                "WHERE selected_option_id IN (" + placeholders + ")";
+        jdbcTemplate.update(sql, optionIds.toArray());
     }
 
     // Purpose: Handles the toOptionResponse operation for this feature.

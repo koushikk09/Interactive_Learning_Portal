@@ -1,0 +1,126 @@
+<div class="space-y-8 pb-12">
+  <!-- User & Platform Metrics -->
+  <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4" *ngIf="store.userActivity() as u">
+    <app-metric-card
+      title="Active Users"
+      [value]="u.dau.toLocaleString()"
+      [subtitle]="'MAU: ' + u.mau.toLocaleString()"
+      iconName="users"
+      iconColor="text-blue-500"
+    ></app-metric-card>
+    <app-metric-card
+      title="Total Users"
+      [value]="u.totalUsers.toLocaleString()"
+      subtitle="Registered"
+      iconName="user-plus"
+      iconColor="text-green-500"
+    ></app-metric-card>
+    <app-metric-card
+      title="New Users"
+      [value]="u.weeklyNewUsers.toLocaleString()"
+      subtitle="This Week"
+      iconName="trending-up"
+      iconColor="text-indigo-500"
+    ></app-metric-card>
+    <app-metric-card
+      *ngIf="store.testMetrics() as t"
+      title="Tests"
+      [value]="t.totalTestsConducted.toLocaleString()"
+      subtitle="Conducted"
+      iconName="clipboard"
+      iconColor="text-orange-500"
+    ></app-metric-card>
+    <app-metric-card
+      *ngIf="store.testMetrics() as t"
+      title="Avg Score"
+      [value]="t.avgPlatformScore + '%'"
+      subtitle="Platform Avg"
+      iconName="bar-chart-2"
+      iconColor="text-teal-500"
+    ></app-metric-card>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Revenue Analytics -->
+    <app-analytics-chart-card title="Revenue Analytics" badgeText="Monthly" badgeClasses="bg-green-100 text-green-700 px-2 py-0.5 rounded text-[10px]">
+      <app-bar-chart
+        [labels]="getRevenueChartData().labels"
+        [datasets]="getRevenueChartData().datasets"
+      ></app-bar-chart>
+    </app-analytics-chart-card>
+
+    <!-- Student Activity Trend -->
+    <app-analytics-chart-card title="Student Activity Trend" badgeText="Engagement" badgeClasses="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-[10px]">
+      <app-line-chart
+        [labels]="getActivityTrendData().labels"
+        [data]="getActivityTrendData().data"
+      ></app-line-chart>
+    </app-analytics-chart-card>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Subscription Analytics -->
+    <app-analytics-chart-card title="Subscription Analytics" badgeText="Plans" badgeClasses="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-[10px]">
+      <div class="h-[250px]">
+        <app-pie-chart
+          [labels]="getSubscriptionChartData().labels"
+          [data]="getSubscriptionChartData().data"
+          [colors]="getSubscriptionChartData().colors"
+        ></app-pie-chart>
+      </div>
+    </app-analytics-chart-card>
+
+    <!-- Course Distribution -->
+    <app-analytics-chart-card title="Course Distribution" badgeText="Enrollment" badgeClasses="bg-orange-100 text-orange-700 px-2 py-0.5 rounded text-[10px]">
+      <div class="h-[250px]">
+        <app-pie-chart
+          [labels]="getCourseChartData().labels"
+          [data]="getCourseChartData().data"
+          [colors]="getCourseChartData().colors"
+        ></app-pie-chart>
+      </div>
+    </app-analytics-chart-card>
+  </div>
+
+  <!-- Teacher Performance Table -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+      <h2 class="text-lg font-bold text-gray-900">Teacher Performance</h2>
+      <button class="text-sm font-semibold text-blue-600 hover:text-blue-700">View All</button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left">
+        <thead class="bg-gray-50 text-gray-500 text-xs font-semibold uppercase">
+          <tr>
+            <th class="px-6 py-4">Teacher Name</th>
+            <th class="px-6 py-4">Classes</th>
+            <th class="px-6 py-4">Doubts Solved</th>
+            <th class="px-6 py-4">Student Feedback</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let teacher of store.teacherPerformance()" class="hover:bg-gray-50 transition-colors">
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs uppercase">
+                  {{ teacher.name.charAt(0) }}
+                </div>
+                <span class="font-medium text-gray-900">{{ teacher.name }}</span>
+              </div>
+            </td>
+            <td class="px-6 py-4 font-mono text-gray-700">{{ teacher.classesConducted }}</td>
+            <td class="px-6 py-4 font-mono text-gray-700">{{ teacher.doubtsSolved.toLocaleString() }}</td>
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-yellow-600">{{ teacher.studentFeedback }}</span>
+                <div class="flex gap-0.5">
+                  <i *ngFor="let i of [1,2,3,4,5]" class="feather-icon icon-star scale-75" [ngClass]="i <= teacher.studentFeedback ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200'"></i>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

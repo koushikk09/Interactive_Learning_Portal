@@ -2,9 +2,8 @@
  * @author srujana
  * @purpose Student dashboard main page component
  * This component renders the main student dashboard with all performance analytics widgets and charts
- * Can be used standalone (student view) or with childId input (parent view for specific child)
  */
-import { Component, OnInit, Input, OnChanges, SimpleChanges, signal } from '@angular/core'
+import { Component, OnInit, signal, Input, HostBinding } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { AnalyticsChartCard } from '../../../../shared/charts/analytics-chart-card/analytics-chart-card/analytics-chart-card'
 import { AnalyticsSignalStore } from '../../../../store/analytics.signal-store'
@@ -28,45 +27,31 @@ import { OverallAnalyticsPanelComponent } from '../../components/overall-analyti
   ],
   templateUrl: './student-dashboard.html',
 })
-export class StudentDashboard implements OnInit, OnChanges {
+export class StudentDashboard implements OnInit {
 
-  @Input() childId?: string
-  @Input() hideHeader?: boolean
+  @Input() childId: string | null = null;
+  @Input() hideHeader: boolean = false;
+
+  @HostBinding('class.standalone') get isStandalone() {
+    return !this.hideHeader;
+  }
 
   showCourseDropdown = signal(false)
 
   constructor(public store: AnalyticsSignalStore) { }
 
   ngOnInit() {
-    if (this.childId) {
-      // Parent view: load child-specific data
-      this.store.loadTestReport(`mock-test-${this.childId}`)
-      this.store.initStateFromRoute()
-      this.store.loadStudentProfile(this.childId)
-      this.store.loadLoginStreak(this.childId)
-      this.store.loadCourses(this.childId)
-    } else {
-      // Student view: load own data
-      this.store.loadTestReport('mock-test')
-      this.store.initStateFromRoute()
-      this.store.loadStudentProfile()
-      this.store.loadLoginStreak()
-      this.store.loadCourses()
-    }
-  }
+    this.store.loadTestReport('mock-test')
+    this.store.initStateFromRoute()
 
-  /**
-   * Detect when childId input changes (parent updating selected child)
-   */
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['childId'] && !changes['childId'].firstChange) {
-      // childId changed after initialization - reload data for new child
-      if (this.childId) {
-        this.store.loadTestReport(`mock-test-${this.childId}`)
-        this.store.loadStudentProfile(this.childId)
-        this.store.loadLoginStreak(this.childId)
-        this.store.loadCourses(this.childId)
-      }
+    // Profile & Streak
+    this.store.loadStudentProfile()
+    this.store.loadLoginStreak()
+
+    // Load courses will auto-select the first course and trigger all analytics loads (leaderboard, trends, subjects, etc.)
+    // Only fetch courses if they aren't already loaded by the parent component handling course selection
+    if (!this.childId) {
+      this.store.loadCourses()
     }
   }
 

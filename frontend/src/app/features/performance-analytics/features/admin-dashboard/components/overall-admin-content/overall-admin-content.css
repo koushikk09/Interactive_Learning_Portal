@@ -1,0 +1,15 @@
+.feather-icon {
+  width: 1rem;
+  height: 1rem;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Ranking Table Styles */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+.h-full {
+  height: 100%;
+}

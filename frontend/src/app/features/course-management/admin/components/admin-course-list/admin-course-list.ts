@@ -1,12 +1,4 @@
-import {
-  Component,
-  OnInit,
-  signal,
-  ElementRef,
-  ViewChild,
-  HostListener
-} from '@angular/core';
-
+import {   Component,   OnInit,  signal,  ElementRef,  ViewChild,  HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AdminCourseService } from '../../services/admin-course-service';
 import { Course } from '../../models/admin-course';
@@ -17,7 +9,12 @@ import { EditCourseComponent } from '../edit-course/edit-course';
 @Component({
   selector: 'app-admin-course-list',
   standalone: true,
-  imports: [CommonModule, CreateCourseComponent, ComboCourseListComponent, EditCourseComponent],
+  imports: [
+    CommonModule,
+    CreateCourseComponent,
+    ComboCourseListComponent,
+    EditCourseComponent
+  ],
   templateUrl: './admin-course-list.html'
 })
 export class AdminCourseListComponent implements OnInit {
@@ -25,9 +22,9 @@ export class AdminCourseListComponent implements OnInit {
   courses = signal<Course[]>([]);
   loading = signal(false);
   selectedType = signal<number>(1);
-  exams: any[] = [];
-teachers: any[] = [];
 
+  exams: any[] = [];
+  teachers: any[] = [];
   subjectMap: { [key: number]: string } = {};
 
   courseTypes = [
@@ -44,36 +41,31 @@ teachers: any[] = [];
 
   selectedCourse!: Course;
 
-  // ✅ ADD THIS (for outside click)
   @ViewChild('dropdownContainer') dropdownContainer!: ElementRef;
 
-  constructor(private courseService: AdminCourseService) { }
+  constructor(private courseService: AdminCourseService) {}
 
   ngOnInit() {
-  this.fetchCourses();
+    this.fetchCourses();
 
-  // ✅ preload exams
-  this.courseService.getExams().subscribe((res: any[]) => {
-    this.exams = res;
-  });
+    this.courseService.getExams().subscribe((res: any[]) => {
+      this.exams = res;
+    });
 
-  // ✅ preload teachers
-  this.courseService.getTeachers().subscribe((res: any[]) => {
-    this.teachers = res;
-  });
-}
+    this.courseService.getTeachers().subscribe((res: any[]) => {
+      this.teachers = res;
+    });
+  }
 
   // ================= FETCH COURSES =================
   fetchCourses() {
     const type = this.selectedType();
-
     this.loading.set(true);
     this.courses.set([]);
     this.subjectMap = {};
 
     this.courseService.getCoursesByType(type).subscribe({
       next: (res: any[]) => {
-
         const formatted = res.map(c => ({
           ...c,
           isActive: c.isActive == 1 || c.isActive === true
@@ -81,29 +73,22 @@ teachers: any[] = [];
 
         this.courses.set(formatted);
 
-        // ✅ Collect unique exam IDs (including 0)
-        const examIds = [...new Set(
-          formatted
-            .map(c => c.examId)
-            .filter(id => id !== null && id !== undefined)
-        )];
+        const examIds = [
+          ...new Set(
+            formatted
+              .map(c => c.examId)
+              .filter(id => id !== null && id !== undefined)
+          )
+        ];
 
-
-
-        // ✅ Fetch subjects per exam
         examIds.forEach((examId: number) => {
           this.courseService.getSubjectsByExam(examId).subscribe({
             next: (subjects: any[]) => {
-
               subjects.forEach(s => {
                 this.subjectMap[s.id] = s.name;
               });
-
-              console.log('Updated subjectMap:', this.subjectMap);
             },
-            error: (err) => {
-              console.error('Subject API error:', err);
-            }
+            error: (err) => console.error('Subject API error:', err)
           });
         });
 
@@ -122,28 +107,26 @@ teachers: any[] = [];
     this.fetchCourses();
   }
 
+  // ================= EDIT =================
+  editCourse(course: Course) {
+    const exam = this.exams.find(e => e.id === course.examId);
 
- editCourse(course: Course) {
+    this.courseService.getSubjectsByExam(course.examId)
+      .subscribe((subjects: any[]) => {
 
-  const exam = this.exams.find(e => e.id === course.examId);
+        const subject = subjects.find(s => s.id === course.subjectId);
+        const teacher = this.teachers.find(t => t.id === course.teacherId);
 
-  this.courseService.getSubjectsByExam(course.examId)
-    .subscribe((subjects: any[]) => {
+        this.selectedCourse = {
+          ...course,
+          examName: exam?.name || 'N/A',
+          subjectName: subject?.name || 'N/A',
+          teacherName: teacher?.fullName || 'N/A'
+        };
 
-      const subject = subjects.find(s => s.id === course.subjectId);
-
-      const teacher = this.teachers.find(t => t.id === course.teacherId);
-
-      this.selectedCourse = {
-        ...course,
-        examName: exam?.name || 'N/A',
-        subjectName: subject?.name || 'N/A',
-        teacherName: teacher?.fullName || 'N/A'
-      };
-
-      this.showEditDialog = true; // ✅ open ONLY after data ready
-    });
-}
+        this.showEditDialog = true;
+      });
+  }
 
   closeEdit() {
     this.showEditDialog = false;
@@ -153,15 +136,21 @@ teachers: any[] = [];
     this.fetchCourses();
   }
 
+  // ================= CREATE / COMBO =================
   toggleCreateDropdown() {
     this.showCreateDropdown = !this.showCreateDropdown;
   }
 
+  // ✅ FIXED METHOD
   selectCreateOption(type: string) {
     this.showCreateDropdown = false;
 
+    // 🔥 Reset everything first
+    this.showCreateDialog = false;
+    this.showComboPage = false;
+
     if (type === 'combo') {
-      this.showComboPage = true;   // ✅ open combo page
+      this.showComboPage = true;
     } else {
       this.showCreateDialog = true;
     }
@@ -169,7 +158,8 @@ teachers: any[] = [];
 
   closeDialog() {
     this.showCreateDialog = false;
-    // Increase delay to ensure backend has processed the course creation
+    this.showComboPage = false;
+
     setTimeout(() => {
       this.fetchCourses();
     }, 2000);
@@ -177,17 +167,39 @@ teachers: any[] = [];
 
   closeCombo() {
     this.showComboPage = false;
-    // Increase delay to ensure backend has processed the combo creation
+
     setTimeout(() => {
       this.fetchCourses();
     }, 2000);
   }
 
+  // ================= TRACK =================
   trackByCourseId(index: number, course: Course): number {
     return course.id;
   }
 
-  // ✅ MAIN FIX: CLOSE DROPDOWN ON OUTSIDE CLICK
+  togglePublish(course: Course) {
+  const updatedCourse = {
+    ...course,
+    isActive: !course.isActive
+  };
+
+  this.courseService.updateCourse(updatedCourse).subscribe({
+    next: () => {
+      // ✅ Optimistic UI update (no reload needed)
+      this.courses.update(list =>
+        list.map(c =>
+          c.id === course.id ? { ...c, isActive: !c.isActive } : c
+        )
+      );
+    },
+    error: (err) => {
+      console.error('Publish toggle failed', err);
+    }
+  });
+}
+
+  // ================= OUTSIDE CLICK =================
   @HostListener('document:click', ['$event'])
   handleOutsideClick(event: MouseEvent) {
     if (
