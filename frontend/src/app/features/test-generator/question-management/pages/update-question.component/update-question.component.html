@@ -22,7 +22,7 @@
             <option value="">Select Course</option>
 
             @for (course of courses(); track course.id) {
-            <option [value]="course.id">
+            <option [ngValue]="course.id">
               {{ course.name }}
             </option>
             }
@@ -40,7 +40,7 @@
             <option value="">Select Subject</option>
 
             @for (subject of subjects(); track subject.id) {
-            <option [value]="subject.id">
+            <option [ngValue]="subject.id">
               {{ subject.name }}
             </option>
             }
@@ -58,7 +58,7 @@
             <option value="">Select Topic</option>
 
             @for (topic of topics(); track topic.id) {
-            <option [value]="topic.id">
+            <option [ngValue]="topic.id">
               {{ topic.name }}
             </option>
             }
@@ -76,7 +76,7 @@
             <option value="">Select Chapter</option>
 
             @for (chapter of chapters(); track chapter.id) {
-            <option [value]="chapter.id">
+            <option [ngValue]="chapter.id">
               {{ chapter.name }}
             </option>
             }

@@ -24,3 +24,18 @@ export const INSTRUCTOR_TEST_GENERATOR_ROUTES: Routes = [
         .then(m => m.TEACHER_TEST_DASHBOARD_ROUTES)
   }
 ];
+
+export const ADMIN_TEST_GENERATOR_ROUTES: Routes = [
+  {
+    path: '',
+    redirectTo: 'scheduled-tests',
+    pathMatch: 'full',
+  },
+  {
+    path: 'scheduled-tests',
+    data: { breadcrumb: 'SME Tests' },
+    loadChildren: () =>
+      import('./scheduled-tests/scheduled-tests.routes')
+        .then(m => m.SME_SCHEDULED_TESTS_ROUTES),
+  },
+];
