@@ -14,6 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.interactive_learning_portal.backend.authnotes.entity.Student;
+import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
@@ -32,17 +35,20 @@ public class TestAttemptService {
     private final TestAttemptRepository testAttemptRepository;
     private final TestAttemptQuestionRepository attemptQuestionRepository;
     private final TestRepository testRepository;
+    private final StudentRepository studentRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public TestAttemptService(
             TestAttemptRepository testAttemptRepository,
             TestAttemptQuestionRepository attemptQuestionRepository,
             TestRepository testRepository,
+            StudentRepository studentRepository,
             JdbcTemplate jdbcTemplate) {
 
         this.testAttemptRepository = testAttemptRepository;
         this.attemptQuestionRepository = attemptQuestionRepository;
         this.testRepository = testRepository;
+        this.studentRepository = studentRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -50,23 +56,23 @@ public class TestAttemptService {
     // Inputs: Long attemptId
     // Output: TestAttempt
     public TestAttempt getAttemptById(Long attemptId) {
-        return testAttemptRepository.findById(attemptId)
+        return testAttemptRepository.findByIdWithQuestions(attemptId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
     }
 
     @Transactional
     // Purpose: Handles the startTestAttempt operation for this feature.
-    // Inputs: Long testId
+    // Inputs: Long testId, CustomUserDetails userDetails
     // Output: TestAttempt
-    public TestAttempt startTestAttempt(Long testId) {
-        Test test = testRepository.findById(testId)
+    public TestAttempt startTestAttempt(Long testId, CustomUserDetails userDetails) {
+        Test test = testRepository.findByIdWithQuestions(testId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
 
         if (test.getTestQuestions() == null || test.getTestQuestions().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test has no questions");
         }
 
-        Long studentId = resolveActiveStudentId();
+        Long studentId = resolveActiveStudentId(userDetails);
 
         TestAttempt attempt = new TestAttempt();
         attempt.setTestId(testId);
@@ -93,7 +99,7 @@ public class TestAttemptService {
         }
 
         savedAttempt.setTestAttemptQuestions(
-                attemptQuestionRepository.findByTestAttemptId(savedAttempt.getId())
+                attemptQuestionRepository.findDetailedByTestAttemptId(savedAttempt.getId())
         );
 
         return testAttemptRepository.save(savedAttempt);
@@ -126,7 +132,7 @@ public class TestAttemptService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question does not belong to this attempt");
         }
 
-        Test test = testRepository.findById(attemptQuestion.getTestAttempt().getTestId())
+        Test test = testRepository.findByIdWithQuestions(attemptQuestion.getTestAttempt().getTestId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
 
         validateDurationForAnswer(attemptQuestion.getTestAttempt(), test);
@@ -167,7 +173,7 @@ public class TestAttemptService {
         TestAttempt attempt = testAttemptRepository.findById(attemptId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
 
-        Test test = testRepository.findById(attempt.getTestId())
+        Test test = testRepository.findByIdWithQuestions(attempt.getTestId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
         validateDurationForSubmission(attempt, test);
 
@@ -208,10 +214,10 @@ public class TestAttemptService {
     // Inputs: Long attemptId
     // Output: List<TestAttemptQuestion>
     public List<TestAttemptQuestion> getQuestionsForAttempt(Long attemptId) {
-        List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
+        List<TestAttemptQuestion> questions = attemptQuestionRepository.findDetailedByTestAttemptId(attemptId);
         TestAttempt attempt = testAttemptRepository.findById(attemptId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
-        Test test = testRepository.findById(attempt.getTestId())
+        Test test = testRepository.findByIdWithQuestions(attempt.getTestId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
 
         if (test.getTestType() == TestType.CUSTOM) {
@@ -277,7 +283,7 @@ public class TestAttemptService {
     // Inputs: Long attemptId
     // Output: void
     private void updatePracticeRunningScore(Long attemptId) {
-        List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
+        List<TestAttemptQuestion> questions = attemptQuestionRepository.findDetailedByTestAttemptId(attemptId);
         int runningScore = questions.stream()
                 .filter(TestAttemptQuestion::isCorrect)
                 .mapToInt(q -> {
@@ -299,7 +305,7 @@ public class TestAttemptService {
         TestAttempt attempt = testAttemptRepository.findById(attemptId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
 
-        List<TestAttemptQuestion> questions = attemptQuestionRepository.findByTestAttemptId(attemptId);
+        List<TestAttemptQuestion> questions = attemptQuestionRepository.findDetailedByTestAttemptId(attemptId);
 
         for (TestAttemptQuestion question : questions) {
             question.setCorrect(isAnswerCorrect(question));
@@ -355,7 +361,7 @@ public class TestAttemptService {
         if (testId == null) {
             return;
         }
-        Test test = testRepository.findById(testId)
+        Test test = testRepository.findByIdWithQuestions(testId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
         if (test.getTestType() == TestType.CUSTOM) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hints are not available for custom tests");
@@ -365,7 +371,15 @@ public class TestAttemptService {
     // Purpose: Handles the resolveActiveStudentId operation for this feature.
     // Inputs: None
     // Output: Long
-    private Long resolveActiveStudentId() {
+    private Long resolveActiveStudentId(CustomUserDetails userDetails) {
+        if (userDetails != null && userDetails.getId() != null) {
+            Student student = studentRepository.findByUserId(userDetails.getId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.FORBIDDEN,
+                            "Student profile not found for the logged in user"));
+            return student.getId();
+        }
+
         List<Long> studentIds = jdbcTemplate.query(
                 "SELECT id FROM students ORDER BY id LIMIT 1",
                 (rs, rowNum) -> rs.getLong("id")

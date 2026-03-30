@@ -27,6 +27,16 @@ Admins can **only add questions** that match the predefined pattern; they cannot
 
 Legacy names like `EAMCET` and `CUET` are not part of the supported list.
 
+### BITSAT Pattern
+- Mathematics: `40` questions, `MCQ`, `+3 / -1`
+- Physics: `30` questions, `MCQ`, `+3 / -1`
+- Chemistry: `30` questions, `MCQ`, `+3 / -1`
+- English & LR: `30` questions, `MCQ`, `+3 / -1`
+- Type: `Full Test`
+- Total Marks: `390 + 36` extra
+- Duration: `180` minutes
+- Note: `3` extra questions per subject are available for bonus attempts.
+
 ## Core Rules
 - Questions **must** match the exam pattern (subject/section/question type).
 - Cannot exceed question count per section (or subject when sections are not used).
@@ -271,6 +281,83 @@ Legacy names like `EAMCET` and `CUET` are not part of the supported list.
 ### 24) Audit Logs
 - Method: `GET`
 - URL: `/api/admin/sme/tests/{testId}/logs?page=0&size=20`
+
+---
+
+## Student Scheduled Test APIs
+
+These endpoints are used by the student side to view scheduled tests and take the exam.
+
+### 25) List Student Tests
+- Method: `GET`
+- URL: `/api/student/tests`
+- Response type: `List<TestViewResponse>`
+
+### 26) Get Student Test by ID
+- Method: `GET`
+- URL: `/api/student/tests/{testId}`
+- Response type: `TestViewResponse`
+
+### 27) Get Questions for Student Test
+- Method: `GET`
+- URL: `/api/student/tests/{testId}/questions`
+- Response type: `List<TestViewResponse.QuestionView>`
+
+### 28) Start Student Test
+- Method: `POST`
+- URL: `/api/student/tests/{testId}/start`
+- Response type: `TestAttempt`
+
+### 29) Get Attempt by ID
+- Method: `GET`
+- URL: `/api/student/attempts/{attemptId}`
+- Response type: `TestAttempt`
+
+### 30) Start Attempt by Test ID
+- Method: `POST`
+- URL: `/api/student/attempts/start/{testId}`
+- Response type: `TestAttempt`
+
+### 31) Get Attempt Questions
+- Method: `GET`
+- URL: `/api/student/attempts/{attemptId}/questions`
+- Response type: `List<TestAttemptQuestion>`
+
+### 32) Get Hint by Attempt Question ID
+- Method: `GET`
+- URLs: `/api/student/attempts/question/{attemptQuestionId}/hint` or `/api/student/attempts/questions/{attemptQuestionId}/hint`
+- Response type: `String`
+
+### 33) Get Hint by Attempt ID + Attempt Question ID
+- Method: `GET`
+- URLs: `/api/student/attempts/{attemptId}/question/{attemptQuestionId}/hint` or `/api/student/attempts/{attemptId}/questions/{attemptQuestionId}/hint`
+- Response type: `String`
+
+### 34) Submit One Answer
+- Method: `POST`
+- URL: `/api/student/attempts/{attemptId}/answer`
+- Request body:
+```json
+{
+  "attemptQuestionId": 101,
+  "selectedOptionId": 1002
+}
+```
+- Response type: `TestAttemptQuestion`
+
+### 35) Submit Full Test
+- Method: `POST`
+- URL: `/api/student/attempts/{attemptId}/submit`
+- Request body:
+```json
+{
+  "answers": [
+    { "attemptQuestionId": 101, "selectedOptionId": 1002 },
+    { "attemptQuestionId": 102, "selectedOptionId": 1005 }
+  ]
+}
+```
+- Response type: `TestAttempt`
 
 ---
 

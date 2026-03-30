@@ -197,6 +197,28 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
 
   }
 
+  isAnswerRevealed(): boolean {
+    return this.selectedAnswers[this.currentQuestion.questionId] != null;
+  }
+
+  getSelectedAnswer(): Option | null {
+    const selectedOptionId = this.selectedAnswers[this.currentQuestion.questionId];
+
+    return this.currentQuestion.options.find(option => option.optionId === selectedOptionId) ?? null;
+  }
+
+  getCorrectAnswer(): Option | null {
+    return this.currentQuestion.options.find(
+      option => option.optionId === this.currentQuestion.correctOptionId
+    ) ?? null;
+  }
+
+  isCurrentSelectionCorrect(): boolean {
+    const selectedOptionId = this.selectedAnswers[this.currentQuestion.questionId];
+
+    return selectedOptionId != null && selectedOptionId === this.currentQuestion.correctOptionId;
+  }
+
   nextQuestion() {
 
     if (!this.isLastQuestion) {

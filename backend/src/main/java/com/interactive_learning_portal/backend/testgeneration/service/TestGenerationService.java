@@ -312,7 +312,7 @@ public class TestGenerationService {
     // Inputs: None
     // Output: List<Test>
     public List<Test> getAllTests() {
-        return testRepository.findAll();
+        return testRepository.findAllWithQuestions();
     }
 
     // Purpose: Handles the getAllTests operation for this feature.
@@ -322,7 +322,7 @@ public class TestGenerationService {
         if (createdBy == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createdBy is required");
         }
-        return testRepository.findByCreatedBy(createdBy);
+        return testRepository.findByCreatedByWithQuestions(createdBy);
     }
 
     // Purpose: Handles the toTestResponses operation for this feature.
@@ -371,7 +371,7 @@ public class TestGenerationService {
     // Inputs: Long testId
     // Output: Test
     public Test getTestById(Long testId) {
-        return testRepository.findById(testId)
+        return testRepository.findByIdWithQuestions(testId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
     }
 
@@ -385,7 +385,7 @@ public class TestGenerationService {
         if (testId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "testId is required");
         }
-        return testRepository.findByIdAndCreatedBy(testId, createdBy)
+        return testRepository.findByIdAndCreatedByWithQuestions(testId, createdBy)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
     }
 
@@ -697,7 +697,7 @@ public class TestGenerationService {
     // Output: String
     private String normalizeSubject(String subjectName) {
         String normalized = subjectName.trim().toUpperCase(Locale.ROOT);
-        if (normalized.equals("MATHS")) {
+        if (normalized.equals("MATHS") || normalized.equals("MATH")) {
             return "MATHEMATICS";
         }
         return normalized;
@@ -1464,6 +1464,14 @@ public class TestGenerationService {
     // Output: Long
     private Long resolveSubjectIdByName(String subjectName) {
         String normalizedInput = normalizeSubject(subjectName);
+        Long exactMatch = jdbcTemplate.query(
+                "SELECT id FROM subjects WHERE UPPER(name) = UPPER(?) LIMIT 1",
+                rs -> rs.next() ? rs.getLong("id") : null,
+                normalizedInput
+        );
+        if (exactMatch != null) {
+            return exactMatch;
+        }
         List<SubjectRow> rows = jdbcTemplate.query(
                 "SELECT id, name FROM subjects",
                 (rs, rowNum) -> new SubjectRow(rs.getLong("id"), rs.getString("name"))
