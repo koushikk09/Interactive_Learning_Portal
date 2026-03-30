@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,8 @@ public class SmeExamPatternService {
     private final JdbcTemplate jdbcTemplate;
     private final SmeExamPatternRepository patternRepository;
     private final SmeExamPatternSectionRepository sectionRepository;
+    private volatile List<SmeExamSummaryDto> examSummariesCache;
+    private final ConcurrentMap<String, SmeExamPatternResponse> patternCache = new ConcurrentHashMap<>();
 
     public SmeExamPatternService(JdbcTemplate jdbcTemplate,
                                  SmeExamPatternRepository patternRepository,
@@ -45,6 +49,10 @@ public class SmeExamPatternService {
     // Inputs: None
     // Output: List<SmeExamSummaryDto>
     public List<SmeExamSummaryDto> listExamSummaries() {
+        List<SmeExamSummaryDto> cached = examSummariesCache;
+        if (cached != null) {
+            return cached;
+        }
         Map<String, SmeExamSummaryDto> results = new LinkedHashMap<>();
         for (String examName : supportedExamNames()) {
             SmeExamSummaryDto dto = new SmeExamSummaryDto();
@@ -66,7 +74,9 @@ public class SmeExamPatternService {
             dto.setExamCode(toExamCode(name));
             results.putIfAbsent(dto.getExamCode(), dto);
         }
-        return new ArrayList<>(results.values());
+        List<SmeExamSummaryDto> summaries = new ArrayList<>(results.values());
+        examSummariesCache = List.copyOf(summaries);
+        return summaries;
     }
 
     // Purpose: Handles the getPatternByExamCode operation for this feature.
@@ -76,8 +86,14 @@ public class SmeExamPatternService {
         if (examCode == null || examCode.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "examCode is required");
         }
+        String cacheKey = normalizeExamToken(examCode.trim());
+        SmeExamPatternResponse cached = patternCache.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
         SmeExamPatternResponse fixedPattern = buildFixedPattern(examCode.trim());
         if (fixedPattern != null) {
+            patternCache.putIfAbsent(cacheKey, fixedPattern);
             return fixedPattern;
         }
         SmeExamPattern pattern;
@@ -91,9 +107,13 @@ public class SmeExamPatternService {
         }
         if (pattern != null) {
             List<SmeExamPatternSection> sections = sectionRepository.findByPatternId(pattern.getId());
-            return toResponse(pattern, sections);
+            SmeExamPatternResponse response = toResponse(pattern, sections);
+            patternCache.putIfAbsent(cacheKey, response);
+            return response;
         }
-        return buildFallbackPattern(examCode.trim());
+        SmeExamPatternResponse response = buildFallbackPattern(examCode.trim());
+        patternCache.putIfAbsent(cacheKey, response);
+        return response;
     }
 
     // Purpose: Handles the resolveExamIdByCodeStrict operation for this feature.

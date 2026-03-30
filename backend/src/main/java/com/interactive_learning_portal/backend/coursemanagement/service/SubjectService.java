@@ -13,6 +13,7 @@ import com.interactive_learning_portal.backend.coursemanagement.repository.Subje
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -54,9 +55,26 @@ public class SubjectService {
                 .orElseThrow(() -> new RuntimeException("Subject not found with id: " + subjectId));
     }
     public List<SubjectResponseDTO> getSubjectsByExam(Long examId) {
+        List<Subject> subjects = subjectRepository.findByExamId(examId);
+        Exam exam = examRepository.findById(examId).orElse(null);
+        if (exam != null && isBitsatExam(exam.getName()) && hasCombinedBitsatSubject(subjects)) {
+            List<String> preferredOrder = List.of("Mathematics", "Physics", "Chemistry", "English & LR");
+            List<SubjectResponseDTO> ordered = new ArrayList<>();
+            for (String subjectName : preferredOrder) {
+                subjects.stream()
+                        .filter(subject -> subject.getName() != null && normalize(subject.getName()).equals(normalize(subjectName)))
+                        .findFirst()
+                        .ifPresent(subject -> ordered.add(new SubjectResponseDTO(
+                                subject.getId(),
+                                subject.getName(),
+                                subject.getDescription(),
+                                courseRepository.findBySubjectId(subject.getId()).size()
+                        )));
+            }
+            return ordered;
+        }
 
-        return subjectRepository.findByExamId(examId)
-                .stream()
+        return subjects.stream()
                 .map(s -> new SubjectResponseDTO(
                         s.getId(),
                         s.getName(),
@@ -65,6 +83,24 @@ public class SubjectService {
                 ))
                 .collect(Collectors.toList());
     }
+
+    private boolean isBitsatExam(String examName) {
+        String normalized = normalize(examName);
+        return normalized.contains("BITSAT") || normalized.contains("BITSADMISSIONTEST");
+    }
+
+    private boolean hasCombinedBitsatSubject(List<Subject> subjects) {
+        return subjects.stream()
+                .map(Subject::getName)
+                .filter(name -> name != null)
+                .map(this::normalize)
+                .anyMatch(name -> name.equals(normalize("English & LR")));
+    }
+
+    private String normalize(String value) {
+        return value == null ? "" : value.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
+    }
+
     @Transactional
     public SubjectResponseDTO updateSubject(Long id, SubjectRequestDTO request) {
 

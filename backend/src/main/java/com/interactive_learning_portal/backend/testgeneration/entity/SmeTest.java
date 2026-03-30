@@ -19,6 +19,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -80,7 +81,7 @@ public class SmeTest {
     private Long version;
 
     @OneToMany(mappedBy = "test", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    private List<SmeTestQuestion> testQuestions;
+    private List<SmeTestQuestion> testQuestions = new ArrayList<>();
 
     public Long getId() { return id; }
 
@@ -133,5 +134,38 @@ public class SmeTest {
     public void setVersion(Long version) { this.version = version; }
 
     public List<SmeTestQuestion> getTestQuestions() { return testQuestions; }
-    public void setTestQuestions(List<SmeTestQuestion> testQuestions) { this.testQuestions = testQuestions; }
+    public void setTestQuestions(List<SmeTestQuestion> testQuestions) {
+        clearTestQuestions();
+        if (testQuestions != null) {
+            testQuestions.forEach(this::addTestQuestion);
+        }
+    }
+
+    public void addTestQuestion(SmeTestQuestion testQuestion) {
+        if (testQuestion == null) {
+            return;
+        }
+        if (testQuestions == null) {
+            testQuestions = new ArrayList<>();
+        }
+        testQuestions.add(testQuestion);
+        testQuestion.setTest(this);
+    }
+
+    public void removeTestQuestion(SmeTestQuestion testQuestion) {
+        if (testQuestion == null || testQuestions == null) {
+            return;
+        }
+        testQuestions.remove(testQuestion);
+        testQuestion.setTest(null);
+    }
+
+    public void clearTestQuestions() {
+        if (testQuestions == null) {
+            testQuestions = new ArrayList<>();
+            return;
+        }
+        testQuestions.forEach(testQuestion -> testQuestion.setTest(null));
+        testQuestions.clear();
+    }
 }

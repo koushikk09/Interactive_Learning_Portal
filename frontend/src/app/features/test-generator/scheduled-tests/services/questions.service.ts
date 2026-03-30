@@ -1,0 +1,64 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { forkJoin, Observable, of } from 'rxjs';
+import {
+  LookupOption,
+  SmeQuestionPreviewView,
+  SmeQuestionSearchFilters,
+  SmeQuestionSearchResponse,
+} from '../models/sme-test.models';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class QuestionsService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = 'http://localhost:8080/api/admin/sme/questions';
+
+  searchQuestions(filters: SmeQuestionSearchFilters): Observable<SmeQuestionSearchResponse> {
+    let params = new HttpParams();
+
+    const filterEntries = {
+      examCode: filters.examCode ?? undefined,
+      subjectId: filters.subjectId ?? undefined,
+      topicId: filters.topicId ?? undefined,
+      chapterId: filters.chapterId ?? undefined,
+      difficulty: filters.difficulty ?? undefined,
+      questionType: filters.questionType ?? undefined,
+      page: filters.page ?? 0,
+      size: filters.size ?? 12,
+      patternOnly: filters.patternOnly ?? true,
+    };
+
+    Object.entries(filterEntries).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        params = params.set(key, value);
+      }
+    });
+
+    return this.http.get<SmeQuestionSearchResponse>(`${this.baseUrl}/search`, { params });
+  }
+
+  getQuestionPreview(questionId: number): Observable<SmeQuestionPreviewView> {
+    return this.http.get<SmeQuestionPreviewView>(`${this.baseUrl}/${questionId}`);
+  }
+
+  getQuestionPreviews(questionIds: number[]): Observable<SmeQuestionPreviewView[]> {
+    const uniqueIds = [...new Set(questionIds.filter(Boolean))];
+
+    if (!uniqueIds.length) {
+      return of([]);
+    }
+
+    return forkJoin(uniqueIds.map(questionId => this.getQuestionPreview(questionId)));
+  }
+
+  getTopicsBySubject(subjectId: number): Observable<LookupOption[]> {
+    return this.http.get<LookupOption[]>(`http://localhost:8080/api/topics/subject/${subjectId}`);
+  }
+
+  getChaptersByTopic(topicId: number): Observable<LookupOption[]> {
+    return this.http.get<LookupOption[]>(`http://localhost:8080/api/chapters/topic/${topicId}`);
+  }
+}
+

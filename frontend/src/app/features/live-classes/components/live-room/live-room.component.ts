@@ -1036,7 +1036,12 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       this.pollError = 'This poll is closed.';
       return;
     }
-    this.api.votePoll(pollId, { option }).subscribe({
+    const studentId = Number(this.currentUserId) || 0;
+    if (studentId <= 0) {
+      this.pollError = 'Student profile not found. Please rejoin the class.';
+      return;
+    }
+    this.api.votePoll(pollId, { option, studentId }).subscribe({
       next: (updated) => {
         this.replacePoll(updated);
         this.pollError = '';
@@ -1709,7 +1714,11 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     if (this.isTeacher || this.classId <= 0) {
       return;
     }
-    this.api.joinClassAsStudent(this.classId).subscribe({
+    const studentId = Number(this.currentUserId) || 0;
+    if (studentId <= 0) {
+      return;
+    }
+    this.api.joinClassAsStudent(this.classId, studentId).subscribe({
       next: () => undefined,
       error: () => undefined,
     });
@@ -1724,7 +1733,11 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     if (this.isTeacher || this.classId <= 0) {
       return;
     }
-    this.api.leaveClassAsStudent(this.classId).subscribe({
+    const studentId = Number(this.currentUserId) || 0;
+    if (studentId <= 0) {
+      return;
+    }
+    this.api.leaveClassAsStudent(this.classId, studentId).subscribe({
       next: () => undefined,
       error: () => undefined,
     });
@@ -2231,6 +2244,8 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
    * Output: Returns Promise<void>.
    */
   private async stopScreenShare(recoverCamera = true): Promise<void> {
+    const micWasOn = this.micOn;
+    const cameraWasOn = this.cameraOn;
     this.screenShareStream?.getTracks().forEach((track) => track.stop());
     this.screenShareStream = undefined;
     this.screenSharing = false;
@@ -2240,9 +2255,19 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
 
     await this.ensureLocalMedia(true);
+    const audioTrack = this.localStream?.getAudioTracks()[0];
+    if (audioTrack) {
+      audioTrack.enabled = micWasOn;
+      await this.switchOutgoingAudioTrack(audioTrack);
+      this.micOn = micWasOn;
+    }
     const cameraTrack = this.localStream?.getVideoTracks()[0];
     if (cameraTrack) {
       await this.replaceLocalVideoTrack(cameraTrack);
+    }
+    if (this.localVideoTrack) {
+      this.localVideoTrack.mediaStreamTrack.enabled = cameraWasOn;
+      this.cameraOn = cameraWasOn;
     }
   }
 

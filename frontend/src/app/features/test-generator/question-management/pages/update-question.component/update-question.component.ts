@@ -180,7 +180,7 @@ export class UpdateQuestionComponent implements OnInit {
 
   this.courseService.getSubjectsByExam(q.courseId)
     .subscribe(subjects => {
-
+      console.log(subjects)
       this.subjects.set(subjects);
 
       this.form.patchValue({
@@ -255,7 +255,7 @@ export class UpdateQuestionComponent implements OnInit {
 
   updateQuestion() {
 
-    if (this.form.invalid) return;
+    //if (this.form.invalid) return;
 
     const type = this.form.value.questionType;
 
@@ -295,6 +295,7 @@ export class UpdateQuestionComponent implements OnInit {
       status: 'ACTIVE'
 
     };
+    console.log("djfhs");
 
     if (type === 'MCQ' || type === 'MSQ') {
       payload.options = this.form.value.options;
@@ -311,6 +312,7 @@ export class UpdateQuestionComponent implements OnInit {
     }
 
     if (type === 'NUMERICAL') {
+      console.log("jdhf");
       payload.numericalMin = this.form.value.minAnswer;
       payload.numericalMax = this.form.value.maxAnswer;
     }
@@ -345,3 +347,10 @@ export class UpdateQuestionComponent implements OnInit {
   }
 
 }
+      
+
+
+
+
+
+

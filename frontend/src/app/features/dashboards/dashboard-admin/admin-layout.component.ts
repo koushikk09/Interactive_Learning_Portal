@@ -75,7 +75,9 @@ private restoreProfile() {
   sessionStorage.removeItem('role');
   this.router.navigate(['/login']);
 }
-
+goToTests() {
+  this.router.navigate(['/admin/test-generator/scheduled-tests']);
+}
 
   ngOnDestroy(){}
 }
