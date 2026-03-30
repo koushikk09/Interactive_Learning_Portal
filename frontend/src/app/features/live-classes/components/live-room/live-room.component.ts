@@ -152,6 +152,7 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
   chatInput = '';
   reactionFeed: ReactionItem[] = [];
   readonly quickReactions = ['👍', '👏', '❤️', '😂', '😮'];
+  hasRemoteVideo = false;
 
   protected readonly route = inject(ActivatedRoute);
   protected readonly router = inject(Router);
@@ -167,6 +168,7 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
 
   private classId = 0;
   private currentUserId = 0;
+  private currentStudentId = 0;
   private wasLiveDuringSession = false;
   private quizRedirected = false;
   private autoJoinTriggered = false;
@@ -213,6 +215,7 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     const profileName = this.profileService.getProfile()?.fullName?.trim() || '';
     this.displayName = (user.userName || '').trim() || profileName || (this.isTeacher ? 'Teacher' : 'Student');
     this.currentUserId = Number(user.userId) || 0;
+    this.currentStudentId = Number(sessionStorage.getItem('studentId')) || 0;
     if (profileName && profileName !== user.userName) {
       this.session.setSession({
         ...user,
@@ -279,6 +282,18 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
    */
   get roomSubtitle(): string {
     return this.subjectName || (this.isTeacher ? 'Teacher room' : 'Student room');
+  }
+
+  /**
+   * Purpose: Gets whether the host overlay should be visible.
+   * Inputs: None.
+   * Output: Returns boolean.
+   */
+  get showHostOverlay(): boolean {
+    if (this.isTeacher && this.screenSharing) {
+      return false;
+    }
+    return !this.hasRemoteVideo;
   }
 
   /**
@@ -1036,12 +1051,9 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       this.pollError = 'This poll is closed.';
       return;
     }
-    const studentId = Number(this.currentUserId) || 0;
-    if (studentId <= 0) {
-      this.pollError = 'Student profile not found. Please rejoin the class.';
-      return;
-    }
-    this.api.votePoll(pollId, { option, studentId }).subscribe({
+    const studentId = Number(this.currentStudentId) || 0;
+    const payload = studentId > 0 ? { option, studentId } : { option };
+    this.api.votePoll(pollId, payload).subscribe({
       next: (updated) => {
         this.replacePoll(updated);
         this.pollError = '';
@@ -1418,6 +1430,9 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
    */
   private attachRemoteTrack(track: RemoteTrack): void {
     const mediaTrack = track.mediaStreamTrack;
+    if (mediaTrack?.kind === 'video') {
+      this.hasRemoteVideo = true;
+    }
     this.attachRemoteMediaTrack(mediaTrack);
   }
 
@@ -1440,6 +1455,10 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       this.remoteStream.addTrack(mediaTrack);
     }
 
+    if (mediaTrack.kind === 'video') {
+      this.hasRemoteVideo = true;
+    }
+
     if (this.remoteVideo?.nativeElement) {
       this.remoteVideo.nativeElement.srcObject = this.remoteStream;
       this.remoteVideo.nativeElement.muted = !!this.isTeacher;
@@ -1458,6 +1477,9 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     const existing = this.remoteStream.getTracks().find((t) => t.id === mediaTrack.id);
     if (existing) {
       this.remoteStream.removeTrack(existing);
+    }
+    if (!this.remoteStream.getVideoTracks().length) {
+      this.hasRemoteVideo = false;
     }
   }
 
@@ -1714,11 +1736,8 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     if (this.isTeacher || this.classId <= 0) {
       return;
     }
-    const studentId = Number(this.currentUserId) || 0;
-    if (studentId <= 0) {
-      return;
-    }
-    this.api.joinClassAsStudent(this.classId, studentId).subscribe({
+    const studentId = Number(this.currentStudentId) || 0;
+    this.api.joinClassAsStudent(this.classId, studentId > 0 ? studentId : undefined).subscribe({
       next: () => undefined,
       error: () => undefined,
     });
@@ -1733,11 +1752,8 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     if (this.isTeacher || this.classId <= 0) {
       return;
     }
-    const studentId = Number(this.currentUserId) || 0;
-    if (studentId <= 0) {
-      return;
-    }
-    this.api.leaveClassAsStudent(this.classId, studentId).subscribe({
+    const studentId = Number(this.currentStudentId) || 0;
+    this.api.leaveClassAsStudent(this.classId, studentId > 0 ? studentId : undefined).subscribe({
       next: () => undefined,
       error: () => undefined,
     });
@@ -2726,6 +2742,7 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       this.remoteStream?.removeTrack(t);
     });
     this.remoteStream = undefined;
+    this.hasRemoteVideo = false;
     if (!this.isTeacher && this.remoteVideo?.nativeElement) {
       this.remoteVideo.nativeElement.srcObject = null;
     }
