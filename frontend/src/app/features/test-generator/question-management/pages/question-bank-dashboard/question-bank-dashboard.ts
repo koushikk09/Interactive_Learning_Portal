@@ -1,4 +1,4 @@
-import { Component, signal, computed, effect } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { QuestionService } from '../../services/question.service';
@@ -18,7 +18,8 @@ interface QuestionBank {
   selector: 'app-question-bank-dashboard',
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './question-bank-dashboard.html'
+  templateUrl: './question-bank-dashboard.html',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class QuestionBankDashboard {
 
@@ -41,7 +42,6 @@ export class QuestionBankDashboard {
   ngOnInit() {
     this.questionService.getQuestionSummary().subscribe({
       next: (res) => {
-        console.log(res);
         this.summary.set(res);
       },
       error: (err) => {

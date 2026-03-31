@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import jakarta.servlet.http.HttpServletRequest;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -57,6 +58,91 @@ public class LiveKitTokenService {
  */
     public String getLiveKitUrl() {
         return liveKitUrl;
+    }
+
+/**
+ * Purpose: Resolves public LiveKit URL for the current request context.
+ * Inputs: HttpServletRequest request
+ * Output: String
+ */
+    public String resolveLiveKitUrl(HttpServletRequest request) {
+        URI base;
+        try {
+            base = URI.create(liveKitUrl);
+        } catch (Exception ex) {
+            return liveKitUrl;
+        }
+
+        String baseHost = base.getHost();
+        String requestHost = forwardedHost(request);
+        String host = baseHost;
+        if (requestHost != null && !requestHost.isBlank() && isLocalhost(baseHost)) {
+            host = requestHost;
+        }
+
+        String scheme = base.getScheme();
+        String forwardedProto = forwardedProto(request);
+        if (forwardedProto != null && !forwardedProto.isBlank()) {
+            String normalizedProto = forwardedProto.toLowerCase();
+            if ("https".equals(normalizedProto)) {
+                scheme = "wss";
+            } else if ("http".equals(normalizedProto)) {
+                scheme = "ws";
+            }
+        }
+
+        int port = base.getPort();
+        if (port < 1) {
+            Integer forwardedPort = forwardedPort(request);
+            if (forwardedPort != null && forwardedPort > 0) {
+                port = forwardedPort;
+            } else {
+                port = "wss".equalsIgnoreCase(scheme) ? 443 : 7880;
+            }
+        }
+
+        try {
+            return new URI(scheme, null, host, port, null, null, null).toString();
+        } catch (Exception ex) {
+            return liveKitUrl;
+        }
+    }
+
+    private static boolean isLocalhost(String host) {
+        if (host == null) return true;
+        String value = host.trim().toLowerCase();
+        return value.isBlank()
+                || "localhost".equals(value)
+                || "127.0.0.1".equals(value)
+                || "::1".equals(value);
+    }
+
+    private static String forwardedHost(HttpServletRequest request) {
+        String header = request.getHeader("X-Forwarded-Host");
+        if (header != null && !header.isBlank()) {
+            return header.split(",")[0].trim().replaceAll(":\\d+$", "");
+        }
+        return request.getServerName();
+    }
+
+    private static String forwardedProto(HttpServletRequest request) {
+        String header = request.getHeader("X-Forwarded-Proto");
+        if (header != null && !header.isBlank()) {
+            return header.split(",")[0].trim();
+        }
+        return request.isSecure() ? "https" : "http";
+    }
+
+    private static Integer forwardedPort(HttpServletRequest request) {
+        String header = request.getHeader("X-Forwarded-Port");
+        if (header != null && !header.isBlank()) {
+            try {
+                return Integer.parseInt(header.split(",")[0].trim());
+            } catch (NumberFormatException ex) {
+                return null;
+            }
+        }
+        return null;
     }
 
 /**

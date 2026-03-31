@@ -59,7 +59,7 @@ public class RoleBasedLiveKitController {
         String role = "teacher";
         String token = tokenService.issueToken(classId, roomId, userId, userName, role, actor.getId(), role);
         return Map.of(
-                "url", tokenService.getLiveKitUrl(),
+                "url", tokenService.resolveLiveKitUrl(request),
                 "token", token,
                 "identity", tokenService.buildIdentity(userId, role)
         );
@@ -77,7 +77,7 @@ public class RoleBasedLiveKitController {
         String role = "teacher";
         String token = tokenService.issueToken(body.classId(), body.roomId(), body.userId(), body.userName(), role, actor.getId(), role);
         return Map.of(
-                "url", tokenService.getLiveKitUrl(),
+                "url", tokenService.resolveLiveKitUrl(request),
                 "token", token,
                 "identity", tokenService.buildIdentity(body.userId(), role)
         );
@@ -98,7 +98,7 @@ public class RoleBasedLiveKitController {
         String role = "student";
         String token = tokenService.issueToken(classId, roomId, userId, userName, role, actor.getId(), role);
         return Map.of(
-                "url", tokenService.getLiveKitUrl(),
+                "url", tokenService.resolveLiveKitUrl(request),
                 "token", token,
                 "identity", tokenService.buildIdentity(userId, role)
         );
@@ -116,7 +116,7 @@ public class RoleBasedLiveKitController {
         String role = "student";
         String token = tokenService.issueToken(body.classId(), body.roomId(), body.userId(), body.userName(), role, actor.getId(), role);
         return Map.of(
-                "url", tokenService.getLiveKitUrl(),
+                "url", tokenService.resolveLiveKitUrl(request),
                 "token", token,
                 "identity", tokenService.buildIdentity(body.userId(), role)
         );

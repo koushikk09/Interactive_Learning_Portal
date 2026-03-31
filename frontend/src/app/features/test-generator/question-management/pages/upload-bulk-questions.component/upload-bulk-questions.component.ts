@@ -169,8 +169,12 @@ const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
     }
 
     this.questionService.bulkUpload(formData).subscribe({
-      next: res => alert(res.message || "Upload successful"),
-      error: err => console.error("Upload error", err)
+      next: res => {
+        alert(res.message || "Upload successful");
+      },
+      error: err => {
+        console.error("Upload error", err);
+      }
     });
 
   }

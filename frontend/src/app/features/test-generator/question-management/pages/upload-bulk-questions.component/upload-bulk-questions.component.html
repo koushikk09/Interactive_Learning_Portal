@@ -1,144 +1,154 @@
-<div class="min-h-screen bg-gray-100 py-10 px-4">
-  <div class="max-w-3xl mx-auto bg-white shadow-xl rounded-2xl p-8">
+<div class="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
+  <div class="mx-auto max-w-6xl">
+    <div class="mb-6 rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-[0.24em] text-sky-600">
+        Question Builder
+      </p>
+      <h1 class="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">
+        Upload Questions from PDF
+      </h1>
+      <p class="mt-2 max-w-3xl text-sm text-slate-600">
+        Match the PDF to the right exam, subject, topic, and chapter. The PDF is checked and saved right away after you upload it.
+      </p>
+    </div>
 
-    <h2 class="text-2xl font-bold mb-6">
-       Upload Questions (PDF)
-    </h2>
+    <form [formGroup]="form" (ngSubmit)="upload()" class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="space-y-6">
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 class="text-lg font-semibold text-slate-900">1. Exam Mapping</h2>
+          <p class="mt-1 text-sm text-slate-500">Pick the exact exam, subject, topic, and chapter for this PDF import.</p>
 
-    <form [formGroup]="form" (ngSubmit)="upload()" class="space-y-6">
+          <div class="mt-5 grid gap-4 md:grid-cols-2">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Exam</label>
+              <select formControlName="courseName" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="">Select Exam</option>
+                @for (course of courses(); track course.id) {
+                  <option [value]="course.id">{{ course.name }}</option>
+                }
+              </select>
+            </div>
 
-    <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Subject</label>
+              <select formControlName="subjectName" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="">Select Subject</option>
+                @for (subject of subjects(); track subject.id) {
+                  <option [value]="subject.id">{{ subject.name }}</option>
+                }
+              </select>
+            </div>
 
- 
-  
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Topic</label>
+              <select formControlName="topicName" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="">Select Topic</option>
+                @for (topic of topics(); track topic.id) {
+                  <option [value]="topic.id">{{ topic.name }}</option>
+                }
+              </select>
+            </div>
 
-</div>
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Chapter</label>
+              <select formControlName="chapterName" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="">Select Chapter</option>
+                @for (chapter of chapters(); track chapter.id) {
+                  <option [value]="chapter.id">{{ chapter.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </section>
 
-  <div class="grid grid-cols-2 gap-4">
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 class="text-lg font-semibold text-slate-900">2. PDF Upload</h2>
+          <p class="mt-1 text-sm text-slate-500">Upload a PDF that contains the questions in your supported format.</p>
 
-        <!-- COURSE -->
-        <div>
-          <label class="block text-sm font-medium mb-2">Course Name</label>
-          <select formControlName="courseName" class="w-full rounded-lg border p-2">
-            <option value="">Select Course</option>
+          <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Upload File</label>
+              <label class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center hover:border-sky-300 hover:bg-sky-50">
+                <input
+                  type="file"
+                  accept=".pdf"
+                  (change)="onFileSelected($event)"
+                  class="hidden">
+                <span class="text-sm font-medium text-slate-700">Choose PDF file</span>
+                <span class="mt-1 text-xs text-slate-500">Only PDF files are supported</span>
+              </label>
 
-            @for (course of courses(); track course.id) {
-            <option [value]="course.id">
-              {{ course.name }}
-            </option>
-            }
+              @if (selectedFile) {
+                <div class="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
+                  Selected file: <span class="font-semibold">{{ selectedFile.name }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </section>
 
-          </select>
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 class="text-lg font-semibold text-slate-900">3. Settings</h2>
 
-          @if (form.get('courseName')?.touched && form.get('courseName')?.invalid) {
-          <p class="text-red-500 text-sm mt-1">Course is required</p>
-          }
-        </div>
+          <div class="mt-5 grid gap-4 md:grid-cols-2">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Difficulty</label>
+              <select formControlName="difficulty" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="EASY">Easy</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HARD">Hard</option>
+              </select>
+            </div>
 
-        <!-- SUBJECT -->
-        <div>
-          <label class="block text-sm font-medium mb-2">Subject Name</label>
-          <select formControlName="subjectName" class="w-full rounded-lg border p-2">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Marks</label>
+              <input type="number" formControlName="marks" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+            </div>
+          </div>
 
-            <option value="">Select Subject</option>
-
-            @for (subject of subjects(); track subject.id) {
-            <option [value]="subject.id">
-              {{ subject.name }}
-            </option>
-            }
-
-          </select>
-
-          @if (form.get('subjectName')?.touched && form.get('subjectName')?.invalid) {
-          <p class="text-red-500 text-sm mt-1">Subject is required</p>
-          }
-        </div>
-
-        <!-- TOPIC -->
-        <div>
-          <label class="block text-sm font-medium mb-2">Topic Name</label>
-          <select formControlName="topicName" class="w-full rounded-lg border p-2">
-
-            <option value="">Select Topic</option>
-
-            @for (topic of topics(); track topic.id) {
-            <option [value]="topic.id">
-              {{ topic.name }}
-            </option>
-            }
-
-          </select>
-
-          @if (form.get('topicName')?.touched && form.get('topicName')?.invalid) {
-          <p class="text-red-500 text-sm mt-1">Topic is required</p>
-          }
-        </div>
-
-        <!-- CHAPTER -->
-        <div>
-          <label class="block text-sm font-medium mb-2">Chapter Name</label>
-
-          <select formControlName="chapterName" class="w-full rounded-lg border p-2">
-
-            <option value="">Select Chapter</option>
-
-            @for (chapter of chapters(); track chapter.id) {
-            <option [value]="chapter.id">
-              {{ chapter.name }}
-            </option>
-            }
-
-          </select>
-
-          @if (form.get('chapterName')?.touched && form.get('chapterName')?.invalid) {
-          <p class="text-red-500 text-sm mt-1">Chapter is required</p>
-          }
-
-        </div>
-
+          <label class="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+            <input type="checkbox" formControlName="persist" class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+            Save imported questions directly into the question bank
+          </label>
+        </section>
       </div>
 
+      <div class="space-y-6">
+        <section class="rounded-2xl border border-sky-200 bg-sky-600 p-6 text-white shadow-sm">
+          <h2 class="text-lg font-semibold">Upload</h2>
+          <p class="mt-2 text-sm text-sky-100">
+            Review the mapping, then start the import.
+          </p>
 
-      <!-- DIFFICULTY -->
-      <div>
-        <label class="block text-sm mb-2">Difficulty</label>
+          <button
+            type="submit"
+            class="mt-5 w-full rounded-xl bg-white px-4 py-3 text-sm font-semibold text-sky-700 disabled:cursor-not-allowed disabled:opacity-70">
+            Upload PDF
+          </button>
+        </section>
 
-        <select formControlName="difficulty"
-                class="w-full border rounded-lg p-2">
-
-          <option value="EASY">EASY</option>
-          <option value="MEDIUM">MEDIUM</option>
-          <option value="HARD">HARD</option>
-
-        </select>
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 class="text-lg font-semibold text-slate-900">Quick Check</h2>
+          <div class="mt-4 space-y-3 text-sm text-slate-600">
+            <div class="flex items-center justify-between">
+              <span>Exam selected</span>
+              <span class="font-medium text-slate-900">{{ form.value.courseName ? 'Yes' : 'No' }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span>Subject selected</span>
+              <span class="font-medium text-slate-900">{{ form.value.subjectName ? 'Yes' : 'No' }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span>Topic selected</span>
+              <span class="font-medium text-slate-900">{{ form.value.topicName ? 'Yes' : 'No' }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span>Chapter selected</span>
+              <span class="font-medium text-slate-900">{{ form.value.chapterName ? 'Yes' : 'No' }}</span>
+            </div>
+          </div>
+        </section>
       </div>
-
-      <!-- FILE -->
-      <div>
-        <label class="block text-sm mb-2">Upload PDF</label>
-
-        <input type="file"
-               accept=".pdf"
-               (change)="onFileSelected($event)"
-               class="w-full border rounded-lg p-3 bg-gray-50">
-      </div>
-
-      @if(selectedFile){
-        <div class="bg-blue-50 p-3 rounded text-sm">
-          Selected File : {{selectedFile.name}}
-        </div>
-      }
-
-      <!-- SUBMIT -->
-      <button type="submit"
-              class="w-full bg-blue-600 text-white py-3 rounded-xl">
-
-        Upload & Process PDF
-
-      </button>
-
     </form>
-
   </div>
 </div>

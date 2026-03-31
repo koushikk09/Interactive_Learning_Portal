@@ -64,6 +64,10 @@ public class QuestionService {
         this.catalogService = catalogService;
         this.jdbcTemplate = jdbcTemplate;
     }
+
+    public CatalogService getCatalogService() {
+        return catalogService;
+    }
  
     // Purpose: Handles the saveQuestion operation for this feature.
     // Inputs: Question question

@@ -10,6 +10,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +27,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class LiveClassExceptionHandler {
 
 // Section: Fields and dependencies
+
+    private static final Logger log = LoggerFactory.getLogger(LiveClassExceptionHandler.class);
 
 /**
  * Purpose: Handles not found.
@@ -116,7 +120,12 @@ public class LiveClassExceptionHandler {
  */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
-        return buildResponse("Internal server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        log.error("Unhandled liveclass error", ex);
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            message = ex.getClass().getSimpleName();
+        }
+        return buildResponse(message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
 /**

@@ -106,35 +106,54 @@ export class UpdateQuestionComponent implements OnInit {
   /* ---------------- GET QUESTION ---------------- */
 
   loadQuestion() {
-
     this.questionService.getQuestionById(this.questionId)
-      .subscribe((q: any) => {
+      .pipe(
+        switchMap((q: any) =>
+          forkJoin({
+            courses: this.courseService.getAllCourses(),
+            subjects: this.courseService.getSubjectsByExam(q.courseId),
+            topics: this.courseService.getTopicsBySubject(q.subjectId),
+            chapters: this.courseService.getChaptersByTopic(q.topicId)
+          }).pipe(
+            map(lookups => ({ q, ...lookups }))
+          )
+        )
+      )
+      .subscribe({
+        next: ({ q, courses, subjects, topics, chapters }) => {
+          this.courses.set(courses);
+          this.subjects.set(subjects);
+          this.topics.set(topics);
+          this.chapters.set(chapters);
 
-        console.log('Loaded question:', q);
+          this.patchQuestionFields(q);
 
-        /* Patch basic fields */
-        this.patchQuestionFields(q);
-
-        /* Clear options before adding */
-        this.options.clear();
-        this.optionPreviews = {};
-
-        if (q.options) {
-          q.options.forEach((opt: any, index: number) => {
-            this.options.push(
-              this.fb.group({
-                optionText: [opt.optionText, Validators.required],
-                optionImage: [null],
-                correct: [opt.correct]
-              })
-            );
-            this.optionPreviews[index] = opt.optionImageUrl ?? null;
+          this.form.patchValue({
+            courseName: q.courseId,
+            subjectName: q.subjectId,
+            topicName: q.topicId,
+            chapterName: q.chapterId
           });
+
+          this.options.clear();
+          this.optionPreviews = {};
+
+          if (q.options) {
+            q.options.forEach((opt: any, index: number) => {
+              this.options.push(
+                this.fb.group({
+                  optionText: [opt.optionText, Validators.required],
+                  optionImage: [null],
+                  correct: [opt.correct]
+                })
+              );
+              this.optionPreviews[index] = opt.optionImageUrl ?? null;
+            });
+          }
+        },
+        error: (err) => {
+          console.error('Failed to load question details', err);
         }
-
-        /* 🔥 CLEAN DEPENDENT DROPDOWN FLOW */
-        this.loadCourses(q);
-
       });
 
   }
@@ -154,76 +173,6 @@ export class UpdateQuestionComponent implements OnInit {
     });
 
   }
-
-  /* ---------------- COURSES ---------------- */
-
-  loadCourses(q: any) {
-    this.courseService.getAllCourses().subscribe(courses => {
-
-  this.courses.set(courses);
-
-  this.form.patchValue({
-    courseName: q.courseId   // ⚠️ storing ID
-  });
-
-  this.loadSubjects(q);
-
-});
-  }
-
-  /* ---------------- SUBJECTS ---------------- */
-
-  loadSubjects(q: any) {
-
-  this.courseService.getSubjectsByExam(q.courseId)
-    .subscribe(subjects => {
-      console.log(subjects)
-      this.subjects.set(subjects);
-
-      this.form.patchValue({
-        subjectName: q.subjectId
-      });
-
-      this.loadTopics(q);
-
-    });
-
-}
-  /* ---------------- TOPICS ---------------- */
-
-  loadTopics(q: any) {
-
-  this.courseService.getTopicsBySubject(q.subjectId)
-    .subscribe(topics => {
-
-      this.topics.set(topics);
-
-      this.form.patchValue({
-        topicName: q.topicId
-      });
-
-      this.loadChapters(q);
-
-    });
-
-}
-
-  /* ---------------- CHAPTERS ---------------- */
-
- loadChapters(q: any) {
-
-  this.courseService.getChaptersByTopic(q.topicId)
-    .subscribe(chapters => {
-
-      this.chapters.set(chapters);
-
-      this.form.patchValue({
-        chapterName: q.chapterId
-      });
-
-    });
-
-}
 
   /* ---------------- MCQ SINGLE SELECT ---------------- */
 
