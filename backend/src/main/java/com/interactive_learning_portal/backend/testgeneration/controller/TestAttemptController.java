@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.testgeneration.dto.SubmitAnswerRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.SubmitTestRequest;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
@@ -47,10 +50,12 @@ public class TestAttemptController {
 
     @PostMapping("/start/{testId}")
     // Purpose: Handles the startTest operation for this feature.
-    // Inputs: Long testId
+    // Inputs: Long testId, CustomUserDetails userDetails
     // Output: ResponseEntity<TestAttempt>
-    public ResponseEntity<TestAttempt> startTest(@PathVariable Long testId) {
-        return ResponseEntity.ok(attemptService.startTestAttempt(testId));
+    public ResponseEntity<TestAttempt> startTest(
+            @PathVariable Long testId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(attemptService.startTestAttempt(testId, userDetails));
     }
 
     @GetMapping("/{attemptId}/questions")

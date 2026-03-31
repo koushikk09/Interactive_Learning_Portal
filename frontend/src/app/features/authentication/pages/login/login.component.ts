@@ -63,6 +63,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
   // LOGIN 
   login() {
+    sessionStorage.clear();
     this.loginError = '';
 
     if (!this.email || !this.password) {

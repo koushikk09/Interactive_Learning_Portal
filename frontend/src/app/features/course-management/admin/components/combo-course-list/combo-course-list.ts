@@ -1,6 +1,7 @@
 import { Component, Signal, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import { ComboCourseService } from '../../services/combo-course';
 import { Course } from '../../models/admin-course';
@@ -37,7 +38,7 @@ export class ComboCourseListComponent {
     this.selectedExamId.set(val);
   }
 
-  constructor(private service: ComboCourseService) {
+  constructor(private service: ComboCourseService, private router: Router) {
     this.fetchExams();
 
     // Fetch courses whenever selectedExamId changes
@@ -51,7 +52,8 @@ export class ComboCourseListComponent {
 
       this.service.getCoursesByExam(examId).subscribe({
         next: (res: Course[]) => {
-          this.courses.set(res.filter(c => c.isActive));
+          // include all courses even if inactive (admin may want to combo-publish later)
+          this.courses.set(res || []);
           this.loading.set(false);
         },
         error: (err) => {
@@ -113,5 +115,6 @@ export class ComboCourseListComponent {
 
   closePage() {
     this.close.emit();
+    this.router.navigate(['/admin/courses']);
   }
 }

@@ -8,6 +8,8 @@ package com.interactive_learning_portal.backend.testgeneration.service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,8 +24,13 @@ import com.interactive_learning_portal.backend.coursemanagement.repository.Subje
 @Service
 public class CatalogService {
 
+    private static final long LOOKUP_CACHE_TTL_MILLIS = 60_000L;
+
     private final SubjectRepository subjectRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final ConcurrentMap<Long, CachedValue<List<Topic>>> topicsCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, CachedValue<List<Chapter>>> chaptersCache = new ConcurrentHashMap<>();
+    private volatile CachedValue<List<Subject>> subjectsCache;
 
     public CatalogService(SubjectRepository subjectRepository,
             JdbcTemplate jdbcTemplate) {
@@ -35,7 +42,19 @@ public class CatalogService {
     // Inputs: None
     // Output: List<Subject>
     public List<Subject> getAllSubjects() {
-        return subjectRepository.findAll();
+        CachedValue<List<Subject>> cached = subjectsCache;
+        long now = System.currentTimeMillis();
+        if (cached != null && cached.isFresh(now)) {
+            return cached.value();
+        }
+        synchronized (this) {
+            cached = subjectsCache;
+            now = System.currentTimeMillis();
+            if (cached == null || !cached.isFresh(now)) {
+                subjectsCache = new CachedValue<>(subjectRepository.findAll(), now);
+            }
+            return subjectsCache.value();
+        }
     }
 
     // Purpose: Handles the getTopicsBySubject operation for this feature.
@@ -43,7 +62,12 @@ public class CatalogService {
     // Output: List<Topic>
     public List<Topic> getTopicsBySubject(Long subjectId) {
         validateSubject(subjectId);
-        return jdbcTemplate.query(
+        CachedValue<List<Topic>> cached = topicsCache.get(subjectId);
+        long now = System.currentTimeMillis();
+        if (cached != null && cached.isFresh(now)) {
+            return cached.value();
+        }
+        List<Topic> topics = jdbcTemplate.query(
                 "SELECT t.id, t.name AS title " +
                         "FROM TOPICS t " +
                         "WHERE t.subject_id = ? " +
@@ -56,6 +80,8 @@ public class CatalogService {
                 },
                 subjectId
         );
+        topicsCache.put(subjectId, new CachedValue<>(List.copyOf(topics), now));
+        return topics;
     }
 
     // Purpose: Handles the getTopicsBySubjectName operation for this feature.
@@ -74,7 +100,12 @@ public class CatalogService {
     // Output: List<Chapter>
     public List<Chapter> getChaptersByTopic(Long subjectId, Long topicId) {
         validateSubjectAndTopic(subjectId, topicId);
-        return jdbcTemplate.query(
+        CachedValue<List<Chapter>> cached = chaptersCache.get(topicId);
+        long now = System.currentTimeMillis();
+        if (cached != null && cached.isFresh(now)) {
+            return cached.value();
+        }
+        List<Chapter> chapters = jdbcTemplate.query(
                 "SELECT c.id, c.name AS title " +
                         "FROM CHAPTERS c " +
                         "WHERE c.topic_id = ? " +
@@ -87,6 +118,8 @@ public class CatalogService {
                 },
                 topicId
         );
+        chaptersCache.put(topicId, new CachedValue<>(List.copyOf(chapters), now));
+        return chapters;
     }
 
     // Purpose: Handles the getChaptersBySubjectAndTopic operation for this feature.
@@ -472,5 +505,11 @@ public class CatalogService {
                                    String chapterTitle,
                                    Long topicId,
                                    String topicTitle) {
+    }
+
+    private record CachedValue<T>(T value, long loadedAt) {
+        private boolean isFresh(long now) {
+            return now - loadedAt < LOOKUP_CACHE_TTL_MILLIS;
+        }
     }
 }

@@ -14,6 +14,7 @@ interface Question {
   questionText: string;
   hint?: string;
   solution?: string;
+  correctOptionId?: number;
   options: Option[];
 }
 
@@ -41,6 +42,8 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
   showHint = false;
   showSolution = false;
 
+  answeredQuestions = new Set<number>();
+
   timeLeft = 25 * 60;
   timerInterval: any;
   isSubmitting = false;
@@ -57,7 +60,7 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
   }
 
   get attemptedCount(): number {
-    return Object.keys(this.selectedAnswers).length;
+    return this.answeredQuestions.size;
   }
 
   get progressPercent(): number {
@@ -111,7 +114,7 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
       } else {
 
         this.stopTimer();
-        this.submitTest(); // auto submit
+        this.submitTest();
 
       }
 
@@ -134,20 +137,16 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
     this.practiceTestsService.getTest(this.testId).subscribe(res => {
 
       this.response = res;
-
-      console.log("API RESPONSE:", res);
+      console.log("Test Attempt Response:", res);
 
       this.questions = res.testAttemptQuestions.map((q: any) => ({
 
         attemptQuestionId: q.id,
-
         questionId: q.question.id,
-
         questionText: q.question.questionText,
-
         hint: q.hint,
-
         solution: q.question.solution,
+        correctOptionId: q.question.correctOptionId,
 
         options: q.question.options.map((opt: any) => ({
           optionId: opt.id,
@@ -166,7 +165,11 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
 
   selectAnswer(optionId: number) {
 
-    this.selectedAnswers[this.currentQuestion.questionId] = optionId;
+    const qId = this.currentQuestion.questionId;
+
+    this.selectedAnswers[qId] = optionId;
+
+    this.answeredQuestions.add(this.currentQuestionIndex);
 
   }
 
@@ -174,6 +177,46 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
 
     return this.selectedAnswers[this.currentQuestion.questionId] === optionId;
 
+  }
+
+  isCorrect(optionId: number) {
+
+    return (
+      this.selectedAnswers[this.currentQuestion.questionId] &&
+      optionId === this.currentQuestion.correctOptionId
+    );
+
+  }
+
+  isWrong(optionId: number) {
+
+    return (
+      this.isSelected(optionId) &&
+      optionId !== this.currentQuestion.correctOptionId
+    );
+
+  }
+
+  isAnswerRevealed(): boolean {
+    return this.selectedAnswers[this.currentQuestion.questionId] != null;
+  }
+
+  getSelectedAnswer(): Option | null {
+    const selectedOptionId = this.selectedAnswers[this.currentQuestion.questionId];
+
+    return this.currentQuestion.options.find(option => option.optionId === selectedOptionId) ?? null;
+  }
+
+  getCorrectAnswer(): Option | null {
+    return this.currentQuestion.options.find(
+      option => option.optionId === this.currentQuestion.correctOptionId
+    ) ?? null;
+  }
+
+  isCurrentSelectionCorrect(): boolean {
+    const selectedOptionId = this.selectedAnswers[this.currentQuestion.questionId];
+
+    return selectedOptionId != null && selectedOptionId === this.currentQuestion.correctOptionId;
   }
 
   nextQuestion() {
@@ -195,6 +238,14 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
       this.resetView();
 
     }
+
+  }
+
+  goToQuestion(index: number) {
+
+    this.currentQuestionIndex = index;
+
+    this.resetView();
 
   }
 
@@ -226,6 +277,7 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
   }
 
   submitTest(): void {
+
     if (this.isSubmitting || !this.response?.id) {
       return;
     }
@@ -240,19 +292,13 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
         selectedOptionId: this.selectedAnswers[q.questionId]
       }));
 
-    const payload = {
-      answers
-    };
-
-    console.log("Submitting Practice Test:", payload);
+    const payload = { answers };
 
     this.practiceTestsService
       .submitTest(payload, this.response?.id)
       .subscribe({
 
         next: (res) => {
-
-          console.log("Practice Test Result:", res);
 
           this.router.navigate(
             ['/exam/practice-test', this.testId, 'results', res.id],

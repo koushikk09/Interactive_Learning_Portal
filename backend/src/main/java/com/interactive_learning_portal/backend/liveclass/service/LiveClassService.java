@@ -482,7 +482,8 @@ public class LiveClassService {
  */
     public List<LiveClassSummaryResponse> getSessionSummaries(LiveClassStatus status) {
         List<LiveClass> classes = status == null ? liveRepo.findAll() : liveRepo.findByStatus(status);
-        return classes.stream().map(this::toSummary).toList();
+        // Skip per-class counts for list screens to keep response time low.
+        return classes.stream().map(liveClass -> toSummary(liveClass, false)).toList();
     }
 
 /**
@@ -491,6 +492,15 @@ public class LiveClassService {
  * Output: LiveClassSummaryResponse
  */
     private LiveClassSummaryResponse toSummary(LiveClass liveClass) {
+        return toSummary(liveClass, true);
+    }
+
+    /**
+     * Purpose: Converts to summary with optional counts for faster list loading.
+     * Inputs: LiveClass liveClass, boolean includeCounts
+     * Output: LiveClassSummaryResponse
+     */
+    private LiveClassSummaryResponse toSummary(LiveClass liveClass, boolean includeCounts) {
         Long liveClassId = liveClass.getId();
         LiveClassSummaryResponse summary = new LiveClassSummaryResponse();
         summary.setLiveClassId(liveClassId);
@@ -502,9 +512,15 @@ public class LiveClassService {
         summary.setScheduledTime(liveClass.getScheduledTime());
         summary.setDurationMinutes(liveClass.getDurationMinutes());
         summary.setIsLive(liveClass.getIsLive());
-        summary.setPollCount(pollRepo.countByLiveClass_Id(liveClassId));
-        summary.setQuizCount(quizRepo.countByLiveClass_Id(liveClassId));
-        summary.setActiveQuizCount(quizRepo.countByLiveClass_IdAndIsActiveTrue(liveClassId));
+        if (includeCounts) {
+            summary.setPollCount(pollRepo.countByLiveClass_Id(liveClassId));
+            summary.setQuizCount(quizRepo.countByLiveClass_Id(liveClassId));
+            summary.setActiveQuizCount(quizRepo.countByLiveClass_IdAndIsActiveTrue(liveClassId));
+        } else {
+            summary.setPollCount(0);
+            summary.setQuizCount(0);
+            summary.setActiveQuizCount(0);
+        }
 
         if (liveClass.getStatus() == LiveClassStatus.ONGOING && liveClass.getScheduledTime() != null) {
             long minutes = Math.max(0, Duration.between(liveClass.getScheduledTime(), LocalDateTime.now()).toMinutes());

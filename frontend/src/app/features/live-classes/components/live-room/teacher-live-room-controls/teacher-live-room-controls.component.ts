@@ -5,6 +5,8 @@ import {
   Mic,
   MicOff,
   MonitorUp,
+  Play,
+  Square,
   Video,
   VideoOff,
 } from 'lucide-angular';
@@ -17,6 +19,16 @@ import { LiveRoomBase } from '../live-room.component';
   template: `
     <div class="absolute bottom-5 left-5 z-[3] rounded-[18px] border border-white/10 bg-[#111927]/90 p-3 shadow-[0_22px_70px_rgba(0,0,0,0.32)] backdrop-blur-xl max-sm:left-3.5 max-sm:right-3.5">
       <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          class="flex h-[68px] w-[110px] flex-col items-center justify-center gap-1 rounded-[14px] border text-center transition-colors disabled:cursor-not-allowed disabled:opacity-55 max-sm:h-[64px] max-sm:w-[100px]"
+          [ngClass]="vm.isBroadcastLive ? 'border-[#ef4444]/35 bg-[#ef4444]/12 text-[#fca5a5]' : 'border-[#1f8f46]/35 bg-[#1f8f46]/12 text-[#25c15a]'"
+          [attr.aria-label]="vm.isBroadcastLive ? 'End class' : 'Start class'"
+          [attr.title]="vm.isBroadcastLive ? 'End class' : 'Start class'"
+          (click)="vm.isBroadcastLive ? vm.openEndClassDialog() : vm.startBroadcast()">
+          <lucide-icon [img]="vm.isBroadcastLive ? EndClassIcon : StartClassIcon" [size]="18" [strokeWidth]="2" [color]="'currentColor'"></lucide-icon>
+          <span class="text-[11px] font-semibold leading-none">{{ vm.isBroadcastLive ? 'End Class' : 'Start Class' }}</span>
+        </button>
         <button
           type="button"
           class="flex h-[68px] w-[88px] flex-col items-center justify-center gap-1 rounded-[14px] border text-center transition-colors disabled:cursor-not-allowed disabled:opacity-55 max-sm:h-[64px] max-sm:w-[82px]"
@@ -80,5 +92,7 @@ export class TeacherLiveRoomControlsComponent {
   protected readonly CameraIcon = Video;
   protected readonly CameraOffIcon = VideoOff;
   protected readonly ShareScreenIcon = MonitorUp;
+  protected readonly StartClassIcon = Play;
+  protected readonly EndClassIcon = Square;
   @Input({ required: true }) vm!: LiveRoomBase;
 }

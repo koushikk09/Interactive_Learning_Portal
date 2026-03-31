@@ -100,8 +100,20 @@ public class AuthService {
     @Transactional
     public void registerStudent(StudentRegisterRequest req){
 
-        if(userRepo.existsByEmail(req.getEmail()))
-            throw new RuntimeException("User already exists");
+        User existingUser=userRepo.findByEmail(req.getEmail()).orElse(null);
+        if(existingUser!=null){
+            if(Boolean.TRUE.equals(existingUser.getEmailVerified())){
+                throw new RuntimeException("ACCOUNT_EXISTS");
+            }
+            verificationTokenRepo.deleteByUser(existingUser);
+
+            String token = createToken(existingUser);
+            sendVerificationMail(existingUser.getEmail(), token);
+
+            return;
+        }
+
+
 
         User user = new User();
         user.setEmail(req.getEmail());

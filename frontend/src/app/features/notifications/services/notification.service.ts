@@ -100,64 +100,222 @@ export class NotificationService {
 
   /**
    * Purpose: Load mock notifications for testing
+   * Description:
+   * - Populates a rich set of notifications across all roles
+   * - Uses randomized timestamps within the last 24 hours
    */
   private loadMockData(): void {
-    const now = new Date().toISOString();
+    const now = new Date();
+    const subHours = (h: number) => new Date(now.getTime() - h * 60 * 60 * 1000).toISOString();
+    const subMins = (m: number) => new Date(now.getTime() - m * 60 * 1000).toISOString();
 
     const mockNotifications: Notification[] = [
+      // -------------------- STUDENT --------------------
       {
-        id: '1',
+        id: 's1',
         title: 'Live Class Scheduled',
-        message: 'Math class at 5 PM.',
+        message: 'Mathematics: Calculus 101 starts at 5:00 PM today.',
         type: 'LIVE_CLASS_SCHEDULED',
         role: 'STUDENT',
         read: false,
-        createdAt: now
+        createdAt: subMins(15)
       },
       {
-        id: '2',
+        id: 's2',
+        title: 'Teacher Replied to Doubt',
+        message: 'Srujana replied to your question about Organic Chemistry.',
+        type: 'TEACHER_REPLIED_TO_DOUBT',
+        role: 'STUDENT',
+        read: false,
+        createdAt: subHours(1)
+      },
+      {
+        id: 's3',
+        title: 'Student Inactive',
+        message: 'You haven\'t logged in for 2 days. Keep up the momentum!',
+        type: 'STUDENT_INACTIVE',
+        role: 'STUDENT',
+        read: false,
+        createdAt: subHours(3)
+      },
+      {
+        id: 's4',
+        title: 'Exam Scheduled',
+        message: 'Mid-term Biology Exam is scheduled for next Monday.',
+        type: 'EXAM_SCHEDULED',
+        role: 'STUDENT',
+        read: true,
+        createdAt: subHours(5)
+      },
+      {
+        id: 's5',
+        title: 'New Course Available',
+        message: 'Advanced Physics with Dr. Sharma is now open for enrollment.',
+        type: 'NEW_COURSE_AVAILABLE',
+        role: 'STUDENT',
+        read: false,
+        createdAt: subHours(8)
+      },
+      {
+        id: 's6',
         title: 'Test Results Published',
-        message: 'Your science results are available.',
+        message: 'Your results for "Weekly Quiz 5" are now available.',
         type: 'TEST_RESULTS_PUBLISHED',
         role: 'STUDENT',
         read: false,
-        createdAt: now
+        createdAt: subHours(12)
       },
       {
-        id: '3',
+        id: 's7',
+        title: 'Payment Successful',
+        message: 'Payment for "JEE Main Prep Course" received successfully.',
+        type: 'PAYMENT_SUCCESSFUL',
+        role: 'STUDENT',
+        read: true,
+        createdAt: subHours(18)
+      },
+      {
+        id: 's8',
+        title: 'Missed Live Class',
+        message: 'You missed today\'s English Literature session. Recording is available.',
+        type: 'MISSED_LIVE_CLASS',
+        role: 'STUDENT',
+        read: false,
+        createdAt: subHours(22)
+      },
+
+      // -------------------- PARENT --------------------
+      {
+        id: 'p1',
+        title: 'Exam Scheduled',
+        message: 'Your child\'s JEE Main Mock Test is scheduled for Sunday.',
+        type: 'EXAM_SCHEDULED',
+        role: 'PARENT',
+        read: false,
+        createdAt: subMins(30)
+      },
+      {
+        id: 'p2',
+        title: 'Latest Test Result Available',
+        message: 'Sarah Kumar scored 280/300 in Physics Weekly Test.',
+        type: 'LATEST_TEST_RESULT_AVAILABLE',
+        role: 'PARENT',
+        read: false,
+        createdAt: subHours(2)
+      },
+      {
+        id: 'p3',
         title: 'Student Inactivity Alert',
-        message: 'Your child has been inactive for 3 days.',
+        message: 'Arjun hasn\'t completed any assignments this week.',
         type: 'STUDENT_INACTIVITY_ALERT',
         role: 'PARENT',
         read: false,
-        createdAt: now
+        createdAt: subHours(4)
       },
       {
-        id: '4',
-        title: 'Student Raised Doubt',
-        message: 'A student posted a new doubt.',
+        id: 'p4',
+        title: 'Missed Live Class',
+        message: 'Sarah missed the Chemistry live lab session today.',
+        type: 'MISSED_LIVE_CLASS',
+        role: 'PARENT',
+        read: true,
+        createdAt: subHours(6)
+      },
+
+      // -------------------- TEACHER --------------------
+      {
+        id: 't1',
+        title: 'Student Raised a Doubt',
+        message: 'Rohan Verma has a question in "Laws of Motion".',
         type: 'STUDENT_RAISED_DOUBT',
         role: 'TEACHER',
         read: false,
-        createdAt: now
+        createdAt: subMins(10)
       },
       {
-        id: '5',
+        id: 't2',
+        title: 'Test Results Published for All',
+        message: 'Batch B-12 final test results have been announced.',
+        type: 'TEST_RESULTS_PUBLISHED_ALL',
+        role: 'TEACHER',
+        read: false,
+        createdAt: subHours(1)
+      },
+      {
+        id: 't3',
+        title: 'Student Report Available',
+        message: 'Consolidated performance report for Batch A-5 is ready.',
+        type: 'STUDENT_REPORT_AVAILABLE',
+        role: 'TEACHER',
+        read: true,
+        createdAt: subHours(5)
+      },
+
+      // -------------------- ADMIN --------------------
+      {
+        id: 'a1',
+        title: 'Exam Results Published',
+        message: 'All-India Mock NEET Exam results are live.',
+        type: 'EXAM_RESULTS_PUBLISHED',
+        role: 'ADMIN',
+        read: false,
+        createdAt: subMins(5)
+      },
+      {
+        id: 'a2',
+        title: 'Teacher Performance Report',
+        message: 'Monthly feedback report for all instructors is generated.',
+        type: 'TEACHER_PERFORMANCE_REPORT',
+        role: 'ADMIN',
+        read: false,
+        createdAt: subHours(2)
+      },
+      {
+        id: 'a3',
+        title: 'Fee Payment Received',
+        message: 'Payment received from Student ID: 10245 (Rahul Mehra).',
+        type: 'FEE_PAYMENT_RECEIVED',
+        role: 'ADMIN',
+        read: false,
+        createdAt: subHours(4)
+      },
+      {
+        id: 'a4',
+        title: 'Payment Successful',
+        message: 'Bulk enrollment transaction (Ref: #4456) completed.',
+        type: 'PAYMENT_SUCCESSFUL',
+        role: 'ADMIN',
+        read: true,
+        createdAt: subHours(8)
+      },
+      {
+        id: 'a5',
         title: 'New User Registration',
-        message: 'A new student registered.',
+        message: 'New Student: Siya Patel just registered.',
         type: 'NEW_USER_REGISTRATION',
         role: 'ADMIN',
         read: false,
-        createdAt: now
+        createdAt: subHours(12)
       },
+
+      // -------------------- COMMON --------------------
       {
-        id: '6',
-        title: 'Password Changed',
-        message: 'Your password was updated successfully.',
+        id: 'c1',
+        title: 'Password Changed Successfully',
+        message: 'Your account password has been updated as requested.',
         type: 'PASSWORD_CHANGED',
         role: 'STUDENT',
         read: true,
-        createdAt: now
+        createdAt: subHours(2)
+      },
+      {
+        id: 'c2',
+        title: 'Feedback Submitted Successfully',
+        message: 'Thank you for your valuable feedback on the last session.',
+        type: 'FEEDBACK_SUBMITTED',
+        role: 'PARENT',
+        read: true,
+        createdAt: subHours(1)
       }
     ];
 

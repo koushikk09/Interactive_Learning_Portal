@@ -157,13 +157,35 @@ export class NotificationsDashboard {
         return 'credit-card';
 
       case 'EXAM_SCHEDULED':
-      case 'TEST_RESULTS_PUBLISHED':
       case 'EXAM_RESULTS_PUBLISHED':
-        return 'clipboard';
+        return 'calendar';
+
+      case 'TEST_RESULTS_PUBLISHED':
+      case 'LATEST_TEST_RESULT_AVAILABLE':
+      case 'TEST_RESULTS_PUBLISHED_ALL':
+        return 'award';
 
       case 'STUDENT_RAISED_DOUBT':
       case 'TEACHER_REPLIED_TO_DOUBT':
         return 'chat';
+
+      case 'STUDENT_INACTIVE':
+      case 'STUDENT_INACTIVITY_ALERT':
+        return 'user-x';
+
+      case 'NEW_USER_REGISTRATION':
+        return 'user-plus';
+
+      case 'NEW_COURSE_AVAILABLE':
+      case 'STUDENT_REPORT_AVAILABLE':
+      case 'TEACHER_PERFORMANCE_REPORT':
+        return 'book';
+
+      case 'PASSWORD_CHANGED':
+        return 'lock';
+
+      case 'FEEDBACK_SUBMITTED':
+        return 'thumbs-up';
 
       default:
         return 'bell';
@@ -186,11 +208,29 @@ export class NotificationsDashboard {
       case 'EXAM_SCHEDULED':
       case 'TEST_RESULTS_PUBLISHED':
       case 'EXAM_RESULTS_PUBLISHED':
+      case 'LATEST_TEST_RESULT_AVAILABLE':
+      case 'TEST_RESULTS_PUBLISHED_ALL':
         return 'bg-blue-50 text-blue-600';
 
       case 'STUDENT_RAISED_DOUBT':
       case 'TEACHER_REPLIED_TO_DOUBT':
         return 'bg-yellow-50 text-yellow-600';
+
+      case 'STUDENT_INACTIVE':
+      case 'STUDENT_INACTIVITY_ALERT':
+        return 'bg-orange-50 text-orange-600';
+
+      case 'NEW_COURSE_AVAILABLE':
+      case 'STUDENT_REPORT_AVAILABLE':
+      case 'TEACHER_PERFORMANCE_REPORT':
+        return 'bg-indigo-50 text-indigo-600';
+
+      case 'NEW_USER_REGISTRATION':
+      case 'FEEDBACK_SUBMITTED':
+        return 'bg-teal-50 text-teal-600';
+
+      case 'PASSWORD_CHANGED':
+        return 'bg-gray-100 text-gray-700';
 
       default:
         return 'bg-gray-100 text-blue-600';

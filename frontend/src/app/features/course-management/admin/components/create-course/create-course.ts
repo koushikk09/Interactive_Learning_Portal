@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { CourseService } from '../../services/create-course';
 import { lastValueFrom } from 'rxjs';
 
@@ -44,7 +45,7 @@ export class CreateCourseComponent implements OnInit {
     isActive: 0
   };
 
-  constructor(private service: CourseService) { }
+  constructor(private service: CourseService, private router: Router) { }
 
   ngOnInit() {
     this.service.getExams().subscribe(res => {
@@ -106,6 +107,7 @@ export class CreateCourseComponent implements OnInit {
 
   cancel() {
     this.close.emit();
+    this.router.navigate(['/admin/courses']);
   }
 
   async createCourse() {

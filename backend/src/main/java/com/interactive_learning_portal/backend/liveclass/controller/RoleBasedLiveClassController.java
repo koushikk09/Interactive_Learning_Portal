@@ -150,10 +150,16 @@ public class RoleBasedLiveClassController {
  */
     @PostMapping("/api/student/live-classes/{id}/join")
     public LiveClass studentJoin(@PathVariable Long id,
-                                 @RequestParam Long studentId,
+                                 @RequestParam(required = false) Long studentId,
                                  HttpServletRequest request) {
-        studentAuthGuard.requireStudent(request);
-        return service.joinAsStudent(id, studentId);
+        User user = studentAuthGuard.requireStudent(request);
+        Long resolvedId = resolveStudentId(user, studentId);
+        if (resolvedId == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Student profile not found. Pass studentId as query param.");
+        }
+        return service.joinAsStudent(id, resolvedId);
     }
 
 /**
@@ -163,11 +169,39 @@ public class RoleBasedLiveClassController {
  */
     @PostMapping("/api/student/live-classes/{id}/leave")
     public LiveClass studentLeave(@PathVariable Long id,
-                                  @RequestParam Long studentId,
+                                  @RequestParam(required = false) Long studentId,
                                   HttpServletRequest request) {
-        studentAuthGuard.requireStudent(request);
-        attendanceService.trackLeave(id, studentId);
+        User user = studentAuthGuard.requireStudent(request);
+        Long resolvedId = resolveStudentId(user, studentId);
+        if (resolvedId == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Student profile not found. Pass studentId as query param.");
+        }
+        attendanceService.trackLeave(id, resolvedId);
         return service.getById(id);
+    }
+
+/**
+ * Purpose: Resolves the student id for a request based on the authenticated user.
+ * Inputs: User user, Long studentId
+ * Output: Long
+ */
+    private Long resolveStudentId(User user, Long studentId) {
+        try {
+            Long resolved = studentRepository.findByUserId(user.getId())
+                    .map(student -> student.getId())
+                    .orElse(null);
+            if (resolved != null) {
+                return resolved;
+            }
+        } catch (Exception ex) {
+            // Ignore lookup errors and fall back to request param.
+        }
+        if (studentId != null && studentId > 0) {
+            return studentId;
+        }
+        return null;
     }
 
     // Generic read endpoints

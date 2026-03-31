@@ -1,326 +1,290 @@
-
-<div class="min-h-screen bg-gray-100 py-10 px-4">
-  <div class="max-w-3xl mx-auto bg-white shadow-xl rounded-2xl p-8">
-
-    <h2 class="text-2xl font-bold mb-6 text-gray-800">
-      Update Question
-    </h2>
-
-    <form [formGroup]="form" class="space-y-6">
-
-      <!-- ================= BASIC DETAILS ================= -->
-
-      <div class="grid grid-cols-2 gap-4">
-
-        <!-- COURSE -->
-        <div>
-          <label class="block text-sm font-medium mb-2">Course</label>
-
-          <select formControlName="courseName"
-            class="w-full border rounded-lg p-2">
-
-            <option value="">Select Course</option>
-
-            @for (course of courses(); track course.id) {
-            <option [value]="course.id">
-              {{ course.name }}
-            </option>
-            }
-
-          </select>
-        </div>
-
-        <!-- SUBJECT -->
-        <div>
-          <label class="block text-sm font-medium mb-2">Subject</label>
-
-          <select formControlName="subjectName"
-            class="w-full border rounded-lg p-2">
-
-            <option value="">Select Subject</option>
-
-            @for (subject of subjects(); track subject.id) {
-            <option [value]="subject.id">
-              {{ subject.name }}
-            </option>
-            }
-
-          </select>
-        </div>
-
-        <!-- TOPIC -->
-        <div>
-          <label class="block text-sm font-medium mb-2">Topic</label>
-
-          <select formControlName="topicName"
-            class="w-full border rounded-lg p-2">
-
-            <option value="">Select Topic</option>
-
-            @for (topic of topics(); track topic.id) {
-            <option [value]="topic.id">
-              {{ topic.name }}
-            </option>
-            }
-
-          </select>
-        </div>
-
-        <!-- CHAPTER -->
-        <div>
-          <label class="block text-sm font-medium mb-2">Chapter</label>
-
-          <select formControlName="chapterName"
-            class="w-full border rounded-lg p-2">
-
-            <option value="">Select Chapter</option>
-
-            @for (chapter of chapters(); track chapter.id) {
-            <option [value]="chapter.id">
-              {{ chapter.name }}
-            </option>
-            }
-
-          </select>
-        </div>
-
-      </div>
-
-      <!-- ================= QUESTION TEXT ================= -->
-
-      <div>
-        <label class="block text-sm font-medium mb-2">
-          Question Text
-        </label>
-
-        <textarea
-          formControlName="questionText"
-          rows="3"
-          class="w-full border rounded-lg p-3">
-        </textarea>
-      </div>
-
-      <!-- ================= MARKS ================= -->
-
-      <div>
-        <label class="block text-sm font-medium mb-2">
-          Marks
-        </label>
-
-        <input
-          type="number"
-          formControlName="marks"
-          class="w-full border rounded-lg p-2">
-      </div>
-
-      <!-- ================= DIFFICULTY ================= -->
-
-      <div>
-        <label class="block text-sm font-medium mb-2">
-          Difficulty
-        </label>
-
-        <select
-          formControlName="difficulty"
-          class="w-full border rounded-lg p-2">
-
-          <option value="EASY">Easy</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HARD">Hard</option>
-
-        </select>
-      </div>
-
-      <!-- ================= QUESTION TYPE ================= -->
-
-      <div>
-        <label class="block text-sm font-medium mb-2">
-          Question Type
-        </label>
-
-        <select
-          formControlName="questionType"
-          class="w-full border rounded-lg p-2">
-
-          <option value="MCQ">MCQ</option>
-          <option value="MSQ">MSQ</option>
-          <option value="BOOLEAN">True / False</option>
-          <option value="NUMERICAL">Numerical</option>
-
-        </select>
-      </div>
-
-      <!-- ================= HINT ================= -->
-
-      <div>
-        <label class="block text-sm font-medium mb-2">
-          Hint
-        </label>
-
-        <textarea
-          formControlName="hint"
-          rows="2"
-          class="w-full border rounded-lg p-2">
-        </textarea>
-      </div>
-
-      <!-- ================= OPTIONS ================= -->
-
-      @if (form.get('questionType')?.value === 'MCQ'
-        || form.get('questionType')?.value === 'MSQ') {
-
-      <div formArrayName="options" class="space-y-4">
-
-        <div class="flex justify-between items-center">
-          <h3 class="font-semibold text-lg">
-            Options
-          </h3>
-
-          @if (form.get('questionType')?.value === 'MSQ') {
-          <button
-            type="button"
-            (click)="addOption()"
-            class="bg-indigo-600 text-white px-3 py-1 rounded">
-
-            + Add Option
-
-          </button>
-          }
-        </div>
-
-        @for (option of options.controls; let i = $index; track i) {
-
-        <div
-          [formGroupName]="i"
-          class="flex items-center gap-3 border p-3 rounded-lg">
-
-          <span class="font-semibold">
-            {{ getOptionLabel(i) }}
-          </span>
-
-          <input
-            type="text"
-            formControlName="optionText"
-            class="flex-1 border rounded p-2">
-
-          <!-- MCQ -->
-          @if (form.get('questionType')?.value === 'MCQ') {
-
-          <input
-        type="radio"
-  name="correct"
-  [checked]="option.get('correct')?.value"
-  (change)="selectMcqCorrect(i)">
-
-          }
-
-          <!-- MSQ -->
-          @if (form.get('questionType')?.value === 'MSQ') {
-
-          <input
-            type="checkbox"
-            formControlName="correct">
-
-          }
-
-          <button
-            type="button"
-            (click)="removeOption(i)"
-            class="text-red-500 font-bold">
-
-            ✕
-
-          </button>
-
-        </div>
-
-        }
-
-      </div>
-
-      }
-
-      <!-- ================= BOOLEAN ================= -->
-
-      @if (form.get('questionType')?.value === 'BOOLEAN') {
-
-      <div>
-
-        <label class="block text-sm font-medium mb-2">
-          Correct Answer
-        </label>
-
-        <select
-          formControlName="correctAnswer"
-          class="w-full border rounded-lg p-2">
-
-          <option [ngValue]="true">True</option>
-          <option [ngValue]="false">False</option>
-
-        </select>
-
-      </div>
-
-      }
-
-      <!-- ================= NUMERICAL ================= -->
-
-      @if (form.get('questionType')?.value === 'NUMERICAL') {
-
-      <div class="grid grid-cols-2 gap-4">
-
-        <div>
-          <label class="block text-sm font-medium mb-2">
-            Min Answer
-          </label>
-
-          <input
-            type="number"
-            formControlName="minAnswer"
-            class="w-full border rounded-lg p-2">
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium mb-2">
-            Max Answer
-          </label>
-
-          <input
-            type="number"
-            formControlName="maxAnswer"
-            class="w-full border rounded-lg p-2">
-        </div>
-
-      </div>
-
-      }
-
-      <!-- ================= SOLUTION ================= -->
-
-      <div>
-        <label class="block text-sm font-medium mb-2">
-          Solution
-        </label>
-
-        <textarea
-          formControlName="solution"
-          rows="3"
-          class="w-full border rounded-lg p-3">
-        </textarea>
-      </div>
-
-      <!-- ================= UPDATE BUTTON ================= -->
-
-      <button
-        type="button"
-        (click)="updateQuestion()"
-        class="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold">
-
+<div class="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
+  <div class="mx-auto max-w-6xl">
+    <div class="mb-6 rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-[0.24em] text-sky-600">
+        Question Builder
+      </p>
+      <h1 class="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">
         Update Question
+      </h1>
+      <p class="mt-2 max-w-3xl text-sm text-slate-600">
+        Edit the same question in a clean order: exam, subject, topic, chapter, question, options, hint, explanation, image, difficulty, and question type.
+      </p>
+    </div>
 
-      </button>
+    <form [formGroup]="form" (ngSubmit)="updateQuestion()" class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="space-y-6">
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 class="text-lg font-semibold text-slate-900">1. Exam Mapping</h2>
+          <p class="mt-1 text-sm text-slate-500">Choose the correct exam, subject, topic, and chapter.</p>
 
+          <div class="mt-5 grid gap-4 md:grid-cols-2">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Exam</label>
+              <select formControlName="courseName" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="">Select Exam</option>
+                @for (course of courses(); track course.id) {
+                  <option [value]="course.id">{{ course.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Subject</label>
+              <select formControlName="subjectName" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="">Select Subject</option>
+                @for (subject of subjects(); track subject.id) {
+                  <option [value]="subject.id">{{ subject.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Topic</label>
+              <select formControlName="topicName" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="">Select Topic</option>
+                @for (topic of topics(); track topic.id) {
+                  <option [value]="topic.id">{{ topic.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Chapter</label>
+              <select formControlName="chapterName" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="">Select Chapter</option>
+                @for (chapter of chapters(); track chapter.id) {
+                  <option [value]="chapter.id">{{ chapter.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-semibold text-slate-900">2. Question</h2>
+              <p class="mt-1 text-sm text-slate-500">Edit the question text and replace the optional image if needed.</p>
+            </div>
+
+            <label class="inline-flex cursor-pointer items-center rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-medium text-sky-700 hover:bg-sky-100">
+              Add Image
+              <input type="file" accept="image/*" (change)="onQuestionImageChange($event)" class="hidden">
+            </label>
+          </div>
+
+          <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Question Text</label>
+              <textarea
+                formControlName="questionText"
+                rows="7"
+                placeholder="Write the full question here"
+                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500"></textarea>
+
+              <div class="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-700">
+                <p class="mb-2 font-medium text-slate-900">Rendered Preview</p>
+                <app-latex [content]="form.get('questionText')?.value"></app-latex>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p class="text-sm font-medium text-slate-900">Question Image</p>
+              @if (questionPreview) {
+                <img [src]="questionPreview" class="mt-3 h-44 w-full rounded-lg border border-slate-200 object-cover">
+                <button
+                  type="button"
+                  (click)="questionPreview=null; form.patchValue({questionImage:null})"
+                  class="mt-3 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-600">
+                  Remove
+                </button>
+              } @else {
+                <div class="mt-3 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
+                  No image selected
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-semibold text-slate-900">3. Options</h2>
+              <p class="mt-1 text-sm text-slate-500">
+                {{ form.get('questionType')?.value === 'MCQ' ? 'Select one correct answer.' : 'Select one or more correct answers.' }}
+              </p>
+            </div>
+
+            @if (form.get('questionType')?.value === 'MSQ') {
+              <button
+                type="button"
+                (click)="addOption()"
+                class="rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-medium text-sky-700">
+                Add Option
+              </button>
+            }
+          </div>
+
+          @if (form.get('questionType')?.value === 'MCQ' || form.get('questionType')?.value === 'MSQ') {
+            <div formArrayName="options" class="mt-5 space-y-3">
+              @for (option of options.controls; let i = $index; track i) {
+                <div [formGroupName]="i" class="rounded-xl border border-slate-200 p-4">
+                  <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-sm font-semibold text-white">
+                      {{ getOptionLabel(i) }}
+                    </div>
+
+                    <div class="flex-1 space-y-3">
+                      <input
+                        type="text"
+                        formControlName="optionText"
+                        placeholder="Option text"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+
+                      <label class="inline-flex cursor-pointer items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700">
+                        Add Image
+                        <input type="file" accept="image/*" (change)="onOptionImageChange($event, i)" class="hidden">
+                      </label>
+
+                      @if (optionPreviews[i]) {
+                        <img [src]="optionPreviews[i]" class="h-28 w-full rounded-lg border border-slate-200 object-cover">
+                      }
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                      @if (form.get('questionType')?.value === 'MCQ') {
+                        <label class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700">
+                          <input type="radio" name="mcqCorrect" (change)="selectMcqCorrect(i)" class="h-4 w-4">
+                          Correct
+                        </label>
+                      }
+
+                      @if (form.get('questionType')?.value === 'MSQ') {
+                        <label class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700">
+                          <input type="checkbox" formControlName="correct" class="h-4 w-4">
+                          Correct
+                        </label>
+                      }
+
+                      @if (form.get('questionType')?.value === 'MSQ') {
+                        <button
+                          type="button"
+                          (click)="removeOption(i)"
+                          class="rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-600">
+                          Remove
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else if (form.get('questionType')?.value === 'BOOLEAN') {
+            <div class="mt-5 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p class="text-sm font-medium text-slate-900">Correct Answer</p>
+              <label class="flex items-center justify-between rounded-lg bg-white px-4 py-3 text-sm">
+                <span>True</span>
+                <input type="radio" [value]="true" formControlName="correctAnswer">
+              </label>
+              <label class="flex items-center justify-between rounded-lg bg-white px-4 py-3 text-sm">
+                <span>False</span>
+                <input type="radio" [value]="false" formControlName="correctAnswer">
+              </label>
+            </div>
+          } @else if (form.get('questionType')?.value === 'NUMERICAL') {
+            <div class="mt-5 grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="mb-2 block text-sm font-medium text-slate-700">Min Answer</label>
+                <input type="number" formControlName="minAnswer" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-slate-700">Max Answer</label>
+                <input type="number" formControlName="maxAnswer" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+              </div>
+            </div>
+          }
+        </section>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 class="text-lg font-semibold text-slate-900">4. Hint and Explanation</h2>
+          <p class="mt-1 text-sm text-slate-500">Add a small hint and a full explanation.</p>
+
+          <div class="mt-5 grid gap-5 lg:grid-cols-2">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Hint</label>
+              <textarea formControlName="hint" rows="5" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500"></textarea>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between">
+                <label class="mb-2 block text-sm font-medium text-slate-700">Explanation</label>
+                <label class="inline-flex cursor-pointer items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700">
+                  Add Image
+                  <input type="file" accept="image/*" (change)="onSolutionImageChange($event)" class="hidden">
+                </label>
+              </div>
+              <textarea formControlName="solution" rows="5" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500"></textarea>
+
+              @if (solutionPreview) {
+                <img [src]="solutionPreview" class="mt-3 h-40 w-full rounded-lg border border-slate-200 object-cover">
+                <button
+                  type="button"
+                  (click)="solutionPreview=null; form.patchValue({solutionImage:null})"
+                  class="mt-3 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-600">
+                  Remove
+                </button>
+              }
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="space-y-6">
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 class="text-lg font-semibold text-slate-900">Settings</h2>
+
+          <div class="mt-5 space-y-4">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Marks</label>
+              <input type="number" formControlName="marks" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+            </div>
+
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Difficulty</label>
+              <select formControlName="difficulty" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="EASY">Easy</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HARD">Hard</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Question Type</label>
+              <select formControlName="questionType" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="MCQ">MCQ</option>
+                <option value="MSQ">MSQ</option>
+                <option value="BOOLEAN">True / False</option>
+                <option value="NUMERICAL">Numerical</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="rounded-2xl border border-sky-200 bg-sky-600 p-6 text-white shadow-sm">
+          <h2 class="text-lg font-semibold">Submit</h2>
+          <p class="mt-2 text-sm text-sky-100">
+            Review the selections and then update the question.
+          </p>
+          <button
+            type="submit"
+            [disabled]="form.invalid"
+            class="mt-5 w-full rounded-xl bg-white px-4 py-3 text-sm font-semibold text-sky-700 disabled:cursor-not-allowed disabled:opacity-70">
+            Update Question
+          </button>
+        </section>
+      </div>
     </form>
-
   </div>
 </div>

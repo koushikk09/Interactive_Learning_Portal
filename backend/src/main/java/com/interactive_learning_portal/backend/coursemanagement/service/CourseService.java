@@ -19,7 +19,7 @@ import com.interactive_learning_portal.backend.payment.entity.StudentPurchase;
 import org.springframework.stereotype.Service;
 import com.interactive_learning_portal.backend.authnotes.enums.VerificationStatus;
 import com.interactive_learning_portal.backend.payment.repository.StudentPurchaseRepository;
-
+import java.time.LocalDateTime;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -121,8 +121,23 @@ public class CourseService {
         Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Course not found"));
 
+        // Prevent updating deleted course
+        if (Boolean.TRUE.equals(course.getIsDeleted())) {
+            throw new RuntimeException("Cannot update a deleted course");
+        }
+
+        // ===== Basic Fields =====
+
         if (request.getTitle() != null) {
             course.setTitle(request.getTitle());
+        }
+
+        if (request.getDescription() != null) {
+            course.setDescription(request.getDescription());
+        }
+
+        if (request.getThumbnailUrl() != null) {
+            course.setThumbnailUrl(request.getThumbnailUrl());
         }
 
         if (request.getPrice() != null) {
@@ -131,6 +146,36 @@ public class CourseService {
 
         if (request.getValidityDays() != null) {
             course.setValidityDays(request.getValidityDays());
+        }
+
+        if (request.getIsActive() != null) {
+            course.setIsActive(request.getIsActive());
+        }
+
+        // ===== Relationships =====
+
+        if (request.getExamId() != null) {
+            Exam exam = examRepository.findById(request.getExamId())
+                    .orElseThrow(() -> new RuntimeException("Exam not found"));
+            course.setExam(exam);
+        }
+
+        if (request.getSubjectId() != null) {
+            Subject subject = subjectRepository.findById(request.getSubjectId())
+                    .orElseThrow(() -> new RuntimeException("Subject not found"));
+            course.setSubject(subject);
+        }
+
+        if (request.getCourseTypeId() != null) {
+            CourseType courseType = courseTypeRepository.findById(request.getCourseTypeId())
+                    .orElseThrow(() -> new RuntimeException("Course type not found"));
+            course.setCourseType(courseType);
+        }
+
+        if (request.getTeacherId() != null) {
+            Teacher teacher = teacherRepository.findById(request.getTeacherId())
+                    .orElseThrow(() -> new RuntimeException("Teacher not found"));
+            course.setTeacher(teacher);
         }
 
         course.setUpdatedAt(java.time.LocalDateTime.now());
@@ -151,13 +196,27 @@ public class CourseService {
         dto.setPrice(course.getPrice());
         dto.setValidityDays(course.getValidityDays());
 
-        dto.setExamId(course.getExam() != null ? course.getExam().getId() : null);
-        dto.setSubjectId(course.getSubject() != null ? course.getSubject().getId() : null);
-        dto.setCourseTypeId(course.getCourseType() != null ? course.getCourseType().getId() : null);
-        dto.setCreatedBy(course.getCreatedBy() != null ? course.getCreatedBy().getId() : null);
-        dto.setTeacherId(course.getTeacher() != null ? course.getTeacher().getId() : null);
+        dto.setExamId(
+                course.getExam() != null ? course.getExam().getId() : null
+        );
 
-        dto.setIsActive(course.getIsActive());
+        dto.setSubjectId(
+                course.getSubject() != null ? course.getSubject().getId() : null
+        );
+
+        dto.setCourseTypeId(
+                course.getCourseType() != null ? course.getCourseType().getId() : null
+        );
+
+        dto.setCreatedBy(
+                course.getCreatedBy() != null ? course.getCreatedBy().getId() : null
+        );
+
+        dto.setTeacherId(
+                course.getTeacher() != null ? course.getTeacher().getId() : null
+        );
+
+        dto.setIsActive(Boolean.TRUE.equals(course.getIsActive()));
         dto.setEnrollmentCount(course.getEnrollmentCount());
 
         return dto;
@@ -187,11 +246,19 @@ public class CourseService {
         return courseRepository.findByExamIdAndCourseTypeId(examId, courseTypeId);
     }
     public void deleteCourse(Long id) {
-        if (!courseRepository.existsById(id)) {
-            throw new RuntimeException("Course not found with id: " + id);
+
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Course not found with id: " + id));
+
+        if (course.getIsDeleted()) {
+            throw new RuntimeException("Course already deleted");
         }
 
-        courseRepository.deleteById(id);
+        course.setIsDeleted(true);
+        course.setIsActive(false); // optional but recommended
+        course.setUpdatedAt(LocalDateTime.now());
+
+        courseRepository.save(course);
     }
     public List<CourseResponseDTO> getCoursesByTeacher(Long teacherId) {
 
