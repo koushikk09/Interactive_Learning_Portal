@@ -64,7 +64,7 @@ public class TestController {
                 request.getQuestionCount(),
                 "STUDENT"
         );
-        return ResponseEntity.ok(testGenerationService.toTestResponse(test, true));
+        return ResponseEntity.ok(testGenerationService.toCreationResponse(test));
     }
 
     @PostMapping("/custom")
@@ -88,7 +88,7 @@ public class TestController {
                 request.getDifficulties(),
                 "STUDENT"
         );
-        return ResponseEntity.ok(testGenerationService.toTestResponse(test, false));
+        return ResponseEntity.ok(testGenerationService.toCreationResponse(test));
     }
 
     @GetMapping

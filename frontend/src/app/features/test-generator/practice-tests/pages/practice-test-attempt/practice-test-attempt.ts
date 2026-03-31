@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PracticeTestsService } from '../../services/practice-tests-service';
@@ -25,12 +25,11 @@ interface Question {
   templateUrl: './practice-test-attempt.html',
   styleUrl: './practice-test-attempt.css',
 })
-export class PracticeTestAttempt implements OnInit, OnDestroy {
+export class PracticeTestAttempt implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private cdr: ChangeDetectorRef,
     private practiceTestsService: PracticeTestsService
   ) {}
 
@@ -44,8 +43,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
 
   answeredQuestions = new Set<number>();
 
-  timeLeft = 25 * 60;
-  timerInterval: any;
   isSubmitting = false;
 
   testId!: number;
@@ -68,16 +65,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
     return (this.attemptedCount / this.totalQuestions) * 100;
   }
 
-  get formattedTime(): string {
-
-    const minutes = Math.floor(this.timeLeft / 60);
-    const seconds = this.timeLeft % 60;
-
-    return `${minutes.toString().padStart(2,'0')}:${seconds
-      .toString()
-      .padStart(2,'0')}`;
-  }
-
   get isFirstQuestion(): boolean {
     return this.currentQuestionIndex === 0;
   }
@@ -95,40 +82,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
       this.loadTest();
 
     });
-
-  }
-
-  ngOnDestroy(): void {
-    this.stopTimer();
-  }
-
-  startTimer(): void {
-
-    this.timerInterval = setInterval(() => {
-
-      if (this.timeLeft > 0) {
-
-        this.timeLeft--;
-        this.cdr.detectChanges();
-
-      } else {
-
-        this.stopTimer();
-        this.submitTest();
-
-      }
-
-    }, 1000);
-
-  }
-
-  stopTimer(): void {
-
-    if (this.timerInterval) {
-
-      clearInterval(this.timerInterval);
-
-    }
 
   }
 
@@ -154,10 +107,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
         }))
 
       }));
-
-      this.startTimer();
-
-      this.cdr.detectChanges();
 
     });
 
@@ -282,7 +231,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
       return;
     }
 
-    this.stopTimer();
     this.isSubmitting = true;
 
     const answers = this.questions

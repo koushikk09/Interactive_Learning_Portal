@@ -166,7 +166,8 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
         }))
       }));
 
-     
+      this.timeLeft = (res.durationMinutes || 25) * 60;
+
       this.startTimer();
 
       this.cdr.detectChanges();
