@@ -293,7 +293,7 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     if (this.isTeacher && this.screenSharing) {
       return false;
     }
-    return !this.hasRemoteVideo;
+    return !this.hasActiveStageVideo();
   }
 
   /**
@@ -473,6 +473,40 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     return this.reactionFeed
       .filter((item) => item.emoji !== 'Raise Hand' && item.emoji !== 'Lower Hand')
       .slice(0, 4);
+  }
+
+  /**
+   * Purpose: Checks whether any active video is showing on the stage.
+   * Inputs: None.
+   * Output: Returns boolean.
+   */
+  private hasActiveStageVideo(): boolean {
+    const remoteTracks = this.remoteStream?.getVideoTracks?.() ?? [];
+    if (remoteTracks.some((track) => track.readyState === 'live' && track.enabled !== false)) {
+      return true;
+    }
+
+    if (this.isTeacher) {
+      const localTrack = this.localVideoTrack?.mediaStreamTrack;
+      if (localTrack && localTrack.readyState === 'live' && localTrack.enabled !== false) {
+        return true;
+      }
+      const localStreamTrack = this.localStream?.getVideoTracks?.()
+        .find((track) => track.readyState === 'live' && track.enabled !== false);
+      if (localStreamTrack) {
+        return true;
+      }
+    }
+
+    const stage = this.remoteVideo?.nativeElement;
+    if (stage?.srcObject instanceof MediaStream) {
+      const tracks = stage.srcObject.getVideoTracks();
+      if (tracks.some((track) => track.readyState === 'live' && track.enabled !== false)) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   /**
