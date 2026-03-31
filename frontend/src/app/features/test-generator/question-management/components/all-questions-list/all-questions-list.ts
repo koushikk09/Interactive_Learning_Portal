@@ -41,6 +41,7 @@ export class AllQuestionsList implements OnInit {
           .getFilteredQuestions(this.subjectId, this.topicId, this.chapterId)
           .subscribe({
             next: (res: any) => {
+              console.log('Received filtered questions response:', res);
 
               const questions = res.items ?? [];
 

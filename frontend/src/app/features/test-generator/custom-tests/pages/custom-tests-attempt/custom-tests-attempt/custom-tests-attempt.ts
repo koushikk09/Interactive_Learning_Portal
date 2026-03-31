@@ -155,6 +155,7 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
 
     this.customTestsService.getTest(this.testId).subscribe(res => {
       this.response = res;
+      console.log('Test details response:', res);
       this.questions = res.testAttemptQuestions.map((q: any) => ({
         attemptQuestionId: q.id,
         questionId: q.question.id,
@@ -165,8 +166,7 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
         }))
       }));
 
-      this.timeLeft = 25 * 60;
-
+     
       this.startTimer();
 
       this.cdr.detectChanges();
