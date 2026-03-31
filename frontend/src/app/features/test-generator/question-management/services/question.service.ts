@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, tap ,of} from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 import { Question } from '../models/question.model';
 import { QuestionResponse } from '../models/question-response.model';
 
@@ -128,5 +128,5 @@ loadQuestions() {
       }
     }
   );
-}
+  }
 }

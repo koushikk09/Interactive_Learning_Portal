@@ -85,7 +85,7 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
   goProfile() { this.showUserDropdown = false; this.router.navigate(['/instructor/profile']); }
 
   goToNotifications() {
-    this.router.navigate(['/instructor/notifications']);
+    this.router.navigate(['/notifications']);
   }
 
   logout() {
