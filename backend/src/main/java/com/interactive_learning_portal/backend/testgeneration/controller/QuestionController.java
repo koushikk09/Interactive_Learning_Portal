@@ -127,7 +127,7 @@ public class QuestionController {
         teacherId = resolvedTeacherId;
 
         String extractedText = pdfQuestionImportService.extractText(file);
- 
+
         CatalogService.CatalogContext catalog = catalogService.resolveCatalogContext(
                 null,
                 null,
@@ -136,11 +136,11 @@ public class QuestionController {
                 topicName,
                 chapterName
         );
- 
+
         Integer subjectId = Math.toIntExact(catalog.subjectId());
         Integer topicId = Math.toIntExact(catalog.topicId());
         Integer chapterId = Math.toIntExact(catalog.chapterId());
- 
+
         List<Question> questions = pdfQuestionImportService.parseQuestions(
                 extractedText,
                 subjectId,
@@ -150,17 +150,17 @@ public class QuestionController {
                 marks,
                 teacherId
         );
- 
+
         if (persist) {
             questions = questionService.saveQuestions(questions);
         }
- 
+
         PdfImportResponse response = new PdfImportResponse();
         response.setExtractedText(extractedText);
         response.setQuestions(questions);
         response.setExtractedCount(questions.size());
         response.setSavedCount(persist ? questions.size() : 0);
- 
+
         return ResponseEntity.ok(response);
     }
  

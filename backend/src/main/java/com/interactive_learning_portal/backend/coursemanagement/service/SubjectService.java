@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -57,6 +58,13 @@ public class SubjectService {
     public List<SubjectResponseDTO> getSubjectsByExam(Long examId) {
         List<Subject> subjects = subjectRepository.findByExamId(examId);
         Exam exam = examRepository.findById(examId).orElse(null);
+        Map<Long, Long> courseCountsBySubject = courseRepository.findByExamId(examId).stream()
+                .filter(course -> course.getSubject() != null && course.getSubject().getId() != null)
+                .collect(Collectors.groupingBy(
+                        course -> course.getSubject().getId(),
+                        Collectors.counting()
+                ));
+
         if (exam != null && isBitsatExam(exam.getName()) && hasCombinedBitsatSubject(subjects)) {
             List<String> preferredOrder = List.of("Mathematics", "Physics", "Chemistry", "English & LR");
             List<SubjectResponseDTO> ordered = new ArrayList<>();
@@ -68,7 +76,7 @@ public class SubjectService {
                                 subject.getId(),
                                 subject.getName(),
                                 subject.getDescription(),
-                                courseRepository.findBySubjectId(subject.getId()).size()
+                                courseCountsBySubject.getOrDefault(subject.getId(), 0L).intValue()
                         )));
             }
             return ordered;
@@ -79,7 +87,7 @@ public class SubjectService {
                         s.getId(),
                         s.getName(),
                         s.getDescription(),
-                        courseRepository.findBySubjectId(s.getId()).size()
+                        courseCountsBySubject.getOrDefault(s.getId(), 0L).intValue()
                 ))
                 .collect(Collectors.toList());
     }

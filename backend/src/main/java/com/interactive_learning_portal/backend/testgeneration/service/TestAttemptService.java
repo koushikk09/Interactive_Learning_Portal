@@ -203,10 +203,23 @@ public class TestAttemptService {
 
     @Transactional(readOnly = true)
     // Purpose: Handles the getAttemptHistory operation for this feature.
-    // Inputs: None
+    // Inputs: CustomUserDetails userDetails
     // Output: List<TestAttempt>
-    public List<TestAttempt> getAttemptHistory() {
-        return testAttemptRepository.findAllWithQuestions();
+    public List<TestAttempt> getAttemptHistory(CustomUserDetails userDetails) {
+        Long studentId = resolveActiveStudentId(userDetails);
+        return testAttemptRepository.findAllByStudentIdWithQuestions(studentId);
+    }
+
+    @Transactional(readOnly = true)
+    // Purpose: Handles the getAttemptHistoryByType operation for this feature.
+    // Inputs: CustomUserDetails userDetails, TestType testType
+    // Output: List<TestAttempt>
+    public List<TestAttempt> getAttemptHistoryByType(CustomUserDetails userDetails, TestType testType) {
+        Long studentId = resolveActiveStudentId(userDetails);
+        if (testType == null) {
+            return getAttemptHistory(userDetails);
+        }
+        return testAttemptRepository.findAllByStudentIdAndTestTypeIdWithQuestions(studentId, mapTestTypeId(testType));
     }
 
     @Transactional(readOnly = true)
@@ -388,5 +401,13 @@ public class TestAttemptService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No student found to start attempt");
         }
         return studentIds.get(0);
+    }
+
+    private Long mapTestTypeId(TestType testType) {
+        return switch (testType) {
+            case PRACTICE -> 1L;
+            case CUSTOM -> 2L;
+            case EXAM -> 3L;
+        };
     }
 }
