@@ -108,7 +108,7 @@ optionPreviews: { [key: number]: string | null } = {};
     if (type === 'MCQ' && this.options.length >= 4) return;
 
     const group = this.fb.group({
-      optionText: ['', Validators.required],
+      optionText: [''],
       optionImage: [null],
       correct: [false]
     });
@@ -119,6 +119,50 @@ optionPreviews: { [key: number]: string | null } = {};
 
   removeOption(index: number) {
     this.options.removeAt(index);
+  }
+
+  private extractImageUrlFromText(text: string | null | undefined): string | null {
+    if (!text) {
+      return null;
+    }
+
+    const markdownMatch = text.match(/!\[image\]\((.*?)\)/i);
+    if (markdownMatch?.[1]) {
+      return markdownMatch[1];
+    }
+
+    const bareUrlMatch = text.match(/(\/api\/files\/[^\s)]+|https?:\/\/[^\s)]+|data:[^\s)]+|blob:[^\s)]+)/i);
+    return bareUrlMatch?.[1] ?? null;
+  }
+
+  getPreviewText(text: string | null | undefined): string {
+    if (!text) {
+      return '';
+    }
+
+    return text.replace(/!\[image\]\((.*?)\)/gi, '').trim();
+  }
+
+  resolveImageUrl(url: string | null | undefined): string | null {
+    if (!url) {
+      return null;
+    }
+
+    const trimmed = url.trim();
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('blob:')
+    ) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return `http://localhost:8080${trimmed}`;
+    }
+
+    return `http://localhost:8080/${trimmed}`;
   }
 
  onQuestionImageChange(event: any) {
@@ -306,6 +350,14 @@ optionPreviews: { [key: number]: string | null } = {};
       return;
     }
 
+    if ((type === 'MCQ' || type === 'MSQ') && !this.options.controls.every((opt, index) => {
+      const optionText = String(opt.value.optionText ?? '').trim();
+      return Boolean(optionText || opt.value.optionImage || this.optionPreviews[index]);
+    })) {
+      alert('Each option needs either text or an image.');
+      return;
+    }
+
     const hasImages =
       this.form.value.questionImage ||
       this.form.value.solutionImage ||
@@ -361,14 +413,11 @@ optionPreviews: { [key: number]: string | null } = {};
         return undefined;
       }
       return this.options.controls.map((opt, index) => ({
-        optionText: opt.value.optionText,
+        optionText: String(opt.value.optionText ?? '').trim(),
         correct: opt.value.correct,
         optionImageUrl: imageUrls ? (imageUrls[index] ?? undefined) : undefined
       }));
     };
-
-    const appendImageToText = (text: string, imageUrl: string) =>
-      `${text}\n\n![image](${imageUrl})`;
 
     if (!hasImages) {
 
@@ -398,12 +447,12 @@ optionPreviews: { [key: number]: string | null } = {};
         .pipe(
           switchMap(([questionImageUrl, solutionImageUrl, optionImageUrls]) => {
             if (questionImageUrl) {
-              payload.questionText = appendImageToText(payload.questionText, questionImageUrl);
+              payload.questionText = `${String(payload.questionText ?? '').trim()}\n\n![image](${questionImageUrl})`;
             }
             if (solutionImageUrl) {
               payload.solution = payload.solution
-                ? appendImageToText(payload.solution, solutionImageUrl)
-                : appendImageToText('', solutionImageUrl).trim();
+                ? `${String(payload.solution ?? '').trim()}\n\n![image](${solutionImageUrl})`
+                : `![image](${solutionImageUrl})`;
             }
 
             const optionsPayload = buildOptionsPayload(optionImageUrls as (string | null)[]);

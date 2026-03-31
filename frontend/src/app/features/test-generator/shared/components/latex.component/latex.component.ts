@@ -19,9 +19,10 @@ export class LatexComponent implements OnChanges {
 
   ngOnChanges() {
     const element = this.el.nativeElement.querySelector('.latex-content');
+    const renderedContent = this.prepareLatexContent(this.content || '');
 
     // Put raw text
-    element.innerHTML = this.content || '';
+    element.innerHTML = renderedContent;
 
     // Convert $...$ into symbols
     renderMathInElement(element, {
@@ -31,5 +32,20 @@ export class LatexComponent implements OnChanges {
       ],
       throwOnError: false
     });
+  }
+
+  private prepareLatexContent(content: string): string {
+    if (!content) {
+      return '';
+    }
+
+    if (content.includes('$') || content.includes('\\(') || content.includes('\\[')) {
+      return content;
+    }
+
+    return content.replace(
+      /(^|[^$\\])((?:\\[a-zA-Z]+(?:\{[^{}]*\}){0,2})|(?:[A-Za-z0-9]+(?:\s*)\^[A-Za-z0-9]+)|(?:[A-Za-z0-9]+(?:\s*)_[A-Za-z0-9]+))/g,
+      (_match, prefix: string, fragment: string) => `${prefix}$${fragment.trim()}$`
+    );
   }
 }

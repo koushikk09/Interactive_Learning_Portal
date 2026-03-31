@@ -70,4 +70,10 @@ getUserRole(): string | null {
     data,
     {responseType: 'text' as const});
   }
+  resendVerification(email: string) {
+  return this.http.post(
+    `http://localhost:8080/api/auth/resend-verification?email=${email}`,
+    {}
+  );
+}
 }

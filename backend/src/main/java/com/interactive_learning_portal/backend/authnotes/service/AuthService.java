@@ -108,6 +108,7 @@ public class AuthService {
             verificationTokenRepo.deleteByUser(existingUser);
 
             String token = createToken(existingUser);
+            System.out.println("New Token :"+token);
             sendVerificationMail(existingUser.getEmail(), token);
 
             return;
@@ -150,7 +151,11 @@ public class AuthService {
             User existingUser = userRepo.findByEmail(parentEmail).orElseThrow();
 
             parent = parentRepo.findByUserId(existingUser.getId())
-                    .orElseThrow(() -> new RuntimeException("Parent not found"));
+                    .orElseGet(()->{
+                        Parent newParent=new Parent();
+                        newParent.setUser(existingUser);
+                        return parentRepo.save(newParent);
+                    });
 
         } else {
 
@@ -312,6 +317,8 @@ public class AuthService {
                         .orElseThrow(() ->
                                 new RuntimeException("Invalid link"));
 
+        System.out.println("verifying token : "+verificationToken);
+
         // check expiry
         if (verificationToken.getExpiresAt()
                 .isBefore(LocalDateTime.now())) {
@@ -371,6 +378,17 @@ public class AuthService {
         return "Verification completed.";
     }
 
+    public String resendVerificationEmail(String email){
+        User user=userRepo.findByEmail(email)
+                .orElseThrow(()->new RuntimeException("User not found"));
+        if(Boolean.TRUE.equals(user.getEmailVerified())){
+            throw new RuntimeException("Email already verified");
+        }
+        verificationTokenRepo.deleteByUser(user);
+        String token=createToken(user);
+        sendVerificationMail(user.getEmail(),token);
+        return "Verification email sent successfully";
+    }
 
     //LOGIN
     public LoginResponse login(LoginRequest request){
@@ -581,7 +599,7 @@ public class AuthService {
 
         if(role.equals("STUDENT")){
             studentRepo.findByUserId(userId).ifPresent(s -> {
-                res.setStudentId(s.getId());  // ✅ ADD THIS
+                res.setStudentId(s.getId());
                 res.setParentName(s.getParentName());
                 res.setParentEmail(s.getParentEmail());
                 res.setDateOfBirth(s.getDateOfBirth());
@@ -591,13 +609,13 @@ public class AuthService {
 
         else if(role.equals("PARENT")){
             parentRepo.findByUserId(userId).ifPresent(p -> {
-                res.setParentId(p.getId());  // ✅ ADD THIS
+                res.setParentId(p.getId());
             });
         }
 
         else if(role.equals("TEACHER")){
             teacherRepo.findByUser(user).ifPresent(t -> {
-                res.setTeacherId(t.getId()); // ✅ ADD THIS
+                res.setTeacherId(t.getId());
                 res.setQualification(t.getQualification());
                 res.setSpecialization(t.getSpecialization());
                 res.setExperienceYears(t.getExperienceYears());

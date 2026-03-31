@@ -96,6 +96,33 @@ export class AllQuestionsList implements OnInit {
     return question.options ?? [];
   }
 
+  resolveImageUrl(url: string | null | undefined): string | null {
+    if (!url) {
+      return null;
+    }
+
+    const trimmed = url.trim();
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('blob:')
+    ) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return `http://localhost:8080${trimmed}`;
+    }
+
+    return `http://localhost:8080/${trimmed}`;
+  }
+
+  getQuestionImageUrl(questionText: string): string | null {
+    const match = questionText?.match(/!\[image\]\((.*?)\)/i);
+    return this.resolveImageUrl(match?.[1] ?? null);
+  }
+
   getCorrectBooleanAnswer(question: QuestionResponse): string {
     return this.getOptions(question).find(opt => opt.correct)?.optionText ?? 'N/A';
   }
