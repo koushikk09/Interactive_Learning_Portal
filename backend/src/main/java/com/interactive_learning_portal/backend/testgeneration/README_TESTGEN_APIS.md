@@ -146,6 +146,26 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - URL: `/api/student/attempts/{attemptId}`
 - Response type: `TestAttempt`
 
+### 11a) Get Student Attempt History
+- Method: `GET`
+- URL: `/api/student/attempts`
+- Response type: `List<TestAttempt>`
+
+### 11b) Get Student Practice Attempts
+- Method: `GET`
+- URL: `/api/student/attempts/practice`
+- Response type: `List<TestAttempt>`
+
+### 11c) Get Student Custom Attempts
+- Method: `GET`
+- URL: `/api/student/attempts/custom`
+- Response type: `List<TestAttempt>`
+
+### 11d) Get Student Scheduled Attempts
+- Method: `GET`
+- URL: `/api/student/attempts/scheduled`
+- Response type: `List<TestAttempt>`
+
 ### 12) Start Attempt by Test ID
 - Method: `POST`
 - URL: `/api/student/attempts/start/{testId}`
@@ -304,6 +324,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Content-Type: `multipart/form-data`
 - Form fields: `file` (required, PDF), `subjectName` (required), `topicName` (required), `chapterName` (required), `teacherId` (optional), `difficulty` (optional, default `MEDIUM`), `marks` (optional, default `1`), `persist` (optional, default `false`).
 - Response type: `PdfImportResponse`
+- Response status: `200 OK`
 
 ### 22) List Questions
 - Method: `GET`

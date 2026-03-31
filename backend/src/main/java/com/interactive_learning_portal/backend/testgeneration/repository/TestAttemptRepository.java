@@ -34,4 +34,29 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
             where ta.id = :id
             """)
     Optional<TestAttempt> findByIdWithQuestions(@Param("id") Long id);
+
+    @Query("""
+            select distinct ta
+            from TestAttempt ta
+            join Test t on t.id = ta.testId
+            left join fetch ta.testAttemptQuestions taq
+            left join fetch taq.question q
+            where ta.studentId = :studentId
+            order by ta.id desc
+            """)
+    List<TestAttempt> findAllByStudentIdWithQuestions(@Param("studentId") Long studentId);
+
+    @Query("""
+            select distinct ta
+            from TestAttempt ta
+            join Test t on t.id = ta.testId
+            left join fetch ta.testAttemptQuestions taq
+            left join fetch taq.question q
+            where ta.studentId = :studentId
+              and t.testTypeId = :testTypeId
+            order by ta.id desc
+            """)
+    List<TestAttempt> findAllByStudentIdAndTestTypeIdWithQuestions(
+            @Param("studentId") Long studentId,
+            @Param("testTypeId") Long testTypeId);
 }
