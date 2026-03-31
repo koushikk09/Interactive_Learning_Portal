@@ -8,9 +8,11 @@ import com.interactive_learning_portal.backend.performanceanalytics.service.Pare
 import com.interactive_learning_portal.backend.performanceanalytics.service.StudentAnalyticsService;
 import com.interactive_learning_portal.backend.performanceanalytics.service.SubjectAnalyticsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Controller for Dashboard 2 — Student Overall Analytics.
@@ -121,7 +123,12 @@ public class StudentAnalyticsController {
     // ─────────────────────────────────────────────────────────────
 
     private Long resolveStudentId(CustomUserDetails userDetails) {
-        return studentService.getStudentByUserId(userDetails.getId()).getId();
+        try {
+            return studentService.getStudentByUserId(userDetails.getId()).getId();
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Student profile not found for this account");
+        }
     }
 
     private String resolveStudentName(CustomUserDetails userDetails) {
@@ -129,7 +136,12 @@ public class StudentAnalyticsController {
     }
 
     private Long resolveParentId(CustomUserDetails userDetails) {
-        return parentService.getParentByUserId(userDetails.getId()).getId();
+        try {
+            return parentService.getParentByUserId(userDetails.getId()).getId();
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Parent profile not found for this account");
+        }
     }
 
     private void validateParentChildAccess(Long parentId, Long studentId) {

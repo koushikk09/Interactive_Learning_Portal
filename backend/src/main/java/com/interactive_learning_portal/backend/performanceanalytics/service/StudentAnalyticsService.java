@@ -5,6 +5,7 @@ import com.interactive_learning_portal.backend.performanceanalytics.entity.Stude
 import com.interactive_learning_portal.backend.performanceanalytics.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -113,6 +114,11 @@ public class StudentAnalyticsService {
             Long studentId, String studentName,
             Long courseId, Long subjectId,
             int last) {
+        boolean enrolled = analyticsQueryRepository.isStudentEnrolledInCourse(studentId, courseId);
+        if (!enrolled) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Student is not enrolled in this course");
+        }
 
         // ── Get course details → derive examId and subject scope ──────
         Object[] courseDetails = analyticsQueryRepository.getCourseDetails(courseId);
@@ -128,7 +134,7 @@ public class StudentAnalyticsService {
         Long effectiveSubjectId = subjectId != null ? subjectId : courseSubjectId;
 
         // ── Fetch last N attempts ─────────────────────────────────────
-        List<Object[]> attempts = analyticsQueryRepository.getScoreTrend(studentId, examId, last);
+        List<Object[]> attempts = analyticsQueryRepository.getScoreTrend(studentId, courseId, last);
         int actualCount = attempts.size();
 
         // ── STEP 1: Build metrics ─────────────────────────────────────
@@ -136,40 +142,39 @@ public class StudentAnalyticsService {
 
         // ── STEP 2: Build score trend ─────────────────────────────────
         ScoreTrendDTO scoreTrend = buildScoreTrend(
-                studentId, examId, subjectId, attempts, effectiveSubjectId);
+                studentId, courseId, subjectId, attempts, effectiveSubjectId);
 
         // ── STEP 3: Get testIds from last N attempts ──────────────────
+        List<Long> lastTestIds = extractTestIds(attempts);
+
         List<Long> lastAttemptIds = attempts.stream()
                 .map(row -> ((Number) row[0]).longValue())
                 .collect(Collectors.toList());
 
-        List<Long> lastTestIds = attempts.stream()
-                .map(row -> ((Number) row[1]).longValue())
-                .collect(Collectors.toList());
-
         // ── STEP 4: Subject performance ───────────────────────────────
         List<SubjectPerformanceDTO> subjectPerformance =
-                buildSubjectPerformance(studentId, lastAttemptIds, effectiveSubjectId);
+                buildSubjectPerformance(studentId, lastTestIds, effectiveSubjectId);
 
         // ── STEP 5: Difficulty distribution ──────────────────────────
         DifficultyDistributionDetailDTO difficultyDistribution =
-                buildDifficultyDistribution(studentId, lastAttemptIds, effectiveSubjectId);
+                buildDifficultyDistribution(studentId, lastTestIds, effectiveSubjectId);
 
         // ── STEP 6: Accuracy analysis ─────────────────────────────────
         AccuracyAnalysisD2DTO accuracyAnalysis =
-                buildAccuracyAnalysis(studentId, lastAttemptIds, effectiveSubjectId);
+                buildAccuracyAnalysis(studentId, lastTestIds, effectiveSubjectId);
 
         // ── STEP 7: Time analysis ─────────────────────────────────────
         TimeAnalysisDTO timeAnalysis =
-                buildTimeAnalysis(studentId, lastAttemptIds, effectiveSubjectId);
+                buildTimeAnalysis(studentId, lastTestIds, effectiveSubjectId);
 
         // ── STEP 8: Weak/strong analysis ──────────────────────────────
         WeakStrongAnalysisDTO weakStrongAnalysis =
-                buildWeakStrongAnalysis(studentId, lastAttemptIds, effectiveSubjectId);
+                buildWeakStrongAnalysis(studentId, lastTestIds, effectiveSubjectId);
 
         // ── STEP 9: Test tracking ─────────────────────────────────────
         TestTrackingDTO testTracking =
-                buildTestTracking(studentId, examId, courseId, lastAttemptIds);
+                buildTestTracking(studentId, examId, courseId, lastTestIds);
+        LeaderboardResponseDTO leaderboard = getLeaderboard(studentId, courseId);
 
         // ── STEP 10: Data context string ──────────────────────────────
         String dataContext = "Based on your last " + actualCount
@@ -184,6 +189,7 @@ public class StudentAnalyticsService {
         response.setDataContext(dataContext);
         response.setMetrics(metrics);
         response.setScoreTrend(scoreTrend);
+        response.setLeaderboard(leaderboard);
         response.setSubjectPerformance(subjectPerformance);
         response.setDifficultyDistribution(difficultyDistribution);
         response.setSubjectAccuracy(accuracyAnalysis.getSubjectAccuracy());
@@ -211,7 +217,7 @@ public class StudentAnalyticsService {
         Long examId = ((Number) courseDetails[2]).longValue();
 
         // Find last attempted test by this student
-        List<Object[]> lastAttempt = analyticsQueryRepository.getScoreTrend(studentId, examId, 1);
+        List<Object[]> lastAttempt = analyticsQueryRepository.getScoreTrend(studentId, courseId, 1);
         if (lastAttempt.isEmpty()) {
             LeaderboardResponseDTO empty = new LeaderboardResponseDTO();
             empty.setEntries(new ArrayList<>());
@@ -326,16 +332,16 @@ public class StudentAnalyticsService {
     }
 
     private ScoreTrendDTO buildScoreTrend(
-            Long studentId, Long examId, Long subjectId,
+            Long studentId, Long courseId, Long subjectId,
             List<Object[]> attempts, Long effectiveSubjectId) {
 
         List<ScoreTrendDTO.TrendPoint> points = new ArrayList<>();
         BigDecimal sumScore = BigDecimal.ZERO;
 
-        if (subjectId != null && effectiveSubjectId != null) {
+        if (effectiveSubjectId != null) {
             // Subject filter active — use subject_reports marks
             List<Object[]> subjectTrend = analyticsQueryRepository
-                    .getSubjectScoreTrend(studentId, effectiveSubjectId, examId);
+                    .getSubjectScoreTrend(studentId, effectiveSubjectId, courseId);
 
             // Only take last N
             int start = Math.max(0, subjectTrend.size() - attempts.size());
@@ -383,16 +389,11 @@ public class StudentAnalyticsService {
     }
 
     private List<SubjectPerformanceDTO> buildSubjectPerformance(
-            Long studentId, List<Long> attemptIds, Long subjectId) {
+            Long studentId, List<Long> testIds, Long subjectId) {
 
-        if (attemptIds.isEmpty()) return new ArrayList<>();
+        if (testIds.isEmpty()) return new ArrayList<>();
 
-        // Fetch subject_reports for these attempts
-        var subjectReports = subjectId != null
-                ? subjectReportRepository().findByStudentIdAndTestIdIn(studentId,
-                getTestIdsFromAttempts(attemptIds))
-                : subjectReportRepository().findByStudentIdAndTestIdIn(studentId,
-                getTestIdsFromAttempts(attemptIds));
+        var subjectReports = subjectReportRepository().findByStudentIdAndTestIdIn(studentId, testIds);
 
         // Group by subjectId
         Map<Long, int[]> subjectMap = new LinkedHashMap<>();
@@ -433,9 +434,9 @@ public class StudentAnalyticsService {
     }
 
     private DifficultyDistributionDetailDTO buildDifficultyDistribution(
-            Long studentId, List<Long> attemptIds, Long subjectId) {
+            Long studentId, List<Long> testIds, Long subjectId) {
 
-        if (attemptIds.isEmpty()) {
+        if (testIds.isEmpty()) {
             DifficultyDistributionDetailDTO empty = new DifficultyDistributionDetailDTO();
             empty.setEasy(new DifficultyDistributionDetailDTO.DifficultyLevel(0, 0, BigDecimal.ZERO));
             empty.setMedium(new DifficultyDistributionDetailDTO.DifficultyLevel(0, 0, BigDecimal.ZERO));
@@ -443,8 +444,7 @@ public class StudentAnalyticsService {
             return empty;
         }
 
-        var reports = subjectReportRepository().findByStudentIdAndTestIdIn(studentId,
-                getTestIdsFromAttempts(attemptIds));
+        var reports = subjectReportRepository().findByStudentIdAndTestIdIn(studentId, testIds);
 
         int easyTotal = 0, easyCorrect = 0;
         int medTotal = 0, medCorrect = 0;
@@ -470,10 +470,11 @@ public class StudentAnalyticsService {
         return dto;
     }
 
+    @NotNull
     private AccuracyAnalysisD2DTO buildAccuracyAnalysis(
-            Long studentId, List<Long> attemptIds, Long subjectId) {
+            Long studentId, List<Long> testIds, Long subjectId) {
 
-        List<SubjectPerformanceDTO> subPerf = buildSubjectPerformance(studentId, attemptIds, subjectId);
+        List<SubjectPerformanceDTO> subPerf = buildSubjectPerformance(studentId, testIds, subjectId);
         List<AccuracyAnalysisD2DTO.SubjectAccuracy> subjectAccuracy = new ArrayList<>();
 
         for (SubjectPerformanceDTO sp : subPerf) {
@@ -488,7 +489,7 @@ public class StudentAnalyticsService {
             subjectAccuracy.add(sa);
         }
 
-        DifficultyDistributionDetailDTO diff = buildDifficultyDistribution(studentId, attemptIds, subjectId);
+        DifficultyDistributionDetailDTO diff = buildDifficultyDistribution(studentId, testIds, subjectId);
         List<AccuracyAnalysisD2DTO.DifficultyAccuracy> diffAccuracy = new ArrayList<>();
 
         AccuracyAnalysisD2DTO.DifficultyAccuracy easy = new AccuracyAnalysisD2DTO.DifficultyAccuracy();
@@ -513,10 +514,11 @@ public class StudentAnalyticsService {
         return result;
     }
 
+    @NotNull
     private TimeAnalysisDTO buildTimeAnalysis(
-            Long studentId, List<Long> attemptIds, Long subjectId) {
+            Long studentId, List<Long> testIds, Long subjectId) {
 
-        List<SubjectPerformanceDTO> subPerf = buildSubjectPerformance(studentId, attemptIds, subjectId);
+        List<SubjectPerformanceDTO> subPerf = buildSubjectPerformance(studentId, testIds, subjectId);
         List<TimeAnalysisDTO.SubjectTime> subjectTime = new ArrayList<>();
 
         for (SubjectPerformanceDTO sp : subPerf) {
@@ -532,17 +534,17 @@ public class StudentAnalyticsService {
         return dto;
     }
 
+    @NotNull
     private WeakStrongAnalysisDTO buildWeakStrongAnalysis(
-            Long studentId, List<Long> attemptIds, Long subjectId) {
+            Long studentId, List<Long> testIds, Long subjectId) {
 
-        if (attemptIds.isEmpty()) {
+        if (testIds.isEmpty()) {
             WeakStrongAnalysisDTO empty = new WeakStrongAnalysisDTO();
             empty.setStrongChapters(new ArrayList<>());
             empty.setWeakChapters(new ArrayList<>());
             return empty;
         }
 
-        List<Long> testIds = getTestIdsFromAttempts(attemptIds);
         var chapterReports = chapterReportRepository().findByStudentIdAndTestIdIn(studentId, testIds);
 
         if (subjectId != null) {
@@ -643,13 +645,13 @@ public class StudentAnalyticsService {
     }
 
     private TestTrackingDTO buildTestTracking(
-            Long studentId, Long examId, Long courseId, List<Long> lastAttemptIds) {
+            Long studentId, Long examId, Long courseId, List<Long> lastTestIds) {
 
         // Get all published tests for this exam
-        List<Object[]> publishedTests = analyticsQueryRepository.getPublishedTestsForExam(examId);
+        List<Object[]> publishedTests = analyticsQueryRepository.getPublishedTestsForCourse(courseId);
 
-        // Get all attempts by this student for this exam
-        List<Object[]> allAttempts = analyticsQueryRepository.getScoreTrend(studentId, examId, 100);
+        // Get all attempts by this student for this course
+        List<Object[]> allAttempts = analyticsQueryRepository.getScoreTrend(studentId, courseId, 100);
         Map<Long, Object[]> attemptByTestId = new HashMap<>();
         for (Object[] row : allAttempts) {
             Long testId = ((Number) row[1]).longValue();
@@ -714,11 +716,13 @@ public class StudentAnalyticsService {
                 .setScale(1, RoundingMode.HALF_UP);
     }
 
-    private List<Long> getTestIdsFromAttempts(List<Long> attemptIds) {
+    private List<Long> extractTestIds(List<Object[]> attempts) {
         // Fetch testIds from TEST_ATTEMPTS for given attemptIds
         // We use the data already fetched — this is a helper to avoid extra queries
         // Subject/chapter repos use testId for filtering
-        return attemptIds; // Will be replaced with actual testId lookup if needed
+        return attempts.stream()
+                .map(row -> ((Number) row[1]).longValue())
+                .collect(Collectors.toList());
     }
 
     // Lazy repo references — Spring injects via constructor

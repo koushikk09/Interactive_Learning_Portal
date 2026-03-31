@@ -13,6 +13,8 @@ public interface SubjectReportRepository extends JpaRepository<SubjectReport, Lo
     // Spring generates: SELECT * FROM subject_reports WHERE attempt_id = ?
     List<SubjectReport> findByAttemptId(Long attemptId);
 
+    void deleteByAttemptId(Long attemptId);
+
     // Used in subject drilldown — fetch all attempts for one student+subject
     // Spring generates: SELECT * FROM subject_reports WHERE student_id = ? AND subject_id = ? ORDER BY created_at ASC
     List<SubjectReport> findByStudentIdAndSubjectIdOrderByCreatedAtAsc(Long studentId, Long subjectId);

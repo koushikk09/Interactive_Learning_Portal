@@ -126,27 +126,28 @@ public class AnalyticsQueryRepository {
 
     // Fetch last N attempts for a student in an exam — for score trend
     // Column order: attemptId, testId, testName, score, maxScore, percentage, endTime
-    public List<Object[]> getScoreTrend(Long studentId, Long examId, int limit) {
+
+    public List<Object[]> getScoreTrend(Long studentId, Long courseId, int limit) {
         String sql = "SELECT ta.id, ta.test_id, t.title, ta.score, ta.max_score, " +
                 "ta.percentage, ta.end_time " +
                 "FROM TEST_ATTEMPTS ta " +
                 "JOIN TESTS t ON ta.test_id = t.id " +
                 "WHERE ta.student_id = :studentId " +
-                "AND t.exam_id = :examId " +
+                "AND t.course_id = :courseId " +
                 "AND ta.status = 'SUBMITTED' " +
                 "ORDER BY ta.end_time DESC " +
                 "LIMIT :limit";
 
         Query query = entityManager.createNativeQuery(sql);
         query.setParameter("studentId", studentId);
-        query.setParameter("examId", examId);
+        query.setParameter("courseId", courseId);
         query.setParameter("limit", limit);
         return getObjectArrayResultList(query);
     }
 
     // Fetch subject score trend for subject drilldown
     // Column order: attemptId, testId, testName, marksObtained, maxMarks, endTime
-    public List<Object[]> getSubjectScoreTrend(Long studentId, Long subjectId, Long examId) {
+    public List<Object[]> getSubjectScoreTrend(Long studentId, Long subjectId, Long courseId) {
         String sql = "SELECT sr.attempt_id, ta.test_id, t.title, " +
                 "sr.marks_obtained, sr.max_marks, ta.end_time " +
                 "FROM subject_reports sr " +
@@ -154,14 +155,14 @@ public class AnalyticsQueryRepository {
                 "JOIN TESTS t ON ta.test_id = t.id " +
                 "WHERE sr.student_id = :studentId " +
                 "AND sr.subject_id = :subjectId " +
-                "AND t.exam_id = :examId " +
+                "AND t.course_id = :courseId " +
                 "AND sr.question_type = 'NONE' " +
                 "ORDER BY ta.end_time ASC";
 
         Query query = entityManager.createNativeQuery(sql);
         query.setParameter("studentId", studentId);
         query.setParameter("subjectId", subjectId);
-        query.setParameter("examId", examId);
+        query.setParameter("courseId", courseId);
         return getObjectArrayResultList(query);
     }
 
@@ -184,15 +185,15 @@ public class AnalyticsQueryRepository {
 
     // Fetch all published tests for an exam — used to find MISSED tests
     // Column order: testId, title, totalMarks, endsAt
-    public List<Object[]> getPublishedTestsForExam(Long examId) {
+    public List<Object[]> getPublishedTestsForCourse(Long courseId) {
         String sql = "SELECT id, title, total_marks, ends_at " +
                 "FROM TESTS " +
-                "WHERE exam_id = :examId " +
+                "WHERE course_id = :courseId " +
                 "AND status = 'PUBLISHED' " +
                 "ORDER BY ends_at ASC";
 
         Query query = entityManager.createNativeQuery(sql);
-        query.setParameter("examId", examId);
+        query.setParameter("courseId", courseId);
         return getObjectArrayResultList(query);
     }
 
@@ -261,5 +262,72 @@ public class AnalyticsQueryRepository {
         query.setParameter("parentId", parentId);
         query.setParameter("studentId", studentId);
         return ((Number) query.getSingleResult()).intValue() > 0;
+    }
+    // Validate student has active enrollment for this course
+    public boolean isStudentEnrolledInCourse(Long studentId, Long courseId) {
+        String sql = "SELECT COUNT(*) " +
+                "FROM STUDENT_PURCHASES sp " +
+                "JOIN PURCHASE_PLANS pp ON sp.plan_id = pp.id " +
+                "WHERE sp.student_id = :studentId " +
+                "AND pp.course_id = :courseId " +
+                "AND sp.is_active = 1 " +
+                "AND (sp.expiry_date IS NULL OR sp.expiry_date > NOW())";
+        Query query = entityManager.createNativeQuery(sql);
+        query.setParameter("studentId", studentId);
+        query.setParameter("courseId", courseId);
+        return ((Number) query.getSingleResult()).intValue() > 0;
+    }
+
+    public Long countSubmittedAttemptsByStudentAndExam(Long studentId, Long examId) {
+        String sql = "SELECT COUNT(*) " +
+                "FROM TEST_ATTEMPTS ta " +
+                "JOIN TESTS t ON ta.test_id = t.id " +
+                "WHERE ta.student_id = :studentId " +
+                "AND t.exam_id = :examId " +
+                "AND ta.status = 'SUBMITTED'";
+        Query query = entityManager.createNativeQuery(sql);
+        query.setParameter("studentId", studentId);
+        query.setParameter("examId", examId);
+        return ((Number) query.getSingleResult()).longValue();
+    }
+
+    public Long countPublishedTestsByExam(Long examId) {
+        String sql = "SELECT COUNT(*) " +
+                "FROM TESTS " +
+                "WHERE exam_id = :examId " +
+                "AND status = 'PUBLISHED'";
+        Query query = entityManager.createNativeQuery(sql);
+        query.setParameter("examId", examId);
+        return ((Number) query.getSingleResult()).longValue();
+    }
+
+    // Column order: avgPercentage, bestPercentage, totalCorrect, totalAttempted
+    public Object[] getStudentExamAggregate(Long studentId, Long examId) {
+        String sql = "SELECT AVG(ta.percentage), MAX(ta.percentage), " +
+                "COALESCE(SUM(ta.questions_correct), 0), COALESCE(SUM(ta.questions_attempted), 0) " +
+                "FROM TEST_ATTEMPTS ta " +
+                "JOIN TESTS t ON ta.test_id = t.id " +
+                "WHERE ta.student_id = :studentId " +
+                "AND t.exam_id = :examId " +
+                "AND ta.status = 'SUBMITTED'";
+        Query query = entityManager.createNativeQuery(sql);
+        query.setParameter("studentId", studentId);
+        query.setParameter("examId", examId);
+        List<Object[]> results = getObjectArrayResultList(query);
+        return results.isEmpty() ? null : results.get(0);
+    }
+
+    public Integer getBestRankForStudentExam(Long studentId, Long examId) {
+        String sql = "SELECT MIN(tr.rank_position) " +
+                "FROM test_reports tr " +
+                "JOIN TESTS t ON tr.test_id = t.id " +
+                "WHERE tr.student_id = :studentId " +
+                "AND t.exam_id = :examId " +
+                "AND tr.rank_position IS NOT NULL";
+        Query query = entityManager.createNativeQuery(sql);
+        query.setParameter("studentId", studentId);
+        query.setParameter("examId", examId);
+        Object result = query.getSingleResult();
+        return result == null ? null : ((Number) result).intValue();
     }
 }

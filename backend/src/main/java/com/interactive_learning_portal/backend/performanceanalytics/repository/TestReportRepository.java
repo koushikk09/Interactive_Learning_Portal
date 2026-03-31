@@ -14,6 +14,8 @@ public interface TestReportRepository extends JpaRepository<TestReport, Long> {
     // Spring generates: SELECT * FROM test_reports WHERE attempt_id = ?
     Optional<TestReport> findByAttemptId(Long attemptId);
 
+    void deleteByAttemptId(Long attemptId);
+
     // Used by rank computation job — fetches all students who attempted a test
     // Spring generates: SELECT * FROM test_reports WHERE test_id = ?
     List<TestReport> findByTestId(Long testId);

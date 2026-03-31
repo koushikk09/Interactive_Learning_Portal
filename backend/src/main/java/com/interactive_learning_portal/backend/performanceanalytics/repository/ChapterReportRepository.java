@@ -13,6 +13,8 @@ public interface ChapterReportRepository extends JpaRepository<ChapterReport, Lo
     // Used in test report — fetch all chapter rows for one attempt
     List<ChapterReport> findByAttemptId(Long attemptId);
 
+    void deleteByAttemptId(Long attemptId);
+
     // Used in subject drilldown — cumulative chapter performance for one student+subject
     List<ChapterReport> findByStudentIdAndSubjectId(Long studentId, Long subjectId);
 
