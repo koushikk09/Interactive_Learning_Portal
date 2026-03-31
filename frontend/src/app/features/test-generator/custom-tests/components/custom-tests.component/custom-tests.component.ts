@@ -21,8 +21,6 @@ export class CustomTestsComponent implements OnInit {
   topics = signal<any[]>([]);
   chapters = signal<any[]>([]);
 
- difficulties = ['EASY', 'MEDIUM', 'HARD'];
-
   constructor(
     private fb: FormBuilder,
     private courseService: CourseService,
@@ -38,8 +36,7 @@ export class CustomTestsComponent implements OnInit {
       examId: [''],
       subjectId: [''],
       topicId: [''],
-      chapterId: [''],
-      difficulty: ['Medium']
+      chapterId: ['']
     });
 
     this.loadCourses();
@@ -148,8 +145,7 @@ export class CustomTestsComponent implements OnInit {
       examId: this.form.value.examId,
       subjectId: this.form.value.subjectId,
       topicId: this.form.value.topicId,
-      chapterId: this.form.value.chapterId,
-      difficulty: this.form.value.difficulty
+      chapterId: this.form.value.chapterId
     };
 
     console.log('Custom Test Payload:', payload);

@@ -6,6 +6,7 @@
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -56,8 +57,10 @@ public class TestAttemptService {
     // Inputs: Long attemptId
     // Output: TestAttempt
     public TestAttempt getAttemptById(Long attemptId) {
-        return testAttemptRepository.findByIdWithQuestions(attemptId)
+        TestAttempt attempt = testAttemptRepository.findByIdWithQuestions(attemptId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attempt not found"));
+        populateAttemptDuration(attempt);
+        return attempt;
     }
 
     @Transactional
@@ -83,7 +86,9 @@ public class TestAttemptService {
         attempt.setTotalQuestions(test.getTestQuestions().size());
 
         TestAttempt savedAttempt = testAttemptRepository.save(attempt);
+        savedAttempt.setDurationMinutes(test.getDurationMinutes());
 
+        List<TestAttemptQuestion> attemptQuestions = new ArrayList<>(test.getTestQuestions().size());
         for (TestQuestion tq : test.getTestQuestions()) {
             TestAttemptQuestion aq = new TestAttemptQuestion();
             aq.setTestAttempt(savedAttempt);
@@ -95,14 +100,13 @@ public class TestAttemptService {
             } else {
                 aq.setHint(null);
             }
-            attemptQuestionRepository.save(aq);
+            attemptQuestions.add(aq);
         }
 
-        savedAttempt.setTestAttemptQuestions(
-                attemptQuestionRepository.findDetailedByTestAttemptId(savedAttempt.getId())
-        );
+        List<TestAttemptQuestion> savedQuestions = attemptQuestionRepository.saveAll(attemptQuestions);
+        savedAttempt.setTestAttemptQuestions(savedQuestions);
 
-        return testAttemptRepository.save(savedAttempt);
+        return savedAttempt;
     }
 
     // Purpose: Handles the submitAnswer operation for this feature.
@@ -207,7 +211,9 @@ public class TestAttemptService {
     // Output: List<TestAttempt>
     public List<TestAttempt> getAttemptHistory(CustomUserDetails userDetails) {
         Long studentId = resolveActiveStudentId(userDetails);
-        return testAttemptRepository.findAllByStudentIdWithQuestions(studentId);
+        List<TestAttempt> attempts = testAttemptRepository.findAllByStudentIdWithQuestions(studentId);
+        attempts.forEach(this::populateAttemptDuration);
+        return attempts;
     }
 
     @Transactional(readOnly = true)
@@ -219,7 +225,12 @@ public class TestAttemptService {
         if (testType == null) {
             return getAttemptHistory(userDetails);
         }
-        return testAttemptRepository.findAllByStudentIdAndTestTypeIdWithQuestions(studentId, mapTestTypeId(testType));
+        List<TestAttempt> attempts = testAttemptRepository.findAllByStudentIdAndTestTypeIdWithQuestions(
+                studentId,
+                mapTestTypeId(testType)
+        );
+        attempts.forEach(this::populateAttemptDuration);
+        return attempts;
     }
 
     @Transactional(readOnly = true)
@@ -409,5 +420,15 @@ public class TestAttemptService {
             case CUSTOM -> 2L;
             case EXAM -> 3L;
         };
+    }
+
+    private void populateAttemptDuration(TestAttempt attempt) {
+        if (attempt == null || attempt.getTestId() == null) {
+            return;
+        }
+        Test test = testRepository.findById(attempt.getTestId()).orElse(null);
+        if (test != null) {
+            attempt.setDurationMinutes(test.getDurationMinutes());
+        }
     }
 }

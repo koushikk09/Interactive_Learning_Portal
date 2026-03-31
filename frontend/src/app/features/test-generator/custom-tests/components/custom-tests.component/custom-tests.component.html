@@ -134,27 +134,11 @@
   </div>
 
 
-  <!-- Difficulty -->
-  <div class="mt-5">
+  <!-- Note -->
+  <p class="mt-5 text-xs text-gray-500">
+    Custom tests automatically include all difficulties.
+  </p>
 
-    <label class="text-sm font-medium text-gray-600">
-      Difficulty
-    </label>
-
-    <select
-      formControlName="difficulty"
-      class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-
-      <option value="EASY">Easy</option>
-      <option value="MEDIUM">Medium</option>
-      <option value="HARD">Hard</option>
-
-    </select>
-
-  </div>
-
-
-  <!-- Button -->
   <button
     type="button"
     (click)="generateTest()"
