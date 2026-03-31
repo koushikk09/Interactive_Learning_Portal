@@ -14,6 +14,7 @@ public class CourseRequestDTO {
     private Long subjectId;
     private Long courseTypeId;
     private Long teacherId;
+    private Boolean isActive;
 
     // Getters
 
@@ -52,4 +53,6 @@ public class CourseRequestDTO {
     public Long getCourseTypeId() {
         return courseTypeId;
     }
+
+    public Boolean getIsActive() { return isActive; }
 }

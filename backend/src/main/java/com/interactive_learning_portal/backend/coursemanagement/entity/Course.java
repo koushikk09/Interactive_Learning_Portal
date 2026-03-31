@@ -4,13 +4,14 @@ import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
 
 import jakarta.persistence.*;
 import lombok.Data;
-
+import org.hibernate.annotations.Where;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
 @Data
+@Where(clause = "is_deleted = false")
 @Table(name = "courses")
 public class Course {
 
@@ -75,4 +76,6 @@ public class Course {
     @ManyToOne
     @JoinColumn(name = "teacher_id",nullable=true)
     private Teacher teacher;
+    @Column(name = "is_deleted", nullable = false)
+    private Boolean isDeleted = false;
 }
