@@ -55,7 +55,7 @@ public class Question {
     @NotNull(message = "topicId is required")
     private Integer topicId;
 
-    @Column(name = "question_text", nullable = false)
+    @Column(name = "question_text", nullable = false, columnDefinition = "LONGTEXT")
     @NotBlank(message = "questionText is required")
     private String questionText;
 
