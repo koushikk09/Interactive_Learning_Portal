@@ -8,7 +8,7 @@ import {
   SmeSuggestRequest,
   SmeSuggestionSection,
   formatSectionLabel,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 import { QuestionCardComponent } from '../question-card/question-card';
 
 @Component({

@@ -21,8 +21,10 @@ export class ExamsService {
     return this.http.get<SmeExamPattern>(`${this.baseUrl}/exams/${examCode}/pattern`);
   }
   //student side
-  getStudentExams(): Observable<SmeExamSummary[]> {
-    return this.http.get<SmeExamSummary[]>(`http://localhost:8080/api/student/tests`);
-  }
+getStudentExams(): Observable<SmeExamSummary[]> {
+  return this.http.get<SmeExamSummary[]>(
+    `http://localhost:8080/api/student/attempts?Type=EXAM`
+  );
+}
 }
 

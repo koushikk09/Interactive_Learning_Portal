@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ExamsService } from '../../services/exams.service';
+import { ExamsService } from '../../../services/exams.service';
 import { JsonPipe } from '@angular/common';
 
 @Component({

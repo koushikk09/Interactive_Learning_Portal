@@ -6,7 +6,7 @@ import {
   SmeTestQuestion,
   formatSectionLabel,
   questionSnippet,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 @Component({
   selector: 'app-selected-questions',
