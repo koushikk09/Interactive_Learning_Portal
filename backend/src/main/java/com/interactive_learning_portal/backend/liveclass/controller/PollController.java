@@ -8,11 +8,15 @@ package com.interactive_learning_portal.backend.liveclass.controller;
 import com.interactive_learning_portal.backend.liveclass.dto.poll.PollCreateRequest;
 import com.interactive_learning_portal.backend.liveclass.dto.poll.PollResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.poll.PollVoteRequest;
+import com.interactive_learning_portal.backend.authnotes.entity.User;
+import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
 import com.interactive_learning_portal.backend.liveclass.security.StudentAuthGuard;
 import com.interactive_learning_portal.backend.liveclass.security.TeacherAuthGuard;
 import com.interactive_learning_portal.backend.liveclass.service.PollService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -27,6 +31,7 @@ public class PollController {
     private final PollService pollService;
     private final TeacherAuthGuard teacherAuthGuard;
     private final StudentAuthGuard studentAuthGuard;
+    private final StudentRepository studentRepository;
 
 /**
  * Purpose: Initializes the class with required dependencies.
@@ -35,10 +40,12 @@ public class PollController {
  */
     public PollController(PollService pollService,
                           TeacherAuthGuard teacherAuthGuard,
-                          StudentAuthGuard studentAuthGuard) {
+                          StudentAuthGuard studentAuthGuard,
+                          StudentRepository studentRepository) {
         this.pollService = pollService;
         this.teacherAuthGuard = teacherAuthGuard;
         this.studentAuthGuard = studentAuthGuard;
+        this.studentRepository = studentRepository;
     }
 
 /**
@@ -62,7 +69,18 @@ public class PollController {
     public PollResponse vote(@PathVariable Long pollId,
                              @RequestBody PollVoteRequest request,
                              HttpServletRequest httpRequest) {
-        studentAuthGuard.requireStudent(httpRequest);
+        User user = studentAuthGuard.requireStudent(httpRequest);
+        if (request.getStudentId() == null || request.getStudentId() <= 0) {
+            Long resolvedId = studentRepository.findByUserId(user.getId())
+                    .map(student -> student.getId())
+                    .orElse(null);
+            if (resolvedId == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Student profile not found. Pass studentId in the vote request.");
+            }
+            request.setStudentId(resolvedId);
+        }
         return pollService.vote(pollId, request);
     }
 

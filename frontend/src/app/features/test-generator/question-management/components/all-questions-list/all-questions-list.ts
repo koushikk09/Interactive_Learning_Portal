@@ -8,22 +8,17 @@ import { LatexComponent } from '../../../shared/components/latex.component/latex
 @Component({
   selector: 'app-all-questions-list',
   standalone: true,
-  imports: [CommonModule,LatexComponent],
+  imports: [CommonModule, LatexComponent],
   templateUrl: './all-questions-list.html',
   styleUrl: './all-questions-list.css',
 })
 export class AllQuestionsList implements OnInit {
 
-  // ✅ Signals
   questions = signal<QuestionResponse[]>([]);
   allQuestions = signal<QuestionResponse[]>([]);
 
-  // ✅ Filters
-  subject?: string;
-  topic?: string;
-  chapter?: string;
   subjectId?: number;
-  topicId?: number
+  topicId?: number;
   chapterId?: number;
 
   constructor(
@@ -40,16 +35,20 @@ export class AllQuestionsList implements OnInit {
       this.topicId = params['topicId'];
       this.chapterId = params['chapterId'];
 
-      // ✅ Call filtered API
       if (this.subjectId && this.topicId && this.chapterId) {
 
         this.questionService
           .getFilteredQuestions(this.subjectId, this.topicId, this.chapterId)
           .subscribe({
-            next: (res: QuestionResponse[]) => {
-              this.questions.set(res);
-              this.allQuestions.set(res);
-              console.log('Filtered Questions:', res);
+            next: (res: any) => {
+
+              const questions = res.items ?? [];
+
+              this.questions.set(questions);
+              this.allQuestions.set(questions);
+
+              console.log('Filtered Questions:', questions);
+
             },
             error: (err) => {
               console.error('Failed to fetch filtered questions:', err);
@@ -62,30 +61,29 @@ export class AllQuestionsList implements OnInit {
 
   }
 
-  // ✅ Edit (unchanged)
   editQuestion(questionId: number): void {
     this.router.navigate([
-      'instructor/test-generator/question-management/update-question',
+      '/instructor/test-generator/question-management/update-question',
       questionId
     ]);
   }
 
-  // ✅ Delete (unchanged)
   deleteQuestion(questionId: number): void {
 
     const confirmDelete = confirm('Are you sure you want to delete this question?');
     if (!confirmDelete) return;
 
     this.questionService.deleteQuestion(questionId).subscribe({
-      next: (res) => {
-        console.log('Delete response:', res);
-         this.questions.update(qs =>
-        qs.filter(q => q.questionId !== questionId)   // ✅ FIX
-      );
+      next: () => {
 
-      this.allQuestions.update(qs =>
-        qs.filter(q => q.questionId !== questionId)   // ✅ FIX
-      );
+        this.questions.update(qs =>
+          qs.filter(q => q.questionId !== questionId)
+        );
+
+        this.allQuestions.update(qs =>
+          qs.filter(q => q.questionId !== questionId)
+        );
+
       },
       error: (err) => {
         alert('Failed to delete question. Please try again.');
@@ -95,7 +93,6 @@ export class AllQuestionsList implements OnInit {
 
   }
 
-  // ✅ Clear Filter (optional)
   clearFilter(): void {
     this.questions.set(this.allQuestions());
   }

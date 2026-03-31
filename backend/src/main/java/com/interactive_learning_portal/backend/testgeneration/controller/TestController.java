@@ -24,6 +24,9 @@ import com.interactive_learning_portal.backend.testgeneration.entity.Test;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
 import com.interactive_learning_portal.backend.testgeneration.service.TestAttemptService;
 import com.interactive_learning_portal.backend.testgeneration.service.TestGenerationService;
+import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 @RestController
 @RequestMapping("/api/student/tests")
@@ -117,9 +120,11 @@ public class TestController {
 
     @PostMapping("/{testId}/start")
     // Purpose: Handles the startTest operation for this feature.
-    // Inputs: Long testId
+    // Inputs: Long testId, CustomUserDetails userDetails
     // Output: ResponseEntity<TestAttempt>
-    public ResponseEntity<TestAttempt> startTest(@PathVariable Long testId) {
-        return ResponseEntity.ok(testAttemptService.startTestAttempt(testId));
+    public ResponseEntity<TestAttempt> startTest(
+            @PathVariable Long testId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(testAttemptService.startTestAttempt(testId, userDetails));
     }
 }

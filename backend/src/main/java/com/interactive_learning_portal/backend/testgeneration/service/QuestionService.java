@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.stream.IntStream;
 import java.util.stream.Collectors;
  
@@ -49,6 +51,11 @@ public class QuestionService {
     private final QuestionRepository questionRepository;
     private final CatalogService catalogService;
     private final JdbcTemplate jdbcTemplate;
+    private final ConcurrentMap<Long, String> courseNameCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, String> examNameCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, String> subjectNameCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, String> topicNameCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, String> chapterNameCache = new ConcurrentHashMap<>();
  
     public QuestionService(QuestionRepository questionRepository,
                            CatalogService catalogService,
@@ -459,6 +466,7 @@ public class QuestionService {
     // Purpose: Handles the updateQuestionById operation for this feature.
     // Inputs: Long teacherId, Long questionId, CreateQuestionRequest request
     // Output: Question
+    @Transactional
     public Question updateQuestionById(Long teacherId, Long questionId, CreateQuestionRequest request) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -502,6 +510,7 @@ public class QuestionService {
     // Purpose: Handles the deleteQuestionById operation for this feature.
     // Inputs: Long teacherId, Long questionId
     // Output: void
+    @Transactional
     public void deleteQuestionById(Long teacherId, Long questionId) {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
@@ -528,6 +537,9 @@ public class QuestionService {
     // Inputs: Question question
     // Output: void
     private void validateQuestionCatalog(Question question) {
+        if (question == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "question is required");
+        }
         if (question.getSubjectId() == null || question.getTopicId() == null || question.getChapterId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectId, topicId and chapterId are required");
         }
@@ -566,50 +578,54 @@ public class QuestionService {
             return;
         }
         if (question.getCourseId() != null) {
-            question.setCourseName(
-                    jdbcTemplate.query(
-                            "SELECT title FROM courses WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("title") : null,
-                            question.getCourseId()
-                    )
-            );
+            question.setCourseName(resolveCachedName(
+                    courseNameCache,
+                    question.getCourseId().longValue(),
+                    "SELECT title FROM courses WHERE id = ?"
+            ));
         }
         if (question.getExamId() != null) {
-            question.setExamName(
-                    jdbcTemplate.query(
-                            "SELECT name FROM exams WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("name") : null,
-                            question.getExamId()
-                    )
-            );
+            question.setExamName(resolveCachedName(
+                    examNameCache,
+                    question.getExamId().longValue(),
+                    "SELECT name FROM exams WHERE id = ?"
+            ));
         }
         if (question.getSubjectId() != null) {
-            question.setSubjectName(
-                    jdbcTemplate.query(
-                            "SELECT name FROM subjects WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("name") : null,
-                            question.getSubjectId()
-                    )
-            );
+            question.setSubjectName(resolveCachedName(
+                    subjectNameCache,
+                    question.getSubjectId().longValue(),
+                    "SELECT name FROM subjects WHERE id = ?"
+            ));
         }
         if (question.getTopicId() != null) {
-            question.setTopicName(
-                    jdbcTemplate.query(
-                            "SELECT name FROM topics WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("name") : null,
-                            question.getTopicId()
-                    )
-            );
+            question.setTopicName(resolveCachedName(
+                    topicNameCache,
+                    question.getTopicId().longValue(),
+                    "SELECT name FROM topics WHERE id = ?"
+            ));
         }
         if (question.getChapterId() != null) {
-            question.setChapterName(
-                    jdbcTemplate.query(
-                            "SELECT name FROM chapters WHERE id = ?",
-                            rs -> rs.next() ? rs.getString("name") : null,
-                            question.getChapterId()
-                    )
-            );
+            question.setChapterName(resolveCachedName(
+                    chapterNameCache,
+                    question.getChapterId().longValue(),
+                    "SELECT name FROM chapters WHERE id = ?"
+            ));
         }
+    }
+
+    // Purpose: Handles the resolveCachedName operation for this feature.
+    // Inputs: ConcurrentMap<Long, String> cache, Long id, String sql
+    // Output: String
+    private String resolveCachedName(ConcurrentMap<Long, String> cache, Long id, String sql) {
+        if (id == null) {
+            return null;
+        }
+        return cache.computeIfAbsent(id, key -> jdbcTemplate.query(
+                sql,
+                rs -> rs.next() ? rs.getString(1) : null,
+                key
+        ));
     }
  
     // Purpose: Handles the validateCreateQuestionRequest operation for this feature.
@@ -841,12 +857,27 @@ public class QuestionService {
         if (current == null) {
             question.setOptions(new ArrayList<>());
             current = question.getOptions();
-        } else {
-            current.clear();
         }
-        if (newOptions != null && !newOptions.isEmpty()) {
-            current.addAll(newOptions);
+
+        if (newOptions == null || newOptions.isEmpty()) {
+            attachQuestionToOptions(question);
+            return;
         }
+
+        int existingCount = current.size();
+        for (int i = 0; i < newOptions.size(); i++) {
+            QuestionOption incoming = newOptions.get(i);
+            if (i < existingCount) {
+                QuestionOption existing = current.get(i);
+                existing.setOptionText(incoming.getOptionText());
+                existing.setOptionImageUrl(incoming.getOptionImageUrl());
+                existing.setCorrect(incoming.isCorrect());
+            } else {
+                incoming.setQuestion(question);
+                current.add(incoming);
+            }
+        }
+
         attachQuestionToOptions(question);
     }
 
@@ -857,8 +888,31 @@ public class QuestionService {
         if (question == null || question.getId() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
         }
+
+        nullOutSelectedOptionReferences(question.getId());
         jdbcTemplate.update("DELETE FROM test_questions WHERE question_id = ?", question.getId());
         questionRepository.delete(question);
+    }
+
+    // Purpose: Handles the nullOutSelectedOptionReferences operation for this feature.
+    // Inputs: Long questionId
+    // Output: void
+    private void nullOutSelectedOptionReferences(Long questionId) {
+        List<Long> optionIds = jdbcTemplate.query(
+                "SELECT id FROM options WHERE question_id = ?",
+                (rs, rowNum) -> rs.getLong("id"),
+                questionId
+        );
+        if (optionIds.isEmpty()) {
+            return;
+        }
+
+        String placeholders = optionIds.stream()
+                .map(id -> "?")
+                .collect(Collectors.joining(", "));
+        String sql = "UPDATE test_answers SET selected_option_id = NULL " +
+                "WHERE selected_option_id IN (" + placeholders + ")";
+        jdbcTemplate.update(sql, optionIds.toArray());
     }
 
     // Purpose: Handles the toOptionResponse operation for this feature.

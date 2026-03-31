@@ -38,6 +38,7 @@ export type NotificationType =
   // -------------------- PARENT --------------------
   | 'LATEST_TEST_RESULT_AVAILABLE'
   | 'STUDENT_INACTIVITY_ALERT'
+  | 'MISSED_LIVE_CLASS'
 
   // -------------------- TEACHER --------------------
   | 'STUDENT_RAISED_DOUBT'

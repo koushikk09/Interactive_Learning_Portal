@@ -94,13 +94,23 @@
           </svg>
         </button>
 
-        <button class="icon-btn notif-btn">
-          <svg viewBox="0 0 24 24" fill="none" width="17" height="17">
-            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M13.73 21a2 2 0 01-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <span class="notif-dot"></span>
-        </button>
+        <div class="notif-dropdown-container" 
+             (mouseenter)="showNotifications()" 
+             (mouseleave)="hideNotifications()">
+          <button class="icon-btn notif-btn" (click)="goToNotifications()">
+            <svg viewBox="0 0 24 24" fill="none" width="17" height="17">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M13.73 21a2 2 0 01-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="notif-dot" *ngIf="notificationService.unreadCount() > 0"></span>
+          </button>
+
+          <app-notification-dropdown 
+            *ngIf="notifDropdownOpen"
+            (close)="notifDropdownOpen = false"
+            class="header-notif-dropdown">
+          </app-notification-dropdown>
+        </div>
 
         <!-- User pill with dropdown -->
         <div class="user-pill-wrap" (click)="toggleDropdown()">

@@ -1,0 +1,173 @@
+<div class="page-shell bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.12),transparent_24%),linear-gradient(180deg,#f8fbff_0%,#f8fafc_100%)] px-6 py-6">
+  <div *ngIf="loading()" class="rounded-[34px] border border-slate-200 bg-white px-6 py-24 text-center text-sm text-slate-500 shadow-[0_30px_90px_-55px_rgba(15,23,42,0.45)]">
+    Loading focused question bank...
+  </div>
+
+  <ng-container *ngIf="!loading() && test() as currentTest">
+    <section class="rounded-[34px] border border-slate-200 bg-white p-6 shadow-[0_30px_90px_-55px_rgba(15,23,42,0.45)]">
+      <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div class="max-w-3xl">
+          <p class="text-xs font-semibold uppercase tracking-[0.35em] text-sky-600">Focused Bank</p>
+          <h1 class="mt-4 text-4xl font-semibold tracking-tight text-slate-950">Search the bank for {{ currentTest.testName }}</h1>
+          <p class="mt-4 text-base leading-7 text-slate-600">
+            This view is optimized for discovery. Add questions from here, then jump back to the builder for full validation and scheduling.
+          </p>
+        </div>
+
+        <a
+          [routerLink]="['/admin/test-generator/scheduled-tests', currentTest.testId, 'builder']"
+          class="inline-flex items-center rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+        >
+          Back to builder
+        </a>
+      </div>
+
+      <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.55fr)_minmax(320px,0.95fr)]">
+        <div class="xl:sticky xl:top-6 xl:self-start">
+          <app-subject-sections
+            [subjects]="progress()"
+            [patternSubjects]="pattern()?.subjects || []"
+            [activeSelectionKey]="currentSectionKey()"
+            (sectionSelected)="sectionSelectionChanged($event)"
+          />
+        </div>
+
+        <section class="rounded-[30px] border border-slate-200 bg-slate-50/70 p-6">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-500">Active lane</p>
+            <h2 class="mt-2 text-2xl font-semibold text-slate-900">{{ activeSelection()?.subjectName || 'Select a section' }}</h2>
+            <p class="mt-1 text-sm text-slate-600">
+              {{ activeSelection() ? formatSectionLabel(activeSelection()?.sectionName, activeSelection()?.questionType) : 'Pick a section from the left to continue.' }}
+            </p>
+          </div>
+
+          <div class="mt-6 grid gap-4 lg:grid-cols-3">
+            <label class="block">
+              <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Topic</span>
+              <select
+                class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                [value]="filtersForm.getRawValue().topicId || ''"
+                (change)="onTopicChange($any($event.target).value)"
+              >
+                <option value="">All topics</option>
+                <option *ngFor="let topic of topics()" [value]="topic.id">{{ topic.name }}</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Chapter</span>
+              <select
+                class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                [value]="filtersForm.getRawValue().chapterId || ''"
+                (change)="onChapterChange($any($event.target).value)"
+              >
+                <option value="">All chapters</option>
+                <option *ngFor="let chapter of chapters()" [value]="chapter.id">{{ chapter.name }}</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Difficulty</span>
+              <select
+                class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                [value]="filtersForm.getRawValue().difficulty || ''"
+                (change)="onDifficultyChange($any($event.target).value)"
+              >
+                <option value="">All difficulties</option>
+                <option value="EASY">EASY</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HARD">HARD</option>
+              </select>
+            </label>
+          </div>
+
+          <div *ngIf="bankLoading()" class="mt-6 rounded-[24px] border border-dashed border-slate-300 bg-white px-5 py-12 text-center text-sm text-slate-500">
+            Loading question bank...
+          </div>
+
+          <div *ngIf="!bankLoading()" class="mt-6 grid gap-4">
+            <app-question-card
+              *ngFor="let question of bank().items"
+              [question]="question"
+              [selected]="isSelected(question.questionId)"
+              [actionLabel]="isSelected(question.questionId) ? 'Already selected' : 'Add to section'"
+              [actionDisabled]="isSelected(question.questionId) || mutationBusy()"
+              (preview)="openPreviewDialog($event)"
+              (action)="addQuestion($event)"
+            />
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center gap-2" *ngIf="bank().total > bank().size">
+            <button
+              type="button"
+              class="rounded-2xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              [disabled]="bank().page === 0"
+              (click)="loadQuestionBank(bank().page - 1)"
+            >
+              Previous
+            </button>
+
+            <button
+              *ngFor="let page of bankPageNumbers()"
+              type="button"
+              class="rounded-2xl px-3 py-2 text-sm font-semibold"
+              [class.bg-slate-900]="page === bank().page"
+              [class.text-white]="page === bank().page"
+              [class.border]="page !== bank().page"
+              [class.border-slate-200]="page !== bank().page"
+              [class.text-slate-700]="page !== bank().page"
+              (click)="loadQuestionBank(page)"
+            >
+              {{ page + 1 }}
+            </button>
+
+            <button
+              type="button"
+              class="rounded-2xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              [disabled]="bank().page >= bankPageNumbers().length - 1"
+              (click)="loadQuestionBank(bank().page + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </section>
+
+        <div class="xl:sticky xl:top-6 xl:self-start">
+          <app-selected-questions
+            [questions]="currentTest.questions"
+            [previewCache]="previewCache()"
+            [readOnly]="true"
+            (preview)="openPreviewDialog($event)"
+          />
+        </div>
+      </div>
+    </section>
+  </ng-container>
+
+  <div *ngIf="previewQuestion() as preview" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 py-10">
+    <div class="max-h-full w-full max-w-4xl overflow-y-auto rounded-[32px] border border-white/10 bg-white p-6 shadow-2xl">
+      <div class="mb-5 flex items-center justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-500">Question preview</p>
+          <h3 class="mt-2 text-2xl font-semibold text-slate-900">Question #{{ preview.questionId }}</h3>
+        </div>
+        <button type="button" class="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700" (click)="closePreviewDialog()">
+          Close
+        </button>
+      </div>
+
+      <app-question-card [question]="preview" mode="preview"></app-question-card>
+    </div>
+  </div>
+
+  <div
+    *ngIf="toast()"
+    class="fixed bottom-6 right-6 z-50 max-w-sm rounded-[24px] px-5 py-4 text-sm font-medium shadow-2xl"
+    [class.bg-emerald-600]="toast()?.tone === 'success'"
+    [class.text-white]="toast()?.tone === 'success'"
+    [class.bg-rose-600]="toast()?.tone === 'error'"
+    [class.text-white]="toast()?.tone === 'error'"
+  >
+    {{ toast()?.message }}
+  </div>
+</div>

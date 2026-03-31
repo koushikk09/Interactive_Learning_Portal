@@ -14,6 +14,7 @@ import { Component, inject, computed, Output, EventEmitter } from '@angular/core
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { NotificationService } from '../../services/notification.service';
+import { MockAuthService } from '../../services/mock-auth.service';
 import { NotificationList } from '../notification-list/notification-list';
 
 @Component({
@@ -29,6 +30,9 @@ export class NotificationDropdownComponent {
 
   // Purpose: Inject notification service to access data and actions
   public notificationService = inject(NotificationService);
+
+  // Purpose: Inject mock auth service to access user role
+  private authService = inject(MockAuthService);
 
   /**
    * Purpose: Emit event to parent component to close dropdown
@@ -92,7 +96,8 @@ export class NotificationDropdownComponent {
    * - Emits close event to hide dropdown
    */
   goToDashboard() {
-    this.router.navigate(['/student/notifications']);
+    const rolePrefix = this.authService.role().toLowerCase();
+    this.router.navigate([`/${rolePrefix}/notifications`]);
     this.close.emit();
   }
 }

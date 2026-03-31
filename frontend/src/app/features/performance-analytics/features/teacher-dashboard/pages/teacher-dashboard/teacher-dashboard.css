@@ -1,0 +1,38 @@
+.feather-icon {
+  width: 1rem;
+  height: 1rem;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Custom scrollbar for ranking table */
+.overflow-x-auto::-webkit-scrollbar {
+  height: 6px;
+}
+
+/* Custom scrollbar track */
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+/* Custom scrollbar thumb */
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+/* Custom scrollbar thumb hover */
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Animation for progress bars */
+@keyframes grow {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.h-full.rounded-full {
+  animation: grow 1s ease-out;
+  transform-origin: left;
+}
