@@ -16,7 +16,7 @@ interface ProfileResponse {
   gradeLevel?: string;
 
   qualification?: string;
-  specialization?: string;
+  Subject?: string;
   experienceYears?: number;
   bio?: string;
 }

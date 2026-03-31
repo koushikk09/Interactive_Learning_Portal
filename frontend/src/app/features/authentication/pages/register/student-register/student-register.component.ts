@@ -28,6 +28,7 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
   emailTouched = false;
   emailSent    = false;
   registerError='';
+  isResending=false;
 
   constructor(
     private router: Router,
@@ -95,7 +96,21 @@ export class StudentRegisterComponent implements AfterViewInit, OnDestroy {
     // this.emailSent = true;
   }
 
-  resend()   { alert('Verification email resent to ' + this.email); }
+  resend() {
+    if(this.isResending) return;
+    this.isResending=true;
+  this.authService.resendVerification(this.email).subscribe({
+    next: () => {
+      alert("Verification email sent again!");
+      this.isResending=false;
+    },
+    error: (err) => {
+      console.log("RESEND ERROR:", err);
+      alert(err.error?.message || "Failed to resend email");
+      this.isResending=false;
+    }
+  });
+}
   goBack()   { this.router.navigate(['/register']); }
   goToHome() { this.router.navigate(['/home']); }
 }
