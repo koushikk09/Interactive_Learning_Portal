@@ -213,7 +213,7 @@ public class AuthService {
         teacher.setUser(user);
         teacher.setVerificationStatus(VerificationStatus.PENDING);
         teacher.setQualification(req.getQualification());
-        teacher.setSpecialization(req.getSpecialization());
+        teacher.setSubject(req.getSubject());
         teacher.setExperienceYears(req.getExperienceYears());
         teacher.setBio(req.getBio());
 
@@ -617,7 +617,7 @@ public class AuthService {
             teacherRepo.findByUser(user).ifPresent(t -> {
                 res.setTeacherId(t.getId());
                 res.setQualification(t.getQualification());
-                res.setSpecialization(t.getSpecialization());
+                res.setSubject(t.getSubject());
                 res.setExperienceYears(t.getExperienceYears());
                 res.setBio(t.getBio());
             });
