@@ -71,15 +71,21 @@ export class ExamsService {
   }
 
   getRecentPracticeAttempts(): Observable<StudentRecentAttemptSummary[]> {
-    return this.http.get<StudentRecentAttemptSummary[]>(`http://localhost:8080/api/student/attempts/recent/practice`);
+    return this.http.get<StudentRecentAttemptSummary[]>(
+      `http://localhost:8080/api/student/attempts/recent/practice`,
+    );
   }
 
   getRecentCustomAttempts(): Observable<StudentRecentAttemptSummary[]> {
-    return this.http.get<StudentRecentAttemptSummary[]>(`http://localhost:8080/api/student/attempts/recent/custom`);
+    return this.http.get<StudentRecentAttemptSummary[]>(
+      `http://localhost:8080/api/student/attempts/recent/custom`,
+    );
   }
 
   getRecentScheduledAttempts(): Observable<StudentRecentAttemptSummary[]> {
-    return this.http.get<StudentRecentAttemptSummary[]>(`http://localhost:8080/api/student/attempts/recent/scheduled`);
+    return this.http.get<StudentRecentAttemptSummary[]>(
+      `http://localhost:8080/api/student/attempts/recent/scheduled`,
+    );
   }
 
   getPracticeAttempts(): Observable<StudentAttemptSummary[]> {
@@ -94,4 +100,3 @@ export class ExamsService {
     return this.http.get<StudentAttemptSummary[]>(`http://localhost:8080/api/student/attempts/scheduled`);
   }
 }
-

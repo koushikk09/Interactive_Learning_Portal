@@ -3,10 +3,10 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
-import { ProgressTrackerComponent } from '../../components/progress-tracker/progress-tracker';
-import { QuestionCardComponent } from '../../components/question-card/question-card';
-import { ExamsService } from '../../services/exams.service';
-import { SmeTestsService } from '../../services/sme-tests.service';
+import { ProgressTrackerComponent } from '../../../components/admin/progress-tracker/progress-tracker';
+import { QuestionCardComponent } from '../../../components/admin/question-card/question-card';
+import { ExamsService } from '../../../services/exams.service';
+import { SmeTestsService } from '../../../services/sme-tests.service';
 import {
   SmeAuditLogView,
   SmeQuestionPreviewView,
@@ -14,7 +14,7 @@ import {
   formatDateTime,
   friendlyStatus,
   parseApiError,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 interface PreviewGroup {
   key: string;

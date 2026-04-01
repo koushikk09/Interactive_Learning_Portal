@@ -37,6 +37,7 @@ export class StudentLayoutComponent implements OnInit, OnDestroy {
     { label: 'Doubts & Chat', route: '/student/doubts', badge: null },
     { label: 'Notes', route: '/student/notes', badge: null },
     { label: 'Feedback', route: '/feedback', badge: null },
+    { label: 'Tests', route:'/student/test-generator',badge:null}
   ];
 
   constructor(

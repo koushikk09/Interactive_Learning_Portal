@@ -9,7 +9,7 @@ import {
   formatSectionLabel,
   percentage,
   sectionKey,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 @Component({
   selector: 'app-subject-sections',

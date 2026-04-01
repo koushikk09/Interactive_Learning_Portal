@@ -3,7 +3,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import {
   SmeQuestionPreviewView,
   questionSnippet,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 @Component({
   selector: 'app-question-card',

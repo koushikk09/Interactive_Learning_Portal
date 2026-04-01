@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { PracticeTestsService } from '../../services/practice-tests-service';
 import { LatexComponent } from '../../../shared/components/latex.component/latex.component';
+import { PracticeTestsService } from '../../services/practice-tests-service';
 
 interface Option {
   optionId: number;
@@ -16,10 +16,22 @@ interface Question {
   questionType?: string;
   hint?: string;
   solution?: string;
-  correctOptionId?: number;
+  correctOptionId?: number | null;
   correctOptionIds?: number[];
   options: Option[];
 }
+
+const EMPTY_QUESTION: Question = {
+  attemptQuestionId: 0,
+  questionId: 0,
+  questionText: '',
+  questionType: '',
+  hint: '',
+  solution: '',
+  correctOptionId: null,
+  correctOptionIds: [],
+  options: [],
+};
 
 @Component({
   selector: 'app-practice-test-attempt',
@@ -29,31 +41,87 @@ interface Question {
   styleUrl: './practice-test-attempt.css',
 })
 export class PracticeTestAttempt implements OnInit {
+  private readonly optionLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
   constructor(
-    private route: ActivatedRoute,
-    private router: Router,
-    private practiceTestsService: PracticeTestsService
+    private readonly route: ActivatedRoute,
+    private readonly router: Router,
+    private readonly practiceTestsService: PracticeTestsService,
   ) {}
 
-  questions: Question[] = [];
-  currentQuestionIndex = 0;
+  questions = signal<Question[]>([]);
+  currentQuestionIndex = signal(0);
+  showHint = signal(false);
+  showSolution = signal(false);
+  isSubmitting = signal(false);
 
-  selectedAnswers: { [questionId: number]: number[] } = {};
+  selectedAnswers: Record<number, number[]> = {};
   submittedQuestions = new Set<number>();
-
-  showHint = false;
-  showSolution = false;
-
   answeredQuestions = new Set<number>();
 
-  isSubmitting = false;
-
-  testId!: number;
+  testId = 0;
   response: any;
 
-  get currentQuestion(): Question {
-    return this.questions[this.currentQuestionIndex] ?? ({} as Question);
+  currentQuestion = computed<Question>(() => {
+    return this.questions()[this.currentQuestionIndex()] ?? EMPTY_QUESTION;
+  });
+
+  totalQuestions = computed(() => this.questions().length);
+
+  attemptedCount = computed(() => this.answeredQuestions.size);
+
+  progressPercent = computed(() => {
+    const total = this.totalQuestions();
+    if (!total) {
+      return 0;
+    }
+
+    return (this.attemptedCount() / total) * 100;
+  });
+
+  isFirstQuestion = computed(() => this.currentQuestionIndex() === 0);
+
+  isLastQuestion = computed(
+    () => this.currentQuestionIndex() === this.questions().length - 1,
+  );
+
+  ngOnInit(): void {
+    this.route.paramMap.subscribe(params => {
+      this.testId = Number(params.get('testId'));
+      this.loadTest();
+    });
+  }
+
+  loadTest(): void {
+    this.practiceTestsService.getTest(this.testId).subscribe(res => {
+      this.response = res;
+      this.questions.set(
+        (res.testAttemptQuestions ?? []).map((q: any) => ({
+          attemptQuestionId: q.id,
+          questionId: q.question.id,
+          questionText: q.question.questionText,
+          questionType: q.question.questionType,
+          hint: q.hint,
+          solution: q.question.solution,
+          correctOptionId: q.question.correctOptionId ?? null,
+          correctOptionIds:
+            q.question.correctOptionIds ??
+            (q.question.correctOptionId != null ? [q.question.correctOptionId] : []),
+          options: (q.question.options ?? []).map((opt: any) => ({
+            optionId: opt.id,
+            optionText: opt.optionText,
+          })),
+        })),
+      );
+
+      this.currentQuestionIndex.set(0);
+      this.showHint.set(false);
+      this.showSolution.set(false);
+      this.isSubmitting.set(false);
+      this.selectedAnswers = {};
+      this.submittedQuestions.clear();
+      this.answeredQuestions.clear();
+    });
   }
 
   getQuestionText(questionText: string | null | undefined): string {
@@ -93,158 +161,100 @@ export class PracticeTestAttempt implements OnInit {
     return `http://localhost:8080/${trimmed}`;
   }
 
-  get totalQuestions(): number {
-    return this.questions.length;
-  }
-
-  get attemptedCount(): number {
-    return this.answeredQuestions.size;
-  }
-
-  get progressPercent(): number {
-    if (!this.totalQuestions) return 0;
-    return (this.attemptedCount / this.totalQuestions) * 100;
-  }
-
-  get isFirstQuestion(): boolean {
-    return this.currentQuestionIndex === 0;
-  }
-
-  get isLastQuestion(): boolean {
-    return this.currentQuestionIndex === this.questions.length - 1;
-  }
-
-  ngOnInit(): void {
-
-    this.route.paramMap.subscribe(params => {
-
-      this.testId = Number(params.get('testId'));
-
-      this.loadTest();
-
-    });
-
-  }
-
-  loadTest(): void {
-
-    this.practiceTestsService.getTest(this.testId).subscribe(res => {
-
-      this.response = res;
-      console.log("Test Attempt Response:", res);
-
-      this.questions = res.testAttemptQuestions.map((q: any) => ({
-
-        attemptQuestionId: q.id,
-        questionId: q.question.id,
-        questionText: q.question.questionText,
-        questionType: q.question.questionType,
-        hint: q.hint,
-        solution: q.question.solution,
-        correctOptionId: q.question.correctOptionId,
-        correctOptionIds: q.question.correctOptionIds ?? (q.question.correctOptionId != null ? [q.question.correctOptionId] : []),
-
-        options: q.question.options.map((opt: any) => ({
-          optionId: opt.id,
-          optionText: opt.optionText
-        }))
-
-      }));
-
-    });
-
-  }
-
   private isMultiSelectQuestion(): boolean {
-    return (this.currentQuestion.questionType ?? '').toUpperCase() === 'MSQ';
+    return (this.currentQuestion().questionType ?? '').toUpperCase() === 'MSQ';
   }
 
   private getCorrectOptionIds(): number[] {
-    return this.currentQuestion.correctOptionIds?.length
-      ? this.currentQuestion.correctOptionIds
-      : this.currentQuestion.correctOptionId != null
-        ? [this.currentQuestion.correctOptionId]
-        : [];
+    const question = this.currentQuestion();
+
+    if (question.correctOptionIds?.length) {
+      return question.correctOptionIds;
+    }
+
+    return question.correctOptionId != null ? [question.correctOptionId] : [];
   }
 
-  selectAnswer(optionId: number) {
+  selectAnswer(optionId: number): void {
     if (this.isCurrentQuestionSubmitted()) {
       return;
     }
 
-    const qId = this.currentQuestion.questionId;
-    const currentSelections = this.selectedAnswers[qId] ?? [];
+    const question = this.currentQuestion();
+    const questionId = question.questionId;
+    const currentSelections = this.selectedAnswers[questionId] ?? [];
     const nextSelections = this.isMultiSelectQuestion()
-      ? (currentSelections.includes(optionId)
-          ? currentSelections.filter(id => id !== optionId)
-          : [...currentSelections, optionId])
+      ? currentSelections.includes(optionId)
+        ? currentSelections.filter(id => id !== optionId)
+        : [...currentSelections, optionId]
       : [optionId];
 
-    this.selectedAnswers[qId] = nextSelections;
-
-    if (nextSelections.length) {
-      this.answeredQuestions.add(this.currentQuestionIndex);
+    if (nextSelections.length > 0) {
+      this.selectedAnswers[questionId] = nextSelections;
+      this.answeredQuestions.add(this.currentQuestionIndex());
     } else {
-      this.answeredQuestions.delete(this.currentQuestionIndex);
+      delete this.selectedAnswers[questionId];
+      this.answeredQuestions.delete(this.currentQuestionIndex());
     }
-
   }
 
   isCurrentQuestionSubmitted(): boolean {
-    return this.submittedQuestions.has(this.currentQuestion.questionId);
+    return this.submittedQuestions.has(this.currentQuestion().questionId);
   }
 
   hasCurrentSelections(): boolean {
-    return (this.selectedAnswers[this.currentQuestion.questionId] ?? []).length > 0;
+    return (this.selectedAnswers[this.currentQuestion().questionId] ?? []).length > 0;
   }
 
   submitCurrentAnswer(): void {
-    if (this.isCurrentQuestionSubmitted() || !this.hasCurrentSelections() || !this.response?.id || !this.currentQuestion.attemptQuestionId) {
+    const question = this.currentQuestion();
+    const selectedOptionIds = this.selectedAnswers[question.questionId] ?? [];
+
+    if (
+      this.isCurrentQuestionSubmitted() ||
+      selectedOptionIds.length === 0 ||
+      !this.response?.id ||
+      !question.attemptQuestionId
+    ) {
       return;
     }
 
-    const selectedOptionIds = this.selectedAnswers[this.currentQuestion.questionId] ?? [];
-    this.submittedQuestions.add(this.currentQuestion.questionId);
+    this.submittedQuestions.add(question.questionId);
 
-    this.practiceTestsService.submitAnswer(
-      {
-        attemptQuestionId: this.currentQuestion.attemptQuestionId,
-        selectedOptionId: selectedOptionIds[0] ?? null,
-        selectedOptionIds
-      },
-      this.response.id
-    ).subscribe({
-      next: (updatedQuestion) => {
-        this.currentQuestion.correctOptionId = updatedQuestion.correctOptionId ?? this.currentQuestion.correctOptionId;
-        this.currentQuestion.correctOptionIds = updatedQuestion.correctOptionIds ?? this.currentQuestion.correctOptionIds;
-      },
-      error: (err) => {
-        console.error('Failed to save answer:', err);
-        this.submittedQuestions.delete(this.currentQuestion.questionId);
-      }
-    });
+    this.practiceTestsService
+      .submitAnswer(
+        {
+          attemptQuestionId: question.attemptQuestionId,
+          selectedOptionId: selectedOptionIds[0] ?? null,
+          selectedOptionIds,
+        },
+        this.response.id,
+      )
+      .subscribe({
+        next: () => {
+          // Local UI state already reveals the answer immediately.
+        },
+        error: err => {
+          console.error('Failed to save answer:', err);
+          this.submittedQuestions.delete(question.questionId);
+        },
+      });
   }
 
-  isSelected(optionId: number) {
-
-    return (this.selectedAnswers[this.currentQuestion.questionId] ?? []).includes(optionId);
-
+  isSelected(optionId: number): boolean {
+    return (this.selectedAnswers[this.currentQuestion().questionId] ?? []).includes(optionId);
   }
 
-  isCorrect(optionId: number) {
-
+  isCorrect(optionId: number): boolean {
     return this.isCurrentQuestionSubmitted() && this.getCorrectOptionIds().includes(optionId);
-
   }
 
-  isWrong(optionId: number) {
-
+  isWrong(optionId: number): boolean {
     return (
       this.isCurrentQuestionSubmitted() &&
       this.isSelected(optionId) &&
       !this.getCorrectOptionIds().includes(optionId)
     );
-
   }
 
   isAnswerRevealed(): boolean {
@@ -252,129 +262,137 @@ export class PracticeTestAttempt implements OnInit {
   }
 
   getSelectedAnswers(): Option[] {
-    const selectedOptionIds = this.selectedAnswers[this.currentQuestion.questionId] ?? [];
-
-    return this.currentQuestion.options.filter(option => selectedOptionIds.includes(option.optionId));
+    const question = this.currentQuestion();
+    const selectedOptionIds = this.selectedAnswers[question.questionId] ?? [];
+    return question.options.filter(option => selectedOptionIds.includes(option.optionId));
   }
 
   getCorrectAnswers(): Option[] {
+    const question = this.currentQuestion();
     const correctOptionIds = this.getCorrectOptionIds();
-    return this.currentQuestion.options.filter(option => correctOptionIds.includes(option.optionId));
+    return question.options.filter(option => correctOptionIds.includes(option.optionId));
   }
 
   isCurrentSelectionCorrect(): boolean {
-    const selectedOptionIds = this.selectedAnswers[this.currentQuestion.questionId] ?? [];
+    const question = this.currentQuestion();
+    const selectedOptionIds = this.selectedAnswers[question.questionId] ?? [];
     const correctOptionIds = this.getCorrectOptionIds();
 
-    if (!selectedOptionIds.length) {
+    if (!selectedOptionIds.length || !correctOptionIds.length) {
       return false;
     }
 
     if (!this.isMultiSelectQuestion()) {
-      return selectedOptionIds.length === 1 && correctOptionIds.includes(selectedOptionIds[0]);
+      return selectedOptionIds.length === 1 && correctOptionIds[0] === selectedOptionIds[0];
     }
 
-    return selectedOptionIds.length === correctOptionIds.length
-      && selectedOptionIds.every(id => correctOptionIds.includes(id));
+    if (selectedOptionIds.length !== correctOptionIds.length) {
+      return false;
+    }
+
+    return selectedOptionIds.every(id => correctOptionIds.includes(id));
   }
 
-  nextQuestion() {
+  getOptionMarker(index: number, optionId: number): string {
+    if (this.isMultiSelectQuestion()) {
+      return this.isSelected(optionId) ? '☑' : '☐';
+    }
 
-    if (!this.isLastQuestion) {
+    return this.optionLetters[index] ?? String(index + 1);
+  }
 
-      this.currentQuestionIndex++;
+  getOptionClasses(optionId: number): string {
+    const base =
+      'flex items-center gap-4 w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl border text-left transition-colors';
+
+    if (this.isAnswerRevealed()) {
+      if (this.isCorrect(optionId)) {
+        return `${base} border-green-500 bg-green-50 text-green-700`;
+      }
+
+      if (this.isWrong(optionId)) {
+        return `${base} border-red-500 bg-red-50 text-red-700`;
+      }
+
+      if (this.isSelected(optionId)) {
+        return `${base} border-blue-500 bg-blue-50 text-blue-700`;
+      }
+
+      return `${base} border-gray-200 bg-white text-gray-700 hover:bg-blue-50`;
+    }
+
+    if (this.isSelected(optionId)) {
+      return `${base} border-blue-500 bg-blue-50 text-blue-700`;
+    }
+
+    return `${base} border-gray-200 bg-white text-gray-700 hover:bg-blue-50`;
+  }
+
+  nextQuestion(): void {
+    if (!this.isLastQuestion()) {
+      this.currentQuestionIndex.update(index => index + 1);
       this.resetView();
-
     }
-
   }
 
-  previousQuestion() {
-
-    if (!this.isFirstQuestion) {
-
-      this.currentQuestionIndex--;
+  previousQuestion(): void {
+    if (!this.isFirstQuestion()) {
+      this.currentQuestionIndex.update(index => index - 1);
       this.resetView();
-
     }
-
   }
 
-  goToQuestion(index: number) {
-
-    this.currentQuestionIndex = index;
-
+  goToQuestion(index: number): void {
+    this.currentQuestionIndex.set(index);
     this.resetView();
-
   }
 
-  resetView() {
-
-    this.showHint = false;
-    this.showSolution = false;
-
+  resetView(): void {
+    this.showHint.set(false);
+    this.showSolution.set(false);
   }
 
-  toggleHint() {
+  toggleHint(): void {
+    this.showHint.update(value => !value);
 
-    this.showHint = !this.showHint;
-
-    if (this.showHint) {
-      this.showSolution = false;
+    if (this.showHint()) {
+      this.showSolution.set(false);
     }
-
   }
 
-  toggleSolution() {
+  toggleSolution(): void {
+    this.showSolution.update(value => !value);
 
-    this.showSolution = !this.showSolution;
-
-    if (this.showSolution) {
-      this.showHint = false;
+    if (this.showSolution()) {
+      this.showHint.set(false);
     }
-
   }
 
   submitTest(): void {
-
-    if (this.isSubmitting || !this.response?.id) {
+    if (this.isSubmitting() || !this.response?.id) {
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
-    const answers = this.questions
-      .filter(q => (this.selectedAnswers[q.questionId] ?? []).length > 0)
-      .map(q => ({
-        attemptQuestionId: q.attemptQuestionId,
-        selectedOptionId: this.selectedAnswers[q.questionId]?.[0] ?? null,
-        selectedOptionIds: this.selectedAnswers[q.questionId] ?? []
+    const answers = this.questions()
+      .filter(question => (this.selectedAnswers[question.questionId] ?? []).length > 0)
+      .map(question => ({
+        attemptQuestionId: question.attemptQuestionId,
+        selectedOptionId: this.selectedAnswers[question.questionId]?.[0] ?? null,
+        selectedOptionIds: this.selectedAnswers[question.questionId] ?? [],
       }));
 
-    const payload = { answers };
-
-    this.practiceTestsService
-      .submitTest(payload, this.response?.id)
-      .subscribe({
-
-        next: (res) => {
-
-          this.router.navigate(
-            ['/exam/practice-test', this.testId, 'results', res.id],
-            { state: { attempt: res } }
-          );
-
-        },
-
-        error: (err) => {
-
-          console.error("Submit Error:", err);
-          this.isSubmitting = false;
-
-        }
-
-      });
-
+    this.practiceTestsService.submitTest({ answers }, this.response.id).subscribe({
+      next: res => {
+        this.router.navigate(['/exam/practice-test', this.testId, 'results', res.id], {
+          state: { attempt: res },
+        });
+      },
+      error: err => {
+        console.error('Submit Error:', err);
+        this.isSubmitting.set(false);
+      },
+    });
   }
-
 }

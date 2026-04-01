@@ -4,7 +4,7 @@ import {
   SmeTestSectionProgress,
   SmeTestSubjectProgress,
   percentage,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 @Component({
   selector: 'app-progress-tracker',

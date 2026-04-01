@@ -1,7 +1,7 @@
 import { Component, OnInit, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { ScheduledTestsComponent} from '../../../scheduled-tests/components/scheduled-tests.component/scheduled-tests.component';
+import { ScheduledTestsComponent } from '../../../scheduled-tests/components/student/scheduled-tests.component/scheduled-tests.component';
 import { CustomTestsComponent } from '../../../custom-tests/components/custom-tests.component/custom-tests.component';
 import { PracticeTestsComponent } from '../../../practice-tests/components/practice-tests.component/practice-tests.component';
 import {
@@ -11,6 +11,7 @@ import {
 import { finalize } from 'rxjs';
 
 type TabType = 'scheduled' | 'custom' | 'practice';
+
 const TAB_LABELS: Record<TabType, string> = {
   scheduled: 'Scheduled',
   custom: 'Custom',
@@ -30,9 +31,14 @@ interface RecentTestCard {
   imports: [CommonModule, ScheduledTestsComponent, CustomTestsComponent, PracticeTestsComponent],
   templateUrl: './test-generator-page.component.html',
 })
-export class TestGeneratorPageComponent {
+export class TestGeneratorPageComponent implements OnInit {
   private requestToken = 0;
   private readonly recentTestsCache = new Map<TabType, RecentTestCard[]>();
+
+  selectedTab = signal<TabType>('scheduled');
+  recentTests = signal<RecentTestCard[]>([]);
+  recentTestsLoading = signal(false);
+  recentTestsError = signal('');
 
   constructor(
     private route: ActivatedRoute,
@@ -42,11 +48,6 @@ export class TestGeneratorPageComponent {
       this.loadRecentTests(this.selectedTab());
     });
   }
-
-  selectedTab = signal<TabType>('scheduled');
-  recentTests = signal<RecentTestCard[]>([]);
-  recentTestsLoading = signal(false);
-  recentTestsError = signal('');
 
   ngOnInit(): void {
     this.route.queryParamMap.subscribe(params => {
@@ -112,19 +113,18 @@ export class TestGeneratorPageComponent {
   private buildRecentTestCards(
     attempts: StudentRecentAttemptSummary[],
   ): RecentTestCard[] {
-    return attempts
-      .map(attempt => {
-        const title = this.getCardTitle(attempt);
-        const questionCount = attempt.totalQuestions ?? 0;
-        const scoreLabel = this.getScoreLabel(attempt.score, attempt.totalMarks, questionCount);
+    return attempts.map(attempt => {
+      const title = this.getCardTitle(attempt);
+      const questionCount = attempt.totalQuestions ?? 0;
+      const scoreLabel = this.getScoreLabel(attempt.score, attempt.totalMarks, questionCount);
 
-        return {
-          id: attempt.attemptId,
-          title,
-          details: `${questionCount} question${questionCount === 1 ? '' : 's'} | ${this.formatRelativeTime(attempt.completedAt)}`,
-          scoreLabel,
-        };
-      });
+      return {
+        id: attempt.attemptId,
+        title,
+        details: `${questionCount} question${questionCount === 1 ? '' : 's'} | ${this.formatRelativeTime(attempt.completedAt)}`,
+        scoreLabel,
+      };
+    });
   }
 
   private getCardTitle(attempt: StudentRecentAttemptSummary): string {
