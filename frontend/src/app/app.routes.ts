@@ -62,7 +62,7 @@ export const routes: Routes = [
 
   // ───────── EXAM (full-screen, no layout) ─────────
   {
-    path: 'exam/scheduled-tests/instructions/:examType',
+    path: 'exam/scheduled-tests/instructions/:testId',
     loadComponent: () =>
       import('./features/test-generator/scheduled-tests/components/student/scheduled-tests-instructions copy/scheduled-tests-instructions')
         .then(m => m.ScheduledTestsInstructions)

@@ -1,17 +1,45 @@
-<h2 class="text-lg font-semibold mb-4">
-      Upcoming Scheduled Tests
-    </h2>
+<div class="space-y-4">
+  <div class="flex items-end justify-between gap-3">
+    <h2 class="text-lg font-semibold">Upcoming Scheduled Tests</h2>
+    <span class="text-xs text-gray-500">{{ exams.length }} available</span>
+  </div>
 
-    <div class="bg-white border rounded-xl p-6 shadow-sm">
-      <h3 class="font-semibold">Math Test - Algebra</h3>
-      <p class="text-gray-600 mt-1">
-        Scheduled for: September 30, 2024 at 10:00 AM
-      </p>
-
-      <button
-        class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-lg"
-        [routerLink]="['/student/test-generator/exam/scheduled-tests/instructions', 'eamcet']">
-        Join Now
-      </button>
+  @if (!exams.length) {
+    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
+      No scheduled tests are available right now.
     </div>
-<pre>{{ exams | json }}</pre>
+  } @else {
+    <div class="grid gap-4">
+      @for (test of exams; track test.testId) {
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="truncate text-base font-semibold text-slate-950">{{ test.testName }}</h3>
+                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                  {{ friendlyStatus(test.status) }}
+                </span>
+              </div>
+
+              <p class="mt-2 text-sm text-slate-600">
+                {{ test.examCode }} · {{ test.durationMinutes }} mins
+              </p>
+              <p class="mt-1 text-sm text-slate-600">
+                Starts: {{ formatDateTime(test.startAt) }}
+              </p>
+              <p class="mt-1 text-sm text-slate-600">
+                Ends: {{ formatDateTime(test.endAt) }}
+              </p>
+            </div>
+
+            <a
+              class="inline-flex shrink-0 items-center justify-center rounded-2xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+              [routerLink]="getJoinLink(test)">
+              Open test
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
