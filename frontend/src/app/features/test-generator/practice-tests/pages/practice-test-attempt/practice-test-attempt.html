@@ -1,212 +1,214 @@
 <!-- Top Bar -->
+<div class="fixed top-0 left-0 right-0 z-50 flex flex-wrap items-center justify-between gap-3 border-b bg-white px-4 py-3 shadow-sm sm:px-6">
 
-<div class="fixed top-0 left-0 right-0 bg-white border-b shadow-sm px-6 py-3 flex justify-between items-center">
+  <div class="flex flex-wrap items-center gap-3">
 
-  <div class="flex items-center gap-4">
-
-    <span class="font-semibold text-sm">
-      Question {{ currentQuestionIndex + 1 }}/{{ totalQuestions }}
+    <span class="text-sm font-semibold">
+      Question {{ currentQuestionIndex() + 1 }}/{{ totalQuestions() }}
     </span>
 
-    <div class="w-56 bg-gray-200 rounded-full h-2.5">
+    <div class="h-2.5 w-32 rounded-full bg-gray-200 sm:w-56">
       <div
-        class="bg-blue-500 h-2.5 rounded-full"
-        [style.width.%]="progressPercent">
+        class="h-2.5 rounded-full bg-blue-500"
+        [style.width.%]="progressPercent()">
       </div>
     </div>
 
     <span class="text-sm text-gray-500">
-      {{ attemptedCount }}/{{ totalQuestions }} answered
+      {{ attemptedCount() }}/{{ totalQuestions() }} answered
     </span>
 
   </div>
 
   <button
-  (click)="submitTest()"
-  class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
-  Submit Test
+    (click)="submitTest()"
+    class="rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700 sm:px-6">
+    Submit Test
   </button>
 
 </div>
 
-
 <!-- Layout -->
+<div class="flex min-h-screen flex-col bg-gray-100 pt-20 lg:flex-row">
 
-<div class="flex min-h-screen pt-16 bg-gray-100">
+  <!-- Question Section -->
+  <div class="flex flex-1 justify-center px-4 py-6 sm:px-6 sm:py-10">
 
+    <div class="w-full max-w-3xl rounded-2xl bg-white p-5 shadow sm:p-8">
 
-<!-- Question Section -->
+      <div class="mb-6">
 
-<div class="flex-1 flex justify-center px-6 py-10">
-
-<div class="w-full max-w-3xl bg-white rounded-2xl shadow p-8">
-
-
-<p class="text-lg font-semibold mb-6">
-{{ currentQuestion.questionText }}
-</p>
-
-
-<div class="flex flex-col gap-3">
-
-@for (option of currentQuestion.options; track option.optionId; let i = $index) {
-
-<button
-(click)="selectAnswer(option.optionId)"
-[class]="
-isCorrect(option.optionId)
-? 'flex items-center gap-4 w-full px-5 py-4 rounded-xl border-2 border-green-500 bg-green-50 text-green-700 text-left'
-
-: isWrong(option.optionId)
-? 'flex items-center gap-4 w-full px-5 py-4 rounded-xl border-2 border-red-500 bg-red-50 text-red-700 text-left'
-
-: isSelected(option.optionId)
-? 'flex items-center gap-4 w-full px-5 py-4 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-700 text-left'
-
-: 'flex items-center gap-4 w-full px-5 py-4 rounded-xl border border-gray-200 bg-white text-gray-700 text-left hover:bg-blue-50'
-">
-
-<span class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm font-bold">
-{{ ['A','B','C','D'][i] }}
-</span>
-
-<span>{{ option.optionText }}</span>
-
-</button>
-
-}
-
-</div>
-
-@if (isAnswerRevealed()) {
-
-<div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-  <p class="text-sm font-semibold text-slate-700">Immediate feedback</p>
-
-  <div class="mt-4 space-y-3">
-    <div class="flex items-start gap-3 rounded-xl bg-emerald-50 px-4 py-3">
-      <span class="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
-        C
-      </span>
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Correct answer</p>
-        <p class="mt-1 text-sm font-medium text-emerald-800">
-          {{ getCorrectAnswer()?.optionText || 'No correct answer available' }}
+        <p class="text-lg font-semibold leading-relaxed">
+          <app-latex [content]="getQuestionText(currentQuestion().questionText)"></app-latex>
         </p>
+
+        @if ((currentQuestion().questionType ?? '').toUpperCase() === 'MSQ') {
+          <p class="mt-3 text-sm text-slate-500">
+            Select one or more answers
+          </p>
+        }
+
+        @if (getQuestionImageUrl(currentQuestion().questionText)) {
+          <div class="mt-4 rounded-xl border p-3">
+            <img
+              [src]="getQuestionImageUrl(currentQuestion().questionText)"
+              class="max-h-72 w-full object-contain"
+            />
+          </div>
+        }
+
       </div>
+
+      <!-- Options -->
+      <div class="flex flex-col gap-3">
+
+        @for (option of currentQuestion().options; track option.optionId; let i = $index) {
+
+          <button
+            (click)="selectAnswer(option.optionId)"
+            [class]="getOptionClasses(option.optionId)">
+
+            <span class="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full font-bold">
+              {{ getOptionMarker(i, option.optionId) }}
+            </span>
+
+            <span>{{ option.optionText }}</span>
+
+          </button>
+
+        }
+
+      </div>
+
+      <!-- Feedback -->
+      @if (isAnswerRevealed()) {
+
+        <div class="mt-6 p-4 border rounded-xl bg-slate-50">
+
+          <p class="font-semibold text-sm">Immediate feedback</p>
+
+          <div class="mt-3 space-y-3">
+
+            <!-- Correct -->
+            <div class="bg-green-50 p-3 rounded-lg">
+
+              <p class="text-green-700 text-xs font-semibold">
+                Correct Answer{{ getCorrectAnswers().length > 1 ? '(s)' : '' }}
+              </p>
+
+              @for (ans of getCorrectAnswers(); track ans.optionId) {
+                <p class="text-green-800 text-sm">{{ ans.optionText }}</p>
+              }
+
+            </div>
+
+            <!-- Wrong -->
+            @if (!isCurrentSelectionCorrect()) {
+
+              <div class="bg-red-50 p-3 rounded-lg">
+
+                <p class="text-red-700 text-xs font-semibold">Your Answer</p>
+
+                @for (ans of getSelectedAnswers(); track ans.optionId) {
+                  <p class="text-red-800 text-sm">{{ ans.optionText }}</p>
+                }
+
+              </div>
+
+            }
+
+          </div>
+
+        </div>
+
+      }
+
+      <!-- Hint / Solution -->
+      <div class="mt-6 flex gap-3">
+
+        <button (click)="toggleHint()" class="px-4 py-2 bg-yellow-100 text-yellow-700 rounded-lg">
+          Hint
+        </button>
+
+        <button (click)="toggleSolution()" class="px-4 py-2 bg-green-100 text-green-700 rounded-lg">
+          Explanation
+        </button>
+
+      </div>
+
+      @if (showHint()) {
+        <div class="mt-4 p-3 bg-yellow-50 rounded-lg">
+          {{ currentQuestion().hint || 'No Hint' }}
+        </div>
+      }
+
+      @if (showSolution()) {
+        <div class="mt-4 p-3 bg-green-50 rounded-lg">
+          {{ currentQuestion().solution || 'No Explanation' }}
+        </div>
+      }
+
+      <!-- Navigation -->
+      <div class="mt-10 flex justify-between">
+
+        <button
+          (click)="previousQuestion()"
+          [disabled]="isFirstQuestion()"
+          class="px-4 py-2 border rounded-lg">
+          Previous
+        </button>
+
+        <div class="flex gap-3">
+
+          <button
+            (click)="submitCurrentAnswer()"
+            [disabled]="!hasCurrentSelections() || isCurrentQuestionSubmitted()"
+            class="px-5 py-2 bg-green-600 text-white rounded-lg">
+            Submit Answer
+          </button>
+
+          <button
+            (click)="nextQuestion()"
+            [disabled]="isLastQuestion()"
+            class="px-5 py-2 bg-blue-600 text-white rounded-lg">
+            Next
+          </button>
+
+        </div>
+
+      </div>
+
     </div>
 
-    @if (!isCurrentSelectionCorrect()) {
-      <div class="flex items-start gap-3 rounded-xl bg-rose-50 px-4 py-3">
-        <span class="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">
-          !
-        </span>
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wide text-rose-700">Your answer</p>
-          <p class="mt-1 text-sm font-medium text-rose-800">
-            {{ getSelectedAnswer()?.optionText || 'Not answered' }}
-          </p>
-        </div>
-      </div>
-    }
   </div>
-</div>
 
-}
+  <!-- Sidebar -->
+  <div class="w-full lg:w-72 bg-white border-t lg:border-l p-4">
 
+    <h2 class="text-sm font-bold mb-3">Palette</h2>
 
-<!-- Hint -->
+    <div class="grid grid-cols-6 gap-2">
 
-<div class="flex gap-3 mt-6">
+      @for (q of questions(); track $index; let i = $index) {
 
-<button
-(click)="toggleHint()"
-class="px-4 py-2 bg-yellow-100 text-yellow-700 rounded-lg">
-Hint
-</button>
+        <button
+          (click)="goToQuestion(i)"
+          [class]="
+            i === currentQuestionIndex()
+              ? 'bg-blue-600 text-white w-9 h-9 rounded'
+              : answeredQuestions.has(i)
+              ? 'bg-green-100 text-green-700 border w-9 h-9 rounded'
+              : 'bg-gray-100 text-gray-500 w-9 h-9 rounded'
+          ">
 
-<button
-(click)="toggleSolution()"
-class="px-4 py-2 bg-green-100 text-green-700 rounded-lg">
-Explanation
-</button>
+          {{ i + 1 }}
 
-</div>
+        </button>
 
+      }
 
-@if(showHint){
+    </div>
 
-<div class="mt-4 p-4 bg-yellow-50 border rounded-lg text-sm">
-{{ currentQuestion.hint || 'No Hint Available' }}
-</div>
-
-}
-
-
-@if(showSolution){
-
-<div class="mt-4 p-4 bg-green-50 border rounded-lg text-sm">
-{{ currentQuestion.solution || 'No Explanation Available' }}
-</div>
-
-}
-
-
-<!-- Navigation -->
-
-<div class="flex justify-between mt-10">
-
-<button
-(click)="previousQuestion()"
-[disabled]="isFirstQuestion"
-class="px-5 py-2 border rounded-lg hover:bg-gray-50">
-Previous
-</button>
-
-<button
-(click)="nextQuestion()"
-[disabled]="isLastQuestion"
-class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-Next
-</button>
-
-</div>
-
-</div>
-
-</div>
-
-
-<!-- Sidebar Palette -->
-
-<div class="w-72 bg-white border-l px-6 py-6">
-
-<h2 class="font-bold text-sm mb-4">Question Palette</h2>
-
-<div class="grid grid-cols-5 gap-2">
-
-@for (question of questions; track $index; let i = $index) {
-
-<button
-(click)="goToQuestion(i)"
-[class]="
-i === currentQuestionIndex
-? 'w-10 h-10 bg-blue-600 text-white rounded-lg font-bold'
-
-: answeredQuestions.has(i)
-? 'w-10 h-10 bg-green-100 border-2 border-green-400 text-green-700 rounded-lg font-bold'
-
-: 'w-10 h-10 bg-gray-100 border rounded-lg text-gray-500 font-bold'
-">
-
-{{ i + 1 }}
-
-</button>
-
-}
-
-</div>
-
-</div>
+  </div>
 
 </div>

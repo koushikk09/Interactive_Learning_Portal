@@ -20,7 +20,7 @@ public class ProfileResponse {
     private String gradeLevel;
     //TEACHER
     private String qualification;
-    private String specialization;
+    private String subject;
     private Integer experienceYears;
     private String bio;
 

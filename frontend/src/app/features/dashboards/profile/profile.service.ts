@@ -12,7 +12,7 @@ export interface ProfileResponse {
   parentEmail?: string;
   gradeLevel?: string;
   qualification?: string;
-  specialization?: string;
+  Subject?: string;
   experienceYears?: number;
   bio?: string;
 }

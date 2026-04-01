@@ -160,12 +160,29 @@ export class CustomTestsResults implements OnInit {
     });
   }
 
-  goBackToCustomTests(): void {
+ goBackToCustomTests(): void {
+
+  // ✅ If opened from another window
+  if (window.opener) {
+
+    // 👉 Redirect parent window
+    window.opener.location.href = '/student/test-generator?tab=custom';
+
+    // 👉 Focus parent
+    window.opener.focus();
+
+    // 👉 Close current exam window
+    window.close();
+
+  } else {
+
+    // fallback (if no opener)
     this.router.navigate(
       ['/student/test-generator'],
       { queryParams: { tab: 'custom' } }
     );
   }
+}
 
   getSelectedOptionText(question: AttemptQuestion): string {
     return question.question?.options?.find(

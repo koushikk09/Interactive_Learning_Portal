@@ -26,6 +26,7 @@ export class BulkUploadComponent implements OnInit {
     subjectName: ['', Validators.required],
     chapterName: ['', Validators.required],
     topicName: ['', Validators.required],
+    questionType: ['MCQ', Validators.required],
     difficulty: ['MEDIUM'],
     marks: [1],
     persist: [true],
@@ -157,6 +158,7 @@ const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
     formData.append('subjectName', subject?.name || '');
     formData.append('topicName', topic?.name || '');
     formData.append('chapterName', chapter?.name || '');
+    formData.append('questionType', String(this.form.value.questionType ?? 'MCQ'));
 
     formData.append('difficulty', this.form.value.difficulty!);
     formData.append('marks', String(this.form.value.marks));
@@ -169,8 +171,12 @@ const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
     }
 
     this.questionService.bulkUpload(formData).subscribe({
-      next: res => alert(res.message || "Upload successful"),
-      error: err => console.error("Upload error", err)
+      next: res => {
+        alert(res.message || "Upload successful");
+      },
+      error: err => {
+        console.error("Upload error", err);
+      }
     });
 
   }

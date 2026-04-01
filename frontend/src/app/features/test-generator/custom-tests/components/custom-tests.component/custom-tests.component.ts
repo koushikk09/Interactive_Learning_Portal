@@ -15,31 +15,26 @@ export class CustomTestsComponent implements OnInit {
 
   form!: FormGroup;
 
-  // Signals for dropdown data
   courses = signal<any[]>([]);
   subjects = signal<any[]>([]);
   topics = signal<any[]>([]);
   chapters = signal<any[]>([]);
 
- difficulties = ['EASY', 'MEDIUM', 'HARD'];
-
   constructor(
     private fb: FormBuilder,
     private courseService: CourseService,
     private router: Router,
-      private customTestsService: CustomTestsService,
+    private customTestsService: CustomTestsService
   ) {}
 
   ngOnInit(): void {
 
-    // Reactive form
     this.form = this.fb.group({
       testName: [''],
       examId: [''],
       subjectId: [''],
       topicId: [''],
-      chapterId: [''],
-      difficulty: ['Medium']
+      chapterId: ['']
     });
 
     this.loadCourses();
@@ -48,22 +43,15 @@ export class CustomTestsComponent implements OnInit {
     this.handleTopicChanges();
   }
 
-  // Load Exams (Courses)
   loadCourses(): void {
     this.courseService.getAllCourses().subscribe({
-      next: (data) => {
-        console.log(data);
-        this.courses.set(data);
-      }
+      next: (data) => this.courses.set(data)
     });
   }
 
-  // When Exam changes → load Subjects
   handleCourseChanges(): void {
-
     this.form.get('examId')?.valueChanges.subscribe(examId => {
 
-      // reset dependent dropdowns
       this.form.patchValue({
         subjectId: '',
         topicId: '',
@@ -77,18 +65,12 @@ export class CustomTestsComponent implements OnInit {
       if (!examId) return;
 
       this.courseService.getSubjectsByExam(examId).subscribe({
-        next: (data) => {
-          this.subjects.set(data);
-        }
+        next: (data) => this.subjects.set(data)
       });
-
     });
-
   }
 
-  // When Subject changes → load Topics
   handleSubjectChanges(): void {
-
     this.form.get('subjectId')?.valueChanges.subscribe(subjectId => {
 
       this.form.patchValue({
@@ -102,94 +84,90 @@ export class CustomTestsComponent implements OnInit {
       if (!subjectId) return;
 
       this.courseService.getTopicsBySubject(subjectId).subscribe({
-        next: (data) => {
-          this.topics.set(data);
-        }
+        next: (data) => this.topics.set(data)
       });
-
     });
-
   }
 
-  // When Topic changes → load Chapters
   handleTopicChanges(): void {
-
     this.form.get('topicId')?.valueChanges.subscribe(topicId => {
 
-      this.form.patchValue({
-        chapterId: ''
-      });
-
+      this.form.patchValue({ chapterId: '' });
       this.chapters.set([]);
 
       if (!topicId) return;
 
       this.courseService.getChaptersByTopic(topicId).subscribe({
-        next: (data) => {
-          this.chapters.set(data);
-        }
+        next: (data) => this.chapters.set(data)
       });
-
     });
-
   }
 
-
-
-  
-
-  // Generate Test
+  // 🔥 OPEN IN NEW WINDOW (BEST POSSIBLE WAY)
   generateTest(): void {
 
     if (this.form.invalid) return;
+
+    // 👉 Calculate center position
+    const width = 2000;
+    const height = 1200;
+
+    const left = (window.screen.width / 2) - (width / 2);
+    const top = (window.screen.height / 2) - (height / 2);
+
+    // 👉 Window features (forces popup mode)
+    const features = `
+      width=${width},
+      height=${height},
+      top=${top},
+      left=${left},
+      menubar=no,
+      toolbar=no,
+      location=no,
+      status=no,
+      resizable=yes,
+      scrollbars=yes
+    `;
+
+    // ✅ OPEN EMPTY POPUP FIRST
+    const examWindow = window.open('', 'ExamWindow', features);
+
+    if (!examWindow) {
+      alert('Popup blocked! Please allow popups.');
+      return;
+    }
 
     const payload = {
       testName: this.form.value.testName,
       examId: this.form.value.examId,
       subjectId: this.form.value.subjectId,
       topicId: this.form.value.topicId,
-      chapterId: this.form.value.chapterId,
-      difficulty: this.form.value.difficulty
+      chapterId: this.form.value.chapterId
     };
 
-    console.log('Custom Test Payload:', payload);
+    this.customTestsService.createCustomTest(payload).subscribe({
 
-    // navigate or call API
-   this.customTestsService.createCustomTest(payload).subscribe({
+      next: (response) => {
 
-    next: (response) => {
+        const testId = response.testId;
 
-      console.log('Custom Test Created:', response);
+        const url = this.router.serializeUrl(
+          this.router.createUrlTree(['/exam/custom-test', testId])
+        );
 
-      alert('Test Created Successfully');
+        // 👉 Load URL inside popup window
+        examWindow.location.href = url;
+        examWindow.focus();
+      },
 
-      
-      const testId=response.testId;
-      const url = this.router.serializeUrl(
-    this.router.createUrlTree(['/exam/custom-test', testId])
-  );
+      error: (err) => {
 
- const examWindow = window.open(url, '_blank');
+        examWindow.close();
 
-if (examWindow) {
-  examWindow.onload = () => {
-    examWindow.focus();
-  };
-}
+        console.error(err);
+        alert('Failed to create test');
+      }
 
-    /*  this.router.navigate([
-        '/exam/custom-test',
-        testId
-      ]);*/
-    },
-
-    error: (err) => {
-      console.error('Error creating test:', err);
-      alert('Failed to create test');
-    }
-
-  });
-
+    });
   }
-
 }

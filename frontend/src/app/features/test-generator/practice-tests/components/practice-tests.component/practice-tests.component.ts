@@ -38,8 +38,8 @@ export class PracticeTestsComponent implements OnInit {
       topicId: [''],
       chapterId: [''],
       numberOfQuestions: [''],
-      questionType: [''],
-      difficulty: ['MEDIUM']
+      questionTypes: [[] as string[]],
+      difficulties: [[] as string[]]
     });
 
     this.loadCourses();
@@ -65,7 +65,8 @@ export class PracticeTestsComponent implements OnInit {
       this.form.patchValue({
         subjectId: '',
         topicId: '',
-        chapterId: ''
+        chapterId: '',
+        numberOfQuestions: ''
       });
 
       this.subjects.set([]);
@@ -130,9 +131,43 @@ export class PracticeTestsComponent implements OnInit {
 
   }
 
+  toggleQuestionType(questionType: string): void {
+    const current = (this.form.value.questionTypes as string[] | null) ?? [];
+    const next = current.includes(questionType)
+      ? current.filter(type => type !== questionType)
+      : [...current, questionType];
+    this.form.patchValue({ questionTypes: next });
+  }
+
+  isQuestionTypeSelected(questionType: string): boolean {
+    const current = (this.form.value.questionTypes as string[] | null) ?? [];
+    return current.includes(questionType);
+  }
+
+  toggleDifficulty(difficulty: string): void {
+    const current = (this.form.value.difficulties as string[] | null) ?? [];
+    const next = current.includes(difficulty)
+      ? current.filter(value => value !== difficulty)
+      : [...current, difficulty];
+    this.form.patchValue({ difficulties: next });
+  }
+
+  isDifficultySelected(difficulty: string): boolean {
+    const current = (this.form.value.difficulties as string[] | null) ?? [];
+    return current.includes(difficulty);
+  }
+
   generatePracticeTest(): void {
 
     if (this.form.invalid) return;
+
+    const selectedQuestionTypes = ((this.form.value.questionTypes ?? []) as unknown[])
+      .filter((type): type is string => typeof type === 'string' && type.trim().length > 0)
+      .map(type => type.trim().toUpperCase());
+
+    const selectedDifficulties = ((this.form.value.difficulties ?? []) as unknown[])
+      .filter((difficulty): difficulty is string => typeof difficulty === 'string' && difficulty.trim().length > 0)
+      .map(difficulty => difficulty.trim().toUpperCase());
 
     const payload = {
       testName: this.form.value.testName,
@@ -140,8 +175,9 @@ export class PracticeTestsComponent implements OnInit {
       subjectId: this.form.value.subjectId,
       topicId: this.form.value.topicId,
       chapterId: this.form.value.chapterId,
-      difficulty: this.form.value.difficulty,
-      questionCount:this.form.value.numberOfQuestions,
+      difficulties: selectedDifficulties.length ? selectedDifficulties : null,
+      questionTypes: selectedQuestionTypes.length ? selectedQuestionTypes : null,
+      questionCount: this.form.value.numberOfQuestions ? Number(this.form.value.numberOfQuestions) : null,
     };
 
     console.log('Custom Test Payload:', payload);

@@ -10,7 +10,6 @@ import java.util.List;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 
 public class PdfImportResponse {
-
     private int extractedCount;
     private int savedCount;
     private String extractedText;

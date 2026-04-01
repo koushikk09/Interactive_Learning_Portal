@@ -129,52 +129,56 @@
         No of Questions
       </label>
 
-      <input
-        type="number"
-        formControlName="numberOfQuestions"
-        placeholder="Enter number"
-        class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+        <input
+          type="number"
+          formControlName="numberOfQuestions"
+          placeholder="Enter number"
+          class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
 
     </div>
 
     <div>
 
       <label class="text-sm font-medium text-gray-600">
-        Question Type
+        Question Types
       </label>
 
-      <select
-        formControlName="questionType"
-        class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-
-        <option value="">Select Type</option>
-        <option value="MCQ">MCQ</option>
-        <option value="MSQ">MSQ</option>
-        <option value="NUMERICAL">Numerical</option>
-
-      </select>
+      <div class="mt-2 grid grid-cols-3 gap-2">
+        @for (type of ['MCQ', 'MSQ', 'BOOLEAN', 'NUMERICAL']; track type) {
+          <button
+            type="button"
+            (click)="toggleQuestionType(type)"
+            [class]="isQuestionTypeSelected(type)
+              ? 'rounded-lg border border-blue-500 bg-white px-3 py-2 text-sm font-medium text-blue-700 shadow-sm disabled:opacity-70'
+              : 'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:border-gray-300 hover:bg-gray-50 disabled:opacity-70'">
+            {{ type }}
+          </button>
+        }
+      </div>
 
     </div>
 
   </div>
 
 
-  <!-- Difficulty -->
   <div class="mt-5">
 
     <label class="text-sm font-medium text-gray-600">
-      Difficulty
+      Difficulties
     </label>
 
-    <select
-      formControlName="difficulty"
-      class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-
-      <option value="EASY">Easy</option>
-      <option value="MEDIUM">Medium</option>
-      <option value="HARD">Hard</option>
-
-    </select>
+    <div class="mt-2 grid grid-cols-3 gap-2">
+      @for (difficulty of difficulties; track difficulty) {
+        <button
+          type="button"
+          (click)="toggleDifficulty(difficulty)"
+          [class]="isDifficultySelected(difficulty)
+            ? 'rounded-lg border border-blue-500 bg-white px-3 py-2 text-sm font-medium text-blue-700 shadow-sm'
+            : 'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:border-gray-300 hover:bg-gray-50'">
+          {{ difficulty }}
+        </button>
+      }
+    </div>
 
   </div>
 

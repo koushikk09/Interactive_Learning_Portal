@@ -8,6 +8,7 @@ package com.interactive_learning_portal.backend.testgeneration.entity;
 import java.math.BigDecimal;
 import java.util.Objects;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -55,7 +56,7 @@ public class Question {
     @NotNull(message = "topicId is required")
     private Integer topicId;
 
-    @Column(name = "question_text", nullable = false)
+    @Column(name = "question_text", nullable = false, columnDefinition = "LONGTEXT")
     @NotBlank(message = "questionText is required")
     private String questionText;
 
@@ -290,5 +291,18 @@ public class Question {
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
+    }
+
+    @JsonProperty("correctOptionIds")
+    public List<Long> getCorrectOptionIds() {
+        if (options == null) {
+            return List.of();
+        }
+        return options.stream()
+                .filter(Objects::nonNull)
+                .filter(QuestionOption::isCorrect)
+                .map(QuestionOption::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
     }
 }

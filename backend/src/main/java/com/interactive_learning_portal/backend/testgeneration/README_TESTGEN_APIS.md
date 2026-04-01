@@ -94,7 +94,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 ### 5) Create Custom Test
 - Method: `POST`
 - URL: `/api/student/tests/custom`
-- Required fields: `testName`, `examId`, `difficulty`
+- Required fields: `testName`, `examId`
 - Request body (example, shape from `CreateCustomTestRequest`):
 ```json
 {
@@ -102,14 +102,13 @@ This document reflects the endpoints defined under `testgeneration/controller`.
   "examId": 1,
   "subjectId": 1,
   "topicId": 1,
-  "chapterId": 1,
-  "difficulty": "MEDIUM",
-  "difficulties": ["EASY", "MEDIUM", "HARD"]
+  "chapterId": 1
 }
 ```
 - Response type: `TestViewResponse`
 - Notes: `questionCount` and `durationMinutes` are derived from the exam pattern and are not taken from the request.
 - Notes: if exam pattern data is missing for the `examId`, the service uses all available questions and leaves duration empty.
+- Notes: students do not choose a difficulty here; custom tests include all available difficulties automatically.
 
 ### 6) Get All Student Tests
 - Method: `GET`
@@ -120,6 +119,8 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Method: `GET`
 - URL: `/api/student/tests/{testId}`
 - Response type: `TestViewResponse`
+- Notes: `difficulties` and `questionTypes` can contain one or more values.
+- Notes: if `questionTypes` contains only `MSQ`, MCQ questions are excluded from the generated practice test.
 
 ### 8) Get Student Test by ID
 - Method: `GET`
@@ -145,6 +146,26 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Method: `GET`
 - URL: `/api/student/attempts/{attemptId}`
 - Response type: `TestAttempt`
+
+### 11a) Get Student Attempt History
+- Method: `GET`
+- URL: `/api/student/attempts`
+- Response type: `List<TestAttempt>`
+
+### 11b) Get Student Practice Attempts
+- Method: `GET`
+- URL: `/api/student/attempts/practice`
+- Response type: `List<TestAttempt>`
+
+### 11c) Get Student Custom Attempts
+- Method: `GET`
+- URL: `/api/student/attempts/custom`
+- Response type: `List<TestAttempt>`
+
+### 11d) Get Student Scheduled Attempts
+- Method: `GET`
+- URL: `/api/student/attempts/scheduled`
+- Response type: `List<TestAttempt>`
 
 ### 12) Start Attempt by Test ID
 - Method: `POST`
@@ -302,8 +323,9 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Method: `POST`
 - URL: `/api/teacher/questions/upload-pdf`
 - Content-Type: `multipart/form-data`
-- Form fields: `file` (required, PDF), `subjectName` (required), `topicName` (required), `chapterName` (required), `teacherId` (optional), `difficulty` (optional, default `MEDIUM`), `marks` (optional, default `1`), `persist` (optional, default `false`).
+- Form fields: `file` (required, PDF), `subjectName` (required), `topicName` (required), `chapterName` (required), `questionType` (optional, default `MCQ`), `teacherId` (optional), `difficulty` (optional, default `MEDIUM`), `marks` (optional, default `1`), `persist` (optional, default `false`).
 - Response type: `PdfImportResponse`
+- Response status: `200 OK`
 
 ### 22) List Questions
 - Method: `GET`

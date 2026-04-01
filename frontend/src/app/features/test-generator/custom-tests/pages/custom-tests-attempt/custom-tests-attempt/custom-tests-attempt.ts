@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CustomTestsService } from '../../../services/custom-tests-service';
+import { LatexComponent } from '../../../../shared/components/latex.component/latex.component';
 
 interface Option {
   optionId: number;
@@ -18,7 +19,7 @@ interface Question {
 @Component({
   selector: 'app-custom-tests-attempt',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LatexComponent],
   templateUrl: './custom-tests-attempt.html',
   styleUrls: ['./custom-tests-attempt.css']
 })
@@ -49,6 +50,43 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
 
   get currentQuestion(): Question {
     return this.questions[this.currentQuestionIndex] ?? ({} as Question);
+  }
+
+  getQuestionText(questionText: string | null | undefined): string {
+    if (!questionText) {
+      return '';
+    }
+
+    return questionText.replace(/!\[image\]\((.*?)\)/gi, '').trim();
+  }
+
+  getQuestionImageUrl(questionText: string | null | undefined): string | null {
+    if (!questionText) {
+      return null;
+    }
+
+    const match = questionText.match(/!\[image\]\((.*?)\)/i);
+    const rawUrl = match?.[1];
+
+    if (!rawUrl) {
+      return null;
+    }
+
+    const trimmed = rawUrl.trim();
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('blob:')
+    ) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return `http://localhost:8080${trimmed}`;
+    }
+
+    return `http://localhost:8080/${trimmed}`;
   }
 
   get totalQuestions(): number {
@@ -144,17 +182,64 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
     }
 
   }*/
+  setTimeout(() => {
+    this.enterFullscreen();
+  }, 500);
+
+  // 🚫 Tab switch detection
+  document.addEventListener("visibilitychange", this.handleVisibilityChange);
+
+  // 🚫 Exit fullscreen detection
+  document.addEventListener("fullscreenchange", this.handleFullscreenChange);
+
+  // 🚫 Page refresh / close
+  window.addEventListener("beforeunload", this.handleBeforeUnload)
 
 }
-
-  ngOnDestroy(): void {
-    this.stopTimer();
+handleVisibilityChange = () => {
+  if (document.hidden) {
+    alert("Tab switching detected. Exam will be submitted.");
+    this.submitTest();
   }
+};
+
+handleFullscreenChange = () => {
+  if (!document.fullscreenElement) {
+    alert("Exiting fullscreen is not allowed. Exam will be submitted.");
+    this.submitTest();
+  }
+};
+
+handleBeforeUnload = (event: BeforeUnloadEvent) => {
+  this.submitTest();
+};
+enterFullscreen(): void {
+  const elem = document.documentElement as any;
+
+  if (!document.fullscreenElement) {
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen();
+    } else if (elem.webkitRequestFullscreen) {
+      elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) {
+      elem.msRequestFullscreen();
+    }
+  }
+}
+
+ ngOnDestroy(): void {
+  this.stopTimer();
+
+  document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+  document.removeEventListener("fullscreenchange", this.handleFullscreenChange);
+  window.removeEventListener("beforeunload", this.handleBeforeUnload);
+}
 
   loadTest(): void {
 
     this.customTestsService.getTest(this.testId).subscribe(res => {
       this.response = res;
+      console.log('Test details response:', res);
       this.questions = res.testAttemptQuestions.map((q: any) => ({
         attemptQuestionId: q.id,
         questionId: q.question.id,
@@ -165,7 +250,7 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
         }))
       }));
 
-      this.timeLeft = 25 * 60;
+      this.timeLeft = (res.durationMinutes || 25) * 60;
 
       this.startTimer();
 

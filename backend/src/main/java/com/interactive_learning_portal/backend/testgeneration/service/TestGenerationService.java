@@ -125,18 +125,11 @@ public class TestGenerationService {
                 chapterId, chapterIds,
                 subjectName, topicName, chapterName
         );
-        TestPreset preset = resolveJeeMathPreset(examId, filterContext.subjectIds());
-        if (questionCount == null && preset == null) {
+        if (questionCount == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionCount is required");
         }
-        int effectiveQuestionCount = preset == null ? questionCount : preset.questionCount();
-        Integer effectiveDurationMinutes = preset == null ? null : preset.durationMinutes();
-        validateExamConstraintsForSelectedSubjects(
-                examId,
-                filterContext.subjectIds(),
-                effectiveQuestionCount,
-                effectiveDurationMinutes
-        );
+        int effectiveQuestionCount = questionCount;
+        Integer effectiveDurationMinutes = null;
 
         List<Question> questions = findQuestionsByFilters(
                 filterContext.subjectIds(),
@@ -162,14 +155,13 @@ public class TestGenerationService {
 
         Chapter chapter = resolveChapterForTest(questions, filterContext.chapterIds());
 
-        Integer totalMarksOverride = preset == null ? null : preset.totalMarks();
         return buildAndSaveTest(
                 testName,
                 TestType.PRACTICE,
                 chapter,
                 questions,
                 effectiveDurationMinutes,
-                totalMarksOverride,
+                null,
                 createdRole,
                 examId,
                 createdBy
@@ -230,9 +222,6 @@ public class TestGenerationService {
             List<Difficulty> difficulties,
             String createdRole,
             Long createdBy) {
-        if ((difficulty == null) && (difficulties == null || difficulties.isEmpty())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "difficulty is required");
-        }
         if (examId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "examId is required for custom tests");
         }
@@ -243,7 +232,7 @@ public class TestGenerationService {
                 chapterId, chapterIds,
                 subjectName, topicName, chapterName
         );
-        TestPreset preset = resolveJeeMathPreset(examId, filterContext.subjectIds());
+        TestPreset preset = resolveJeeMainPreset(examId, filterContext.subjectIds());
         Integer examQuestionCount = preset == null
                 ? resolveExamQuestionCountLenient(examId, filterContext.subjectIds())
                 : Integer.valueOf(preset.questionCount());
@@ -344,6 +333,25 @@ public class TestGenerationService {
     // Output: TestViewResponse
     public TestViewResponse toTestResponse(Test test, boolean includeHints) {
         return toTestResponse(test, includeHints, test == null ? null : test.getId());
+    }
+
+    // Purpose: Handles the toCreationResponse operation for this feature.
+    // Inputs: Test test
+    // Output: TestViewResponse
+    public TestViewResponse toCreationResponse(Test test) {
+        TestViewResponse response = new TestViewResponse();
+        if (test == null) {
+            return response;
+        }
+        response.setTestId(test.getId());
+        response.setTestName(test.getTitle());
+        response.setTestType(test.getTestType() == null ? null : test.getTestType().name());
+        response.setStatus(test.getStatus() == null ? null : test.getStatus().name());
+        response.setTotalQuestions(test.getTotalQuestions());
+        response.setTotalMarks(test.getTotalMarks());
+        response.setDurationMinutes(test.getDurationMinutes());
+        response.setChapterName(test.getChapterName());
+        return response;
     }
 
     // Purpose: Handles the toTestResponse operation for this feature.
@@ -1134,10 +1142,10 @@ public class TestGenerationService {
         return (examDuration != null && examDuration > 0) ? examDuration : null;
     }
 
-    // Purpose: Resolves the hard-coded JEE Maths preset when the selected exam and subject match it.
+    // Purpose: Resolves the hard-coded JEE Main preset when the selected exam and subject match it.
     // Inputs: Long examId, Set<Long> subjectIds
     // Output: TestPreset
-    private TestPreset resolveJeeMathPreset(Long examId, Set<Long> subjectIds) {
+    private TestPreset resolveJeeMainPreset(Long examId, Set<Long> subjectIds) {
         if (examId == null || subjectIds == null || subjectIds.size() != 1) {
             return null;
         }
@@ -1151,12 +1159,6 @@ public class TestGenerationService {
         }
         String normalizedExam = normalizeExamToken(examName);
         if (!normalizedExam.equals("JEEMAINS") && !normalizedExam.equals("JEEMAIN")) {
-            return null;
-        }
-
-        Long subjectId = subjectIds.iterator().next();
-        String subjectName = subjectNameById(subjectId);
-        if (subjectName == null || !normalizeSubject(subjectName).contains("MATHEMATICS")) {
             return null;
         }
 
@@ -1203,7 +1205,7 @@ public class TestGenerationService {
                                                 Set<String> difficulties,
                                                 List<QuestionType> questionTypes,
                                                 Long createdBy) {
-        Set<String> questionTypeNames = new LinkedHashSet<>(normalizeQuestionTypes(questionTypes));
+        Set<String> questionTypeNames = new LinkedHashSet<>(expandQuestionTypeFilters(questionTypes));
         StringBuilder sql = new StringBuilder("SELECT id FROM questions WHERE 1=1");
         List<Object> params = new ArrayList<>();
 
@@ -1259,6 +1261,39 @@ public class TestGenerationService {
                 .map(Enum::name)
                 .distinct()
                 .collect(Collectors.toList());
+    }
+
+    // Purpose: Handles the expandQuestionTypeFilters operation for this feature.
+    // Inputs: List<QuestionType> questionTypes
+    // Output: List<String>
+    private List<String> expandQuestionTypeFilters(List<QuestionType> questionTypes) {
+        List<String> normalized = normalizeQuestionTypes(questionTypes);
+        if (normalized.isEmpty()) {
+            return List.of();
+        }
+
+        Set<String> expanded = new LinkedHashSet<>();
+        for (String type : normalized) {
+            if (type == null) {
+                continue;
+            }
+            switch (type.toUpperCase(Locale.ROOT)) {
+                case "MCQ" -> expanded.add("MCQ");
+                case "MSQ" -> {
+                    expanded.add("MSQ");
+                    expanded.add("MULTI_SELECT");
+                    expanded.add("MULTI_CORRECT");
+                }
+                case "NUMERICAL" -> {
+                    expanded.add("NUMERICAL");
+                    expanded.add("NAT");
+                }
+                case "BOOLEAN" -> expanded.add("BOOLEAN");
+                case "SUBJECTIVE" -> expanded.add("SUBJECTIVE");
+                default -> expanded.add(type.toUpperCase(Locale.ROOT));
+            }
+        }
+        return new ArrayList<>(expanded);
     }
 
     // Purpose: Handles the mergeIds operation for this feature.
