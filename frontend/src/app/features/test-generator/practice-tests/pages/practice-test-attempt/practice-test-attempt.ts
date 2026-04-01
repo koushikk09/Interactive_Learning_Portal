@@ -22,7 +22,7 @@ interface Question {
 @Component({
   selector: 'app-practice-test-attempt',
   standalone: true,
-  imports: [CommonModule, LatexComponent],
+  imports: [CommonModule,],
   templateUrl: './practice-test-attempt.html',
   styleUrl: './practice-test-attempt.css',
 })
@@ -51,46 +51,9 @@ export class PracticeTestAttempt implements OnInit {
 
   // Computed Signals
 
-  getQuestionText(questionText: string | null | undefined): string {
-    if (!questionText) {
-      return '';
-    }
-
-    return questionText.replace(/!\[image\]\((.*?)\)/gi, '').trim();
-  }
-
-  getQuestionImageUrl(questionText: string | null | undefined): string | null {
-    if (!questionText) {
-      return null;
-    }
-
-    const match = questionText.match(/!\[image\]\((.*?)\)/i);
-    const rawUrl = match?.[1];
-
-    if (!rawUrl) {
-      return null;
-    }
-
-    const trimmed = rawUrl.trim();
-    if (
-      trimmed.startsWith('http://') ||
-      trimmed.startsWith('https://') ||
-      trimmed.startsWith('data:') ||
-      trimmed.startsWith('blob:')
-    ) {
-      return trimmed;
-    }
-
-    if (trimmed.startsWith('/')) {
-      return `http://localhost:8080${trimmed}`;
-    }
-
-    return `http://localhost:8080/${trimmed}`;
-  }
-
-  get totalQuestions(): number {
-    return this.questions.length;
-  }
+  currentQuestion = computed(() =>
+    this.questions()[this.currentQuestionIndex()] ?? ({} as Question)
+  );
 
   totalQuestions = computed(() => this.questions().length);
 
