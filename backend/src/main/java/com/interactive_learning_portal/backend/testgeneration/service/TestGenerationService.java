@@ -1205,7 +1205,7 @@ public class TestGenerationService {
                                                 Set<String> difficulties,
                                                 List<QuestionType> questionTypes,
                                                 Long createdBy) {
-        Set<String> questionTypeNames = new LinkedHashSet<>(normalizeQuestionTypes(questionTypes));
+        Set<String> questionTypeNames = new LinkedHashSet<>(expandQuestionTypeFilters(questionTypes));
         StringBuilder sql = new StringBuilder("SELECT id FROM questions WHERE 1=1");
         List<Object> params = new ArrayList<>();
 
@@ -1261,6 +1261,39 @@ public class TestGenerationService {
                 .map(Enum::name)
                 .distinct()
                 .collect(Collectors.toList());
+    }
+
+    // Purpose: Handles the expandQuestionTypeFilters operation for this feature.
+    // Inputs: List<QuestionType> questionTypes
+    // Output: List<String>
+    private List<String> expandQuestionTypeFilters(List<QuestionType> questionTypes) {
+        List<String> normalized = normalizeQuestionTypes(questionTypes);
+        if (normalized.isEmpty()) {
+            return List.of();
+        }
+
+        Set<String> expanded = new LinkedHashSet<>();
+        for (String type : normalized) {
+            if (type == null) {
+                continue;
+            }
+            switch (type.toUpperCase(Locale.ROOT)) {
+                case "MCQ" -> expanded.add("MCQ");
+                case "MSQ" -> {
+                    expanded.add("MSQ");
+                    expanded.add("MULTI_SELECT");
+                    expanded.add("MULTI_CORRECT");
+                }
+                case "NUMERICAL" -> {
+                    expanded.add("NUMERICAL");
+                    expanded.add("NAT");
+                }
+                case "BOOLEAN" -> expanded.add("BOOLEAN");
+                case "SUBJECTIVE" -> expanded.add("SUBJECTIVE");
+                default -> expanded.add(type.toUpperCase(Locale.ROOT));
+            }
+        }
+        return new ArrayList<>(expanded);
     }
 
     // Purpose: Handles the mergeIds operation for this feature.

@@ -22,6 +22,7 @@ public class SubmitTestRequest {
     public static class SubmittedAnswer {
         private Long attemptQuestionId;
         private Long selectedOptionId;
+        private List<Long> selectedOptionIds;
 
         public Long getAttemptQuestionId() {
             return attemptQuestionId;
@@ -37,6 +38,14 @@ public class SubmitTestRequest {
 
         public void setSelectedOptionId(Long selectedOptionId) {
             this.selectedOptionId = selectedOptionId;
+        }
+
+        public List<Long> getSelectedOptionIds() {
+            return selectedOptionIds;
+        }
+
+        public void setSelectedOptionIds(List<Long> selectedOptionIds) {
+            this.selectedOptionIds = selectedOptionIds;
         }
     }
 }

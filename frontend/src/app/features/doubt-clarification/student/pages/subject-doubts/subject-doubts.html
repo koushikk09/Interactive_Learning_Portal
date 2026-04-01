@@ -1,4 +1,4 @@
-<!-- src/app/student/pages/subject-doubts/subject-doubts.component.html -->
+<!-- src/app/features/doubt-clarification/student/pages/subject-doubts/subject-doubts.html -->
 
 <div class="min-h-screen bg-gray-50 flex flex-col">
 
@@ -11,9 +11,10 @@
     </div>
 
     <!-- Subject Dropdown -->
-    <div class="relative" #subjectDropdownRef>
+    <div class="relative">
+      <!-- stopPropagation so document:click doesn't immediately re-close -->
       <button
-        (click)="toggleSubjectDropdown()"
+        (click)="toggleSubjectDropdown($event)"
         class="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg bg-white hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors min-w-[180px]"
       >
         <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -21,6 +22,14 @@
             d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
         </svg>
         <span class="flex-1 text-left truncate">{{ selectedSubjectName ?? 'Select Subject' }}</span>
+
+        <!-- Global unread badge -->
+        @if (totalUnread > 0) {
+          <span class="bg-blue-600 text-white text-xs rounded-full px-1.5 py-0.5 min-w-[18px] text-center leading-tight">
+            {{ totalUnread }}
+          </span>
+        }
+
         <svg class="w-4 h-4 text-gray-400 transition-transform duration-200"
           [class.rotate-180]="isSubjectDropdownOpen"
           fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -32,12 +41,12 @@
         <div class="absolute right-0 mt-1 w-56 bg-white border border-gray-200 rounded-xl shadow-lg py-1" style="z-index:9999; top:100%;">
           @if (isSubjectsLoading) {
             <div class="px-4 py-3 text-sm text-gray-400 text-center">Loading subjects...</div>
-} @else if (subjectDropdown.length === 0) {
+          } @else if (subjectDropdown.length === 0) {
             <div class="px-4 py-3 text-sm text-gray-400 text-center">No subjects available</div>
           } @else {
- @for (s of subjectDropdown; track s.subjectName) {
+            @for (s of subjectDropdown; track s.subjectName) {
               <button
-                (click)="onSubjectClick(s.subjectName)"
+                (click)="onSubjectClick($event, s.subjectName)"
                 class="w-full flex items-center justify-between px-4 py-2.5 text-sm transition-colors hover:bg-gray-50"
                 [class.bg-blue-50]="selectedSubjectName === s.subjectName"
                 [class.text-blue-700]="selectedSubjectName === s.subjectName"
@@ -60,7 +69,8 @@
     <!-- Ask a Doubt button -->
     <button
       (click)="openAskModal()"
-      class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-all active:scale-95 shadow-sm"
+      [disabled]="hasNoPurchases"
+      class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-4 py-2 rounded-lg transition-all active:scale-95 shadow-sm"
     >
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -157,7 +167,6 @@
             >
               <div class="flex items-start justify-between gap-2 mb-1.5">
                 <h3 class="text-sm font-semibold text-gray-800 leading-snug line-clamp-2">{{ d.title }}</h3>
-                
               </div>
 
               <div class="flex items-center gap-1.5 flex-wrap">
@@ -206,7 +215,6 @@
               </p>
             </div>
             <div class="flex items-center gap-2">
-              <!-- Status badge -->
               @if (selectedDoubt.status === 'RESPONDED') {
                 <span class="flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-full">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -227,7 +235,6 @@
                   OPEN
                 </span>
               }
-              <!-- Mark Resolved (student only) -->
               @if (selectedDoubt.status !== 'RESOLVED') {
                 <button
                   (click)="resolveDoubt()"
@@ -245,7 +252,7 @@
           <!-- Scrollable conversation -->
           <div class="flex-1 overflow-y-auto px-8 py-6 space-y-5">
 
-            <!-- Student question -->
+            <!-- Original question -->
             <div class="flex items-start gap-3">
               <div class="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
                 {{ getInitials(selectedDoubt.studentName || studentName) }}
@@ -259,7 +266,7 @@
                 @if (selectedDoubt.attachments && selectedDoubt.attachments.length) {
                   <div class="mt-2 flex flex-wrap gap-2">
                     @for (att of selectedDoubt.attachments; track att.id) {
-                      <a [href]="att.fileUrl" target="_blank"
+                      <a [href]="fileUrl(att.fileUrl)" target="_blank"
                         class="flex items-center gap-1.5 text-xs text-blue-600 border border-blue-100 bg-blue-50 px-2.5 py-1.5 rounded-lg hover:bg-blue-100 transition-colors">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -315,10 +322,10 @@
                         <span class="text-xs text-gray-400 ml-auto">{{ timeAgo(res.createdAt) }}</span>
                       </div>
                       <p class="text-sm text-gray-700 leading-relaxed">{{ res.responseText }}</p>
-                      @if (res.attachments.length) {
+                      @if (res.attachments && res.attachments.length) {
                         <div class="mt-2 flex flex-wrap gap-2">
                           @for (att of res.attachments; track att.id) {
-                            <a [href]="att.fileUrl" target="_blank"
+                            <a [href]="fileUrl(att.fileUrl)" target="_blank"
                               class="flex items-center gap-1.5 text-xs text-blue-600 border border-blue-100 bg-white px-2.5 py-1.5 rounded-lg hover:bg-blue-50 transition-colors">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -329,7 +336,6 @@
                           }
                         </div>
                       }
-                      <!-- Helpful rating (teacher responses only) -->
                       @if (res.responderRole === 'TEACHER') {
                         <div class="mt-2 flex items-center gap-2">
                           <button (click)="markHelpful(res.id, true)"
@@ -363,7 +369,6 @@
                 <p class="text-sm text-gray-400">No responses yet. A teacher will reply soon.</p>
               </div>
             }
-
           </div>
 
           <!-- Reply box -->
@@ -375,7 +380,6 @@
               class="w-full text-sm text-gray-700 border border-gray-200 rounded-xl px-4 py-3 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
             ></textarea>
 
-            <!-- Reply attachment -->
             @if (replyFile) {
               <div class="flex items-center gap-2 mt-2 px-3 py-2 bg-blue-50 border border-blue-100 rounded-lg w-fit">
                 <svg class="w-3.5 h-3.5 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -392,7 +396,6 @@
             }
 
             <div class="flex items-center justify-between mt-3">
-              <!-- Attach file -->
               <label class="flex items-center gap-1.5 text-xs text-gray-400 hover:text-blue-600 cursor-pointer transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -401,7 +404,6 @@
                 Attach file
                 <input type="file" class="hidden" (change)="onReplyFileSelected($event)"/>
               </label>
-
               <button
                 (click)="submitReply()"
                 [disabled]="!replyText.trim() || isSubmittingReply"
@@ -483,6 +485,11 @@
                   </label>
                 }
               </div>
+
+              @if (submitError) {
+                <p class="text-sm text-red-500 bg-red-50 border border-red-100 rounded-lg px-4 py-2.5">{{ submitError }}</p>
+              }
+
               <div class="flex gap-3 pt-2">
                 <button type="button" (click)="closeAskModal()"
                   class="flex-1 px-5 py-2.5 border border-gray-200 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">

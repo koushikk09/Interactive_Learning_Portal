@@ -40,6 +40,7 @@ import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestio
 import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestionView;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.enums.Difficulty;
+import com.interactive_learning_portal.backend.testgeneration.enums.QuestionType;
 import com.interactive_learning_portal.backend.testgeneration.service.CatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.MathSymbolCatalogService;
 import com.interactive_learning_portal.backend.testgeneration.service.PdfQuestionImportService;
@@ -116,6 +117,7 @@ public class QuestionController {
             @RequestParam String subjectName,
             @RequestParam String topicName,
             @RequestParam String chapterName,
+            @RequestParam(defaultValue = "MCQ") QuestionType questionType,
             @RequestParam(required = false) Long teacherId,
             @RequestParam(defaultValue = "MEDIUM") Difficulty difficulty,
             @RequestParam(defaultValue = "1") Integer marks,
@@ -146,6 +148,7 @@ public class QuestionController {
                 subjectId,
                 topicId,
                 chapterId,
+                questionType,
                 difficulty.name(),
                 marks,
                 teacherId

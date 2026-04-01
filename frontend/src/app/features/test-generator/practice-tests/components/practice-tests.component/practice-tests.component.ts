@@ -38,8 +38,8 @@ export class PracticeTestsComponent implements OnInit {
       topicId: [''],
       chapterId: [''],
       numberOfQuestions: [''],
-      questionTypes: [[]],
-      difficulties: [[]]
+      questionTypes: [[] as string[]],
+      difficulties: [[] as string[]]
     });
 
     this.loadCourses();
@@ -161,14 +161,22 @@ export class PracticeTestsComponent implements OnInit {
 
     if (this.form.invalid) return;
 
+    const selectedQuestionTypes = ((this.form.value.questionTypes ?? []) as unknown[])
+      .filter((type): type is string => typeof type === 'string' && type.trim().length > 0)
+      .map(type => type.trim().toUpperCase());
+
+    const selectedDifficulties = ((this.form.value.difficulties ?? []) as unknown[])
+      .filter((difficulty): difficulty is string => typeof difficulty === 'string' && difficulty.trim().length > 0)
+      .map(difficulty => difficulty.trim().toUpperCase());
+
     const payload = {
       testName: this.form.value.testName,
       examId: this.form.value.examId,
       subjectId: this.form.value.subjectId,
       topicId: this.form.value.topicId,
       chapterId: this.form.value.chapterId,
-      difficulties: this.form.value.difficulties?.length ? this.form.value.difficulties : null,
-      questionTypes: this.form.value.questionTypes?.length ? this.form.value.questionTypes : null,
+      difficulties: selectedDifficulties.length ? selectedDifficulties : null,
+      questionTypes: selectedQuestionTypes.length ? selectedQuestionTypes : null,
       questionCount: this.form.value.numberOfQuestions ? Number(this.form.value.numberOfQuestions) : null,
     };
 

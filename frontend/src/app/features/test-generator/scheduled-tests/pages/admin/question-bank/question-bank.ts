@@ -4,12 +4,12 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
-import { QuestionCardComponent } from '../../components/question-card/question-card';
-import { SelectedQuestionsComponent } from '../../components/selected-questions/selected-questions';
-import { SubjectSectionsComponent } from '../../components/subject-sections/subject-sections';
-import { ExamsService } from '../../services/exams.service';
-import { QuestionsService } from '../../services/questions.service';
-import { SmeTestsService } from '../../services/sme-tests.service';
+import { QuestionCardComponent } from '../../../components/admin/question-card/question-card';
+import { SelectedQuestionsComponent } from '../../../components/admin/selected-questions/selected-questions';
+import { SubjectSectionsComponent } from '../../../components/admin/subject-sections/subject-sections';
+import { ExamsService } from '../../../services/exams.service';
+import { QuestionsService } from '../../../services/questions.service';
+import { SmeTestsService } from '../../../services/sme-tests.service';
 import {
   LookupOption,
   SectionSelection,
@@ -19,7 +19,7 @@ import {
   formatSectionLabel,
   parseApiError,
   sectionKey,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 type ToastState = { tone: 'success' | 'error'; message: string } | null;
 

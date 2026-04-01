@@ -6,7 +6,7 @@ import {
   SmeExamSummary,
   formatSectionLabel,
   friendlyExamCode,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 @Component({
   selector: 'app-exam-selector',

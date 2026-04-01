@@ -4,9 +4,9 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ExamSelectorComponent } from '../../components/exam-selector/exam-selector';
-import { ExamsService } from '../../services/exams.service';
-import { SmeTestsService } from '../../services/sme-tests.service';
+import { ExamSelectorComponent } from '../../../components/admin/exam-selector/exam-selector';
+import { ExamsService } from '../../../services/exams.service';
+import { SmeTestsService } from '../../../services/sme-tests.service';
 import {
   SME_TEST_STATUS_OPTIONS,
   SmeExamSummary,
@@ -16,7 +16,7 @@ import {
   friendlyStatus,
   parseApiError,
   percentage,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 type ToastState = { tone: 'success' | 'error'; message: string } | null;
 

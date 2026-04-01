@@ -7,9 +7,13 @@ package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.interactive_learning_portal.backend.authnotes.entity.Student;
 import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
+import com.interactive_learning_portal.backend.testgeneration.dto.StudentAttemptSummaryResponse;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
@@ -110,23 +115,23 @@ public class TestAttemptService {
     }
 
     // Purpose: Handles the submitAnswer operation for this feature.
-    // Inputs: Long attemptId, Long attemptQuestionId, Long selectedOptionId
+    // Inputs: Long attemptId, Long attemptQuestionId, List<Long> selectedOptionIds
     // Output: TestAttemptQuestion
     public TestAttemptQuestion submitAnswer(
             Long attemptId,
             Long attemptQuestionId,
-            Long selectedOptionId) {
+            List<Long> selectedOptionIds) {
 
-        return applySubmittedAnswer(attemptId, attemptQuestionId, selectedOptionId, true);
+        return applySubmittedAnswer(attemptId, attemptQuestionId, selectedOptionIds, true);
     }
 
     // Purpose: Handles the applySubmittedAnswer operation for this feature.
-    // Inputs: Long attemptId, Long attemptQuestionId, Long selectedOptionId, boolean updateRunningScore
+    // Inputs: Long attemptId, Long attemptQuestionId, List<Long> selectedOptionIds, boolean updateRunningScore
     // Output: TestAttemptQuestion
     private TestAttemptQuestion applySubmittedAnswer(
             Long attemptId,
             Long attemptQuestionId,
-            Long selectedOptionId,
+            List<Long> selectedOptionIds,
             boolean updateRunningScore) {
 
         TestAttemptQuestion attemptQuestion = attemptQuestionRepository.findById(attemptQuestionId)
@@ -147,23 +152,24 @@ public class TestAttemptService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question options not found");
         }
 
-        attemptQuestion.setSelectedOptionId(selectedOptionId);
-        attemptQuestion.setCorrect(false);
-
-        boolean optionFound = false;
-        for (QuestionOption option : attemptQuestion.getQuestion().getOptions()) {
-            if (option.getId() != null && option.getId().equals(selectedOptionId)) {
-                if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
-                    attemptQuestion.setCorrect(option.isCorrect());
-                    updatePracticeRunningScore(attemptQuestion.getTestAttempt().getId());
-                }
-                optionFound = true;
-                break;
-            }
+        List<Long> normalizedSelections = normalizeSelectedOptionIds(selectedOptionIds);
+        if (normalizedSelections.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "selectedOptionId is required");
         }
 
-        if (!optionFound) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected option does not belong to this question");
+        validateSelectedOptionsBelongToQuestion(attemptQuestion.getQuestion(), normalizedSelections);
+
+        boolean multiSelect = isMultiSelectQuestion(attemptQuestion.getQuestion());
+        List<Long> effectiveSelections = multiSelect
+                ? normalizedSelections
+                : List.of(normalizedSelections.get(0));
+
+        attemptQuestion.setSelectedOptionIds(effectiveSelections);
+        attemptQuestion.setSelectedOptionId(effectiveSelections.isEmpty() ? null : effectiveSelections.get(0));
+        attemptQuestion.setCorrect(isAnswerCorrect(attemptQuestion));
+
+        if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
+            updatePracticeRunningScore(attemptQuestion.getTestAttempt().getId());
         }
 
         return attemptQuestionRepository.save(attemptQuestion);
@@ -189,7 +195,11 @@ public class TestAttemptService {
                 applySubmittedAnswer(
                         attemptId,
                         answer.getAttemptQuestionId(),
-                        answer.getSelectedOptionId(),
+                        answer.getSelectedOptionIds() != null && !answer.getSelectedOptionIds().isEmpty()
+                                ? answer.getSelectedOptionIds()
+                                : (answer.getSelectedOptionId() == null
+                                    ? List.of()
+                                    : List.of(answer.getSelectedOptionId())),
                         false
                 );
             }
@@ -231,6 +241,36 @@ public class TestAttemptService {
         );
         attempts.forEach(this::populateAttemptDuration);
         return attempts;
+    }
+
+    @Transactional(readOnly = true)
+    // Purpose: Returns a lightweight recent attempt list for the student dashboard.
+    // Inputs: CustomUserDetails userDetails, TestType testType, int limit
+    // Output: List<StudentAttemptSummaryResponse>
+    public List<StudentAttemptSummaryResponse> getRecentAttemptHistoryByType(
+            CustomUserDetails userDetails,
+            TestType testType,
+            int limit) {
+
+        Long studentId = resolveActiveStudentId(userDetails);
+        int safeLimit = Math.max(1, Math.min(limit, 20));
+
+        return testAttemptRepository
+                .findRecentByStudentIdAndTestTypeId(studentId, mapTestTypeId(testType), PageRequest.of(0, safeLimit))
+                .stream()
+                .map(view -> {
+                    StudentAttemptSummaryResponse response = new StudentAttemptSummaryResponse();
+                    response.setAttemptId(view.getAttemptId());
+                    response.setTestId(view.getTestId());
+                    response.setTestName(view.getTestName());
+                    response.setTotalQuestions(view.getTotalQuestions());
+                    response.setTotalMarks(view.getTotalMarks());
+                    response.setScore(view.getScore() == null ? null : view.getScore().intValue());
+                    response.setCompletedAt(view.getCompletedAt());
+                    response.setAttemptNumber(view.getAttemptNumber());
+                    return response;
+                })
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
@@ -359,11 +399,27 @@ public class TestAttemptService {
     // Inputs: TestAttemptQuestion attemptQuestion
     // Output: boolean
     private boolean isAnswerCorrect(TestAttemptQuestion attemptQuestion) {
-        if (attemptQuestion.getSelectedOptionId() == null
-                || attemptQuestion.getQuestion() == null
-                || attemptQuestion.getQuestion().getOptions() == null) {
+        if (attemptQuestion.getQuestion() == null
+                || attemptQuestion.getQuestion().getOptions() == null
+                || attemptQuestion.getQuestion().getOptions().isEmpty()) {
             return false;
         }
+
+        if (isMultiSelectQuestion(attemptQuestion.getQuestion())) {
+            Set<Long> selected = normalizeSelectedOptionIds(attemptQuestion.getSelectedOptionIds()).stream()
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+            Set<Long> correct = attemptQuestion.getQuestion().getOptions().stream()
+                    .filter(QuestionOption::isCorrect)
+                    .map(QuestionOption::getId)
+                    .filter(id -> id != null)
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+            return !correct.isEmpty() && selected.equals(correct);
+        }
+
+        if (attemptQuestion.getSelectedOptionId() == null) {
+            return false;
+        }
+
         for (QuestionOption option : attemptQuestion.getQuestion().getOptions()) {
             if (option.getId() != null
                     && option.getId().equals(attemptQuestion.getSelectedOptionId())
@@ -372,6 +428,42 @@ public class TestAttemptService {
             }
         }
         return false;
+    }
+
+    private boolean isMultiSelectQuestion(com.interactive_learning_portal.backend.testgeneration.entity.Question question) {
+        if (question == null || question.getQuestionType() == null) {
+            return false;
+        }
+        return "MSQ".equalsIgnoreCase(question.getQuestionType());
+    }
+
+    private List<Long> normalizeSelectedOptionIds(List<Long> selectedOptionIds) {
+        if (selectedOptionIds == null) {
+            return List.of();
+        }
+        return selectedOptionIds.stream()
+                .filter(id -> id != null && id > 0)
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+    private void validateSelectedOptionsBelongToQuestion(
+            com.interactive_learning_portal.backend.testgeneration.entity.Question question,
+            List<Long> selectedOptionIds) {
+        if (question == null || question.getOptions() == null || question.getOptions().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question options not found");
+        }
+
+        Set<Long> availableOptionIds = question.getOptions().stream()
+                .map(QuestionOption::getId)
+                .filter(id -> id != null)
+                .collect(Collectors.toSet());
+
+        for (Long selectedOptionId : selectedOptionIds) {
+            if (!availableOptionIds.contains(selectedOptionId)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected option does not belong to this question");
+            }
+        }
     }
 
     // Purpose: Handles the rejectHintForCustom operation for this feature.

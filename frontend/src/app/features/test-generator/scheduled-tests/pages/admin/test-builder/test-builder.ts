@@ -4,14 +4,14 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
-import { ProgressTrackerComponent } from '../../components/progress-tracker/progress-tracker';
-import { SelectedQuestionsComponent } from '../../components/selected-questions/selected-questions';
-import { SubjectSectionsComponent } from '../../components/subject-sections/subject-sections';
-import { SuggestionPanelComponent } from '../../components/suggestion-panel/suggestion-panel';
-import { QuestionCardComponent } from '../../components/question-card/question-card';
-import { ExamsService } from '../../services/exams.service';
-import { QuestionsService } from '../../services/questions.service';
-import { SmeTestsService } from '../../services/sme-tests.service';
+import { ProgressTrackerComponent } from '../../../components/admin/progress-tracker/progress-tracker';
+import { SelectedQuestionsComponent } from '../../../components/admin//selected-questions/selected-questions';
+import { SubjectSectionsComponent } from '../../../components/admin/subject-sections/subject-sections';
+import { SuggestionPanelComponent } from '../../../components/admin/suggestion-panel/suggestion-panel';
+import { QuestionCardComponent } from '../../../components/admin/question-card/question-card';
+import { ExamsService } from '../../../services/exams.service';
+import { QuestionsService } from '../../../services/questions.service';
+import { SmeTestsService } from '../../../services/sme-tests.service';
 import {
   LookupOption,
   SectionSelection,
@@ -28,7 +28,7 @@ import {
   parseApiError,
   percentage,
   sectionKey,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 type ToastState = { tone: 'success' | 'error'; message: string } | null;
 
