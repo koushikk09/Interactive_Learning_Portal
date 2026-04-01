@@ -182,17 +182,64 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
     }
 
   }*/
+  setTimeout(() => {
+    this.enterFullscreen();
+  }, 500);
+
+  // 🚫 Tab switch detection
+  document.addEventListener("visibilitychange", this.handleVisibilityChange);
+
+  // 🚫 Exit fullscreen detection
+  document.addEventListener("fullscreenchange", this.handleFullscreenChange);
+
+  // 🚫 Page refresh / close
+  window.addEventListener("beforeunload", this.handleBeforeUnload)
 
 }
-
-  ngOnDestroy(): void {
-    this.stopTimer();
+handleVisibilityChange = () => {
+  if (document.hidden) {
+    alert("Tab switching detected. Exam will be submitted.");
+    this.submitTest();
   }
+};
+
+handleFullscreenChange = () => {
+  if (!document.fullscreenElement) {
+    alert("Exiting fullscreen is not allowed. Exam will be submitted.");
+    this.submitTest();
+  }
+};
+
+handleBeforeUnload = (event: BeforeUnloadEvent) => {
+  this.submitTest();
+};
+enterFullscreen(): void {
+  const elem = document.documentElement as any;
+
+  if (!document.fullscreenElement) {
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen();
+    } else if (elem.webkitRequestFullscreen) {
+      elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) {
+      elem.msRequestFullscreen();
+    }
+  }
+}
+
+ ngOnDestroy(): void {
+  this.stopTimer();
+
+  document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+  document.removeEventListener("fullscreenchange", this.handleFullscreenChange);
+  window.removeEventListener("beforeunload", this.handleBeforeUnload);
+}
 
   loadTest(): void {
 
     this.customTestsService.getTest(this.testId).subscribe(res => {
       this.response = res;
+      console.log('Test details response:', res);
       this.questions = res.testAttemptQuestions.map((q: any) => ({
         attemptQuestionId: q.id,
         questionId: q.question.id,

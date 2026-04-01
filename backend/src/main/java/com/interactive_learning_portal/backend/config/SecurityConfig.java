@@ -89,15 +89,15 @@ public class SecurityConfig {
                         .requestMatchers("/api/student/attendance/**").permitAll()
                         .requestMatchers("/api/teacher/attendance/**").permitAll()
                         .requestMatchers("/api/teacher/quizzes/**").permitAll()
+
                         .requestMatchers("/api/student/quizzes/**").permitAll()
                         .requestMatchers("/ws/**").permitAll()
-
-                        .requestMatchers("/api/analytics/**").permitAll()   // Analytics test_report_1
-                        .requestMatchers("/api/analytics/student/**").permitAll()
-                        .requestMatchers("/api/analytics/parent/**").permitAll()
+                        .requestMatchers("/api/doubts/**").authenticated()
+                        .requestMatchers("/api/analytics/**").authenticated()   // Analytics test_report_1
+                        .requestMatchers("/api/analytics/student/**").authenticated()
+                        .requestMatchers("/api/analytics/parent/**").hasAuthority("PARENT")
                         .requestMatchers("/api/payments/webhook").permitAll()
                         // Test generation APIs: require authentication
-                        .requestMatchers("/api/doubts/**").authenticated()
                         .requestMatchers("/api/feedback/**").authenticated()
                         .requestMatchers("/api/notes/**").authenticated()
                         .requestMatchers("/api/teacher/questions/**").authenticated()

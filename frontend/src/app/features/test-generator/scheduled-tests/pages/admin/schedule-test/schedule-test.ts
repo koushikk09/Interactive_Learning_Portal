@@ -4,9 +4,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
-import { ProgressTrackerComponent } from '../../components/progress-tracker/progress-tracker';
-import { ExamsService } from '../../services/exams.service';
-import { SmeTestsService } from '../../services/sme-tests.service';
+import { ProgressTrackerComponent } from '../../../components/admin/progress-tracker/progress-tracker';
+import { ExamsService } from '../../../services/exams.service';
+import { SmeTestsService } from '../../../services/sme-tests.service';
 import {
   SME_TIMEZONE_OPTIONS,
   SmeTestView,
@@ -14,7 +14,7 @@ import {
   friendlyStatus,
   parseApiError,
   toDateTimeLocal,
-} from '../../models/sme-test.models';
+} from '../../../models/sme-test.models';
 
 type ToastState = { tone: 'success' | 'error'; message: string } | null;
 

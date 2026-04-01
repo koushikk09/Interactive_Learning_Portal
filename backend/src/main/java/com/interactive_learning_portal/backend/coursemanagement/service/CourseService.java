@@ -63,7 +63,7 @@ public class CourseService {
                     dto.setUserId(teacher.getUser().getId());
                     dto.setEmail(teacher.getUser().getEmail());
                     dto.setQualification(teacher.getQualification());
-                    dto.setSpecialization(teacher.getSpecialization());
+                    dto.setSubject(teacher.getSubject());
                     dto.setFullName(teacher.getUser().getFullName());
                     dto.setExperienceYears(teacher.getExperienceYears());
                     dto.setVerificationStatus(teacher.getVerificationStatus().name());

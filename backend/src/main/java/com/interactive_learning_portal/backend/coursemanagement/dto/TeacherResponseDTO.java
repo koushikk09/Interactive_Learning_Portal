@@ -10,7 +10,7 @@ public class TeacherResponseDTO {
     private String email;
     private String qualification;
     private String fullName;
-    private String specialization;
+    private String subject;
     private Integer experienceYears;
     private String verificationStatus;
 }

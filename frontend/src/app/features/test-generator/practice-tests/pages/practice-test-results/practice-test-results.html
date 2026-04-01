@@ -148,11 +148,11 @@
                         <div class="flex items-start gap-3">
                           <div
                             class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
-                            [ngClass]="{
-                              'bg-emerald-100 text-emerald-700': question.correct,
-                              'bg-rose-100 text-rose-700': question.selectedOptionId != null && !question.correct,
-                              'bg-slate-200 text-slate-600': question.selectedOptionId == null
-                            }">
+                          [ngClass]="{
+                            'bg-emerald-100 text-emerald-700': question.correct,
+                            'bg-rose-100 text-rose-700': (question.selectedOptionId != null || (question.selectedOptionIds?.length ?? 0) > 0) && !question.correct,
+                            'bg-slate-200 text-slate-600': question.selectedOptionId == null && !(question.selectedOptionIds?.length ?? 0)
+                          }">
                             {{ i + 1 }}
                           </div>
 
@@ -174,8 +174,8 @@
                         class="rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em]"
                         [ngClass]="{
                           'bg-emerald-100 text-emerald-700': question.correct,
-                          'bg-rose-100 text-rose-700': question.selectedOptionId != null && !question.correct,
-                          'bg-slate-200 text-slate-600': question.selectedOptionId == null
+                          'bg-rose-100 text-rose-700': (question.selectedOptionId != null || (question.selectedOptionIds?.length ?? 0) > 0) && !question.correct,
+                          'bg-slate-200 text-slate-600': question.selectedOptionId == null && !(question.selectedOptionIds?.length ?? 0)
                         }">
                         {{ getStatusLabel(question) }}
                       </div>

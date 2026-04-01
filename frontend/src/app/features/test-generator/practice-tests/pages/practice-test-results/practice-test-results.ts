@@ -18,6 +18,7 @@ interface AttemptQuestion {
   id: number;
   question: AttemptQuestionDetails;
   selectedOptionId: number | null;
+  selectedOptionIds?: number[] | null;
   correct: boolean;
   marksObtained: number | null;
   maxMarks: number | null;
@@ -78,7 +79,9 @@ export class PracticeTestResults implements OnInit {
   }
 
   get answeredQuestions(): number {
-    return this.questions.filter(question => question.selectedOptionId != null).length;
+    return this.questions.filter(question =>
+      question.selectedOptionId != null || (question.selectedOptionIds?.length ?? 0) > 0
+    ).length;
   }
 
   get correctAnswers(): number {
@@ -87,7 +90,7 @@ export class PracticeTestResults implements OnInit {
 
   get wrongAnswers(): number {
     return this.questions.filter(
-      question => question.selectedOptionId != null && !question.correct
+      question => (question.selectedOptionId != null || (question.selectedOptionIds?.length ?? 0) > 0) && !question.correct
     ).length;
   }
 
@@ -166,13 +169,29 @@ export class PracticeTestResults implements OnInit {
   }
 
   getSelectedOptionText(question: AttemptQuestion): string {
-    return question.question?.options?.find(
-      option => option.id === question.selectedOptionId
-    )?.optionText ?? 'Not answered';
+    const selectedOptionIds = question.selectedOptionIds?.length
+      ? question.selectedOptionIds
+      : question.selectedOptionId != null
+        ? [question.selectedOptionId]
+        : [];
+
+    const selectedTexts = question.question?.options
+      ?.filter(option => selectedOptionIds.includes(option.id))
+      .map(option => option.optionText) ?? [];
+
+    return selectedTexts.length ? selectedTexts.join(', ') : 'Not answered';
+  }
+
+  getSelectedOptionIds(question: AttemptQuestion): number[] {
+    return question.selectedOptionIds?.length
+      ? question.selectedOptionIds
+      : question.selectedOptionId != null
+        ? [question.selectedOptionId]
+        : [];
   }
 
   getStatusLabel(question: AttemptQuestion): string {
-    if (question.selectedOptionId == null) {
+    if (question.selectedOptionId == null && !(question.selectedOptionIds?.length ?? 0)) {
       return 'Unanswered';
     }
 

@@ -1277,15 +1277,15 @@ public class QuestionService {
         if (teacherId == null) {
             return Set.of();
         }
-        String specialization = jdbcTemplate.query(
-                "SELECT specialization FROM teachers WHERE user_id = ?",
-                rs -> rs.next() ? rs.getString("specialization") : null,
+        String subject = jdbcTemplate.query(
+                "SELECT subject FROM teachers WHERE user_id = ?",
+                rs -> rs.next() ? rs.getString("subject") : null,
                 teacherId
         );
-        if (specialization == null || specialization.isBlank()) {
+        if (subject == null || subject.isBlank()) {
             return Set.of();
         }
-        String normalized = specialization.toLowerCase();
+        String normalized = subject.toLowerCase();
         List<SubjectRow> subjects = jdbcTemplate.query(
                 "SELECT id, name FROM subjects",
                 (rs, rowNum) -> new SubjectRow(rs.getLong("id"), rs.getString("name"))

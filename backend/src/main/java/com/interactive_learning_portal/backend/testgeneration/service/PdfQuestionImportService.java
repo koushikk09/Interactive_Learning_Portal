@@ -6,12 +6,13 @@
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -23,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
+import com.interactive_learning_portal.backend.testgeneration.enums.QuestionType;
 
 @Service
 public class PdfQuestionImportService {
@@ -31,9 +33,21 @@ public class PdfQuestionImportService {
             "^(?:Q(?:uestion)?\\s*\\d+[\\).:-]?|\\d+[\\).:-])\\s*(.+)$",
             Pattern.CASE_INSENSITIVE
     );
-    private static final Pattern OPTION_TOKEN_PATTERN = Pattern.compile("([A-D])[\\).:-]\\s*", Pattern.CASE_INSENSITIVE);
-    private static final Pattern ANSWER_PATTERN = Pattern.compile("^Answer\\s*[:\\-]\\s*([A-D1-4])$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern HINT_PATTERN = Pattern.compile("^Hint\\s*[:\\-]\\s*(.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OPTION_TOKEN_PATTERN = Pattern.compile(
+            "([A-D])[\\).:-]\\s*",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern ANSWER_PATTERN = Pattern.compile(
+            "^Answer\\s*[:\\-]\\s*(.+)$",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern HINT_PATTERN = Pattern.compile(
+            "^Hint\\s*[:\\-]\\s*(.+)$",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern FIRST_NUMBER_PATTERN = Pattern.compile(
+            "[-+]?\\d+(?:\\.\\d+)?"
+    );
 
     private final QuestionService questionService;
 
@@ -41,15 +55,12 @@ public class PdfQuestionImportService {
         this.questionService = questionService;
     }
 
-    // Purpose: Handles the extractText operation for this feature.
-    // Inputs: MultipartFile file
-    // Output: String
     public String extractText(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PDF file is required");
         }
         String filename = file.getOriginalFilename();
-        if (filename == null || !filename.toLowerCase().endsWith(".pdf")) {
+        if (filename == null || !filename.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only PDF files are supported");
         }
         try (PDDocument document = Loader.loadPDF(file.getBytes())) {
@@ -60,13 +71,11 @@ public class PdfQuestionImportService {
         }
     }
 
-    // Purpose: Handles the parseQuestions operation for this feature.
-    // Inputs: String rawText, Integer subjectId, Integer topicId, Integer chapterId, String difficulty, Integer marks, Long createdBy
-    // Output: List<Question>
     public List<Question> parseQuestions(String rawText,
                                          Integer subjectId,
                                          Integer topicId,
                                          Integer chapterId,
+                                         QuestionType questionType,
                                          String difficulty,
                                          Integer marks,
                                          Long createdBy) {
@@ -74,6 +83,7 @@ public class PdfQuestionImportService {
             return Collections.emptyList();
         }
 
+        QuestionType normalizedType = questionType == null ? QuestionType.MCQ : questionType;
         List<Question> questions = new ArrayList<>();
         Builder builder = null;
 
@@ -87,9 +97,9 @@ public class PdfQuestionImportService {
             Matcher questionMatcher = QUESTION_PATTERN.matcher(line);
             if (questionMatcher.find()) {
                 if (builder != null && builder.isValid()) {
-                    questions.add(builder.build(subjectId, topicId, chapterId, difficulty, marks, createdBy));
+                    questions.add(builder.build(subjectId, topicId, chapterId, normalizedType, difficulty, marks, createdBy));
                 }
-                builder = new Builder(normalizeLatexMarkup(questionMatcher.group(1).trim()));
+                builder = new Builder(normalizeLatexMarkup(questionMatcher.group(1).trim()), normalizedType);
                 continue;
             }
 
@@ -105,7 +115,7 @@ public class PdfQuestionImportService {
 
             Matcher answerMatcher = ANSWER_PATTERN.matcher(line);
             if (answerMatcher.find()) {
-                builder.answerKey = answerMatcher.group(1).toUpperCase();
+                builder.answerKey = answerMatcher.group(1).trim();
                 continue;
             }
 
@@ -119,30 +129,28 @@ public class PdfQuestionImportService {
         }
 
         if (builder != null && builder.isValid()) {
-            questions.add(builder.build(subjectId, topicId, chapterId, difficulty, marks, createdBy));
+            questions.add(builder.build(subjectId, topicId, chapterId, normalizedType, difficulty, marks, createdBy));
         }
 
         return questions;
     }
 
-    // Purpose: Handles the importFromPdf operation for this feature.
-    // Inputs: MultipartFile file, Integer subjectId, Integer topicId, Integer chapterId, String difficulty, Integer marks, Long createdBy, boolean persist
-    // Output: List<Question>
     public List<Question> importFromPdf(MultipartFile file,
                                         Integer subjectId,
                                         Integer topicId,
                                         Integer chapterId,
+                                        QuestionType questionType,
                                         String difficulty,
                                         Integer marks,
                                         Long createdBy,
                                         boolean persist) {
         String rawText = extractText(file);
-        List<Question> parsed = parseQuestions(rawText, subjectId, topicId, chapterId, difficulty, marks, createdBy);
+        List<Question> parsed = parseQuestions(rawText, subjectId, topicId, chapterId, questionType, difficulty, marks, createdBy);
 
         if (parsed.isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "No valid MCQ questions found. Expected format: Q1, A)/B)/C)/D), Answer: X"
+                    "No valid questions found for the selected question type"
             );
         }
 
@@ -154,28 +162,32 @@ public class PdfQuestionImportService {
     }
 
     private static class Builder {
+        private final QuestionType questionType;
         private String questionText;
         private final List<String> options = new ArrayList<>();
         private String answerKey;
         private String hint;
 
-        private Builder(String questionText) {
+        private Builder(String questionText, QuestionType questionType) {
             this.questionText = questionText;
+            this.questionType = questionType == null ? QuestionType.MCQ : questionType;
         }
 
-    // Purpose: Handles the isValid operation for this feature.
-    // Inputs: None
-    // Output: boolean
         private boolean isValid() {
-            return questionText != null && !questionText.isBlank() && options.size() >= 2;
+            if (questionText == null || questionText.isBlank()) {
+                return false;
+            }
+
+            return switch (questionType) {
+                case MCQ, MSQ, BOOLEAN -> options.size() >= 2 || questionType == QuestionType.BOOLEAN;
+                case NUMERICAL, SUBJECTIVE -> true;
+            };
         }
 
-    // Purpose: Handles the build operation for this feature.
-    // Inputs: Integer subjectId, Integer topicId, Integer chapterId, String difficulty, Integer marks, Long createdBy
-    // Output: Question
         private Question build(Integer subjectId,
                                Integer topicId,
                                Integer chapterId,
+                               QuestionType questionType,
                                String difficulty,
                                Integer marks,
                                Long createdBy) {
@@ -186,57 +198,140 @@ public class PdfQuestionImportService {
             if (createdBy != null) {
                 q.setCreatedBy(createdBy);
             }
-            q.setDifficulty((difficulty == null || difficulty.isBlank()) ? "MEDIUM" : difficulty.toUpperCase());
-            q.setQuestionType("MCQ");
+            q.setDifficulty((difficulty == null || difficulty.isBlank()) ? "MEDIUM" : difficulty.toUpperCase(Locale.ROOT));
+            q.setQuestionType(questionType == null ? QuestionType.MCQ.name() : questionType.name());
             q.setStatus("ACTIVE");
             q.setMarks(marks == null || marks < 1 ? 1 : marks);
             q.setHint(hint);
             q.setQuestionText(normalizeLatexMarkup(questionText.trim()));
 
-            int correctIndex = parseCorrectIndex(answerKey);
+            switch (questionType) {
+                case MCQ -> buildMcqOptions(q, false);
+                case MSQ -> buildMcqOptions(q, true);
+                case BOOLEAN -> buildBooleanOptions(q);
+                case NUMERICAL -> buildNumericalAnswer(q);
+                case SUBJECTIVE -> q.setOptions(Collections.emptyList());
+            }
+
+            return q;
+        }
+
+        private void buildMcqOptions(Question q, boolean allowMultipleCorrect) {
             List<QuestionOption> optionEntities = new ArrayList<>();
+            List<Integer> correctIndexes = parseCorrectIndexes(answerKey);
 
             for (int i = 0; i < options.size(); i++) {
                 QuestionOption option = new QuestionOption();
                 option.setOptionText(options.get(i));
-                option.setCorrect(i == correctIndex);
+                option.setCorrect(correctIndexes.contains(i));
                 option.setQuestion(q);
                 optionEntities.add(option);
             }
 
-            if (correctIndex < 0 && !optionEntities.isEmpty()) {
+            if (optionEntities.isEmpty()) {
+                q.setOptions(Collections.emptyList());
+                return;
+            }
+
+            if (correctIndexes.isEmpty()) {
                 optionEntities.get(0).setCorrect(true);
+            } else if (!allowMultipleCorrect && correctIndexes.size() > 1) {
+                for (int i = 0; i < optionEntities.size(); i++) {
+                    optionEntities.get(i).setCorrect(i == correctIndexes.get(0));
+                }
             }
 
             q.setOptions(optionEntities);
-            return q;
         }
 
-    // Purpose: Handles the parseCorrectIndex operation for this feature.
-    // Inputs: String key
-    // Output: int
-        private int parseCorrectIndex(String key) {
+        private void buildBooleanOptions(Question q) {
+            boolean correctTrue = parseBooleanAnswer(answerKey);
+            List<QuestionOption> optionEntities = new ArrayList<>();
+
+            QuestionOption trueOption = new QuestionOption();
+            trueOption.setOptionText("True");
+            trueOption.setCorrect(correctTrue);
+            trueOption.setQuestion(q);
+            optionEntities.add(trueOption);
+
+            QuestionOption falseOption = new QuestionOption();
+            falseOption.setOptionText("False");
+            falseOption.setCorrect(!correctTrue);
+            falseOption.setQuestion(q);
+            optionEntities.add(falseOption);
+
+            q.setOptions(optionEntities);
+        }
+
+        private void buildNumericalAnswer(Question q) {
+            Double answer = parseFirstNumber(answerKey);
+            if (answer != null) {
+                q.setNumericalMin(answer);
+                q.setNumericalMax(answer);
+            }
+            q.setOptions(Collections.emptyList());
+        }
+
+        private List<Integer> parseCorrectIndexes(String key) {
             if (key == null || key.isBlank()) {
-                return -1;
+                return List.of();
             }
-            String normalized = key.trim().toUpperCase();
-            if (normalized.length() == 1 && normalized.charAt(0) >= 'A' && normalized.charAt(0) <= 'D') {
-                return normalized.charAt(0) - 'A';
+
+            String normalized = key.trim().toUpperCase(Locale.ROOT);
+            List<Integer> indexes = new ArrayList<>();
+
+            for (char ch : normalized.toCharArray()) {
+                if (ch >= 'A' && ch <= 'D') {
+                    int index = ch - 'A';
+                    if (!indexes.contains(index)) {
+                        indexes.add(index);
+                    }
+                } else if (ch >= '1' && ch <= '4') {
+                    int index = ch - '1';
+                    if (!indexes.contains(index)) {
+                        indexes.add(index);
+                    }
+                }
             }
-            if (normalized.length() == 1 && normalized.charAt(0) >= '1' && normalized.charAt(0) <= '4') {
-                return normalized.charAt(0) - '1';
+
+            return indexes;
+        }
+
+        private boolean parseBooleanAnswer(String key) {
+            if (key == null || key.isBlank()) {
+                return true;
             }
-            return -1;
+
+            String normalized = key.trim().toUpperCase(Locale.ROOT);
+            return normalized.startsWith("T")
+                    || normalized.startsWith("1")
+                    || normalized.contains("TRUE")
+                    || normalized.contains("YES");
+        }
+
+        private Double parseFirstNumber(String key) {
+            if (key == null || key.isBlank()) {
+                return null;
+            }
+
+            Matcher matcher = FIRST_NUMBER_PATTERN.matcher(key);
+            if (!matcher.find()) {
+                return null;
+            }
+
+            try {
+                return Double.valueOf(matcher.group());
+            } catch (NumberFormatException ex) {
+                return null;
+            }
         }
     }
 
-    // Purpose: Handles the extractOptionsFromLine operation for this feature.
-    // Inputs: String line
-    // Output: List<String>
     private List<String> extractOptionsFromLine(String line) {
         if (line == null || line.isBlank()) {
             return List.of();
         }
+
         Matcher matcher = OPTION_TOKEN_PATTERN.matcher(line);
         List<int[]> tokens = new ArrayList<>();
         while (matcher.find()) {
@@ -245,6 +340,7 @@ public class PdfQuestionImportService {
         if (tokens.isEmpty() || tokens.get(0)[0] != 0) {
             return List.of();
         }
+
         List<String> options = new ArrayList<>();
         for (int i = 0; i < tokens.size(); i++) {
             int textStart = tokens.get(i)[1];
@@ -257,9 +353,6 @@ public class PdfQuestionImportService {
         return options;
     }
 
-    // Purpose: Handles the normalizeLatexMarkup operation for this feature.
-    // Inputs: String content
-    // Output: String
     private static String normalizeLatexMarkup(String content) {
         if (content == null || content.isBlank()) {
             return content;
