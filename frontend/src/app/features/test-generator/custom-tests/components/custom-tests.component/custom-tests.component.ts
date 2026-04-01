@@ -109,8 +109,8 @@ export class CustomTestsComponent implements OnInit {
     if (this.form.invalid) return;
 
     // 👉 Calculate center position
-    const width = 1200;
-    const height = 800;
+    const width = 2000;
+    const height = 1200;
 
     const left = (window.screen.width / 2) - (width / 2);
     const top = (window.screen.height / 2) - (height / 2);
