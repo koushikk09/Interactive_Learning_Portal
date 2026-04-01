@@ -86,6 +86,22 @@ export interface SmeTestView {
   questions: SmeTestQuestion[];
 }
 
+export interface StudentSmeTestSummary {
+  testId: number;
+  testName: string;
+  examCode: string;
+  status: string;
+  durationMinutes: number;
+  startAt: string | null;
+  endAt: string | null;
+  timezone: string | null;
+}
+
+export interface StudentSmeTestLaunchResponse {
+  testId: number;
+  testName: string | null;
+}
+
 export interface SmeQuestionOptionView {
   optionId: number;
   optionText: string | null;
@@ -160,6 +176,9 @@ export interface SmeTestCreateRequest {
   testName: string;
   examCode: string;
   instructions: string;
+  startAt?: string;
+  endAt?: string;
+  timezone?: string;
 }
 
 export interface SmeTestUpdateRequest {
