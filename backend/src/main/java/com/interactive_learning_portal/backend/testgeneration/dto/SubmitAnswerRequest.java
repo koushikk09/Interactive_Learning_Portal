@@ -5,6 +5,8 @@
 
 package com.interactive_learning_portal.backend.testgeneration.dto;
 
+import java.util.List;
+
 import jakarta.validation.constraints.NotNull;
 
 public class SubmitAnswerRequest {
@@ -12,8 +14,9 @@ public class SubmitAnswerRequest {
     @NotNull(message = "attemptQuestionId is required")
     private Long attemptQuestionId;
 
-    @NotNull(message = "selectedOptionId is required")
     private Long selectedOptionId;
+
+    private List<Long> selectedOptionIds;
 
     // ---------- Getters & Setters ----------
 
@@ -31,5 +34,13 @@ public class SubmitAnswerRequest {
 
     public void setSelectedOptionId(Long selectedOptionId) {
         this.selectedOptionId = selectedOptionId;
+    }
+
+    public List<Long> getSelectedOptionIds() {
+        return selectedOptionIds;
+    }
+
+    public void setSelectedOptionIds(List<Long> selectedOptionIds) {
+        this.selectedOptionIds = selectedOptionIds;
     }
 }

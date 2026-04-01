@@ -1,4 +1,4 @@
-<div class="p-6 min-h-full">
+<div class="p-6 min-h-full bg-slate-50">
 
   <!-- Title -->
   <h1 class="text-2xl font-semibold text-gray-800">
@@ -9,7 +9,7 @@
   </p>
 
   <!-- Tabs -->
-  <div class="flex gap-4 mb-6">
+  <div class="flex flex-wrap gap-4 mb-6">
 
     <!-- Scheduled Tests Tab -->
     <button
@@ -17,7 +17,7 @@
       [ngClass]="selectedTab() === 'scheduled'
         ? 'border-blue-500 bg-blue-50 text-blue-700'
         : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
-      class="flex items-center gap-3 px-5 py-4 rounded-xl border-2 transition w-72 text-left">
+      class="flex items-center gap-3 px-5 py-4 rounded-xl border-2 transition w-full md:w-72 text-left">
       <div
         [ngClass]="selectedTab() === 'scheduled' ? 'bg-blue-600' : 'bg-gray-100'"
         class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -42,7 +42,7 @@
       [ngClass]="selectedTab() === 'custom'
         ? 'border-blue-500 bg-blue-50 text-blue-700'
         : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
-      class="flex items-center gap-3 px-5 py-4 rounded-xl border-2 transition w-72 text-left">
+      class="flex items-center gap-3 px-5 py-4 rounded-xl border-2 transition w-full md:w-72 text-left">
       <div
         [ngClass]="selectedTab() === 'custom' ? 'bg-blue-600' : 'bg-gray-100'"
         class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -65,7 +65,7 @@
       [ngClass]="selectedTab() === 'practice'
         ? 'border-blue-500 bg-blue-50 text-blue-700'
         : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
-      class="flex items-center gap-3 px-5 py-4 rounded-xl border-2 transition w-72 text-left">
+      class="flex items-center gap-3 px-5 py-4 rounded-xl border-2 transition w-full md:w-72 text-left">
       <div
         [ngClass]="selectedTab() === 'practice' ? 'bg-blue-600' : 'bg-gray-100'"
         class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -109,14 +109,54 @@
 
 
 
-  <div class="mt-6 bg-white border border-gray-200 rounded-xl shadow-sm">
-    <div class="px-6 py-4 border-b border-gray-100">
-      <h3 class="font-semibold text-gray-800">Recent Tests</h3>
+  <div class="mt-6 bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
+      <div>
+        <h3 class="font-semibold text-gray-800">Recent Tests</h3>
+        <p class="text-xs text-gray-500 mt-0.5">
+          Previous {{ getSelectedTabLabel() }} tests
+        </p>
+      </div>
+      @if (recentTests().length) {
+        <span class="text-xs font-medium text-gray-500">
+          {{ recentTests().length }} shown
+        </span>
+      }
     </div>
 
-    <div class="divide-y divide-gray-100 max-h-64 overflow-y-auto">
-      <div class="flex items-center justify-between px-6 py-4">
+    @if (recentTestsLoading()) {
+      <div class="p-6 space-y-3">
+        @for (placeholder of [1, 2, 3]; track placeholder) {
+          <div class="h-16 rounded-xl bg-gray-100 animate-pulse"></div>
+        }
       </div>
-    </div>
+    } @else if (recentTestsError()) {
+      <div class="px-6 py-5 text-sm text-red-600">
+        {{ recentTestsError() }}
+      </div>
+    } @else if (recentTests().length === 0) {
+      <div class="px-6 py-8 text-sm text-gray-500">
+        No completed tests found yet for this tab.
+      </div>
+    } @else {
+      <div class="divide-y divide-gray-100 max-h-80 overflow-y-auto">
+        @for (test of recentTests(); track test.id) {
+          <div class="flex items-center justify-between gap-4 px-6 py-4 hover:bg-slate-50 transition">
+            <div class="min-w-0">
+              <div class="font-medium text-gray-900 truncate">
+                {{ test.title }}
+              </div>
+              <div class="text-sm text-gray-500 mt-0.5">
+                {{ test.details }}
+              </div>
+            </div>
+
+            <div class="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700">
+              {{ test.scoreLabel }}
+            </div>
+          </div>
+        }
+      </div>
+    }
   </div>
 </div>

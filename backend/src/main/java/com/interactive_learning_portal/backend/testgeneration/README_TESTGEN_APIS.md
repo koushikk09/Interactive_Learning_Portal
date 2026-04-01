@@ -323,7 +323,7 @@ This document reflects the endpoints defined under `testgeneration/controller`.
 - Method: `POST`
 - URL: `/api/teacher/questions/upload-pdf`
 - Content-Type: `multipart/form-data`
-- Form fields: `file` (required, PDF), `subjectName` (required), `topicName` (required), `chapterName` (required), `teacherId` (optional), `difficulty` (optional, default `MEDIUM`), `marks` (optional, default `1`), `persist` (optional, default `false`).
+- Form fields: `file` (required, PDF), `subjectName` (required), `topicName` (required), `chapterName` (required), `questionType` (optional, default `MCQ`), `teacherId` (optional), `difficulty` (optional, default `MEDIUM`), `marks` (optional, default `1`), `persist` (optional, default `false`).
 - Response type: `PdfImportResponse`
 - Response status: `200 OK`
 

@@ -22,6 +22,13 @@ export class PracticeTestsService {
     return this.http.get(`http://localhost:8080/api/student/attempts/${attemptId}`);
   }
 
+  submitAnswer(payload: any, attemptId: number): Observable<any> {
+    return this.http.post(
+      `http://localhost:8080/api/student/attempts/${attemptId}/answer`,
+      payload
+    );
+  }
+
   submitTest(payload: any, attemptId: number): Observable<any> {
 
     return this.http.post(

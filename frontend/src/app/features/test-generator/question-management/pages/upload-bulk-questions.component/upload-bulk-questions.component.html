@@ -65,7 +65,7 @@
           <h2 class="text-lg font-semibold text-slate-900">2. PDF Upload</h2>
           <p class="mt-1 text-sm text-slate-500">Upload a PDF that contains the questions in your supported format.</p>
 
-          <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
+          <div class="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_260px]">
             <div>
               <label class="mb-2 block text-sm font-medium text-slate-700">Upload File</label>
               <label class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center hover:border-sky-300 hover:bg-sky-50">
@@ -83,6 +83,21 @@
                   Selected file: <span class="font-semibold">{{ selectedFile.name }}</span>
                 </div>
               }
+            </div>
+
+            <div>
+              <label class="mb-2 block text-sm font-medium text-slate-700">Question Type</label>
+              <select
+                formControlName="questionType"
+                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500">
+                <option value="MCQ">MCQ - One correct answer</option>
+                <option value="MSQ">MSQ - Multiple correct answers</option>
+                <option value="BOOLEAN">Boolean - True / False</option>
+                <option value="NUMERICAL">Numerical - Value based answer</option>
+              </select>
+              <p class="mt-2 text-xs text-slate-500">
+                Pick the type that matches how the PDF answers are written.
+              </p>
             </div>
           </div>
         </section>
