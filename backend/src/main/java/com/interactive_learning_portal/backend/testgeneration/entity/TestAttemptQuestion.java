@@ -6,7 +6,9 @@
 package com.interactive_learning_portal.backend.testgeneration.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.interactive_learning_portal.backend.testgeneration.converter.LongListJsonConverter;
 
+import jakarta.persistence.Convert;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -37,6 +39,10 @@ public class TestAttemptQuestion {
 
     @Column(name = "selected_option_id")
     private Long selectedOptionId;
+
+    @Convert(converter = LongListJsonConverter.class)
+    @Column(name = "selected_option_ids", columnDefinition = "json")
+    private java.util.List<Long> selectedOptionIds;
 
     @Column(name = "is_correct")
     private Boolean correct = false;
@@ -76,6 +82,14 @@ public class TestAttemptQuestion {
 
     public void setSelectedOptionId(Long selectedOptionId) {
         this.selectedOptionId = selectedOptionId;
+    }
+
+    public java.util.List<Long> getSelectedOptionIds() {
+        return selectedOptionIds;
+    }
+
+    public void setSelectedOptionIds(java.util.List<Long> selectedOptionIds) {
+        this.selectedOptionIds = selectedOptionIds;
     }
 
     public boolean isCorrect() {

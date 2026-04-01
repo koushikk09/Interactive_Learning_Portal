@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { PracticeTestsService } from '../../services/practice-tests-service';
 import { LatexComponent } from '../../../shared/components/latex.component/latex.component';
+import { PracticeTestsService } from '../../services/practice-tests-service';
 
 interface Option {
   optionId: number;
@@ -13,11 +13,25 @@ interface Question {
   attemptQuestionId: number;
   questionId: number;
   questionText: string;
+  questionType?: string;
   hint?: string;
   solution?: string;
-  correctOptionId?: number;
+  correctOptionId?: number | null;
+  correctOptionIds?: number[];
   options: Option[];
 }
+
+const EMPTY_QUESTION: Question = {
+  attemptQuestionId: 0,
+  questionId: 0,
+  questionText: '',
+  questionType: '',
+  hint: '',
+  solution: '',
+  correctOptionId: null,
+  correctOptionIds: [],
+  options: [],
+};
 
 @Component({
   selector: 'app-practice-test-attempt',
@@ -34,274 +48,194 @@ export class PracticeTestAttempt implements OnInit {
     private practiceTestsService: PracticeTestsService
   ) {}
 
-  questions: Question[] = [];
-  currentQuestionIndex = 0;
+  // ✅ SIGNAL STATE
+  questions = signal<Question[]>([]);
+  currentQuestionIndex = signal(0);
+  showHint = signal(false);
+  showSolution = signal(false);
+  isSubmitting = signal(false);
 
-  selectedAnswers: { [questionId: number]: number } = {};
-
-  showHint = false;
-  showSolution = false;
-
+  selectedAnswers: Record<number, number[]> = {};
   answeredQuestions = new Set<number>();
+  submittedQuestions = new Set<number>();
 
-  isSubmitting = false;
-
-  testId!: number;
+  testId = 0;
   response: any;
 
-  get currentQuestion(): Question {
-    return this.questions[this.currentQuestionIndex] ?? ({} as Question);
-  }
+  // ✅ COMPUTED
+  currentQuestion = computed(() =>
+    this.questions()[this.currentQuestionIndex()] ?? EMPTY_QUESTION
+  );
 
-  getQuestionText(questionText: string | null | undefined): string {
-    if (!questionText) {
-      return '';
-    }
+  totalQuestions = computed(() => this.questions().length);
 
-    return questionText.replace(/!\[image\]\((.*?)\)/gi, '').trim();
-  }
+  attemptedCount = computed(() => this.answeredQuestions.size);
 
-  getQuestionImageUrl(questionText: string | null | undefined): string | null {
-    if (!questionText) {
-      return null;
-    }
+  progressPercent = computed(() => {
+    const total = this.totalQuestions();
+    return total ? (this.attemptedCount() / total) * 100 : 0;
+  });
 
-    const match = questionText.match(/!\[image\]\((.*?)\)/i);
-    const rawUrl = match?.[1];
+  isFirstQuestion = computed(() => this.currentQuestionIndex() === 0);
 
-    if (!rawUrl) {
-      return null;
-    }
+  isLastQuestion = computed(() =>
+    this.currentQuestionIndex() === this.questions().length - 1
+  );
 
-    const trimmed = rawUrl.trim();
-    if (
-      trimmed.startsWith('http://') ||
-      trimmed.startsWith('https://') ||
-      trimmed.startsWith('data:') ||
-      trimmed.startsWith('blob:')
-    ) {
-      return trimmed;
-    }
-
-    if (trimmed.startsWith('/')) {
-      return `http://localhost:8080${trimmed}`;
-    }
-
-    return `http://localhost:8080/${trimmed}`;
-  }
-
-  get totalQuestions(): number {
-    return this.questions.length;
-  }
-
-  get attemptedCount(): number {
-    return this.answeredQuestions.size;
-  }
-
-  get progressPercent(): number {
-    if (!this.totalQuestions) return 0;
-    return (this.attemptedCount / this.totalQuestions) * 100;
-  }
-
-  get isFirstQuestion(): boolean {
-    return this.currentQuestionIndex === 0;
-  }
-
-  get isLastQuestion(): boolean {
-    return this.currentQuestionIndex === this.questions.length - 1;
-  }
-
+  // ================= INIT =================
   ngOnInit(): void {
-
     this.route.paramMap.subscribe(params => {
-
       this.testId = Number(params.get('testId'));
-
       this.loadTest();
-
     });
-
   }
 
   loadTest(): void {
-
     this.practiceTestsService.getTest(this.testId).subscribe(res => {
-
       this.response = res;
-      console.log("Test Attempt Response:", res);
 
-      this.questions = res.testAttemptQuestions.map((q: any) => ({
-
-        attemptQuestionId: q.id,
-        questionId: q.question.id,
-        questionText: q.question.questionText,
-        hint: q.hint,
-        solution: q.question.solution,
-        correctOptionId: q.question.correctOptionId,
-
-        options: q.question.options.map((opt: any) => ({
-          optionId: opt.id,
-          optionText: opt.optionText
+      this.questions.set(
+        (res.testAttemptQuestions ?? []).map((q: any) => ({
+          attemptQuestionId: q.id,
+          questionId: q.question.id,
+          questionText: q.question.questionText,
+          questionType: q.question.questionType,
+          hint: q.hint,
+          solution: q.question.solution,
+          correctOptionId: q.question.correctOptionId ?? null,
+          correctOptionIds:
+            q.question.correctOptionIds ??
+            (q.question.correctOptionId != null
+              ? [q.question.correctOptionId]
+              : []),
+          options: (q.question.options ?? []).map((opt: any) => ({
+            optionId: opt.id,
+            optionText: opt.optionText,
+          })),
         }))
+      );
 
-      }));
-
+      this.currentQuestionIndex.set(0);
+      this.selectedAnswers = {};
+      this.answeredQuestions.clear();
+      this.submittedQuestions.clear();
     });
-
   }
 
+  // ================= HELPERS =================
+  isMulti(): boolean {
+    return (this.currentQuestion().questionType ?? '').toUpperCase() === 'MSQ';
+  }
+
+  getCorrectIds(): number[] {
+    const q = this.currentQuestion();
+    return q.correctOptionIds?.length
+      ? q.correctOptionIds
+      : q.correctOptionId != null
+      ? [q.correctOptionId]
+      : [];
+  }
+
+  // ================= ANSWER =================
   selectAnswer(optionId: number) {
+    const q = this.currentQuestion();
+    const qId = q.questionId;
 
-    const qId = this.currentQuestion.questionId;
+    const current = this.selectedAnswers[qId] ?? [];
 
-    this.selectedAnswers[qId] = optionId;
+    const updated = this.isMulti()
+      ? current.includes(optionId)
+        ? current.filter(id => id !== optionId)
+        : [...current, optionId]
+      : [optionId];
 
-    this.answeredQuestions.add(this.currentQuestionIndex);
-
+    if (updated.length > 0) {
+      this.selectedAnswers[qId] = updated;
+      this.answeredQuestions.add(this.currentQuestionIndex());
+    } else {
+      delete this.selectedAnswers[qId];
+      this.answeredQuestions.delete(this.currentQuestionIndex());
+    }
   }
 
   isSelected(optionId: number) {
-
-    return this.selectedAnswers[this.currentQuestion.questionId] === optionId;
-
+    return (this.selectedAnswers[this.currentQuestion().questionId] ?? []).includes(optionId);
   }
 
   isCorrect(optionId: number) {
-
-    return (
-      this.selectedAnswers[this.currentQuestion.questionId] &&
-      optionId === this.currentQuestion.correctOptionId
-    );
-
+    return this.getCorrectIds().includes(optionId);
   }
 
   isWrong(optionId: number) {
-
-    return (
-      this.isSelected(optionId) &&
-      optionId !== this.currentQuestion.correctOptionId
-    );
-
+    return this.isSelected(optionId) && !this.getCorrectIds().includes(optionId);
   }
 
-  isAnswerRevealed(): boolean {
-    return this.selectedAnswers[this.currentQuestion.questionId] != null;
+  isAnswerRevealed() {
+    return (this.selectedAnswers[this.currentQuestion().questionId] ?? []).length > 0;
   }
 
-  getSelectedAnswer(): Option | null {
-    const selectedOptionId = this.selectedAnswers[this.currentQuestion.questionId];
-
-    return this.currentQuestion.options.find(option => option.optionId === selectedOptionId) ?? null;
-  }
-
-  getCorrectAnswer(): Option | null {
-    return this.currentQuestion.options.find(
-      option => option.optionId === this.currentQuestion.correctOptionId
-    ) ?? null;
-  }
-
-  isCurrentSelectionCorrect(): boolean {
-    const selectedOptionId = this.selectedAnswers[this.currentQuestion.questionId];
-
-    return selectedOptionId != null && selectedOptionId === this.currentQuestion.correctOptionId;
-  }
-
+  // ================= NAV =================
   nextQuestion() {
-
-    if (!this.isLastQuestion) {
-
-      this.currentQuestionIndex++;
+    if (!this.isLastQuestion()) {
+      this.currentQuestionIndex.update(i => i + 1);
       this.resetView();
-
     }
-
   }
 
   previousQuestion() {
-
-    if (!this.isFirstQuestion) {
-
-      this.currentQuestionIndex--;
+    if (!this.isFirstQuestion()) {
+      this.currentQuestionIndex.update(i => i - 1);
       this.resetView();
-
     }
-
   }
 
-  goToQuestion(index: number) {
-
-    this.currentQuestionIndex = index;
-
+  goToQuestion(i: number) {
+    this.currentQuestionIndex.set(i);
     this.resetView();
-
   }
 
   resetView() {
-
-    this.showHint = false;
-    this.showSolution = false;
-
+    this.showHint.set(false);
+    this.showSolution.set(false);
   }
 
   toggleHint() {
-
-    this.showHint = !this.showHint;
-
-    if (this.showHint) {
-      this.showSolution = false;
-    }
-
+    this.showHint.update(v => !v);
+    if (this.showHint()) this.showSolution.set(false);
   }
 
   toggleSolution() {
-
-    this.showSolution = !this.showSolution;
-
-    if (this.showSolution) {
-      this.showHint = false;
-    }
-
+    this.showSolution.update(v => !v);
+    if (this.showSolution()) this.showHint.set(false);
   }
 
-  submitTest(): void {
+  // ================= SUBMIT =================
+  submitTest() {
+    if (this.isSubmitting() || !this.response?.id) return;
 
-    if (this.isSubmitting || !this.response?.id) {
-      return;
-    }
+    this.isSubmitting.set(true);
 
-    this.isSubmitting = true;
-
-    const answers = this.questions
-      .filter(q => this.selectedAnswers[q.questionId])
+    const answers = this.questions()
+      .filter(q => (this.selectedAnswers[q.questionId] ?? []).length > 0)
       .map(q => ({
         attemptQuestionId: q.attemptQuestionId,
-        selectedOptionId: this.selectedAnswers[q.questionId]
+        selectedOptionId: this.selectedAnswers[q.questionId]?.[0] ?? null,
+        selectedOptionIds: this.selectedAnswers[q.questionId] ?? [],
       }));
 
-    const payload = { answers };
-
     this.practiceTestsService
-      .submitTest(payload, this.response?.id)
+      .submitTest({ answers }, this.response.id)
       .subscribe({
-
-        next: (res) => {
-
+        next: res => {
           this.router.navigate(
             ['/exam/practice-test', this.testId, 'results', res.id],
             { state: { attempt: res } }
           );
-
         },
-
-        error: (err) => {
-
-          console.error("Submit Error:", err);
-          this.isSubmitting = false;
-
+        error: err => {
+          console.error(err);
+          this.isSubmitting.set(false);
         }
-
       });
-
   }
-
 }

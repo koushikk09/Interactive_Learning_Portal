@@ -144,7 +144,7 @@
       </label>
 
       <div class="mt-2 grid grid-cols-3 gap-2">
-        @for (type of ['MCQ', 'MSQ', 'NUMERICAL']; track type) {
+        @for (type of ['MCQ', 'MSQ', 'BOOLEAN', 'NUMERICAL']; track type) {
           <button
             type="button"
             (click)="toggleQuestionType(type)"

@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
 import com.interactive_learning_portal.backend.testgeneration.dto.SubmitAnswerRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.SubmitTestRequest;
+import com.interactive_learning_portal.backend.testgeneration.dto.StudentAttemptSummaryResponse;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttempt;
 import com.interactive_learning_portal.backend.testgeneration.entity.TestAttemptQuestion;
 import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
@@ -83,6 +84,24 @@ public class TestAttemptController {
         return ResponseEntity.ok(attemptService.getAttemptHistoryByType(userDetails, TestType.EXAM));
     }
 
+    @GetMapping("/recent/practice")
+    public ResponseEntity<List<StudentAttemptSummaryResponse>> getRecentPracticeAttempts(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(attemptService.getRecentAttemptHistoryByType(userDetails, TestType.PRACTICE, 5));
+    }
+
+    @GetMapping("/recent/custom")
+    public ResponseEntity<List<StudentAttemptSummaryResponse>> getRecentCustomAttempts(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(attemptService.getRecentAttemptHistoryByType(userDetails, TestType.CUSTOM, 5));
+    }
+
+    @GetMapping("/recent/scheduled")
+    public ResponseEntity<List<StudentAttemptSummaryResponse>> getRecentScheduledAttempts(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(attemptService.getRecentAttemptHistoryByType(userDetails, TestType.EXAM, 5));
+    }
+
     @PostMapping("/start/{testId}")
     // Purpose: Handles the startTest operation for this feature.
     // Inputs: Long testId, CustomUserDetails userDetails
@@ -130,11 +149,16 @@ public class TestAttemptController {
             @PathVariable Long attemptId,
             @Valid @RequestBody SubmitAnswerRequest request) {
 
+        List<Long> selectedOptionIds = request.getSelectedOptionIds();
+        if ((selectedOptionIds == null || selectedOptionIds.isEmpty()) && request.getSelectedOptionId() != null) {
+            selectedOptionIds = List.of(request.getSelectedOptionId());
+        }
+
         return ResponseEntity.ok(
                 attemptService.submitAnswer(
                         attemptId,
                         request.getAttemptQuestionId(),
-                        request.getSelectedOptionId()
+                        selectedOptionIds
                 )
         );
     }
