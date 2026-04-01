@@ -1,30 +1,30 @@
 <!-- Top Bar -->
 
-<div class="fixed top-0 left-0 right-0 bg-white border-b shadow-sm px-4 sm:px-6 py-3 flex flex-wrap gap-3 justify-between items-center z-50">
+<div class="fixed top-0 left-0 right-0 bg-white border-b shadow-sm px-6 py-3 flex justify-between items-center">
 
-  <div class="flex flex-wrap items-center gap-3">
+  <div class="flex items-center gap-4">
 
     <span class="font-semibold text-sm">
-      Question {{ currentQuestionIndex() + 1 }}/{{ totalQuestions() }}
+      Question {{ currentQuestionIndex + 1 }}/{{ totalQuestions }}
     </span>
 
-    <div class="w-32 sm:w-56 bg-gray-200 rounded-full h-2.5">
+    <div class="w-56 bg-gray-200 rounded-full h-2.5">
       <div
         class="bg-blue-500 h-2.5 rounded-full"
-        [style.width.%]="progressPercent()">
+        [style.width.%]="progressPercent">
       </div>
     </div>
 
     <span class="text-sm text-gray-500">
-      {{ attemptedCount() }}/{{ totalQuestions() }} answered
+      {{ attemptedCount }}/{{ totalQuestions }} answered
     </span>
 
   </div>
 
   <button
-    (click)="submitTest()"
-    class="px-4 sm:px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
-    Submit Test
+  (click)="submitTest()"
+  class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+  Submit Test
   </button>
 
 </div>
@@ -32,45 +32,57 @@
 
 <!-- Layout -->
 
-<div class="flex flex-col lg:flex-row min-h-screen pt-20 bg-gray-100">
+<div class="flex min-h-screen pt-16 bg-gray-100">
 
 
 <!-- Question Section -->
 
-<div class="flex-1 flex justify-center px-4 sm:px-6 py-6 sm:py-10">
+<div class="flex-1 flex justify-center px-6 py-10">
 
-<div class="w-full max-w-3xl bg-white rounded-2xl shadow p-5 sm:p-8">
+<div class="w-full max-w-3xl bg-white rounded-2xl shadow p-8">
 
 
-<p class="text-base sm:text-lg font-semibold mb-6">
-{{ currentQuestion().questionText }}
-</p>
+<div class="mb-6">
+  <p class="text-lg font-semibold leading-relaxed">
+    <app-latex [content]="getQuestionText(currentQuestion.questionText)"></app-latex>
+  </p>
+
+  @if (getQuestionImageUrl(currentQuestion.questionText)) {
+    <div class="mt-4 overflow-hidden rounded-xl border border-gray-200 bg-white p-3">
+      <img
+        [src]="getQuestionImageUrl(currentQuestion.questionText)"
+        alt="Question Image"
+        class="max-h-72 w-full rounded-lg object-contain"
+      />
+    </div>
+  }
+</div>
 
 
 <div class="flex flex-col gap-3">
 
-@for (option of currentQuestion().options; track option.optionId; let i = $index) {
+@for (option of currentQuestion.options; track option.optionId; let i = $index) {
 
 <button
 (click)="selectAnswer(option.optionId)"
 [class]="
 isCorrect(option.optionId)
-? 'flex items-center gap-4 w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl border-2 border-green-500 bg-green-50 text-green-700 text-left'
+? 'flex items-center gap-4 w-full px-5 py-4 rounded-xl border-2 border-green-500 bg-green-50 text-green-700 text-left'
 
 : isWrong(option.optionId)
-? 'flex items-center gap-4 w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl border-2 border-red-500 bg-red-50 text-red-700 text-left'
+? 'flex items-center gap-4 w-full px-5 py-4 rounded-xl border-2 border-red-500 bg-red-50 text-red-700 text-left'
 
 : isSelected(option.optionId)
-? 'flex items-center gap-4 w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-700 text-left'
+? 'flex items-center gap-4 w-full px-5 py-4 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-700 text-left'
 
-: 'flex items-center gap-4 w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl border border-gray-200 bg-white text-gray-700 text-left hover:bg-blue-50'
+: 'flex items-center gap-4 w-full px-5 py-4 rounded-xl border border-gray-200 bg-white text-gray-700 text-left hover:bg-blue-50'
 ">
 
-<span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm font-bold">
+<span class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm font-bold">
 {{ ['A','B','C','D'][i] }}
 </span>
 
-<span class="text-sm sm:text-base">{{ option.optionText }}</span>
+<span>{{ option.optionText }}</span>
 
 </button>
 
@@ -78,65 +90,46 @@ isCorrect(option.optionId)
 
 </div>
 
-
 @if (isAnswerRevealed()) {
 
 <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-
   <p class="text-sm font-semibold text-slate-700">Immediate feedback</p>
 
   <div class="mt-4 space-y-3">
-
     <div class="flex items-start gap-3 rounded-xl bg-emerald-50 px-4 py-3">
-
       <span class="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
         C
       </span>
-
       <div>
-        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-          Correct answer
-        </p>
-
+        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Correct answer</p>
         <p class="mt-1 text-sm font-medium text-emerald-800">
           {{ getCorrectAnswer()?.optionText || 'No correct answer available' }}
         </p>
       </div>
-
     </div>
 
     @if (!isCurrentSelectionCorrect()) {
-
       <div class="flex items-start gap-3 rounded-xl bg-rose-50 px-4 py-3">
-
         <span class="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">
           !
         </span>
-
         <div>
-          <p class="text-xs font-semibold uppercase tracking-wide text-rose-700">
-            Your answer
-          </p>
-
+          <p class="text-xs font-semibold uppercase tracking-wide text-rose-700">Your answer</p>
           <p class="mt-1 text-sm font-medium text-rose-800">
             {{ getSelectedAnswer()?.optionText || 'Not answered' }}
           </p>
         </div>
-
       </div>
-
     }
-
   </div>
-
 </div>
 
 }
 
 
-<!-- Hint / Solution -->
+<!-- Hint -->
 
-<div class="flex flex-wrap gap-3 mt-6">
+<div class="flex gap-3 mt-6">
 
 <button
 (click)="toggleHint()"
@@ -153,18 +146,19 @@ Explanation
 </div>
 
 
-@if(showHint()){
+@if(showHint){
 
 <div class="mt-4 p-4 bg-yellow-50 border rounded-lg text-sm">
-{{ currentQuestion().hint || 'No Hint Available' }}
+{{ currentQuestion.hint || 'No Hint Available' }}
 </div>
 
 }
 
-@if(showSolution()){
+
+@if(showSolution){
 
 <div class="mt-4 p-4 bg-green-50 border rounded-lg text-sm">
-{{ currentQuestion().solution || 'No Explanation Available' }}
+{{ currentQuestion.solution || 'No Explanation Available' }}
 </div>
 
 }
@@ -176,15 +170,15 @@ Explanation
 
 <button
 (click)="previousQuestion()"
-[disabled]="isFirstQuestion()"
-class="px-4 sm:px-5 py-2 border rounded-lg hover:bg-gray-50">
+[disabled]="isFirstQuestion"
+class="px-5 py-2 border rounded-lg hover:bg-gray-50">
 Previous
 </button>
 
 <button
 (click)="nextQuestion()"
-[disabled]="isLastQuestion()"
-class="px-5 sm:px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+[disabled]="isLastQuestion"
+class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
 Next
 </button>
 
@@ -197,24 +191,24 @@ Next
 
 <!-- Sidebar Palette -->
 
-<div class="w-full lg:w-72 bg-white border-t lg:border-t-0 lg:border-l px-4 sm:px-6 py-6">
+<div class="w-72 bg-white border-l px-6 py-6">
 
 <h2 class="font-bold text-sm mb-4">Question Palette</h2>
 
-<div class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-5 gap-2">
+<div class="grid grid-cols-5 gap-2">
 
-@for (question of questions(); track $index; let i = $index) {
+@for (question of questions; track $index; let i = $index) {
 
 <button
 (click)="goToQuestion(i)"
 [class]="
-i === currentQuestionIndex()
-? 'w-9 h-9 sm:w-10 sm:h-10 bg-blue-600 text-white rounded-lg font-bold'
+i === currentQuestionIndex
+? 'w-10 h-10 bg-blue-600 text-white rounded-lg font-bold'
 
 : answeredQuestions.has(i)
-? 'w-9 h-9 sm:w-10 sm:h-10 bg-green-100 border-2 border-green-400 text-green-700 rounded-lg font-bold'
+? 'w-10 h-10 bg-green-100 border-2 border-green-400 text-green-700 rounded-lg font-bold'
 
-: 'w-9 h-9 sm:w-10 sm:h-10 bg-gray-100 border rounded-lg text-gray-500 font-bold'
+: 'w-10 h-10 bg-gray-100 border rounded-lg text-gray-500 font-bold'
 ">
 
 {{ i + 1 }}
@@ -227,5 +221,4 @@ i === currentQuestionIndex()
 
 </div>
 
-</div>            
-/`
+</div>
