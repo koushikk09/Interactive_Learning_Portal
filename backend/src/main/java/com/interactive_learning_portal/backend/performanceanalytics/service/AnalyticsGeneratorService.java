@@ -65,7 +65,6 @@ public class AnalyticsGeneratorService {
         subjectReportRepository.saveAll(buildSubjectReports(attemptId, studentId, testId, answers));
         chapterReportRepository.saveAll(buildChapterReports(attemptId, studentId, testId, answers));
 
-        recomputeRankingsForTest(testId);
         upsertDailyActivity(studentId, submittedAt.toLocalDate());
         upsertStudentStats(studentId, examId);
     }
@@ -84,6 +83,7 @@ public class AnalyticsGeneratorService {
             generateForAttempt(attemptId);
         }
 
+        recomputeRankingsForTest(testId);
         return attemptIds.size();
     }
 
