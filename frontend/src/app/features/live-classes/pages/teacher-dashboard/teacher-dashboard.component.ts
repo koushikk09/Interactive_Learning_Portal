@@ -11,6 +11,7 @@ import { Calendar, CheckCircle, Clock, LucideAngularModule, Radio, RefreshCw, Vi
 import { LiveSessionService, LiveClass, LiveClassDetailsResponse, LiveClassStatus, LiveClassSummary, LookupItem } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
 import { ProfileService } from '../../../dashboards/profile/profile.service';
+import { QuizService } from '../../services/quiz.service';
 
 type DashboardTab = 'ONGOING' | 'UPCOMING' | 'COMPLETED';
 
@@ -98,6 +99,16 @@ export class TeacherDashboardComponent implements OnInit {
   editError = '';
   editItem?: LiveClass;
 
+  // Quiz creation popup state for ongoing live classes.
+  showQuizForm = false;
+  quizItem?: LiveClass;
+  quizTitle = '';
+  quizSubject = '';
+  quizQuestions = 5;
+  quizDurationMinutes = 10;
+  quizError = '';
+  creatingQuiz = false;
+
   /**
    * Purpose: Creates the teacher dashboard component with the services needed for API calls and page navigation.
    * Inputs: api - Live class service. session - Logged-in session service. router - Angular router service.
@@ -108,6 +119,7 @@ export class TeacherDashboardComponent implements OnInit {
     private readonly session: AuthService,
     private readonly router: Router,
     private readonly profileService: ProfileService,
+    private readonly quizApi: QuizService,
   ) {}
 
   /**
@@ -890,7 +902,73 @@ export class TeacherDashboardComponent implements OnInit {
    * Output: Does not return a value.
    */
   openQuizSection(item: LiveClass): void {
-    this.router.navigate(['/instructor', 'live-sessions', 'quiz', item.id]);
+    this.quizItem = item;
+    this.quizTitle = `${this.titleLabel(item)} Quiz`.trim();
+    this.quizSubject = this.subjectLabel(item);
+    this.quizQuestions = 5;
+    this.quizDurationMinutes = 10;
+    this.quizError = '';
+    this.showQuizForm = true;
+  }
+
+  /**
+   * Purpose: Closes the quiz creation dialog.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
+  closeQuizDialog(): void {
+    this.showQuizForm = false;
+    this.quizError = '';
+    this.quizItem = undefined;
+  }
+
+  /**
+   * Purpose: Creates the quiz for the selected live class.
+   * Inputs: None.
+   * Output: Does not return a value.
+   */
+  submitQuiz(): void {
+    if (!this.quizItem) return;
+    const title = this.quizTitle.trim();
+    const subject = this.quizSubject.trim();
+    const questions = Number(this.quizQuestions);
+    const duration = Number(this.quizDurationMinutes);
+
+    if (!title) {
+      this.quizError = 'Quiz title is required.';
+      return;
+    }
+    if (!subject) {
+      this.quizError = 'Subject is required.';
+      return;
+    }
+    if (!Number.isFinite(questions) || questions < 1) {
+      this.quizError = 'Enter a valid question count.';
+      return;
+    }
+    if (!Number.isFinite(duration) || duration < 1) {
+      this.quizError = 'Enter a valid duration.';
+      return;
+    }
+
+    this.creatingQuiz = true;
+    this.quizApi.createQuiz({
+      classId: this.quizItem.id,
+      teacherId: this.teacherId,
+      title,
+      durationMinutes: duration,
+      totalMarks: questions,
+    }).subscribe({
+      next: () => {
+        this.creatingQuiz = false;
+        this.showQuizForm = false;
+        this.router.navigate(['/instructor', 'live-sessions', 'quiz', this.quizItem!.id]);
+      },
+      error: (err) => {
+        this.creatingQuiz = false;
+        this.quizError = String(err?.error?.message || err?.message || 'Unable to create quiz.');
+      },
+    });
   }
 
 

@@ -2,6 +2,7 @@ import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PracticeTestsService } from '../../services/practice-tests-service';
+import { LatexComponent } from '../../../shared/components/latex.component/latex.component';
 
 interface Option {
   optionId: number;
@@ -21,7 +22,7 @@ interface Question {
 @Component({
   selector: 'app-practice-test-attempt',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LatexComponent],
   templateUrl: './practice-test-attempt.html',
   styleUrl: './practice-test-attempt.css',
 })
@@ -50,9 +51,46 @@ export class PracticeTestAttempt implements OnInit {
 
   // Computed Signals
 
-  currentQuestion = computed(() =>
-    this.questions()[this.currentQuestionIndex()] ?? ({} as Question)
-  );
+  getQuestionText(questionText: string | null | undefined): string {
+    if (!questionText) {
+      return '';
+    }
+
+    return questionText.replace(/!\[image\]\((.*?)\)/gi, '').trim();
+  }
+
+  getQuestionImageUrl(questionText: string | null | undefined): string | null {
+    if (!questionText) {
+      return null;
+    }
+
+    const match = questionText.match(/!\[image\]\((.*?)\)/i);
+    const rawUrl = match?.[1];
+
+    if (!rawUrl) {
+      return null;
+    }
+
+    const trimmed = rawUrl.trim();
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('blob:')
+    ) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return `http://localhost:8080${trimmed}`;
+    }
+
+    return `http://localhost:8080/${trimmed}`;
+  }
+
+  get totalQuestions(): number {
+    return this.questions.length;
+  }
 
   totalQuestions = computed(() => this.questions().length);
 

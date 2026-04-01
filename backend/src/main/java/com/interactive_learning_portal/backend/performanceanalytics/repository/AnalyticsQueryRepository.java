@@ -31,13 +31,13 @@ public class AnalyticsQueryRepository {
     //               start_time, end_time, time_taken_seconds, duration_minutes,
     //               score, max_score, percentage, questions_attempted,
     //               questions_correct, questions_incorrect, questions_skipped,
-    //               total_questions, student_id
+    //               total_questions, student_id, status
     public Object[] getTestMetadata(Long attemptId) {
         String sql = "SELECT ta.id, ta.test_id, t.title, t.exam_id, e.name, t.course_id, c.title, " +
                 "ta.start_time, ta.end_time, ta.time_taken_seconds, t.duration_minutes, " +
                 "ta.score, ta.max_score, ta.percentage, ta.questions_attempted, " +
                 "ta.questions_correct, ta.questions_incorrect, ta.questions_skipped, " +
-                "ta.total_questions, ta.student_id " +
+                "ta.total_questions, ta.student_id, ta.status " +
                 "FROM TEST_ATTEMPTS ta " +
                 "JOIN TESTS t ON ta.test_id = t.id " +
                 "JOIN EXAMS e ON t.exam_id = e.id " +
@@ -69,6 +69,39 @@ public class AnalyticsQueryRepository {
             query.setParameter("subjectId", subjectId);
         }
         return getObjectArrayResultList(query);
+    }
+
+    public List<Long> getSubmittedAttemptIdsByTestId(Long testId) {
+        String sql = "SELECT id " +
+                "FROM TEST_ATTEMPTS " +
+                "WHERE test_id = :testId " +
+                "AND status IN ('SUBMITTED', 'EVALUATED') " +
+                "ORDER BY id ASC";
+
+        Query query = entityManager.createNativeQuery(sql);
+        query.setParameter("testId", testId);
+        return getObjectResultList(query).stream()
+                .map(value -> ((Number) value).longValue())
+                .toList();
+    }
+
+    public List<Long> getCompletedTestIdsPendingAnalytics() {
+        String sql = "SELECT DISTINCT ta.test_id " +
+                "FROM TEST_ATTEMPTS ta " +
+                "JOIN TESTS t ON ta.test_id = t.id " +
+                "LEFT JOIN test_reports tr ON tr.attempt_id = ta.id " +
+                "WHERE t.test_type_id = 3 " +
+                "AND t.status = 'PUBLISHED' " +
+                "AND t.ends_at IS NOT NULL " +
+                "AND t.ends_at <= CURRENT_TIMESTAMP " +
+                "AND ta.status IN ('SUBMITTED', 'EVALUATED') " +
+                "AND tr.id IS NULL " +
+                "ORDER BY ta.test_id ASC";
+
+        Query query = entityManager.createNativeQuery(sql);
+        return getObjectResultList(query).stream()
+                .map(value -> ((Number) value).longValue())
+                .toList();
     }
 
     // Fetch subject names for a list of subject IDs

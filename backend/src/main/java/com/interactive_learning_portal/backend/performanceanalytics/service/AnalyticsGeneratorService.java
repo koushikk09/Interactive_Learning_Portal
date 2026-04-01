@@ -44,6 +44,14 @@ public class AnalyticsGeneratorService {
         int skipped = integer(meta[17]);
         LocalDateTime submittedAt = meta[8] != null ? LocalDateTime.parse(meta[8].toString().replace(" ", "T")) : LocalDateTime.now();
         int timeTakenSeconds = integer(meta[9]);
+        String attemptStatus = stringVal(meta[20]);
+
+        if (!"SUBMITTED".equalsIgnoreCase(attemptStatus) && !"EVALUATED".equalsIgnoreCase(attemptStatus)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Analytics can be generated only for submitted attempts: " + attemptId
+            );
+        }
 
         List<Object[]> answers = analyticsQueryRepository.getAnswersWithQuestions(attemptId, null);
 
@@ -58,8 +66,25 @@ public class AnalyticsGeneratorService {
         chapterReportRepository.saveAll(buildChapterReports(attemptId, studentId, testId, answers));
 
         recomputeRankingsForTest(testId);
-        upsertStudentStats(studentId, examId);
         upsertDailyActivity(studentId, submittedAt.toLocalDate());
+        upsertStudentStats(studentId, examId);
+    }
+
+    @Transactional
+    public int generateForTest(Long testId) {
+        List<Long> attemptIds = analyticsQueryRepository.getSubmittedAttemptIdsByTestId(testId);
+        if (attemptIds.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "No submitted attempts found for test: " + testId
+            );
+        }
+
+        for (Long attemptId : attemptIds) {
+            generateForAttempt(attemptId);
+        }
+
+        return attemptIds.size();
     }
 
     private void deleteExistingAttemptAnalytics(Long attemptId) {
@@ -328,6 +353,10 @@ public class AnalyticsGeneratorService {
 
     private Long longVal(Object value) {
         return value == null ? 0L : ((Number) value).longValue();
+    }
+
+    private String stringVal(Object value) {
+        return value == null ? "" : value.toString();
     }
 
     private static final class SubjectAccumulator {
