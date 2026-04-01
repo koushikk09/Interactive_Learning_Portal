@@ -4,6 +4,7 @@ import { QuestionResponse } from '../../models/question-response.model';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { LatexComponent } from '../../../shared/components/latex.component/latex.component';
+import { OptionResponse } from '../../models/option-response.model';
 
 @Component({
   selector: 'app-all-questions-list',
@@ -36,19 +37,13 @@ export class AllQuestionsList implements OnInit {
       this.chapterId = params['chapterId'];
 
       if (this.subjectId && this.topicId && this.chapterId) {
-
         this.questionService
           .getFilteredQuestions(this.subjectId, this.topicId, this.chapterId)
           .subscribe({
             next: (res: any) => {
-
               const questions = res.items ?? [];
-
               this.questions.set(questions);
               this.allQuestions.set(questions);
-
-              console.log('Filtered Questions:', questions);
-
             },
             error: (err) => {
               console.error('Failed to fetch filtered questions:', err);
@@ -95,6 +90,41 @@ export class AllQuestionsList implements OnInit {
 
   clearFilter(): void {
     this.questions.set(this.allQuestions());
+  }
+
+  getOptions(question: QuestionResponse): OptionResponse[] {
+    return question.options ?? [];
+  }
+
+  resolveImageUrl(url: string | null | undefined): string | null {
+    if (!url) {
+      return null;
+    }
+
+    const trimmed = url.trim();
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('blob:')
+    ) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return `http://localhost:8080${trimmed}`;
+    }
+
+    return `http://localhost:8080/${trimmed}`;
+  }
+
+  getQuestionImageUrl(questionText: string): string | null {
+    const match = questionText?.match(/!\[image\]\((.*?)\)/i);
+    return this.resolveImageUrl(match?.[1] ?? null);
+  }
+
+  getCorrectBooleanAnswer(question: QuestionResponse): string {
+    return this.getOptions(question).find(opt => opt.correct)?.optionText ?? 'N/A';
   }
 
 }

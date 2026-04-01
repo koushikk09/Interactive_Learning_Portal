@@ -1,593 +1,644 @@
-<!-- CURSOR -->
-<div id="cursor"></div>
-<div id="cursor-ring"></div>
-<div id="spotlight"></div>
-
 <!-- ══ NAV ══ -->
-<nav id="navbar">
-  <a href="#" class="nav-logo">
-    <div class="nav-logo-mark">
-      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"
-        stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="12 2 2 7 12 12 22 7 12 2"/>
-        <polyline points="2 17 12 22 22 17"/>
-        <polyline points="2 12 12 17 22 12"/>
-      </svg>
+<header class="nav" [class.nav--scrolled]="scrolled">
+  <div class="nav__inner">
+    <a href="#" class="nav__brand">
+      <div class="nav__logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+          <polyline points="12 2 2 7 12 12 22 7 12 2"/>
+          <polyline points="2 17 12 22 22 17"/>
+          <polyline points="2 12 12 17 22 12"/>
+        </svg>
+      </div>
+      <span>eGradTutor</span>
+    </a>
+
+    <nav class="nav__links">
+      <a href="#features">Features</a>
+      <a href="#courses">Courses</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#testimonials">Reviews</a>
+    </nav>
+
+    <div class="nav__actions">
+      <a routerLink="/login" class="btn-ghost">Sign In</a>
+      <a routerLink="/register" class="btn-primary">Get Started →</a>
     </div>
-    eGradTutor
-  </a>
-  <ul class="nav-links">
-    <li><a href="#features">Features</a></li>
-    <li><a href="#courses">Courses</a></li>
-    <li><a href="#how-it-works">How It Works</a></li>
-    <li><a href="#testimonials">Reviews</a></li>
-  </ul>
-  <div class="nav-actions">
-    <a routerLink="/login" class="btn-nav-ghost">Sign in</a>
-<a routerLink="/register" class="btn-nav-register">Register →</a>
   </div>
-</nav>
+</header>
 
 <!-- ══ HERO ══ -->
-<section class="hero blue-section">
-  <canvas id="hero-canvas"></canvas>
-  <div class="hero-mesh"></div>
-  <div class="hero-glow-orb orb-1"></div>
-  <div class="hero-glow-orb orb-2"></div>
-  <div class="hero-glow-orb orb-3"></div>
+<section class="hero">
+  <div class="hero__container">
+    <div class="hero__left">
+      <div class="hero__badge">
+        <span class="badge__dot"></span>
+        AI-Powered Adaptive Learning is Live
+      </div>
 
-  <div class="hero-content">
-    <div class="hero-badge">
-      <span class="badge-pill">New</span>
-      <div class="badge-live-dot"></div>
-      AI-Powered Adaptive Tutoring is live
-    </div>
-    <h1 class="hero-headline">
-      Your Academic<br>
-      <span class="hl-grad">Edge Starts Here.</span>
-    </h1>
-    <p class="hero-sub">
-      Expert-crafted courses, an AI tutor that never sleeps, and adaptive analytics
-      that map exactly where you need to grow — all in one platform.
-    </p>
-    <div class="hero-ctas">
-      <a routerLink="/register" class="btn-register">
-        <div class="btn-shine"></div>
-        Register Now
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-          <path d="M5 12h14M12 5l7 7-7 7"/>
-        </svg>
-      </a>
-      <a href="#courses" class="btn-browse">
-        Browse Courses
-        <svg width="14" height="14" fill="none" viewBox="0 0 24 24"
-          stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7"/></svg>
-      </a>
-    </div>
-    <div class="hero-proof">
-      <div class="proof-avatars">
-        <div class="proof-av pa1">JK</div>
-        <div class="proof-av pa2">AM</div>
-        <div class="proof-av pa3">SR</div>
-        <div class="proof-av pa4">TN</div>
-        <div class="proof-av pa5">LP</div>
-      </div>
-      <p class="proof-text"><strong>12,400+</strong> students enrolled this semester</p>
-      <div class="proof-divider"></div>
-      <div class="proof-rating">
-        <div class="proof-stars">★★★★★</div>
-        <div class="proof-score">4.9 / 5.0</div>
-      </div>
-    </div>
-  </div>
+      <h1 class="hero__headline">
+        Your Academic<br>
+        <span class="hero__grad">Edge Starts Here.</span>
+      </h1>
 
-  <!-- Dashboard Mockup -->
-  <div class="hero-visual">
-    <div class="hero-chip chip-1">
-      <span class="chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M12 2c0 0-4 4-4 8a4 4 0 0 0 8 0c0-1.5-.5-3-1-4 0 0-1 2-2 2s-2-2-2-2c0 2-1 3-1 3s-1-1-1-2c0-3 3-5 3-5z"/><path d="M12 22v-4"/></svg></span>
-      <div class="chip-info">
-        <div class="chip-val">14-Day Streak</div>
-        <div class="chip-lbl">Keep it up!</div>
-      </div>
-    </div>
-    <div class="hero-chip chip-2">
-      <span class="chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
-      <div class="chip-info">
-        <div class="chip-val">+1.4 GPA</div>
-        <div class="chip-lbl">Avg improvement</div>
-      </div>
-      <span class="chip-badge cb-green">↑ 94%</span>
-    </div>
-    <div class="hero-chip chip-3">
-      <span class="chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
-      <div class="chip-info">
-        <div class="chip-val">AI Match</div>
-        <div class="chip-lbl">Accuracy</div>
-      </div>
-      <span class="chip-badge cb-white">94.8%</span>
-    </div>
+      <p class="hero__sub">
+        Expert-crafted courses, an AI tutor that never sleeps, and adaptive analytics that map exactly where you need to grow — all in one platform.
+      </p>
 
-    <div class="dashboard-shell">
-      <div class="ds-titlebar">
-        <div class="ds-dots">
-          <div class="ds-dot ds-dot-r"></div>
-          <div class="ds-dot ds-dot-y"></div>
-          <div class="ds-dot ds-dot-g"></div>
+      <div class="hero__ctas">
+        <a routerLink="/register" class="cta-primary">
+          Start Learning Free
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <a href="#courses" class="cta-secondary">
+          Browse Courses
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7"/></svg>
+        </a>
+      </div>
+
+      <div class="hero__social-proof">
+        <div class="proof__avatars">
+          <div class="av av-1">JK</div>
+          <div class="av av-2">AM</div>
+          <div class="av av-3">SR</div>
+          <div class="av av-4">TN</div>
+          <div class="av av-5">LP</div>
         </div>
-        <div class="ds-urlbar">
-          <div class="ds-urlbar-lock"></div>
-          app.egradtutor.com/dashboard
+        <div class="proof__text">
+          <strong>12,400+</strong> students enrolled this semester
+          <div class="proof__stars">★★★★★ <span>4.9 / 5.0</span></div>
         </div>
       </div>
-      <div class="ds-body">
-        <div class="ds-sidebar">
-          <div class="ds-sb-label">My Courses</div>
-          <div class="ds-course-row active">
-            <div class="ds-course-icon dci-b"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div>
-            <div class="ds-course-info">
-              <div class="ds-c-name">Calculus II</div>
-              <div class="ds-c-prog"><div class="ds-c-fill" style="width:72%"></div></div>
-            </div>
+    </div>
+
+    <div class="hero__right">
+      <!-- Dashboard mockup -->
+      <div class="dash-mockup">
+        <div class="dash-bar">
+          <div class="dash-dots">
+            <i class="dd dd-r"></i><i class="dd dd-y"></i><i class="dd dd-g"></i>
           </div>
-          <div class="ds-course-row">
-            <div class="ds-course-icon dci-v"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><circle cx="12" cy="12" r="3"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10"/><path d="M12 8V2"/></svg></div>
-            <div class="ds-course-info">
-              <div class="ds-c-name">Quantum Physics</div>
-              <div class="ds-c-prog"><div class="ds-c-fill" style="width:45%"></div></div>
-            </div>
-          </div>
-          <div class="ds-course-row">
-            <div class="ds-course-icon dci-t"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M2 2s2 2 2 5-2 5-2 5 2 2 2 5-2 5-2 5"/><path d="M22 2s-2 2-2 5 2 5 2 5-2 2-2 5 2 5 2 5"/><path d="M4 7h16M4 17h16M7 4l10 16M17 4L7 20"/></svg></div>
-            <div class="ds-course-info">
-              <div class="ds-c-name">Molecular Bio</div>
-              <div class="ds-c-prog"><div class="ds-c-fill" style="width:89%"></div></div>
-            </div>
-          </div>
-          <div class="ds-course-row">
-            <div class="ds-course-icon dci-a"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
-            <div class="ds-course-info">
-              <div class="ds-c-name">Data Science</div>
-              <div class="ds-c-prog"><div class="ds-c-fill" style="width:33%"></div></div>
-            </div>
+          <div class="dash-url">
+            <span class="url-lock">🔒</span> app.egradtutor.com/dashboard
           </div>
         </div>
-        <div class="ds-main">
-          <div class="ds-stat-row">
-            <div class="ds-stat">
-              <div class="ds-stat-lbl">Mastery</div>
-              <div class="ds-stat-val">87%</div>
-              <div class="ds-stat-sub">↑ +12% this week</div>
+
+        <div class="dash-body">
+          <!-- Sidebar -->
+          <div class="dash-sidebar">
+            <div class="sidebar-section-label">My Courses</div>
+
+            <div class="course-item course-item--active">
+              <div class="ci-icon ci-blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" width="13" height="13"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+              </div>
+              <div class="ci-info">
+                <div class="ci-name">Calculus II</div>
+                <div class="ci-bar"><div class="ci-fill" style="width:72%"></div></div>
+              </div>
+              <span class="ci-pct">72%</span>
             </div>
-            <div class="ds-stat">
-              <div class="ds-stat-lbl">Streak</div>
-              <div class="ds-stat-val">14 <svg viewBox="0 0 24 24" fill="#f97316" stroke="#f97316" stroke-width="1" width="13" height="13"><path d="M12 2c0 0-4 4-4 8a4 4 0 0 0 8 0c0-1.5-.5-3-1-4 0 0-1 2-2 2s-2-2-2-2c0 2-1 3-1 3s-1-1-1-2c0-3 3-5 3-5z"/></svg></div>
-              <div class="ds-stat-sub">↑ +3 days</div>
+
+            <div class="course-item">
+              <div class="ci-icon ci-indigo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" width="13" height="13"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12"/></svg>
+              </div>
+              <div class="ci-info">
+                <div class="ci-name">Quantum Physics</div>
+                <div class="ci-bar"><div class="ci-fill" style="width:45%"></div></div>
+              </div>
+              <span class="ci-pct">45%</span>
             </div>
-            <div class="ds-stat">
-              <div class="ds-stat-lbl">Topics Done</div>
-              <div class="ds-stat-val">42</div>
-              <div class="ds-stat-sub">6 today</div>
+
+            <div class="course-item">
+              <div class="ci-icon ci-emerald">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" width="13" height="13"><path d="M3 3c3 1 5 3 5 6s-2 5-2 8"/><path d="M21 3c-3 1-5 3-5 6s2 5 2 8"/><path d="M8 9h8M7 14h10"/></svg>
+              </div>
+              <div class="ci-info">
+                <div class="ci-name">Molecular Bio</div>
+                <div class="ci-bar"><div class="ci-fill" style="width:89%"></div></div>
+              </div>
+              <span class="ci-pct">89%</span>
+            </div>
+
+            <div class="course-item">
+              <div class="ci-icon ci-orange">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" width="13" height="13"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </div>
+              <div class="ci-info">
+                <div class="ci-name">Data Science</div>
+                <div class="ci-bar"><div class="ci-fill" style="width:33%"></div></div>
+              </div>
+              <span class="ci-pct">33%</span>
             </div>
           </div>
-          <div class="ds-ai-panel">
-            <div class="ds-ai-header">
-              <div class="ds-ai-orb"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M12 11V7"/><circle cx="12" cy="5" r="2"/><path d="M7 15h.01M12 15h.01M17 15h.01"/></svg></div>
-              <div>
-                <div class="ds-ai-label">Grad AI Tutor</div>
-                <div class="ds-ai-status">● Active Now</div>
+
+          <!-- Main area -->
+          <div class="dash-main">
+            <div class="stats-row">
+              <div class="stat-card">
+                <div class="stat-label">Mastery Score</div>
+                <div class="stat-value">87%</div>
+                <div class="stat-delta">↑ +12% this week</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Day Streak</div>
+                <div class="stat-value">14 🔥</div>
+                <div class="stat-delta">↑ +3 days</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Topics Done</div>
+                <div class="stat-value">42</div>
+                <div class="stat-delta">6 today</div>
               </div>
             </div>
-            <div class="ds-bubble">
-              Great work on integration by parts! I've pinpointed 3 weak spots
-              in your substitution technique — I've prepared custom problems. Shall we tackle them now?
-            </div>
-            <div class="ds-typing">
-              <span></span><span></span><span></span>
+
+            <div class="ai-panel">
+              <div class="ai-panel__header">
+                <div class="ai-avatar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" width="14" height="14"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M12 11V7"/><circle cx="12" cy="5" r="2"/><path d="M7 15h.01M12 15h.01M17 15h.01"/></svg>
+                </div>
+                <div>
+                  <div class="ai-name">Grad AI Tutor</div>
+                  <div class="ai-status">● Active Now</div>
+                </div>
+              </div>
+              <div class="ai-bubble">
+                Great work on integration by parts! I've pinpointed 3 weak spots in your substitution technique — custom problems ready. Shall we tackle them?
+              </div>
+              <div class="ai-typing">
+                <span></span><span></span><span></span>
+              </div>
             </div>
           </div>
+        </div>
+
+        <!-- Floating cards on mockup -->
+        <div class="float-card float-streak">
+          <div class="fc-icon">🔥</div>
+          <div class="fc-info">
+            <div class="fc-val">14-Day Streak</div>
+            <div class="fc-sub">Keep it up!</div>
+          </div>
+        </div>
+
+        <div class="float-card float-gpa">
+          <div class="fc-icon fc-green">↑</div>
+          <div class="fc-info">
+            <div class="fc-val">+1.4 GPA</div>
+            <div class="fc-sub">Avg improvement</div>
+          </div>
+          <span class="fc-badge">↑ 94%</span>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- Decorative bottom wave -->
+  <div class="hero__wave">
+    <svg viewBox="0 0 1440 80" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,40 C300,80 600,0 900,40 C1100,70 1300,20 1440,40 L1440,80 L0,80 Z" fill="white"/>
+    </svg>
+  </div>
 </section>
 
-<!-- ══ MARQUEE ══ -->
-<div class="marquee-section blue-deep">
-  <div class="marquee-label">Trusted by students from world-class institutions</div>
-  <div class="marquee-track">
-    <div class="marquee-inner">
-      <span class="marquee-uni">MIT</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Stanford</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Oxford</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Harvard</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Caltech</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Cambridge</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">IIT Delhi</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">ETH Zurich</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">NUS</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Imperial</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">MIT</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Stanford</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Oxford</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Harvard</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Caltech</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Cambridge</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">IIT Delhi</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">ETH Zurich</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">NUS</span><span class="marquee-dot"></span>
-      <span class="marquee-uni">Imperial</span><span class="marquee-dot"></span>
+<!-- ══ TRUSTED BY ══ -->
+<section class="trust-bar">
+  <p class="trust-bar__label">Trusted by students from world-class institutions</p>
+  <div class="trust-bar__marquee">
+    <div class="marquee-track">
+      <span>MIT</span><span class="dot">·</span>
+      <span>Stanford</span><span class="dot">·</span>
+      <span>Oxford</span><span class="dot">·</span>
+      <span>Harvard</span><span class="dot">·</span>
+      <span>Caltech</span><span class="dot">·</span>
+      <span>Cambridge</span><span class="dot">·</span>
+      <span>IIT Delhi</span><span class="dot">·</span>
+      <span>ETH Zurich</span><span class="dot">·</span>
+      <span>NUS</span><span class="dot">·</span>
+      <span>Imperial</span><span class="dot">·</span>
+      <span>MIT</span><span class="dot">·</span>
+      <span>Stanford</span><span class="dot">·</span>
+      <span>Oxford</span><span class="dot">·</span>
+      <span>Harvard</span><span class="dot">·</span>
+      <span>Caltech</span><span class="dot">·</span>
+      <span>Cambridge</span><span class="dot">·</span>
+      <span>IIT Delhi</span><span class="dot">·</span>
+      <span>ETH Zurich</span><span class="dot">·</span>
+      <span>NUS</span><span class="dot">·</span>
+      <span>Imperial</span><span class="dot">·</span>
     </div>
   </div>
-</div>
+</section>
 
-<!-- Wave blue → white -->
-<div class="wave-divider" style="background:#1D4ED8;">
-  <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M0,0 C360,60 1080,0 1440,40 L1440,60 L0,60 Z" fill="#ffffff"/>
-  </svg>
-</div>
+<!-- ══ STATS ══ -->
+<section class="stats-row-section">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-item reveal">
+        <div class="stat-number" data-count="50000">0</div>
+        <div class="stat-label">Students Enrolled</div>
+      </div>
+      <div class="stat-item reveal" style="transition-delay:.1s">
+        <div class="stat-number">2K+</div>
+        <div class="stat-label">Courses Available</div>
+      </div>
+      <div class="stat-item reveal" style="transition-delay:.2s">
+        <div class="stat-number">4.9★</div>
+        <div class="stat-label">Average Rating</div>
+      </div>
+      <div class="stat-item reveal" style="transition-delay:.3s">
+        <div class="stat-number">+1.4</div>
+        <div class="stat-label">Avg GPA Improvement</div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- ══ FEATURES ══ -->
-<section class="features-section white-section" id="features">
-  <div class="features-head sr">
-    <div class="sec-label sec-label-blue">✦ Platform Features</div>
-    <h2 class="sec-title dark">Everything you need<br>to excel academically</h2>
-    <p class="sec-desc dark-muted">From adaptive AI tutoring to deep analytics — eGradTutor is engineered around how students genuinely learn best.</p>
-  </div>
-
-  <div class="bento-wrapper">
-    <div class="bento-row-1">
-      <div class="bento-card bc-large sr">
-        <div class="bc-icon bci-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
-        <div class="bc-title">Adaptive Progress Tracking</div>
-        <p class="bc-desc">Real-time mastery mapping identifies exactly where you need help, adjusting your personal curriculum on the fly for maximum growth.</p>
-        <div class="bc-demo">
-          <div class="bc-prog-row">
-            <div class="bc-prog-lbl">Calculus</div>
-            <div class="bc-prog-bar"><div class="bc-prog-fill" data-width="82"></div></div>
-            <div class="bc-prog-pct">82%</div>
-          </div>
-          <div class="bc-prog-row">
-            <div class="bc-prog-lbl">Chemistry</div>
-            <div class="bc-prog-bar"><div class="bc-prog-fill" data-width="67"></div></div>
-            <div class="bc-prog-pct">67%</div>
-          </div>
-          <div class="bc-prog-row">
-            <div class="bc-prog-lbl">Statistics</div>
-            <div class="bc-prog-bar"><div class="bc-prog-fill" data-width="91"></div></div>
-            <div class="bc-prog-pct">91%</div>
-          </div>
-          <div class="bc-prog-row">
-            <div class="bc-prog-lbl">Physics</div>
-            <div class="bc-prog-bar"><div class="bc-prog-fill" data-width="54"></div></div>
-            <div class="bc-prog-pct">54%</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="bento-card bc-small sr sr-d1">
-        <div class="bc-icon bci-v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg></div>
-        <div class="bc-title">Knowledge Graph</div>
-        <p class="bc-desc">Visualize your mastery with an intelligent multi-dimensional skill map.</p>
-        <div class="ring-wrap">
-          <div class="ring-svg-wrap">
-            <svg width="110" height="110" viewBox="0 0 110 110">
-              <circle cx="55" cy="55" r="46" fill="none" stroke="#DBEAFE" stroke-width="9"/>
-              <circle cx="55" cy="55" r="46" fill="none" stroke="url(#rg)" stroke-width="9"
-                stroke-dasharray="289" stroke-dashoffset="289" stroke-linecap="round">
-                <animate attributeName="stroke-dashoffset" from="289" to="63"
-                  dur="2s" begin="0.5s" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/>
-              </circle>
-              <defs>
-                <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#2563EB"/>
-                  <stop offset="100%" stop-color="#7C3AED"/>
-                </linearGradient>
-              </defs>
-            </svg>
-            <div class="ring-inner">
-              <div class="ring-num">78</div>
-              <div class="ring-sub">Overall</div>
-            </div>
-          </div>
-          <div class="ring-legend">
-            <div class="rl-row">
-              <div class="rl-left"><div class="rl-dot" style="background:#2563EB"></div><div class="rl-name">Problem Solving</div></div>
-              <div class="rl-val">88%</div>
-            </div>
-            <div class="rl-row">
-              <div class="rl-left"><div class="rl-dot" style="background:#7C3AED"></div><div class="rl-name">Concept Recall</div></div>
-              <div class="rl-val">74%</div>
-            </div>
-            <div class="rl-row">
-              <div class="rl-left"><div class="rl-dot" style="background:#10B981"></div><div class="rl-name">Speed &amp; Accuracy</div></div>
-              <div class="rl-val">81%</div>
-            </div>
-          </div>
-        </div>
-      </div>
+<section class="features" id="features">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-tag">Platform Features</div>
+      <h2>Everything you need<br>to excel academically</h2>
+      <p>From adaptive AI tutoring to deep analytics — eGradTutor is engineered around how students genuinely learn best.</p>
     </div>
 
-    <div class="bento-row-2">
-      <div class="bento-card sr">
-        <div class="bc-icon bci-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-        <div class="bc-title">24/7 Tutor</div>
-        <p class="bc-desc">Ask anything, get step-by-step Socratic explanations instantly. Never wait for office hours again.</p>
+    <div class="features-grid">
+
+      <!-- Large card -->
+      <div class="feat-card feat-card--large reveal">
+        <div class="feat-card__icon feat-icon-blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        </div>
+        <h3>Adaptive Progress Tracking</h3>
+        <p>Real-time mastery mapping identifies exactly where you need help, adjusting your personal curriculum on the fly for maximum growth.</p>
+        <div class="feat-demo">
+          <div class="prog-row">
+            <span class="prog-name">Calculus</span>
+            <div class="prog-bar"><div class="prog-fill" style="width:82%"></div></div>
+            <span class="prog-pct">82%</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-name">Chemistry</span>
+            <div class="prog-bar"><div class="prog-fill" style="width:67%"></div></div>
+            <span class="prog-pct">67%</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-name">Statistics</span>
+            <div class="prog-bar"><div class="prog-fill" style="width:91%"></div></div>
+            <span class="prog-pct">91%</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-name">Physics</span>
+            <div class="prog-bar"><div class="prog-fill" style="width:54%"></div></div>
+            <span class="prog-pct">54%</span>
+          </div>
+        </div>
       </div>
-      <div class="bento-card sr sr-d1">
-        <div class="bc-icon bci-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
-        <div class="bc-title">Smart Practice Sets</div>
-        <p class="bc-desc">AI-generated quizzes using spaced repetition, calibrated to your exact weak spots for rapid mastery gains.</p>
+
+      <!-- Knowledge graph card -->
+      <div class="feat-card reveal" style="transition-delay:.1s">
+        <div class="feat-card__icon feat-icon-indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3"/></svg>
+        </div>
+        <h3>Knowledge Graph</h3>
+        <p>Visualize your mastery with an intelligent multi-dimensional skill map.</p>
+        <div class="ring-display">
+          <svg width="100" height="100" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="#DBEAFE" stroke-width="8"/>
+            <circle cx="50" cy="50" r="40" fill="none" stroke="url(#grad-ring)" stroke-width="8"
+              stroke-dasharray="251" stroke-dashoffset="55" stroke-linecap="round"
+              transform="rotate(-90 50 50)"/>
+            <defs>
+              <linearGradient id="grad-ring" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#2563EB"/>
+                <stop offset="100%" stop-color="#4F46E5"/>
+              </linearGradient>
+            </defs>
+            <text x="50" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#1e3a8a">78</text>
+            <text x="50" y="58" text-anchor="middle" font-size="8" fill="#6B7BA4">Overall</text>
+          </svg>
+          <div class="ring-legend">
+            <div class="rl-item"><span style="background:#2563EB"></span> Problem Solving <strong>88%</strong></div>
+            <div class="rl-item"><span style="background:#4F46E5"></span> Concept Recall <strong>74%</strong></div>
+            <div class="rl-item"><span style="background:#10B981"></span> Speed & Accuracy <strong>81%</strong></div>
+          </div>
+        </div>
       </div>
-      <div class="bento-card sr sr-d2">
-        <div class="bc-icon bci-r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><path d="M4 7c0 5 3 8 8 8s8-3 8-8"/></svg></div>
-        <div class="bc-title">Exam Simulation</div>
-        <p class="bc-desc">Full timed mock exams with post-exam AI debriefs showing precisely what to fix before the real thing.</p>
+
+      <!-- Small cards -->
+      <div class="feat-card reveal" style="transition-delay:.15s">
+        <div class="feat-card__icon feat-icon-teal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <h3>24/7 AI Tutor</h3>
+        <p>Ask anything, get step-by-step Socratic explanations instantly. Never wait for office hours again.</p>
       </div>
+
+      <div class="feat-card reveal" style="transition-delay:.2s">
+        <div class="feat-card__icon feat-icon-amber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </div>
+        <h3>Smart Practice Sets</h3>
+        <p>AI-generated quizzes using spaced repetition, calibrated to your exact weak spots for rapid mastery gains.</p>
+      </div>
+
+      <div class="feat-card reveal" style="transition-delay:.25s">
+        <div class="feat-card__icon feat-icon-rose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+        </div>
+        <h3>Exam Simulation</h3>
+        <p>Full timed mock exams with post-exam AI debriefs showing precisely what to fix before the real thing.</p>
+      </div>
+
     </div>
   </div>
 </section>
-
-<!-- Wave white → blue -->
-<div class="wave-divider" style="background:#ffffff;">
-  <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M0,30 C400,80 1040,0 1440,20 L1440,60 L0,60 Z" fill="#2563EB"/>
-  </svg>
-</div>
 
 <!-- ══ COURSES ══ -->
-<section class="courses-section blue-section" id="courses">
-  <div class="courses-head sr">
-    <div>
-      <div class="sec-label sec-label-white">📚 Course Catalog</div>
-      <h2 class="sec-title white">Courses built by<br>experts, for results</h2>
-      <p class="sec-desc white-muted">Enroll in structured, outcome-focused courses with built-in AI support and progress tracking.</p>
-    </div>
-    <a href="#" class="btn-view-all">View all courses →</a>
-  </div>
-
-  <div class="courses-grid">
-    <div class="course-card sr">
-      <div class="course-thumb ct-1"><span><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="44" height="44"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></span><div class="course-level-badge">Intermediate</div></div>
-      <div class="course-body">
-        <div class="course-cat">Mathematics</div>
-        <div class="course-title">Advanced Calculus &amp; Differential Equations</div>
-        <div class="course-meta">
-          <span class="course-meta-item">⏱ 42 hrs</span>
-          <span class="course-meta-item">📖 180 lessons</span>
-          <span class="course-meta-item">⭐ 4.9</span>
-        </div>
-        <div class="course-prog-wrap">
-          <div class="course-prog-top"><span class="cpt-lbl">Enrolled: 3,420</span><span class="cpt-val">Bestseller</span></div>
-          <div class="course-prog-bar"><div class="course-prog-fill" style="width:82%"></div></div>
-        </div>
-        <div class="course-footer">
-          <div class="course-price"><span>&#8377;8,900</span>&#8377;4,900</div>
-          <button class="btn-enroll">Enroll →</button>
-        </div>
-      </div>
+<section class="courses" id="courses">
+  <div class="container">
+    <div class="section-header section-header--white reveal">
+      <div class="section-tag section-tag--white">Course Catalog</div>
+      <h2>Courses built by experts,<br>for results</h2>
+      <p>Enroll in structured, outcome-focused courses with built-in AI support and progress tracking.</p>
     </div>
 
-    <div class="course-card sr sr-d1">
-      <div class="course-thumb ct-2"><span><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="44" height="44"><circle cx="12" cy="12" r="3"/><path d="M2 12c0-2.8 4.5-5 10-5s10 2.2 10 5-4.5 5-10 5S2 14.8 2 12z"/><path d="M6.4 6.4c-1.4 2.4-1.4 8.8 0 11.2M17.6 6.4c1.4 2.4 1.4 8.8 0 11.2"/></svg></span><div class="course-level-badge">Advanced</div></div>
-      <div class="course-body">
-        <div class="course-cat">Physics</div>
-        <div class="course-title">Optics (Ray and Wave Optics combined): From Zero to Mastery</div>
-        <div class="course-meta">
-          <span class="course-meta-item">⏱ 38 hrs</span>
-          <span class="course-meta-item">📖 160 lessons</span>
-          <span class="course-meta-item">⭐ 4.8</span>
+    <div class="courses-grid">
+
+      <div class="course-card reveal">
+        <div class="course-thumb course-thumb--blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="52" height="52"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+          <div class="course-badge">Intermediate</div>
         </div>
-        <div class="course-prog-wrap">
-          <div class="course-prog-top"><span class="cpt-lbl">Enrolled: 2,180</span><span class="cpt-val">Top Rated</span></div>
-          <div class="course-prog-bar"><div class="course-prog-fill" style="width:67%"></div></div>
-        </div>
-        <div class="course-footer">
-          <div class="course-price"><span>&#8377;7,900</span>&#8377;3,900</div>
-          <button class="btn-enroll">Enroll →</button>
+        <div class="course-body">
+          <div class="course-cat">Mathematics</div>
+          <div class="course-title">Advanced Calculus & Differential Equations</div>
+          <div class="course-meta-row">
+            <span>⏱ 42 hrs</span><span>📖 180 lessons</span><span>⭐ 4.9</span>
+          </div>
+          <div class="course-enrolled-row">
+            <span>3,420 enrolled</span>
+            <span class="badge-pill-sm">Bestseller</span>
+          </div>
+          <div class="course-footer">
+            <div class="course-price">
+              <span class="price-old">₹8,900</span>
+              <span class="price-new">₹4,900</span>
+            </div>
+            <button class="btn-enroll">Enroll →</button>
+          </div>
         </div>
       </div>
+
+      <div class="course-card reveal" style="transition-delay:.1s">
+        <div class="course-thumb course-thumb--indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="52" height="52"><circle cx="12" cy="12" r="3"/><path d="M2 12c0-2.8 4.5-5 10-5s10 2.2 10 5-4.5 5-10 5S2 14.8 2 12z"/></svg>
+          <div class="course-badge">Advanced</div>
+        </div>
+        <div class="course-body">
+          <div class="course-cat">Physics</div>
+          <div class="course-title">Optics: Ray & Wave Optics — From Zero to Mastery</div>
+          <div class="course-meta-row">
+            <span>⏱ 38 hrs</span><span>📖 160 lessons</span><span>⭐ 4.8</span>
+          </div>
+          <div class="course-enrolled-row">
+            <span>2,180 enrolled</span>
+            <span class="badge-pill-sm">Top Rated</span>
+          </div>
+          <div class="course-footer">
+            <div class="course-price">
+              <span class="price-old">₹7,900</span>
+              <span class="price-new">₹3,900</span>
+            </div>
+            <button class="btn-enroll">Enroll →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="course-card reveal" style="transition-delay:.2s">
+        <div class="course-thumb course-thumb--emerald">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="52" height="52"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <div class="course-badge">Beginner</div>
+        </div>
+        <div class="course-body">
+          <div class="course-cat">Chemistry</div>
+          <div class="course-title">Organic & Inorganic Chemistry Complete</div>
+          <div class="course-meta-row">
+            <span>⏱ 55 hrs</span><span>📖 220 lessons</span><span>⭐ 4.9</span>
+          </div>
+          <div class="course-enrolled-row">
+            <span>8,900 enrolled</span>
+            <span class="badge-pill-sm badge-hot">🔥 Hot</span>
+          </div>
+          <div class="course-footer">
+            <div class="course-price">
+              <span class="price-old">₹9,900</span>
+              <span class="price-new">₹5,900</span>
+            </div>
+            <button class="btn-enroll">Enroll →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="course-card reveal" style="transition-delay:.3s">
+        <div class="course-thumb course-thumb--violet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="52" height="52"><path d="M3 3c3 1 5 3 5 6s-2 5-2 8"/><path d="M21 3c-3 1-5 3-5 6s2 5 2 8"/><path d="M8 9h8M7 14h10M9 19h6"/></svg>
+          <div class="course-badge">Intermediate</div>
+        </div>
+        <div class="course-body">
+          <div class="course-cat">Biology</div>
+          <div class="course-title">Molecular Biology & Genetics Deep Dive</div>
+          <div class="course-meta-row">
+            <span>⏱ 34 hrs</span><span>📖 145 lessons</span><span>⭐ 4.7</span>
+          </div>
+          <div class="course-enrolled-row">
+            <span>1,950 enrolled</span>
+            <span class="badge-pill-sm">New</span>
+          </div>
+          <div class="course-footer">
+            <div class="course-price">
+              <span class="price-old">₹7,500</span>
+              <span class="price-new">₹3,900</span>
+            </div>
+            <button class="btn-enroll">Enroll →</button>
+          </div>
+        </div>
+      </div>
+
     </div>
 
-    <div class="course-card sr sr-d2">
-      <div class="course-thumb ct-3"><span><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="44" height="44"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span><div class="course-level-badge">Beginner</div></div>
-      <div class="course-body">
-        <div class="course-cat">Chemistry</div>
-        <div class="course-title">Organic and &amp; Inorganic chemistry</div>
-        <div class="course-meta">
-          <span class="course-meta-item">⏱ 55 hrs</span>
-          <span class="course-meta-item">📖 220 lessons</span>
-          <span class="course-meta-item">⭐ 4.9</span>
-        </div>
-        <div class="course-prog-wrap">
-          <div class="course-prog-top"><span class="cpt-lbl">Enrolled: 8,900</span><span class="cpt-val" style="display:flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" fill="#f97316" stroke="#f97316" stroke-width="1" width="12" height="12"><path d="M12 2c0 0-4 4-4 8a4 4 0 0 0 8 0c0-1.5-.5-3-1-4 0 0-1 2-2 2s-2-2-2-2c0 2-1 3-1 3s-1-1-1-2c0-3 3-5 3-5z"/></svg> Hot</span></div>
-          <div class="course-prog-bar"><div class="course-prog-fill" style="width:91%"></div></div>
-        </div>
-        <div class="course-footer">
-          <div class="course-price"><span>&#8377;9,900</span>&#8377;5,900</div>
-          <button class="btn-enroll">Enroll →</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="course-card sr sr-d3">
-      <div class="course-thumb ct-4"><span><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="44" height="44"><path d="M3 3c3 1 5 3 5 6s-2 5-2 8c0 2 1 4 3 5"/><path d="M21 3c-3 1-5 3-5 6s2 5 2 8c0 2-1 4-3 5"/><path d="M8 9h8M7 14h10M9 19h6"/></svg></span><div class="course-level-badge">Intermediate</div></div>
-      <div class="course-body">
-        <div class="course-cat">Biology</div>
-        <div class="course-title">Molecular Biology &amp; Genetics Deep Dive</div>
-        <div class="course-meta">
-          <span class="course-meta-item">⏱ 34 hrs</span>
-          <span class="course-meta-item">📖 145 lessons</span>
-          <span class="course-meta-item">⭐ 4.7</span>
-        </div>
-        <div class="course-prog-wrap">
-          <div class="course-prog-top"><span class="cpt-lbl">Enrolled: 1,950</span><span class="cpt-val">New</span></div>
-          <div class="course-prog-bar"><div class="course-prog-fill" style="width:45%"></div></div>
-        </div>
-        <div class="course-footer">
-          <div class="course-price"><span>&#8377;7,500</span>&#8377;3,900</div>
-          <button class="btn-enroll">Enroll →</button>
-        </div>
-      </div>
+    <div class="courses-cta reveal">
+      <a href="#" class="btn-view-all">View All Courses →</a>
     </div>
   </div>
 </section>
-
-<!-- Wave blue → white -->
-<div class="wave-divider" style="background:#2563EB;">
-  <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M0,20 C500,70 900,0 1440,40 L1440,60 L0,60 Z" fill="#ffffff"/>
-  </svg>
-</div>
 
 <!-- ══ HOW IT WORKS ══ -->
-<section class="hiw-section white-section" id="how-it-works">
-  <div class="hiw-head sr">
-    <div class="sec-label sec-label-blue">⚡ How It Works</div>
-    <h2 class="sec-title dark">Up and running<br>in minutes</h2>
-    <p class="sec-desc dark-muted">No complicated onboarding. Register, connect your subjects, and your AI-powered learning journey begins immediately.</p>
-  </div>
-  <div class="steps-row">
-    <div class="steps-connector"></div>
-    <div class="step-card sr">
-      <div class="step-bubble">1</div>
-      <div class="step-title">Create your account</div>
-      <p class="step-desc">Sign up in 60 seconds — tell us your courses, level, and upcoming exams.</p>
+<section class="hiw" id="how-it-works">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-tag">How It Works</div>
+      <h2>Up and running in minutes</h2>
+      <p>No complicated onboarding. Register, connect your subjects, and your AI-powered learning journey begins immediately.</p>
     </div>
-    <div class="step-card sr sr-d1">
-      <div class="step-bubble">2</div>
-      <div class="step-title">Diagnostic baseline</div>
-      <p class="step-desc">A short AI-adaptive quiz maps your exact current level across all topics.</p>
-    </div>
-    <div class="step-card sr sr-d2">
-      <div class="step-bubble">3</div>
-      <div class="step-title">Enroll in courses</div>
-      <p class="step-desc">Browse our expert-built course library and enroll with one click.</p>
-    </div>
-    <div class="step-card sr sr-d3">
-      <div class="step-bubble">4</div>
-      <div class="step-title">Learn &amp; level up</div>
-      <p class="step-desc">Study, get AI help, take quizzes — your path refines automatically as you improve.</p>
+
+    <div class="steps">
+      <div class="steps__line"></div>
+
+      <div class="step reveal">
+        <div class="step__num">1</div>
+        <div class="step__content">
+          <div class="step__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="24" height="24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <h3>Create your account</h3>
+          <p>Sign up in 60 seconds — tell us your courses, level, and upcoming exams.</p>
+        </div>
+      </div>
+
+      <div class="step reveal" style="transition-delay:.1s">
+        <div class="step__num">2</div>
+        <div class="step__content">
+          <div class="step__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="24" height="24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          </div>
+          <h3>Diagnostic baseline</h3>
+          <p>A short AI-adaptive quiz maps your exact current level across all topics.</p>
+        </div>
+      </div>
+
+      <div class="step reveal" style="transition-delay:.2s">
+        <div class="step__num">3</div>
+        <div class="step__content">
+          <div class="step__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="24" height="24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <h3>Enroll in courses</h3>
+          <p>Browse our expert-built course library and enroll with one click.</p>
+        </div>
+      </div>
+
+      <div class="step reveal" style="transition-delay:.3s">
+        <div class="step__num">4</div>
+        <div class="step__content">
+          <div class="step__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="24" height="24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          </div>
+          <h3>Learn & level up</h3>
+          <p>Study, get AI help, take quizzes — your path refines automatically as you improve.</p>
+        </div>
+      </div>
     </div>
   </div>
 </section>
-
-<!-- Wave white → blue -->
-<div class="wave-divider" style="background:#ffffff;">
-  <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M0,40 C360,0 1080,60 1440,20 L1440,60 L0,60 Z" fill="#2563EB"/>
-  </svg>
-</div>
 
 <!-- ══ TESTIMONIALS ══ -->
-<section class="testi-section blue-section" id="testimonials">
-  <div class="testi-head sr">
-    <div class="sec-label sec-label-white">💬 Testimonials</div>
-    <h2 class="sec-title white">Students are crushing<br>it with eGradTutor</h2>
-  </div>
-  <div class="testi-grid">
-    <div class="testi-card sr">
-      <div class="testi-stars">★★★★★</div>
-      <p class="testi-quote">"I went from C+ to A in Organic Chemistry in 6 weeks. The AI tutor explains concepts in ways my professor never could. Worth every penny."</p>
-      <div class="testi-author"><div class="testi-av tv1">JK</div><div><div class="testi-name">Jess Kim</div><div class="testi-role">Pre-Med, UC Berkeley</div></div></div>
+<section class="testimonials" id="testimonials">
+  <div class="container">
+    <div class="section-header section-header--white reveal">
+      <div class="section-tag section-tag--white">Testimonials</div>
+      <h2>Students are crushing it<br>with eGradTutor</h2>
     </div>
-    <div class="testi-card feat-testi sr sr-d1">
-      <div class="testi-stars">★★★★★</div>
-      <p class="testi-quote">"The adaptive learning path is genuinely uncanny — it knew I was weak in integration before I even realized it. My GPA went from 2.8 to 3.6 in one semester. This platform changed everything."</p>
-      <div class="testi-author"><div class="testi-av tv2">AO</div><div><div class="testi-name">Amir Osei</div><div class="testi-role">Engineering, Imperial College London</div></div></div>
-    </div>
-    <div class="testi-card sr sr-d2">
-      <div class="testi-stars">★★★★★</div>
-      <p class="testi-quote">"Best investment of the semester. The exam simulation with full AI analytics completely transformed how I prep for finals."</p>
-      <div class="testi-author"><div class="testi-av tv3">SR</div><div><div class="testi-name">Sofia Reyes</div><div class="testi-role">CS, University of Texas</div></div></div>
-    </div>
-    <div class="testi-card sr">
-      <div class="testi-stars">★★★★★</div>
-      <p class="testi-quote">"Having an AI tutor at 2am during finals is something I never knew I needed. It's like having a patient professor on speed dial."</p>
-      <div class="testi-author"><div class="testi-av tv4">TN</div><div><div class="testi-name">Tanaka Niko</div><div class="testi-role">Physics, Kyoto University</div></div></div>
-    </div>
-    <div class="testi-card sr sr-d1">
-      <div class="testi-stars">★★★★★</div>
-      <p class="testi-quote">"My whole study group switched. The progress tracking alone shows you exactly what to work on — no more wasted study hours."</p>
-      <div class="testi-author"><div class="testi-av tv5">LP</div><div><div class="testi-name">Layla Park</div><div class="testi-role">Mathematics, Cambridge</div></div></div>
-    </div>
-    <div class="testi-card sr sr-d2">
-      <div class="testi-stars">★★★★☆</div>
-      <p class="testi-quote">"Set my exam date, it built a 3-week schedule. Followed it, got 91%. The study plan builder alone is worth the purchase."</p>
-      <div class="testi-author"><div class="testi-av tv6">DM</div><div><div class="testi-name">Dami Mensah</div><div class="testi-role">Economics, LSE</div></div></div>
+
+    <div class="testi-grid">
+      <div class="testi-card reveal">
+        <div class="testi-stars">★★★★★</div>
+        <p>"I went from C+ to A in Organic Chemistry in 6 weeks. The AI tutor explains concepts in ways my professor never could. Worth every penny."</p>
+        <div class="testi-author">
+          <div class="testi-av" style="background:#DBEAFE;color:#2563EB">JK</div>
+          <div><strong>Jess Kim</strong><br><span>Pre-Med, UC Berkeley</span></div>
+        </div>
+      </div>
+
+      <div class="testi-card testi-card--featured reveal" style="transition-delay:.1s">
+        <div class="testi-stars">★★★★★</div>
+        <p>"The adaptive learning path is genuinely uncanny — it knew I was weak in integration before I even realized it. My GPA went from 2.8 to 3.6 in one semester. This platform changed everything."</p>
+        <div class="testi-author">
+          <div class="testi-av" style="background:#EDE9FE;color:#7C3AED">AO</div>
+          <div><strong>Amir Osei</strong><br><span>Engineering, Imperial College London</span></div>
+        </div>
+      </div>
+
+      <div class="testi-card reveal" style="transition-delay:.2s">
+        <div class="testi-stars">★★★★★</div>
+        <p>"Best investment of the semester. The exam simulation with full AI analytics completely transformed how I prep for finals."</p>
+        <div class="testi-author">
+          <div class="testi-av" style="background:#D1FAE5;color:#059669">SR</div>
+          <div><strong>Sofia Reyes</strong><br><span>CS, University of Texas</span></div>
+        </div>
+      </div>
+
+      <div class="testi-card reveal" style="transition-delay:.05s">
+        <div class="testi-stars">★★★★★</div>
+        <p>"Having an AI tutor at 2am during finals is something I never knew I needed. It's like having a patient professor on speed dial."</p>
+        <div class="testi-author">
+          <div class="testi-av" style="background:#FEF3C7;color:#D97706">TN</div>
+          <div><strong>Tanaka Niko</strong><br><span>Physics, Kyoto University</span></div>
+        </div>
+      </div>
+
+      <div class="testi-card reveal" style="transition-delay:.15s">
+        <div class="testi-stars">★★★★★</div>
+        <p>"My whole study group switched. The progress tracking alone shows you exactly what to work on — no more wasted study hours."</p>
+        <div class="testi-author">
+          <div class="testi-av" style="background:#FCE7F3;color:#BE185D">LP</div>
+          <div><strong>Layla Park</strong><br><span>Mathematics, Cambridge</span></div>
+        </div>
+      </div>
+
+      <div class="testi-card reveal" style="transition-delay:.25s">
+        <div class="testi-stars">★★★★☆</div>
+        <p>"Set my exam date, it built a 3-week schedule. Followed it, got 91%. The study plan builder alone is worth the purchase."</p>
+        <div class="testi-author">
+          <div class="testi-av" style="background:#FFE4E6;color:#E11D48">DM</div>
+          <div><strong>Dami Mensah</strong><br><span>Economics, LSE</span></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ══ STATS BAND ══ -->
-<div class="stats-band">
-  <div class="stats-inner">
-    <div class="sr">
-      <div class="stat-big-num" data-count="12400" data-suffix="K+">0</div>
-      <div class="stat-big-lbl">Students enrolled this semester</div>
-    </div>
-    <div class="sr sr-d1">
-      <div class="stat-big-num" data-count="1.4" data-prefix="+" data-suffix=" GPA">0</div>
-      <div class="stat-big-lbl">Average GPA improvement</div>
-    </div>
-    <div class="sr sr-d2">
-      <div class="stat-big-num" data-count="94" data-suffix="%">0</div>
-      <div class="stat-big-lbl">Students report higher exam confidence</div>
-    </div>
-    <div class="sr sr-d3">
-      <div class="stat-big-num" data-count="4.9" data-suffix="★">0</div>
-      <div class="stat-big-lbl">Average rating across 3,200+ reviews</div>
-    </div>
-  </div>
-</div>
-
-<!-- Wave stats → blue CTA -->
-<div class="wave-divider" style="background:#EFF6FF;">
-  <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M0,10 C480,70 960,10 1440,50 L1440,60 L0,60 Z" fill="#1D4ED8"/>
-  </svg>
-</div>
-
 <!-- ══ CTA ══ -->
-<section class="cta-section blue-deep-section">
-  <div class="cta-box sr">
-    <div class="sec-label sec-label-white" style="justify-content:center;margin-bottom:24px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg> Start Learning Today</div>
-    <h2 class="sec-title white">Ready to graduate<br>with confidence?</h2>
-    <p class="cta-desc">Join 12,000+ students already using eGradTutor to study smarter, stress less, and perform their absolute best in every exam.</p>
-    <div class="cta-actions">
-      <a routerLink="/register" class="btn-cta-register">
-        Register Now — It's Free
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-          <path d="M5 12h14M12 5l7 7-7 7"/>
-        </svg>
-      </a>
-      <a href="#courses" class="btn-cta-ghost2">Browse Courses</a>
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-box reveal">
+      <div class="cta-box__left">
+        <div class="section-tag section-tag--white" style="margin-bottom:20px">Start Learning Today</div>
+        <h2>Ready to graduate<br>with confidence?</h2>
+        <p>Join 12,000+ students already using eGradTutor to study smarter, stress less, and perform their absolute best.</p>
+      </div>
+      <div class="cta-box__right">
+        <a routerLink="/register" class="cta-primary cta-primary--white">
+          Register Now — It's Free
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <a href="#courses" class="cta-ghost">Browse Courses</a>
+        <p class="cta-footnote">No credit card required · Cancel any paid plan anytime</p>
+      </div>
     </div>
-    <p class="cta-footnote">No credit card required · Cancel any paid plan anytime · Instant access</p>
   </div>
 </section>
 
 <!-- ══ FOOTER ══ -->
-
-
-<footer>
-  <div class="footer-inner">
-    <div class="footer-top">
-      <div class="footer-brand">
-        <a href="#" class="f-logo">
-          <div class="nav-logo-mark">
-            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"
-              stroke-linecap="round" stroke-linejoin="round">
+<footer class="footer">
+  <div class="container">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <a href="#" class="nav__brand" style="margin-bottom:14px;display:inline-flex">
+          <div class="nav__logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
               <polyline points="12 2 2 7 12 12 22 7 12 2"/>
               <polyline points="2 17 12 22 22 17"/>
               <polyline points="2 12 12 17 22 12"/>
             </svg>
           </div>
-          eGradTutor
+          <span>eGradTutor</span>
         </a>
-        <p class="f-tagline">AI-powered education for the next generation of academic achievers. Learn smarter. Graduate confident.</p>
+        <p>AI-powered education for the next generation of academic achievers. Learn smarter. Graduate confident.</p>
       </div>
-      <div class="footer-col">
+
+      <div class="footer__col">
         <h4>Platform</h4>
         <ul>
           <li><a href="#">Features</a></li>
@@ -597,7 +648,8 @@
           <li><a href="#">Analytics</a></li>
         </ul>
       </div>
-      <div class="footer-col">
+
+      <div class="footer__col">
         <h4>Company</h4>
         <ul>
           <li><a href="#">About Us</a></li>
@@ -607,7 +659,8 @@
           <li><a href="#">Contact</a></li>
         </ul>
       </div>
-      <div class="footer-col">
+
+      <div class="footer__col">
         <h4>Legal</h4>
         <ul>
           <li><a href="#">Privacy Policy</a></li>
@@ -617,12 +670,13 @@
         </ul>
       </div>
     </div>
-    <div class="footer-bottom">
-      <div class="f-copy">© 2025 eGradTutor Inc. All rights reserved.</div>
-      <div class="f-trust">
-        <div class="f-trust-item">🔒 SOC 2</div>
-        <div class="f-trust-item">🛡️ FERPA Safe</div>
-        <div class="f-trust-item">🌍 GDPR Ready</div>
+
+    <div class="footer__bottom">
+      <p>© 2025 eGradTutor Inc. All rights reserved.</p>
+      <div class="footer__trust">
+        <span>🔒 SOC 2</span>
+        <span>🛡️ FERPA Safe</span>
+        <span>🌍 GDPR Ready</span>
       </div>
     </div>
   </div>

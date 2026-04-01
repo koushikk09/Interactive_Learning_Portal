@@ -123,7 +123,11 @@
         <div class="tip">📬 Check your spam/junk folder</div>
         <div class="tip">⏱ Link valid for 5 minutes</div>
       </div>
-      <button class="resend-btn" (click)="resend()">Resend Email</button>
+      <button class="resend-btn"
+        (click)="resend()"
+        [disabled]="isResending">
+        {{ isResending ? 'Sending...' : 'Resend Email' }}
+      </button>
       <button class="secondary-btn" (click)="emailSent = false">← Edit Details</button>
     </div>
 

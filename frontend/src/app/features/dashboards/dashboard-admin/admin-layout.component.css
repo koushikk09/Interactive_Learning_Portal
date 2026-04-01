@@ -237,4 +237,4 @@
 .dropdown-divider { height: 1px; background: var(--border); }
 
 /* CONTENT WRAP */
-.content-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.content-wrap { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }

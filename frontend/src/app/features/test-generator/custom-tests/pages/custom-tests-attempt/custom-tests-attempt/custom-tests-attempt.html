@@ -69,9 +69,21 @@
       <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
 
         <!-- Question Text -->
-        <p class="text-base font-semibold text-gray-800 mb-6 leading-relaxed">
-          {{ currentQuestion.questionText }}
-        </p>
+        <div class="mb-6">
+          <p class="text-base font-semibold text-gray-800 leading-relaxed">
+            <app-latex [content]="getQuestionText(currentQuestion.questionText)"></app-latex>
+          </p>
+
+          @if (getQuestionImageUrl(currentQuestion.questionText)) {
+            <div class="mt-4 overflow-hidden rounded-xl border border-gray-200 bg-white p-3">
+              <img
+                [src]="getQuestionImageUrl(currentQuestion.questionText)"
+                alt="Question Image"
+                class="max-h-72 w-full rounded-lg object-contain"
+              />
+            </div>
+          }
+        </div>
 
         <!-- Options -->
         <div class="flex flex-col gap-3">

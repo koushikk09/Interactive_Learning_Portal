@@ -21,6 +21,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 @Entity
 @Table(name = "test_attempts")
@@ -55,6 +56,9 @@ public class TestAttempt {
     @Column(name = "total_questions")
     private Integer totalQuestions;
 
+    @Transient
+    private Integer durationMinutes;
+
     @OneToMany(mappedBy = "testAttempt", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TestAttemptQuestion> testAttemptQuestions;
 
@@ -85,6 +89,9 @@ public class TestAttempt {
 
     public Integer getTotalQuestions() { return totalQuestions; }
     public void setTotalQuestions(Integer totalQuestions) { this.totalQuestions = totalQuestions; }
+
+    public Integer getDurationMinutes() { return durationMinutes; }
+    public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; }
 
     public List<TestAttemptQuestion> getTestAttemptQuestions() { return testAttemptQuestions; }
     public void setTestAttemptQuestions(List<TestAttemptQuestion> testAttemptQuestions) {

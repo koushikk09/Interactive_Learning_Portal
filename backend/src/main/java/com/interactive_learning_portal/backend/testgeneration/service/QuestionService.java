@@ -64,6 +64,10 @@ public class QuestionService {
         this.catalogService = catalogService;
         this.jdbcTemplate = jdbcTemplate;
     }
+
+    public CatalogService getCatalogService() {
+        return catalogService;
+    }
  
     // Purpose: Handles the saveQuestion operation for this feature.
     // Inputs: Question question
@@ -1037,7 +1041,10 @@ public class QuestionService {
             return null;
         }
         String trimmed = value.trim();
-        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        if (trimmed.startsWith("http://")
+                || trimmed.startsWith("https://")
+                || trimmed.startsWith("data:")
+                || trimmed.startsWith("blob:")) {
             return trimmed;
         }
         String prefix = "/api/files/";

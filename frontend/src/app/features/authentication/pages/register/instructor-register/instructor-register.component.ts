@@ -21,7 +21,7 @@ export class InstructorRegisterComponent implements AfterViewInit, OnDestroy {
   name = '';
   email = '';
   qualification = '';
-  specialization = '';
+  Subject = '';
   experience = '';
   bio = '';
   registerError='';
@@ -80,8 +80,8 @@ onRegister() {
     return;
   }
 
-  if (!this.specialization.trim()) {
-    alert('Please enter your specialization');
+  if (!this.Subject.trim()) {
+    alert('Please enter your Subject');
     this.isSubmitting = false;
     return;
   }
@@ -96,7 +96,7 @@ onRegister() {
     fullName: this.name,
     email: this.email,
     qualification: this.qualification,
-    specialization: this.specialization,
+    Subject: this.Subject,
     experienceYears: this.experience,
     bio: this.bio
   };
@@ -130,7 +130,7 @@ onRegister() {
       this.name='';
       this.email='';
       this.qualification='';
-      this.specialization='';
+      this.Subject='';
       this.experience='';
       this.bio='';
       this.emailTouched=false;

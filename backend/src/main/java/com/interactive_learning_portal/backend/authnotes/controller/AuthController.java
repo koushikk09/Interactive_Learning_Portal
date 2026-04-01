@@ -70,6 +70,12 @@ public class AuthController {
 
         response.sendRedirect("http://localhost:4200/verify-success?status=ERROR");
     }
+    //RESEND VERIFICATION MAIL
+    @PostMapping("/resend-verification")
+    public ResponseEntity<?> resendVerification(@RequestParam String email) {
+        return ResponseEntity.ok(authService.resendVerificationEmail(email));
+    }
+    
     // LOGIN
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(

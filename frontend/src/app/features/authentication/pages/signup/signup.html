@@ -1,0 +1,49 @@
+<div class="signup-container">
+
+  <div class="card">
+
+    <h2>Create Your Account</h2>
+
+    <!-- ROLE BUTTONS -->
+    <div class="role-tabs">
+      <button
+        [class.active]="selectedRole==='STUDENT'"
+        (click)="selectRole('STUDENT')">Student</button>
+
+      <button
+        [class.active]="selectedRole==='TEACHER'"
+        (click)="selectRole('TEACHER')">Teacher</button>
+
+      <button
+        [class.active]="selectedRole==='ADMIN'"
+        (click)="selectRole('ADMIN')">Admin</button>
+    </div>
+
+    <!-- COMMON FIELDS -->
+    <input [(ngModel)]="formData.fullName" placeholder="Full Name">
+    <input [(ngModel)]="formData.email" placeholder="Email Address">
+    <input type="password" [(ngModel)]="formData.password" placeholder="Password">
+    <input type="password" [(ngModel)]="formData.confirmPassword" placeholder="Confirm Password">
+
+    <!-- STUDENT FORM -->
+    <div *ngIf="selectedRole==='STUDENT'">
+      <input [(ngModel)]="formData.parentName" placeholder="Parent Name">
+      <input [(ngModel)]="formData.parentEmail" placeholder="Parent Email">
+      <input type="date" [(ngModel)]="formData.dateOfBirth">
+      <input [(ngModel)]="formData.gradeLevel" placeholder="Grade Level">
+    </div>
+
+    <!-- TEACHER FORM -->
+    <div *ngIf="selectedRole==='TEACHER'">
+      <input [(ngModel)]="formData.qualification" placeholder="Qualification">
+      <input [(ngModel)]="formData.Subject" placeholder="Subject">
+      <input type="number" [(ngModel)]="formData.experienceYears" placeholder="Experience Years">
+      <textarea [(ngModel)]="formData.bio" placeholder="Bio"></textarea>
+    </div>
+
+    <button class="submit-btn" (click)="register()">
+      Create Account
+    </button>
+
+  </div>
+</div>

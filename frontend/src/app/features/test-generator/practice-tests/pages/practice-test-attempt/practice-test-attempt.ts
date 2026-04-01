@@ -1,7 +1,8 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PracticeTestsService } from '../../services/practice-tests-service';
+import { LatexComponent } from '../../../shared/components/latex.component/latex.component';
 
 interface Option {
   optionId: number;
@@ -21,16 +22,15 @@ interface Question {
 @Component({
   selector: 'app-practice-test-attempt',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LatexComponent],
   templateUrl: './practice-test-attempt.html',
   styleUrl: './practice-test-attempt.css',
 })
-export class PracticeTestAttempt implements OnInit, OnDestroy {
+export class PracticeTestAttempt implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private cdr: ChangeDetectorRef,
     private practiceTestsService: PracticeTestsService
   ) {}
 
@@ -44,8 +44,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
 
   answeredQuestions = new Set<number>();
 
-  timeLeft = 25 * 60;
-  timerInterval: any;
   isSubmitting = false;
 
   testId!: number;
@@ -53,6 +51,43 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
 
   get currentQuestion(): Question {
     return this.questions[this.currentQuestionIndex] ?? ({} as Question);
+  }
+
+  getQuestionText(questionText: string | null | undefined): string {
+    if (!questionText) {
+      return '';
+    }
+
+    return questionText.replace(/!\[image\]\((.*?)\)/gi, '').trim();
+  }
+
+  getQuestionImageUrl(questionText: string | null | undefined): string | null {
+    if (!questionText) {
+      return null;
+    }
+
+    const match = questionText.match(/!\[image\]\((.*?)\)/i);
+    const rawUrl = match?.[1];
+
+    if (!rawUrl) {
+      return null;
+    }
+
+    const trimmed = rawUrl.trim();
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('blob:')
+    ) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return `http://localhost:8080${trimmed}`;
+    }
+
+    return `http://localhost:8080/${trimmed}`;
   }
 
   get totalQuestions(): number {
@@ -66,16 +101,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
   get progressPercent(): number {
     if (!this.totalQuestions) return 0;
     return (this.attemptedCount / this.totalQuestions) * 100;
-  }
-
-  get formattedTime(): string {
-
-    const minutes = Math.floor(this.timeLeft / 60);
-    const seconds = this.timeLeft % 60;
-
-    return `${minutes.toString().padStart(2,'0')}:${seconds
-      .toString()
-      .padStart(2,'0')}`;
   }
 
   get isFirstQuestion(): boolean {
@@ -95,40 +120,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
       this.loadTest();
 
     });
-
-  }
-
-  ngOnDestroy(): void {
-    this.stopTimer();
-  }
-
-  startTimer(): void {
-
-    this.timerInterval = setInterval(() => {
-
-      if (this.timeLeft > 0) {
-
-        this.timeLeft--;
-        this.cdr.detectChanges();
-
-      } else {
-
-        this.stopTimer();
-        this.submitTest();
-
-      }
-
-    }, 1000);
-
-  }
-
-  stopTimer(): void {
-
-    if (this.timerInterval) {
-
-      clearInterval(this.timerInterval);
-
-    }
 
   }
 
@@ -154,10 +145,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
         }))
 
       }));
-
-      this.startTimer();
-
-      this.cdr.detectChanges();
 
     });
 
@@ -282,7 +269,6 @@ export class PracticeTestAttempt implements OnInit, OnDestroy {
       return;
     }
 
-    this.stopTimer();
     this.isSubmitting = true;
 
     const answers = this.questions

@@ -23,6 +23,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import jakarta.persistence.Convert;
+import jakarta.persistence.FetchType;
+import org.hibernate.annotations.NotFound;
+import org.hibernate.annotations.NotFoundAction;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -40,19 +43,34 @@ public class LiveClass {
     private Long id;
 
     @JsonIgnore
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "course_id", nullable = false)
+    @NotFound(action = NotFoundAction.IGNORE)
     private Course course;
 
-    @JsonIgnore
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "subject_id", nullable = false)
-    private Subject subject;
+    // Read-only id to avoid forcing lazy relation initialization during JSON serialization.
+    @Column(name = "course_id", insertable = false, updatable = false)
+    private Long courseIdValue;
 
     @JsonIgnore
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "subject_id", nullable = false)
+    @NotFound(action = NotFoundAction.IGNORE)
+    private Subject subject;
+
+    // Read-only id to avoid forcing lazy relation initialization during JSON serialization.
+    @Column(name = "subject_id", insertable = false, updatable = false)
+    private Long subjectIdValue;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "teacher_id", nullable = false)
+    @NotFound(action = NotFoundAction.IGNORE)
     private Teacher teacher;
+
+    // Read-only id to avoid forcing lazy relation initialization during JSON serialization.
+    @Column(name = "teacher_id", insertable = false, updatable = false)
+    private Long teacherIdValue;
 
     @Column(nullable = false, length = 255)
     private String title;
@@ -106,8 +124,14 @@ public class LiveClass {
     public Teacher getTeacher() { return teacher; }
     public void setTeacher(Teacher teacher) { this.teacher = teacher; }
 
-    public Long getCourseId() { return course != null ? course.getId() : null; }
+    public Long getCourseId() {
+        if (courseIdValue != null) {
+            return courseIdValue;
+        }
+        return course != null ? course.getId() : null;
+    }
     public void setCourseId(Long courseId) {
+        this.courseIdValue = courseId;
         if (courseId == null) {
             this.course = null;
             return;
@@ -124,8 +148,14 @@ public class LiveClass {
  * Inputs: ) { return subject != null ? subject.getId() : null; } public void setSubjectId(Long subjectId
  * Output: Long getSubjectId() { return subject != null ? subject.getId() : null; } public void
  */
-    public Long getSubjectId() { return subject != null ? subject.getId() : null; }
+    public Long getSubjectId() {
+        if (subjectIdValue != null) {
+            return subjectIdValue;
+        }
+        return subject != null ? subject.getId() : null;
+    }
     public void setSubjectId(Long subjectId) {
+        this.subjectIdValue = subjectId;
         if (subjectId == null) {
             this.subject = null;
             return;
@@ -142,8 +172,14 @@ public class LiveClass {
  * Inputs: ) { return teacher != null ? teacher.getId() : null; } public void setTeacherId(Long teacherId
  * Output: Long getTeacherId() { return teacher != null ? teacher.getId() : null; } public void
  */
-    public Long getTeacherId() { return teacher != null ? teacher.getId() : null; }
+    public Long getTeacherId() {
+        if (teacherIdValue != null) {
+            return teacherIdValue;
+        }
+        return teacher != null ? teacher.getId() : null;
+    }
     public void setTeacherId(Long teacherId) {
+        this.teacherIdValue = teacherId;
         if (teacherId == null) {
             this.teacher = null;
             return;

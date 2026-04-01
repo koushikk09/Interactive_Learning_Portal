@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CustomTestsService } from '../../../services/custom-tests-service';
+import { LatexComponent } from '../../../../shared/components/latex.component/latex.component';
 
 interface Option {
   optionId: number;
@@ -18,7 +19,7 @@ interface Question {
 @Component({
   selector: 'app-custom-tests-attempt',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LatexComponent],
   templateUrl: './custom-tests-attempt.html',
   styleUrls: ['./custom-tests-attempt.css']
 })
@@ -49,6 +50,43 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
 
   get currentQuestion(): Question {
     return this.questions[this.currentQuestionIndex] ?? ({} as Question);
+  }
+
+  getQuestionText(questionText: string | null | undefined): string {
+    if (!questionText) {
+      return '';
+    }
+
+    return questionText.replace(/!\[image\]\((.*?)\)/gi, '').trim();
+  }
+
+  getQuestionImageUrl(questionText: string | null | undefined): string | null {
+    if (!questionText) {
+      return null;
+    }
+
+    const match = questionText.match(/!\[image\]\((.*?)\)/i);
+    const rawUrl = match?.[1];
+
+    if (!rawUrl) {
+      return null;
+    }
+
+    const trimmed = rawUrl.trim();
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('blob:')
+    ) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return `http://localhost:8080${trimmed}`;
+    }
+
+    return `http://localhost:8080/${trimmed}`;
   }
 
   get totalQuestions(): number {
@@ -165,7 +203,7 @@ export class CustomTestsAttempt implements OnInit, OnDestroy {
         }))
       }));
 
-      this.timeLeft = 25 * 60;
+      this.timeLeft = (res.durationMinutes || 25) * 60;
 
       this.startTimer();
 

@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -88,7 +89,7 @@ public class PdfQuestionImportService {
                 if (builder != null && builder.isValid()) {
                     questions.add(builder.build(subjectId, topicId, chapterId, difficulty, marks, createdBy));
                 }
-                builder = new Builder(questionMatcher.group(1).trim());
+                builder = new Builder(normalizeLatexMarkup(questionMatcher.group(1).trim()));
                 continue;
             }
 
@@ -114,7 +115,7 @@ public class PdfQuestionImportService {
                 continue;
             }
 
-            builder.questionText = builder.questionText + " " + line;
+            builder.questionText = builder.questionText + " " + normalizeLatexMarkup(line);
         }
 
         if (builder != null && builder.isValid()) {
@@ -190,7 +191,7 @@ public class PdfQuestionImportService {
             q.setStatus("ACTIVE");
             q.setMarks(marks == null || marks < 1 ? 1 : marks);
             q.setHint(hint);
-            q.setQuestionText(questionText.trim());
+            q.setQuestionText(normalizeLatexMarkup(questionText.trim()));
 
             int correctIndex = parseCorrectIndex(answerKey);
             List<QuestionOption> optionEntities = new ArrayList<>();
@@ -250,9 +251,25 @@ public class PdfQuestionImportService {
             int textEnd = (i + 1 < tokens.size()) ? tokens.get(i + 1)[0] : line.length();
             String text = line.substring(textStart, textEnd).trim();
             if (!text.isBlank()) {
-                options.add(text);
+                options.add(normalizeLatexMarkup(text));
             }
         }
         return options;
+    }
+
+    // Purpose: Handles the normalizeLatexMarkup operation for this feature.
+    // Inputs: String content
+    // Output: String
+    private static String normalizeLatexMarkup(String content) {
+        if (content == null || content.isBlank()) {
+            return content;
+        }
+        if (content.contains("$") || content.contains("\\(") || content.contains("\\[")) {
+            return content;
+        }
+        return content.replaceAll(
+                "(?<![$\\\\])((?:\\\\[a-zA-Z]+(?:\\{[^{}]*\\}){0,2})|(?:[A-Za-z0-9]+(?:\\s*)\\^[A-Za-z0-9]+)|(?:[A-Za-z0-9]+(?:\\s*)_[A-Za-z0-9]+))",
+                "\\$$1\\$"
+        );
     }
 }

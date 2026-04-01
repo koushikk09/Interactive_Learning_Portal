@@ -85,7 +85,7 @@ export class UpdateQuestionComponent implements OnInit {
   addOption() {
 
     const group = this.fb.group({
-      optionText: ['', Validators.required],
+      optionText: [''],
       optionImage: [null],
       correct: [false]
     });
@@ -103,38 +103,106 @@ export class UpdateQuestionComponent implements OnInit {
 
   }
 
+  private extractImageUrlFromText(text: string | null | undefined): string | null {
+    if (!text) {
+      return null;
+    }
+
+    const markdownMatch = text.match(/!\[image\]\((.*?)\)/i);
+    if (markdownMatch?.[1]) {
+      return markdownMatch[1];
+    }
+
+    const bareUrlMatch = text.match(/(\/api\/files\/[^\s)]+|https?:\/\/[^\s)]+|data:[^\s)]+|blob:[^\s)]+)/i);
+    return bareUrlMatch?.[1] ?? null;
+  }
+
+  getPreviewText(text: string | null | undefined): string {
+    if (!text) {
+      return '';
+    }
+
+    return text.replace(/!\[image\]\((.*?)\)/gi, '').trim();
+  }
+
+  resolveImageUrl(url: string | null | undefined): string | null {
+    if (!url) {
+      return null;
+    }
+
+    const trimmed = url.trim();
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('blob:')
+    ) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return `http://localhost:8080${trimmed}`;
+    }
+
+    return `http://localhost:8080/${trimmed}`;
+  }
+
   /* ---------------- GET QUESTION ---------------- */
 
   loadQuestion() {
-
     this.questionService.getQuestionById(this.questionId)
-      .subscribe((q: any) => {
+      .pipe(
+        switchMap((q: any) =>
+          forkJoin({
+            courses: this.courseService.getAllCourses(),
+            subjects: this.courseService.getSubjectsByExam(q.courseId),
+            topics: this.courseService.getTopicsBySubject(q.subjectId),
+            chapters: this.courseService.getChaptersByTopic(q.topicId)
+          }).pipe(
+            map((lookups: { courses: any[]; subjects: any[]; topics: any[]; chapters: any[] }) => ({
+              q,
+              ...lookups
+            }))
+          )
+        )
+      )
+      .subscribe({
+        next: ({ q, courses, subjects, topics, chapters }) => {
+          this.courses.set(courses);
+          this.subjects.set(subjects);
+          this.topics.set(topics);
+          this.chapters.set(chapters);
 
-        console.log('Loaded question:', q);
+          this.patchQuestionFields(q);
+          this.questionPreview = this.extractImageUrlFromText(q.questionText);
+          this.solutionPreview = this.extractImageUrlFromText(q.solution);
 
-        /* Patch basic fields */
-        this.patchQuestionFields(q);
-
-        /* Clear options before adding */
-        this.options.clear();
-        this.optionPreviews = {};
-
-        if (q.options) {
-          q.options.forEach((opt: any, index: number) => {
-            this.options.push(
-              this.fb.group({
-                optionText: [opt.optionText, Validators.required],
-                optionImage: [null],
-                correct: [opt.correct]
-              })
-            );
-            this.optionPreviews[index] = opt.optionImageUrl ?? null;
+          this.form.patchValue({
+            courseName: q.courseId,
+            subjectName: q.subjectId,
+            topicName: q.topicId,
+            chapterName: q.chapterId
           });
+
+          this.options.clear();
+          this.optionPreviews = {};
+
+          if (q.options) {
+            q.options.forEach((opt: any, index: number) => {
+              this.options.push(
+                this.fb.group({
+                  optionText: [opt.optionText ?? ''],
+                  optionImage: [null],
+                  correct: [opt.correct]
+                })
+              );
+              this.optionPreviews[index] = opt.optionImageUrl ?? null;
+            });
+          }
+        },
+        error: (err) => {
+          console.error('Failed to load question details', err);
         }
-
-        /* 🔥 CLEAN DEPENDENT DROPDOWN FLOW */
-        this.loadCourses(q);
-
       });
 
   }
@@ -154,76 +222,6 @@ export class UpdateQuestionComponent implements OnInit {
     });
 
   }
-
-  /* ---------------- COURSES ---------------- */
-
-  loadCourses(q: any) {
-    this.courseService.getAllCourses().subscribe(courses => {
-
-  this.courses.set(courses);
-
-  this.form.patchValue({
-    courseName: q.courseId   // ⚠️ storing ID
-  });
-
-  this.loadSubjects(q);
-
-});
-  }
-
-  /* ---------------- SUBJECTS ---------------- */
-
-  loadSubjects(q: any) {
-
-  this.courseService.getSubjectsByExam(q.courseId)
-    .subscribe(subjects => {
-      console.log(subjects)
-      this.subjects.set(subjects);
-
-      this.form.patchValue({
-        subjectName: q.subjectId
-      });
-
-      this.loadTopics(q);
-
-    });
-
-}
-  /* ---------------- TOPICS ---------------- */
-
-  loadTopics(q: any) {
-
-  this.courseService.getTopicsBySubject(q.subjectId)
-    .subscribe(topics => {
-
-      this.topics.set(topics);
-
-      this.form.patchValue({
-        topicName: q.topicId
-      });
-
-      this.loadChapters(q);
-
-    });
-
-}
-
-  /* ---------------- CHAPTERS ---------------- */
-
- loadChapters(q: any) {
-
-  this.courseService.getChaptersByTopic(q.topicId)
-    .subscribe(chapters => {
-
-      this.chapters.set(chapters);
-
-      this.form.patchValue({
-        chapterName: q.chapterId
-      });
-
-    });
-
-}
 
   /* ---------------- MCQ SINGLE SELECT ---------------- */
 
@@ -328,9 +326,6 @@ export class UpdateQuestionComponent implements OnInit {
 
     };
 
-    const appendImageToText = (text: string, imageUrl: string) =>
-      `${text}\n\n![image](${imageUrl})`;
-
     const buildOptionsPayload = (imageUrls?: (string | null)[]) => {
       if (type === 'NUMERICAL') {
         return [
@@ -354,11 +349,19 @@ export class UpdateQuestionComponent implements OnInit {
       }
 
       return this.options.controls.map((opt, index) => ({
-        optionText: opt.value.optionText,
+        optionText: String(opt.value.optionText ?? '').trim(),
         correct: opt.value.correct,
         optionImageUrl: imageUrls ? (imageUrls[index] ?? undefined) : undefined
       }));
     };
+
+    if ((type === 'MCQ' || type === 'MSQ') && !this.options.controls.every((opt, index) => {
+      const optionText = String(opt.value.optionText ?? '').trim();
+      return Boolean(optionText || opt.value.optionImage || this.optionPreviews[index]);
+    })) {
+      alert('Each option needs either text or an image.');
+      return;
+    }
 
     const hasImages =
       this.form.value.questionImage ||
@@ -367,13 +370,13 @@ export class UpdateQuestionComponent implements OnInit {
 
     const saveQuestion = (questionImageUrl: string | null, solutionImageUrl: string | null, optionImageUrls: (string | null)[] = []) => {
       if (questionImageUrl) {
-        payload.questionText = appendImageToText(payload.questionText, questionImageUrl);
+        payload.questionText = `${String(payload.questionText ?? '').trim()}\n\n![image](${questionImageUrl})`;
       }
 
       if (solutionImageUrl) {
         payload.solution = payload.solution
-          ? appendImageToText(payload.solution, solutionImageUrl)
-          : appendImageToText('', solutionImageUrl).trim();
+          ? `${String(payload.solution ?? '').trim()}\n\n![image](${solutionImageUrl})`
+          : `![image](${solutionImageUrl})`;
       }
 
       const optionsPayload = buildOptionsPayload(optionImageUrls);
