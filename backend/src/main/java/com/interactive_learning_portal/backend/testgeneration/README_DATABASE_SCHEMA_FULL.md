@@ -51,7 +51,7 @@ CREATE TABLE TEACHERS (
     verified_by BIGINT,
     verification_status ENUM('PENDING','APPROVED','REJECTED') DEFAULT 'PENDING',
     qualification VARCHAR(255),
-    specialization TEXT,
+    subject TEXT,
     experience_years INT,
     bio TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

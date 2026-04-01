@@ -9,7 +9,7 @@ public class TeacherRegisterRequest {
     private String password;
 
     private String qualification;
-    private String specialization;
+    private String subject;
     private Integer experienceYears;
     private String bio;
 }

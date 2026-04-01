@@ -13,7 +13,7 @@ public class TeacherDTO {
     private String email;
 
     private String qualification;
-    private String specialization;
+    private String subject;
     private Integer experienceYears;
 
     private String profileImageUrl;

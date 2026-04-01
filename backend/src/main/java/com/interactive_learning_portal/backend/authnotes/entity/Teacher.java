@@ -26,7 +26,7 @@ public class Teacher {
     private String qualification;
 
     @Column(columnDefinition="TEXT")
-    private String specialization;
+    private String subject;
 
     private Integer experienceYears;
 
