@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PracticeTestsService } from '../../services/practice-tests-service';
@@ -33,52 +33,47 @@ export class PracticeTestAttempt implements OnInit {
     private practiceTestsService: PracticeTestsService
   ) {}
 
-  questions: Question[] = [];
-  currentQuestionIndex = 0;
+  // Signals
+  questions = signal<Question[]>([]);
+  currentQuestionIndex = signal(0);
+
+  showHint = signal(false);
+  showSolution = signal(false);
+
+  isSubmitting = signal(false);
 
   selectedAnswers: { [questionId: number]: number } = {};
-
-  showHint = false;
-  showSolution = false;
-
   answeredQuestions = new Set<number>();
-
-  isSubmitting = false;
 
   testId!: number;
   response: any;
 
-  get currentQuestion(): Question {
-    return this.questions[this.currentQuestionIndex] ?? ({} as Question);
-  }
+  // Computed Signals
 
-  get totalQuestions(): number {
-    return this.questions.length;
-  }
+  currentQuestion = computed(() =>
+    this.questions()[this.currentQuestionIndex()] ?? ({} as Question)
+  );
 
-  get attemptedCount(): number {
-    return this.answeredQuestions.size;
-  }
+  totalQuestions = computed(() => this.questions().length);
 
-  get progressPercent(): number {
-    if (!this.totalQuestions) return 0;
-    return (this.attemptedCount / this.totalQuestions) * 100;
-  }
+  attemptedCount = computed(() => this.answeredQuestions.size);
 
-  get isFirstQuestion(): boolean {
-    return this.currentQuestionIndex === 0;
-  }
+  progressPercent = computed(() => {
+    if (!this.totalQuestions()) return 0;
+    return (this.attemptedCount() / this.totalQuestions()) * 100;
+  });
 
-  get isLastQuestion(): boolean {
-    return this.currentQuestionIndex === this.questions.length - 1;
-  }
+  isFirstQuestion = computed(() => this.currentQuestionIndex() === 0);
+
+  isLastQuestion = computed(
+    () => this.currentQuestionIndex() === this.questions().length - 1
+  );
 
   ngOnInit(): void {
 
     this.route.paramMap.subscribe(params => {
 
       this.testId = Number(params.get('testId'));
-
       this.loadTest();
 
     });
@@ -92,21 +87,21 @@ export class PracticeTestAttempt implements OnInit {
       this.response = res;
       console.log("Test Attempt Response:", res);
 
-      this.questions = res.testAttemptQuestions.map((q: any) => ({
+      this.questions.set(
+        res.testAttemptQuestions.map((q: any) => ({
+          attemptQuestionId: q.id,
+          questionId: q.question.id,
+          questionText: q.question.questionText,
+          hint: q.hint,
+          solution: q.question.solution,
+          correctOptionId: q.question.correctOptionId,
 
-        attemptQuestionId: q.id,
-        questionId: q.question.id,
-        questionText: q.question.questionText,
-        hint: q.hint,
-        solution: q.question.solution,
-        correctOptionId: q.question.correctOptionId,
-
-        options: q.question.options.map((opt: any) => ({
-          optionId: opt.id,
-          optionText: opt.optionText
+          options: q.question.options.map((opt: any) => ({
+            optionId: opt.id,
+            optionText: opt.optionText
+          }))
         }))
-
-      }));
+      );
 
     });
 
@@ -114,65 +109,87 @@ export class PracticeTestAttempt implements OnInit {
 
   selectAnswer(optionId: number) {
 
-    const qId = this.currentQuestion.questionId;
+    const question = this.currentQuestion();
+    const qId = question.questionId;
 
     this.selectedAnswers[qId] = optionId;
-
-    this.answeredQuestions.add(this.currentQuestionIndex);
+    this.answeredQuestions.add(this.currentQuestionIndex());
 
   }
 
   isSelected(optionId: number) {
 
-    return this.selectedAnswers[this.currentQuestion.questionId] === optionId;
+    return this.selectedAnswers[this.currentQuestion().questionId] === optionId;
 
   }
 
   isCorrect(optionId: number) {
 
+    const question = this.currentQuestion();
+
     return (
-      this.selectedAnswers[this.currentQuestion.questionId] &&
-      optionId === this.currentQuestion.correctOptionId
+      this.selectedAnswers[question.questionId] &&
+      optionId === question.correctOptionId
     );
 
   }
 
   isWrong(optionId: number) {
 
+    const question = this.currentQuestion();
+
     return (
       this.isSelected(optionId) &&
-      optionId !== this.currentQuestion.correctOptionId
+      optionId !== question.correctOptionId
     );
 
   }
 
   isAnswerRevealed(): boolean {
-    return this.selectedAnswers[this.currentQuestion.questionId] != null;
+
+    return this.selectedAnswers[this.currentQuestion().questionId] != null;
+
   }
 
   getSelectedAnswer(): Option | null {
-    const selectedOptionId = this.selectedAnswers[this.currentQuestion.questionId];
 
-    return this.currentQuestion.options.find(option => option.optionId === selectedOptionId) ?? null;
+    const question = this.currentQuestion();
+
+    const selectedOptionId = this.selectedAnswers[question.questionId];
+
+    return question.options.find(
+      option => option.optionId === selectedOptionId
+    ) ?? null;
+
   }
 
   getCorrectAnswer(): Option | null {
-    return this.currentQuestion.options.find(
-      option => option.optionId === this.currentQuestion.correctOptionId
+
+    const question = this.currentQuestion();
+
+    return question.options.find(
+      option => option.optionId === question.correctOptionId
     ) ?? null;
+
   }
 
   isCurrentSelectionCorrect(): boolean {
-    const selectedOptionId = this.selectedAnswers[this.currentQuestion.questionId];
 
-    return selectedOptionId != null && selectedOptionId === this.currentQuestion.correctOptionId;
+    const question = this.currentQuestion();
+    const selectedOptionId = this.selectedAnswers[question.questionId];
+
+    return (
+      selectedOptionId != null &&
+      selectedOptionId === question.correctOptionId
+    );
+
   }
 
   nextQuestion() {
 
-    if (!this.isLastQuestion) {
+    if (!this.isLastQuestion()) {
 
-      this.currentQuestionIndex++;
+      this.currentQuestionIndex.update(i => i + 1);
       this.resetView();
 
     }
@@ -181,9 +198,9 @@ export class PracticeTestAttempt implements OnInit {
 
   previousQuestion() {
 
-    if (!this.isFirstQuestion) {
+    if (!this.isFirstQuestion()) {
 
-      this.currentQuestionIndex--;
+      this.currentQuestionIndex.update(i => i - 1);
       this.resetView();
 
     }
@@ -192,48 +209,47 @@ export class PracticeTestAttempt implements OnInit {
 
   goToQuestion(index: number) {
 
-    this.currentQuestionIndex = index;
-
+    this.currentQuestionIndex.set(index);
     this.resetView();
 
   }
 
   resetView() {
 
-    this.showHint = false;
-    this.showSolution = false;
+    this.showHint.set(false);
+    this.showSolution.set(false);
 
   }
 
   toggleHint() {
 
-    this.showHint = !this.showHint;
+    this.showHint.update(v => !v);
 
-    if (this.showHint) {
-      this.showSolution = false;
+    if (this.showHint()) {
+      this.showSolution.set(false);
     }
 
   }
 
   toggleSolution() {
 
-    this.showSolution = !this.showSolution;
+    this.showSolution.update(v => !v);
 
-    if (this.showSolution) {
-      this.showHint = false;
+    if (this.showSolution()) {
+      this.showHint.set(false);
     }
 
   }
 
   submitTest(): void {
 
-    if (this.isSubmitting || !this.response?.id) {
+    if (this.isSubmitting() || !this.response?.id) {
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
-    const answers = this.questions
+    const answers = this.questions()
       .filter(q => this.selectedAnswers[q.questionId])
       .map(q => ({
         attemptQuestionId: q.attemptQuestionId,
@@ -258,7 +274,7 @@ export class PracticeTestAttempt implements OnInit {
         error: (err) => {
 
           console.error("Submit Error:", err);
-          this.isSubmitting = false;
+          this.isSubmitting.set(false);
 
         }
 
