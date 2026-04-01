@@ -16,19 +16,31 @@ export class CourseService {
     });
   }
 
+  // ✅ GET ALL EXAMS
   getExams() {
-    return this.http.get<any[]>(`${this.base}/exams`, { headers: this.getHeaders() });
+    return this.http.get<any[]>(`${this.base}/exams`, {
+      headers: this.getHeaders()
+    });
   }
 
-  getTeachers() {
-    return this.http.get<any[]>(`${this.base}/courses/teachers`, { headers: this.getHeaders() });
+  // ✅ GET SUBJECTS BASED ON EXAM ID
+  getSubjectsByExam(examId: number) {
+    return this.http.get<any[]>(`${this.base}/exams/${examId}/subjects`, {
+      headers: this.getHeaders()
+    });
   }
 
-  createSubject(examId: number, data: any) {
-    return this.http.post(`${this.base}/exams/${examId}/subjects`, data, { headers: this.getHeaders() });
+  // ✅ GET TEACHERS BASED ON SUBJECT ID
+  getTeachersBySubject(subjectId: number) {
+    return this.http.get<any[]>(`${this.base}/subjects/${subjectId}/teachers`, {
+      headers: this.getHeaders()
+    });
   }
 
+  // ✅ CREATE COURSE (FINAL API)
   createCourse(data: any) {
-    return this.http.post(`${this.base}/courses`, data, { headers: this.getHeaders() });
+    return this.http.post(`${this.base}/courses`, data, {
+      headers: this.getHeaders()
+    });
   }
 }

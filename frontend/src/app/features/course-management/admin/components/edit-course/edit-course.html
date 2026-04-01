@@ -14,9 +14,11 @@
     <!-- Description  -->
     <div>
       <label class="text-sm text-gray-500">Description</label>
-      <p class="font-semibold bg-gray-50 border border-gray-200 p-2 rounded-lg mt-1">
-        {{ course.description }}
-      </p>
+      <textarea [(ngModel)]="editable.description"
+        rows="4"
+        class="w-full border rounded-lg px-3 py-2 mt-1 resize-vertical"
+        placeholder="Enter course description...">
+      </textarea>
     </div>
 
     <!-- Exam -->

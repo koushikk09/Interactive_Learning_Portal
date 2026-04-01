@@ -1,141 +1,135 @@
 <div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
 
   <!-- MODAL -->
-  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-[600px] max-h-[90vh] overflow-y-auto p-6">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-[700px] max-h-[90vh] overflow-y-auto p-6">
 
     <!-- HEADER -->
     <div class="mb-6">
       <h2 class="text-2xl font-bold text-gray-800">Create Course</h2>
-      <p class="text-sm text-gray-500">Step {{step}}</p>
+      <p class="text-sm text-gray-500">Fill all required details</p>
     </div>
 
-    <!-- STEP 1 -->
-    <div *ngIf="step===1" class="space-y-4">
+    <!-- FORM -->
+    <div class="space-y-5">
 
-      <input [(ngModel)]="data.title" type="text" maxlength="100" placeholder="Course Name *"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
-
-      <textarea [(ngModel)]="data.description" maxlength="500" placeholder="Description *"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl h-24"></textarea>
-
-      <input [(ngModel)]="data.thumbnailUrl" type="url" placeholder="Thumbnail URL"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
-
-      <!-- Exam -->
-      <div class="relative">
-        <input [(ngModel)]="searchExam" (click)="showExamDropdown = true" (input)="filterExams()"
-          placeholder="Search Exam *"
+      <!-- COURSE NAME -->
+      <div>
+        <p class="font-semibold mb-1">Course Name *</p>
+        <input [(ngModel)]="data.title" type="text" maxlength="100" placeholder="Enter course name"
           class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+      </div>
 
-        <div *ngIf="showExamDropdown && filteredExams.length"
-          class="absolute w-full bg-white border border-gray-200 rounded-xl shadow-lg mt-2 z-20 max-h-44 overflow-y-auto">
-          <div *ngFor="let e of filteredExams" (click)="selectExam(e)"
-            class="px-4 py-2 hover:bg-blue-50 cursor-pointer">
-            {{e.name}}
+      <!-- DESCRIPTION -->
+      <div>
+        <p class="font-semibold mb-1">Course Description *</p>
+        <textarea [(ngModel)]="data.description" maxlength="500" placeholder="Enter course description"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl h-24"></textarea>
+      </div>
+
+      <!-- THUMBNAIL -->
+      <div>
+        <p class="font-semibold mb-1">Thumbnail Image</p>
+        <input [(ngModel)]="data.thumbnailUrl" type="url" placeholder="Enter thumbnail URL"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+      </div>
+
+      <!-- EXAM + COURSE TYPE (SIDE BY SIDE) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- EXAM -->
+        <div class="relative">
+          <p class="font-semibold mb-1">Select Exam *</p>
+          <input [(ngModel)]="searchExam" (click)="showExamDropdown = true" (input)="filterExams()"
+            placeholder="Search exam"
+            class="w-full border border-gray-300 px-3 py-2.5 rounded-xl pr-10" />
+
+          
+
+          <div *ngIf="showExamDropdown && filteredExams.length"
+            class="absolute w-full bg-white border border-gray-200 rounded-xl shadow-lg mt-2 z-20 max-h-44 overflow-y-auto">
+            <div *ngFor="let e of filteredExams" (click)="selectExam(e)"
+              class="px-4 py-2 hover:bg-blue-50 cursor-pointer">
+              {{e.name}}
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Course Type -->
-      <select [(ngModel)]="data.courseTypeId"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl">
-        <option value="">Select Course Type *</option>
-        <option value="1">Video Lectures</option>
-        <option value="3">Test Series</option>
-        <option value="2">Worksheets</option>
-      </select>
-
-      <!-- SUBJECT  -->
-      <ng-container *ngIf="data.courseTypeId && data.courseTypeId !== '3'">  <!-- Hide for Test Series -->
-
-        <input [(ngModel)]="data.subject.name" type="text" placeholder="Subject Name *"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
-
-        <input [(ngModel)]="data.subject.description" type="text" placeholder="Subject Description"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
-
-        <input [(ngModel)]="data.subject.iconUrl" type="url" placeholder="Subject Icon URL"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
-
-      </ng-container>
-
-    </div>
-
-    <!-- STEP -->
-    <div *ngIf="step===2" class="space-y-4">
-
-      <!-- Teacher -->
-      <div class="mb-2 flex gap-2 items-center">
-        <button type="button" (click)="selectNoneTeacher()"
-          [class.font-bold]="data.isNoneTeacher"
-          class="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200">None</button>
-        <span class="text-sm text-gray-500">(select to send null teacher)</span>
-      </div>
-
-      <input [(ngModel)]="searchTeacher" (input)="filterTeachers()" placeholder="Search Teacher"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
-
-      <div class="border border-gray-200 rounded-xl max-h-40 overflow-y-auto">
-        <div *ngFor="let t of filteredTeachers" (click)="addTeacher(t)"
-          class="px-4 py-2 hover:bg-blue-50 cursor-pointer">
-          {{t.fullName}}
+        <!-- COURSE TYPE -->
+        <div class="relative">
+          <p class="font-semibold mb-1">Course Type *</p>
+          <select [(ngModel)]="data.courseTypeId"
+            class="w-full border border-gray-300 px-3 py-2.5 rounded-xl pr-10">
+            <option value="">Select course type</option>
+            <option value="1">Video Lectures</option>
+            <option value="3">Test Series</option>
+            <option value="2">Worksheets</option>
+          </select>
+          
         </div>
+
       </div>
 
-      <!-- ✅ SELECTED TEACHERS (WITH REMOVE) -->
-<div class="flex flex-wrap gap-2 mt-2">
-  <span *ngIf="data.isNoneTeacher"
-    class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm">
-    None selected
-  </span>
+      <!-- SUBJECT + TEACHER (SIDE BY SIDE) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-  <span *ngFor="let t of data.teachers; let i = index"
-    class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm flex items-center gap-2">
+        <!-- SUBJECT -->
+        <div>
+          <p class="font-semibold mb-1">Select Subject *</p>
+          <div (click)="!data.examId && handleSubjectClick()"></div>
+          <select [(ngModel)]="data.subjectId" (change)="onSubjectChange()"
+                        [disabled]="!data.examId"
+            class="w-full border border-gray-300 px-3 py-2.5 rounded-xl">
+            <option value="" disabled selected>Select subject</option>
+            <option *ngFor="let s of subjects" [value]="s.id">
+              {{s.name}}
+            </option>
+          </select>
+          
+        </div>
 
-    {{t.fullName}}
+        <!-- TEACHER -->
+        <div>
+          <p class="font-semibold mb-1">Select Teacher *</p>
+          <div (click)="!data.subjectId && handleTeacherClick()"></div>
+          <select [(ngModel)]="data.teacherId"
+            
+            [disabled]="!data.subjectId"
+            class="w-full border border-gray-300 px-3 py-2.5 rounded-xl">
+            <option value="" disabled selected>Select teacher</option>
+            <option *ngFor="let t of teachers" [value]="t.id">
+              {{t.fullName}}
+            </option>
+          </select>
+          
+        </div>
 
-    <button (click)="removeTeacher(i)"
-      class="text-red-500 hover:text-red-700 font-bold">
-      ✕
-    </button>
+      </div>
 
-  </span>
-</div>
+      <!-- PRICE -->
+      <div>
+        <p class="font-semibold mb-1">Price *</p>
+        <input [(ngModel)]="data.price" type="number" placeholder="Enter price"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+      </div>
 
-      <!-- Price & Validity -->
-      <input [(ngModel)]="data.price" type="number" placeholder="Price *"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
-
-      <input [(ngModel)]="data.validityDays" type="number" placeholder="Validity Days *"
-        class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+      <!-- VALIDITY -->
+      <div>
+        <p class="font-semibold mb-1">Validity (Days) *</p>
+        <input [(ngModel)]="data.validityDays" type="number" placeholder="Enter validity in days"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+      </div>
 
     </div>
 
     <!-- FOOTER -->
-    <div class="flex justify-between mt-6">
+    <div class="flex justify-end gap-3 mt-6">
+      <button (click)="cancel()" class="px-4 py-2 bg-gray-200 rounded-xl">Cancel</button>
 
-      <button *ngIf="step>1" (click)="goBack()" class="px-4 py-2 bg-gray-200 rounded">Back</button>
-
-      <div class="ml-auto flex gap-2">
-
-        <button (click)="cancel()" class="px-4 py-2 bg-gray-200 rounded">Cancel</button>
-
-        <!-- NEXT -->
-        <button *ngIf="step===1"
-          [disabled]="!data.examId || !data.courseTypeId"
-          (click)="next()"
-          class="px-4 py-2 bg-blue-600 text-white rounded">
-          Next
-        </button>
-
-        <!-- CREATE -->
-        <button *ngIf="step===2"
-          (click)="createCourse()"
-          class="px-4 py-2 bg-green-600 text-white rounded">
-          Create
-        </button>
-
-      </div>
+      <button (click)="createCourse()"
+        [disabled]="!data.title || !data.description || !data.examId || !data.courseTypeId || !data.subjectId || !data.price || !data.validityDays"
+        class="px-5 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700">
+        Create Course
+      </button>
     </div>
 
   </div>

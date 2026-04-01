@@ -54,7 +54,7 @@ private restoreProfile() {
   sidebarItems = [
     { key: 'dashboard', label: 'Dashboard', badge: null },
     { key: 'users',     label: 'Users',     badge: null },
-    { key: 'courses',   label: 'Courses',   badge: null },
+    { key: 'courses',   label: 'Courses', route: '/admin/courses', badge: null },
     { key: 'feedback',  label: 'Feedback',  badge: 3   },
     { key: 'revenue',   label: 'Revenue',   badge: null },
   ];

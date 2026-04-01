@@ -15,15 +15,12 @@ export class CreateCourseComponent implements OnInit {
 
   @Output() close = new EventEmitter<void>();
 
-  step = 1;
-
   exams: any[] = [];
   filteredExams: any[] = [];
+  subjects: any[] = [];
   teachers: any[] = [];
-  filteredTeachers: any[] = [];
 
   searchExam = '';
-  searchTeacher = '';
   showExamDropdown = false;
 
   data: any = {
@@ -32,30 +29,24 @@ export class CreateCourseComponent implements OnInit {
     thumbnailUrl: '',
     examId: null,
     courseTypeId: '',
+    subjectId: null,
+    teacherId: null,
     price: '',
     validityDays: '',
-    subject: {
-      name: '',
-      description: '',
-      iconUrl: '',
-      displayOrder: 1
-    },
-    teachers: [],
-    isNoneTeacher: false,
     isActive: 0
   };
 
-  constructor(private service: CourseService, private router: Router) { }
+  constructor(private service: CourseService, private router: Router) {}
 
   ngOnInit() {
+    this.loadExams();
+  }
+
+  // ===================== EXAMS =====================
+  loadExams() {
     this.service.getExams().subscribe(res => {
       this.exams = res;
       this.filteredExams = res;
-    });
-
-    this.service.getTeachers().subscribe(res => {
-      this.teachers = res;
-      this.filteredTeachers = res;
     });
   }
 
@@ -70,41 +61,46 @@ export class CreateCourseComponent implements OnInit {
     this.searchExam = e.name;
     this.filteredExams = [];
     this.showExamDropdown = false;
+
+    // 🔥 Reset dependent fields
+    this.data.subjectId = null;
+    this.data.teacherId = null;
+    this.subjects = [];
+    this.teachers = [];
+
+    // ✅ Fetch subjects for selected exam
+    this.service.getSubjectsByExam(e.id).subscribe(res => {
+      this.subjects = res;
+    });
   }
 
-  filterTeachers() {
-    this.filteredTeachers = this.teachers.filter(t =>
-      t.fullName.toLowerCase().includes(this.searchTeacher.toLowerCase())
-    )
+  handleSubjectClick() {
+  if (!this.data.examId) {
+    alert('Please select exam first');
+  }
+}
+
+handleTeacherClick() {
+  if (!this.data.subjectId) {
+    alert('Please select subject first');
+  }
+}
+
+  // ===================== SUBJECT =====================
+  onSubjectChange() {
+    if (!this.data.subjectId) return;
+
+    // 🔥 Reset teacher when subject changes
+    this.data.teacherId = null;
+    this.teachers = [];
+
+    // ✅ Fetch teachers based on subject
+    this.service.getTeachersBySubject(this.data.subjectId).subscribe(res => {
+      this.teachers = res;
+    });
   }
 
-  addTeacher(t: any) {
-    this.data.teachers = [t]; // Only allow one teacher
-    this.data.isNoneTeacher = false;
-    this.searchTeacher = t.fullName; // Update search input to show selected teacher
-    this.filteredTeachers = [];
-  }
-
-  selectNoneTeacher() {
-    this.data.teachers = [];
-    this.data.isNoneTeacher = true;
-    this.searchTeacher = '';
-    this.filteredTeachers = this.teachers;
-  }
-
-  removeTeacher(index: number) {
-    this.data.teachers.splice(index, 1);
-  }
-
-  goBack() {
-    if (this.step > 1) this.step--;
-    else this.close.emit();
-  }
-
-  next() {
-    this.step++;
-  }
-
+  // ===================== ACTIONS =====================
   cancel() {
     this.close.emit();
     this.router.navigate(['/admin/courses']);
@@ -112,15 +108,13 @@ export class CreateCourseComponent implements OnInit {
 
   async createCourse() {
 
+    // ✅ VALIDATIONS
     if (!this.data.title?.trim()) return alert('Enter Course Name');
     if (!this.data.description?.trim()) return alert('Enter Description');
     if (!this.data.examId) return alert('Select Exam');
     if (!this.data.courseTypeId) return alert('Select Course Type');
-    if (!this.data.teachers?.length && !this.data.isNoneTeacher) return alert('Select Teacher or choose None');
-    if (this.data.teachers?.length > 1) {
-      alert('Only one teacher can be selected for a course');
-      return;
-    }
+    if (!this.data.subjectId) return alert('Select Subject');
+
     const price = Number(this.data.price);
     const days = Number(this.data.validityDays);
 
@@ -135,35 +129,6 @@ export class CreateCourseComponent implements OnInit {
 
     try {
 
-      let subjectId: number | null = null;
-
-      // Create subject only for Video Lectures (1) and Worksheets (2), not for Test Series (3)
-      if (Number(this.data.courseTypeId) !== 3) {
-        let subjectName = this.data.subject.name?.trim();
-        if (!subjectName) {
-          // Use default based on course type
-          const courseType = Number(this.data.courseTypeId);
-          subjectName = courseType === 2 ? 'Worksheets' : 'Video Lectures';
-        }
-
-        const subjectPayload = {
-          name: subjectName,
-          description: this.data.subject.description || 'null',
-          iconUrl: this.data.subject.iconUrl || 'null'
-        };
-
-        const subject: any = await lastValueFrom(
-          this.service.createSubject(this.data.examId, subjectPayload)
-        );
-
-        if (!subject || !subject.id) {
-          alert('Subject creation failed');
-          return;
-        }
-
-        subjectId = subject.id;
-      }
-
       const coursePayload: any = {
         title: this.data.title,
         description: this.data.description,
@@ -172,15 +137,10 @@ export class CreateCourseComponent implements OnInit {
         validityDays: days,
         examId: this.data.examId,
         courseTypeId: Number(this.data.courseTypeId),
-        teacherId: this.data.teachers?.length ? this.data.teachers[0].id : null,
+        subjectId: this.data.subjectId,
+        teacherId: this.data.teacherId || null, // optional
         isActive: 0
       };
-
-      // ✅ add subjectId only when it exists
-      if (subjectId !== null) {
-        coursePayload.subjectId = subjectId;
-      }
-
 
       await lastValueFrom(
         this.service.createCourse(coursePayload)

@@ -1,0 +1,12 @@
+<div *ngIf="isOpen" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+  <div class="bg-white rounded-xl w-[450px] p-5" (click)="$event.stopPropagation()">
+
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="font-bold text-lg">{{ title }}</h2>
+      <button (click)="closeModal()">✖</button>
+    </div>
+
+    <ng-content></ng-content>
+
+  </div>
+</div>

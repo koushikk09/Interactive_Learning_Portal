@@ -1,0 +1,38 @@
+<div class="p-6">
+
+  <div class="flex justify-between mb-4">
+    <h1 class="text-xl font-bold">Chapters</h1>
+
+    <button (click)="openAdd()"
+      class="bg-green-600 text-white px-4 py-2 rounded">
+      Add Chapter
+    </button>
+  </div>
+
+  <!-- Chapter List -->
+  <div *ngFor="let c of chapters()" 
+       class="border p-3 mb-2 rounded flex justify-between items-center">
+
+    <div>
+      <div class="font-medium">{{ c.name }}</div>
+      <div class="text-sm text-gray-500">Order: {{ c.displayOrder }}</div>
+    </div>
+
+    <div class="space-x-3">
+      <button (click)="openEdit(c)" class="text-blue-600">Edit</button>
+      <button (click)="delete(c.id)" class="text-red-500">Delete</button>
+    </div>
+
+  </div>
+
+  <!-- Dialog -->
+  <app-chapter-dialog
+    [isOpen]="showDialog()"
+    [topicId]="topicId"
+    [chapter]="selectedChapter()"
+    [existingVideo]="existingVideo"
+    (close)="showDialog.set(false)"
+    (save)="save($event)">
+  </app-chapter-dialog>
+
+</div>

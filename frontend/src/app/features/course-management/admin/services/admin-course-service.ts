@@ -30,12 +30,14 @@ export class AdminCourseService {
 
   // ================= UPDATE (EDIT) =================
   updateCourse(course: any): Observable<any> {
+    
     return this.http.put(`${this.baseUrl}/${course.id}`, course);
   }
 
   // ================= DELETE =================
   deleteCourse(courseId: number): Observable<any> {
-    return this.http.delete(`${this.baseUrl}/${courseId}`);
+    console.log('Sending delete request to:', `${this.baseUrl}/${courseId}`);
+    return this.http.delete(`${this.baseUrl}/${courseId}`, { responseType: 'text' });
   }
 
   // ================= TEACHERS =================

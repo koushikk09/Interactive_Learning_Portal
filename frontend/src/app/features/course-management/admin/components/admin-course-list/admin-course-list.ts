@@ -109,22 +109,55 @@ export class AdminCourseListComponent implements OnInit {
 
   // ================= EDIT =================
   editCourse(course: Course) {
+    console.log('editCourse called for course:', course);
+
+    // Set basic course data immediately
+    this.selectedCourse = {
+      ...course,
+      examName: 'Loading...',
+      subjectName: 'Loading...',
+      teacherName: 'Loading...'
+    };
+
+    // Open dialog immediately
+    this.showEditDialog = true;
+    console.log('showEditDialog set to true');
+
+    // Then load additional data
     const exam = this.exams.find(e => e.id === course.examId);
+    console.log('Found exam:', exam);
 
     this.courseService.getSubjectsByExam(course.examId)
-      .subscribe((subjects: any[]) => {
+      .subscribe({
+        next: (subjects: any[]) => {
+          console.log('Subjects received:', subjects);
 
-        const subject = subjects.find(s => s.id === course.subjectId);
-        const teacher = this.teachers.find(t => t.id === course.teacherId);
+          const subject = subjects.find(s => s.id === course.subjectId);
+          const teacher = this.teachers.find(t => t.id === course.teacherId);
 
-        this.selectedCourse = {
-          ...course,
-          examName: exam?.name || 'N/A',
-          subjectName: subject?.name || 'N/A',
-          teacherName: teacher?.fullName || 'N/A'
-        };
+          console.log('Found subject:', subject);
+          console.log('Found teacher:', teacher);
 
-        this.showEditDialog = true;
+          // Update the selectedCourse with loaded data
+          this.selectedCourse = {
+            ...course,
+            examName: exam?.name || 'N/A',
+            subjectName: subject?.name || 'N/A',
+            teacherName: teacher?.fullName || 'N/A'
+          };
+
+          console.log('Updated selectedCourse:', this.selectedCourse);
+        },
+        error: (err) => {
+          console.error('Failed to load subjects for edit:', err);
+          // Update with fallback data
+          this.selectedCourse = {
+            ...course,
+            examName: exam?.name || 'N/A',
+            subjectName: 'Error loading',
+            teacherName: 'Error loading'
+          };
+        }
       });
   }
 
@@ -179,25 +212,28 @@ export class AdminCourseListComponent implements OnInit {
   }
 
   togglePublish(course: Course) {
-  const updatedCourse = {
-    ...course,
-    isActive: !course.isActive
-  };
+    console.log('togglePublish called for course:', course);
+    const updatedCourse = {
+      ...course,
+      isActive: !course.isActive
+    };
+    console.log('Updated course:', updatedCourse);
 
-  this.courseService.updateCourse(updatedCourse).subscribe({
-    next: () => {
-      // ✅ Optimistic UI update (no reload needed)
-      this.courses.update(list =>
-        list.map(c =>
-          c.id === course.id ? { ...c, isActive: !c.isActive } : c
-        )
-      );
-    },
-    error: (err) => {
-      console.error('Publish toggle failed', err);
-    }
-  });
-}
+    this.courseService.updateCourse(updatedCourse).subscribe({
+      next: () => {
+        console.log('Publish toggle successful');
+        // ✅ Optimistic UI update (no reload needed)
+        this.courses.update(list =>
+          list.map(c =>
+            c.id === course.id ? { ...c, isActive: !c.isActive } : c
+          )
+        );
+      },
+      error: (err) => {
+        console.error('Publish toggle failed', err);
+      }
+    });
+  }
 
   // ================= OUTSIDE CLICK =================
   @HostListener('document:click', ['$event'])
