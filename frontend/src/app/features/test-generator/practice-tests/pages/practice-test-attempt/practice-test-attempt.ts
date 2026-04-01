@@ -67,7 +67,6 @@ export class PracticeTestAttempt implements OnInit {
   });
 
   totalQuestions = computed(() => this.questions().length);
-
   attemptedCount = computed(() => this.answeredQuestions.size);
 
   progressPercent = computed(() => {
@@ -80,10 +79,7 @@ export class PracticeTestAttempt implements OnInit {
   });
 
   isFirstQuestion = computed(() => this.currentQuestionIndex() === 0);
-
-  isLastQuestion = computed(
-    () => this.currentQuestionIndex() === this.questions().length - 1,
-  );
+  isLastQuestion = computed(() => this.currentQuestionIndex() === this.questions().length - 1);
 
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
@@ -231,9 +227,6 @@ export class PracticeTestAttempt implements OnInit {
         this.response.id,
       )
       .subscribe({
-        next: () => {
-          // Local UI state already reveals the answer immediately.
-        },
         error: err => {
           console.error('Failed to save answer:', err);
           this.submittedQuestions.delete(question.questionId);

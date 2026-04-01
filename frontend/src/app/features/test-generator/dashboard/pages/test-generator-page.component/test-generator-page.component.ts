@@ -41,8 +41,8 @@ export class TestGeneratorPageComponent implements OnInit {
   recentTestsError = signal('');
 
   constructor(
-    private route: ActivatedRoute,
-    private examsService: ExamsService,
+    private readonly route: ActivatedRoute,
+    private readonly examsService: ExamsService,
   ) {
     effect(() => {
       this.loadRecentTests(this.selectedTab());
@@ -73,11 +73,13 @@ export class TestGeneratorPageComponent implements OnInit {
     this.recentTestsError.set('');
 
     this.getRecentAttemptsForTab(tab)
-      .pipe(finalize(() => {
-        if (token === this.requestToken) {
-          this.recentTestsLoading.set(false);
-        }
-      }))
+      .pipe(
+        finalize(() => {
+          if (token === this.requestToken) {
+            this.recentTestsLoading.set(false);
+          }
+        }),
+      )
       .subscribe({
         next: attempts => {
           if (token !== this.requestToken) {
@@ -121,7 +123,9 @@ export class TestGeneratorPageComponent implements OnInit {
       return {
         id: attempt.attemptId,
         title,
-        details: `${questionCount} question${questionCount === 1 ? '' : 's'} | ${this.formatRelativeTime(attempt.completedAt)}`,
+        details: `${questionCount} question${questionCount === 1 ? '' : 's'} | ${this.formatRelativeTime(
+          attempt.completedAt,
+        )}`,
         scoreLabel,
       };
     });
@@ -131,6 +135,7 @@ export class TestGeneratorPageComponent implements OnInit {
     if (!attempt.testName) {
       return `Test #${attempt.testId}`;
     }
+
     return attempt.testName;
   }
 
