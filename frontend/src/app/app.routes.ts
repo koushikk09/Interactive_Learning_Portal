@@ -102,28 +102,12 @@ export const routes: Routes = [
         .then(m => m.StudentLiveRoomComponent)
   },
   {
-    path: 'student/live-sessions/quiz/:classId',
-    canActivate: [liveClassesSessionGuard],
-    data: { expectedRole: 'student' },
-    loadComponent: () =>
-      import('./features/live-classes/components/quiz/student-quiz/student-quiz.component')
-        .then(m => m.StudentQuizComponent)
-  },
-  {
     path: 'instructor/live-sessions/live-room/:id',
     canActivate: [liveClassesSessionGuard],
     data: { expectedRole: 'teacher' },
     loadComponent: () =>
       import('./features/live-classes/components/live-room/teacher-live-room/teacher-live-room.component')
         .then(m => m.TeacherLiveRoomComponent)
-  },
-  {
-    path: 'instructor/live-sessions/quiz/:classId',
-    canActivate: [liveClassesSessionGuard],
-    data: { expectedRole: 'teacher' },
-    loadComponent: () =>
-      import('./features/live-classes/components/quiz/teacher-quiz/teacher-quiz.component')
-        .then(m => m.TeacherQuizComponent)
   },
   {
     path: 'instructor/live-sessions/view-details/:id',

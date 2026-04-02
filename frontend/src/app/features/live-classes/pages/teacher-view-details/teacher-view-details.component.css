@@ -1,5 +1,1 @@
-/*
- * Author: Renikunta Shivani
- * Description: Keeps the teacher view details component visible as a block-level page container.
- */
 :host { display: block; }

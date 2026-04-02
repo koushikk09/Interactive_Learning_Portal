@@ -1,11 +1,7 @@
-﻿/**
- * Author: Renikunta Shivani
- * Description: Manages the live class room experience with media, chat, polls, participants, and recording.
- */
-import { isPlatformBrowser } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectorRef,
-  Directive,
+  Component,
   ElementRef,
   NgZone,
   OnDestroy,
@@ -14,22 +10,28 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  AlertCircle,
   BarChart3,
   Clock,
   Hand,
+  LucideAngularModule,
+  Mic,
+  MicOff,
   MessageCircle,
-  MessageCircleMore,
   PhoneOff,
+  Play,
+  Volume2,
+  VolumeX,
+  ScreenShare,
   Send,
   Smile,
-  SmilePlus,
+  Square,
   Users,
-  UsersRound,
   Video,
+  VideoOff,
   X,
 } from 'lucide-angular';
 import {
@@ -43,11 +45,9 @@ import {
   Room,
   RoomEvent,
   Track,
-} from 'livekit-client';
-import { LiveSessionService, LiveClass, LiveKitTokenRequest, Poll } from '../../services/live-session.service';
+} from '../../services/zego-client-shim';
+import { LiveSessionService, LiveClass, Poll, ZegoRoomAccessResponse } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
-import { ProfileService } from '../../../dashboards/profile/profile.service';
-import { environment } from '../../../../../environments/environment';
 
 type SessionPhase = 'CREATED' | 'LOBBY' | 'LIVE' | 'ENDED';
 
@@ -56,7 +56,6 @@ interface Participant {
   userID: string;
   userName: string;
   host: boolean;
-  raisedHand: boolean;
 }
 
 interface ChatItem {
@@ -78,48 +77,49 @@ interface RealtimePacket {
 }
 
 type RoomPanel = 'poll' | 'chat' | 'participants' | 'none';
-type LocalPublicationStub<TTrack> = { track: TTrack };
 
-@Directive()
-export abstract class LiveRoomBase implements OnInit, OnDestroy {
-  // Icon references used by the live room controls and action buttons.
-  readonly vm = this;
+@Component({
+  selector: 'app-live-room',
+  standalone: true,
+  imports: [CommonModule, FormsModule, LucideAngularModule],
+  templateUrl: './live-room.component.html',
+})
+export class LiveRoomComponent implements OnInit, OnDestroy {
   readonly ClockIcon = Clock;
   readonly PollIcon = BarChart3;
   readonly MessageIcon = MessageCircle;
   readonly PeopleIcon = Users;
-  readonly VideoIcon = Video;
-  readonly AlertIcon = AlertCircle;
   readonly HandIcon = Hand;
   readonly SmileIcon = Smile;
-  readonly ReactionPickerIcon = SmilePlus;
-  readonly FooterChatIcon = MessageCircleMore;
-  readonly FooterParticipantsIcon = UsersRound;
   readonly LeaveIcon = PhoneOff;
   readonly SendIcon = Send;
   readonly CloseIcon = X;
+  readonly MicOnIcon = Mic;
+  readonly MicOffIcon = MicOff;
+  readonly CameraOnIcon = Video;
+  readonly CameraOffIcon = VideoOff;
+  readonly ScreenShareIcon = ScreenShare;
+  readonly StartIcon = Play;
+  readonly StopIcon = Square;
+  readonly SpeakerOnIcon = Volume2;
+  readonly SpeakerOffIcon = VolumeX;
 
-  protected abstract readonly pageRole: 'teacher' | 'student';
   @ViewChild('localVideo') localVideo?: ElementRef<HTMLVideoElement>;
   @ViewChild('remoteVideo') remoteVideo?: ElementRef<HTMLVideoElement>;
 
-  // Core live room state for class details, connection status, and session timers.
   liveClass?: LiveClass;
   loadingRoom = true;
   roomError = '';
-  liveKitReady = false;
-  liveKitStatus = 'Checking media server...';
+  zegoReady = false;
+  zegoStatus = 'Checking media server...';
   recordingStatus = '';
   classTimerSeconds = 0;
   subjectName = '';
-  screenSharing = false;
 
   isTeacher = false;
   joined = false;
   sessionPhase: SessionPhase = 'CREATED';
   activePanel: RoomPanel = 'none';
-  showEndClassDialog = false;
-  showReactionPicker = false;
 
   displayName = '';
   roomId = '';
@@ -128,6 +128,9 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
 
   micOn = true;
   cameraOn = true;
+  screenSharing = false;
+  studentAudioEnabled = false;
+  studentAudioBlocked = false;
   availableMics: MediaDeviceInfo[] = [];
   selectedMicDeviceId = '';
 
@@ -139,7 +142,10 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
   private chunks: Blob[] = [];
   private recordingStarted = 0;
 
-  // Live poll form data used by the teacher poll feature.
+  showPollPanel = true;
+  showParticipantsPanel = true;
+  showChatPanel = true;
+
   polls: Poll[] = [];
   question = '';
   optionOne = '';
@@ -147,57 +153,47 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
   optionThree = '';
   pollError = '';
 
-  // Chat messages and reaction feed data for classroom communication.
   chatMessages: ChatItem[] = [];
   chatInput = '';
   reactionFeed: ReactionItem[] = [];
-  readonly quickReactions = ['👍', '👏', '❤️', '😂', '😮'];
-  hasRemoteVideo = false;
+  emojiOptions = ['Like', 'Clap', 'Love', 'Great', 'Celebrate', 'Support'];
 
-  protected readonly route = inject(ActivatedRoute);
-  protected readonly router = inject(Router);
-  protected readonly api = inject(LiveSessionService);
-  protected readonly session = inject(AuthService);
-  protected readonly profileService = inject(ProfileService);
-  protected readonly ngZone = inject(NgZone);
-  protected readonly cdr = inject(ChangeDetectorRef);
-
-  // Browser, identity, timer, and media connection helpers used by the live room.
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   private classId = 0;
   private currentUserId = 0;
-  private currentStudentId = 0;
+  private teacherIdentity = '';
   private wasLiveDuringSession = false;
-  private quizRedirected = false;
   private autoJoinTriggered = false;
   private classTimerId?: ReturnType<typeof setInterval>;
   private pollRefreshTimer?: ReturnType<typeof setInterval>;
 
   private room?: Room;
+  private joinAuth?: ZegoRoomAccessResponse;
   private realtimeSocket?: WebSocket;
-  private pendingRealtimePackets: RealtimePacket[] = [];
-  private realtimeRoomJoined = false;
   private realtimeSocketReconnectTimer?: ReturnType<typeof setTimeout>;
   private localStream?: MediaStream;
   private remoteStream?: MediaStream;
   private localAudioTrack?: LocalAudioTrack;
   private localVideoTrack?: LocalVideoTrack;
-  private localAudioPublication?: LocalTrackPublication | LocalPublicationStub<LocalAudioTrack>;
-  private localVideoPublication?: LocalTrackPublication | LocalPublicationStub<LocalVideoTrack>;
+  private localAudioPublication?: LocalTrackPublication;
+  private localVideoPublication?: LocalTrackPublication;
+  private screenShareTrack?: MediaStreamTrack;
+  private screenShareStream?: MediaStream;
   private deviceChangeHandler?: () => void;
   private recoveringAudioDevice = false;
   private lastKnownMicDeviceId = '';
-  private realtimeSocketId = '';
-  private teacherSocketId = '';
-  private screenShareStream?: MediaStream;
 
-  /**
-   * Purpose: Validates the session and loads the live room data.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
+  constructor(
+    private readonly route: ActivatedRoute,
+    private readonly router: Router,
+    private readonly api: LiveSessionService,
+    private readonly session: AuthService,
+    private readonly ngZone: NgZone,
+    private readonly cdr: ChangeDetectorRef,
+  ) {}
+
   ngOnInit(): void {
     const user = this.session.getSession();
     if (!user) {
@@ -212,21 +208,15 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     const query = this.route.snapshot.queryParamMap;
     const autoJoin = (query.get('autojoin') || '').toLowerCase();
     this.autoJoin = autoJoin === '1' || autoJoin === 'true' || autoJoin === 'yes';
-    const profileName = this.profileService.getProfile()?.fullName?.trim() || '';
-    this.displayName = (user.userName || '').trim() || profileName || (this.isTeacher ? 'Teacher' : 'Student');
+    this.displayName = (user.userName || '').trim() || (this.isTeacher ? 'Teacher' : 'Student');
     this.currentUserId = Number(user.userId) || 0;
-    this.currentStudentId = Number(sessionStorage.getItem('studentId')) || 0;
-    if (profileName && profileName !== user.userName) {
-      this.session.setSession({
-        ...user,
-        userName: profileName,
-      });
-    }
 
     this.api.getClassById(this.classId).subscribe({
       next: (cls) => {
         this.liveClass = cls;
         this.roomId = this.resolveRoomId(cls.meetingLink, cls.id);
+        const teacherId = this.resolveTeacherId(String(this.currentUserId || 'teacher'));
+        this.teacherIdentity = `teacher-${teacherId}`;
         this.subjectName = '';
         if (Number(cls.subjectId) > 0) {
           this.loadSubjectName(Number(cls.subjectId));
@@ -242,10 +232,13 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
         }
         this.loadingRoom = false;
         this.connectRealtimeSocket();
-        void this.checkLiveKitReadiness();
-        void this.autoJoinIfNeeded();
+        void this.checkZegoReadiness().then(() => this.autoJoinIfNeeded());
         this.refreshPolls();
         this.startPollAutoRefresh();
+        if (!this.isTeacher) {
+          this.studentAudioEnabled = false;
+          this.studentAudioBlocked = false;
+        }
       },
       error: () => {
         this.loadingRoom = false;
@@ -254,20 +247,10 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Purpose: Cleans up the live room when the page is destroyed.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   ngOnDestroy(): void {
     this.leaveRoom(false);
   }
 
-  /**
-   * Purpose: Gets the class timer label shown in the live room.
-   * Inputs: None.
-   * Output: Returns string.
-   */
   get classTimerLabel(): string {
     const hours = Math.floor(this.classTimerSeconds / 3600).toString().padStart(2, '0');
     const minutes = Math.floor((this.classTimerSeconds % 3600) / 60).toString().padStart(2, '0');
@@ -275,32 +258,10 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     return `${hours}:${minutes}:${seconds}`;
   }
 
-  /**
-   * Purpose: Gets the room subtitle shown in the live room.
-   * Inputs: None.
-   * Output: Returns string.
-   */
   get roomSubtitle(): string {
     return this.subjectName || (this.isTeacher ? 'Teacher room' : 'Student room');
   }
 
-  /**
-   * Purpose: Gets whether the host overlay should be visible.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
-  get showHostOverlay(): boolean {
-    if (this.isTeacher && this.screenSharing) {
-      return false;
-    }
-    return !this.hasActiveStageVideo();
-  }
-
-  /**
-   * Purpose: Gets the active panel title shown in the live room.
-   * Inputs: None.
-   * Output: Returns string.
-   */
   get activePanelTitle(): string {
     switch (this.activePanel) {
       case 'poll':
@@ -314,11 +275,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Gets the active panel subtitle shown in the live room.
-   * Inputs: None.
-   * Output: Returns string.
-   */
   get activePanelSubtitle(): string {
     switch (this.activePanel) {
       case 'poll':
@@ -326,351 +282,137 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       case 'chat':
         return 'Recent classroom messages';
       case 'participants':
-        return `Participants (${this.participants.length})`;
+        return 'Who is in the room now';
       default:
         return '';
     }
   }
 
-  /**
-   * Purpose: Gets the current poll shown in the live room.
-   * Inputs: None.
-   * Output: Returns Poll | undefined.
-   */
   get currentPoll(): Poll | undefined {
     return this.polls.find((poll) => poll.active) ?? this.polls[0];
   }
 
-  /**
-   * Purpose: Gets the is side panel active shown in the live room.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
   get isSidePanelActive(): boolean {
-    return this.activePanel === 'chat'
-      || this.activePanel === 'participants'
-      || this.activePanel === 'poll';
+    return this.activePanel === 'chat' || this.activePanel === 'participants';
   }
 
-  /**
-   * Purpose: Gets the show floating poll shown in the live room.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
   get showFloatingPoll(): boolean {
     if (!this.currentPoll && !this.isTeacher) {
       return false;
     }
-    if (this.isTeacher) return false;
+    if (this.isTeacher) {
+      return this.activePanel === 'poll';
+    }
     return !this.isSidePanelActive;
   }
 
-  /**
-   * Purpose: Gets the is realtime connected shown in the live room.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
   get isRealtimeConnected(): boolean {
     return this.realtimeSocket?.readyState === WebSocket.OPEN;
   }
 
-  /**
-   * Purpose: Gets whether the websocket is connected and joined to the class room.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
-  get isRealtimeReady(): boolean {
-    return this.isRealtimeConnected && this.realtimeRoomJoined;
-  }
-
-  /**
-   * Purpose: Gets whether the teacher broadcast is live.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
-  get isBroadcastLive(): boolean {
-    return this.sessionPhase === 'LIVE';
-  }
-
-  /**
-   * Purpose: Gets whether the student reaction controls should be enabled.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
-  get canUseStudentReactions(): boolean {
-    return !this.isTeacher && this.joined && this.isBroadcastLive;
-  }
-
-  /**
-   * Purpose: Gets the teacher primary action label shown in the studio controls.
-   * Inputs: None.
-   * Output: Returns string.
-   */
-  get teacherPrimaryActionLabel(): string {
-    return this.isBroadcastLive ? 'End Class' : 'Start Class';
-  }
-
-  /**
-   * Purpose: Gets the teacher stage source label for the control dock.
-   * Inputs: None.
-   * Output: Returns string.
-   */
-  get teacherStageSourceLabel(): string {
-    return this.screenSharing ? 'Screen' : 'Camera';
-  }
-
-  /**
-   * Purpose: Gets the active student count for teacher summaries and dialog content.
-   * Inputs: None.
-   * Output: Returns number.
-   */
-  get activeStudentCount(): number {
-    return this.participants.filter((participant) => !participant.host).length;
-  }
-
-  /**
-   * Purpose: Gets the class title shown in the teacher end-class dialog.
-   * Inputs: None.
-   * Output: Returns string.
-   */
-  get endClassDialogTitle(): string {
-    return this.liveClass?.title?.trim() || 'Live Session';
-  }
-
-  /**
-   * Purpose: Gets the status label shown in the teacher end-class dialog.
-   * Inputs: None.
-   * Output: Returns string.
-   */
-  get endClassDialogStatusLabel(): string {
-    return this.isBroadcastLive ? 'Live' : 'Ready';
-  }
-
-  /**
-   * Purpose: Gets whether the current user has an active raised-hand state.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
-  get hasRaisedHand(): boolean {
-    const userId = this.resolveUserId();
-    const name = this.normalizeParticipantName(this.displayName);
-    return this.participants.some((participant) => {
-      if (!participant.raisedHand) {
-        return false;
-      }
-      const sameUser = !!userId && this.normalizeParticipantUserId(participant.userID) === userId;
-      const sameName = !!name && this.normalizeParticipantName(participant.userName) === name;
-      return sameUser || sameName;
-    });
-  }
-
-  /**
-   * Purpose: Gets the latest emoji reactions shown in the room overlay.
-   * Inputs: None.
-   * Output: Returns ReactionItem[].
-   */
-  get visibleReactionFeed(): ReactionItem[] {
-    return this.reactionFeed
-      .filter((item) => item.emoji !== 'Raise Hand' && item.emoji !== 'Lower Hand')
-      .slice(0, 4);
-  }
-
-  /**
-   * Purpose: Checks whether any active video is showing on the stage.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
-  private hasActiveStageVideo(): boolean {
-    const remoteTracks = this.remoteStream?.getVideoTracks?.() ?? [];
-    if (remoteTracks.some((track) => track.readyState === 'live' && track.enabled !== false)) {
-      return true;
-    }
-
-    if (this.isTeacher) {
-      const localTrack = this.localVideoTrack?.mediaStreamTrack;
-      if (localTrack && localTrack.readyState === 'live' && localTrack.enabled !== false) {
-        return true;
-      }
-      const localStreamTrack = this.localStream?.getVideoTracks?.()
-        .find((track) => track.readyState === 'live' && track.enabled !== false);
-      if (localStreamTrack) {
-        return true;
-      }
-    }
-
-    const stage = this.remoteVideo?.nativeElement;
-    if (stage?.srcObject instanceof MediaStream) {
-      const tracks = stage.srcObject.getVideoTracks();
-      if (tracks.some((track) => track.readyState === 'live' && track.enabled !== false)) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  /**
-   * Purpose: Handles toggling the poll panel in the live room UI.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   togglePollPanel(): void {
-    this.showReactionPicker = false;
-    this.activePanel = this.activePanel === 'poll' ? 'none' : 'poll';
+    this.activePanel = 'poll';
   }
 
-  /**
-   * Purpose: Handles toggling the participants panel in the live room UI.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   toggleParticipantsPanel(): void {
-    this.showReactionPicker = false;
     this.activePanel = this.activePanel === 'participants' ? (this.isTeacher ? 'poll' : 'none') : 'participants';
   }
 
-  /**
-   * Purpose: Handles toggling the chat panel in the live room UI.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   toggleChatPanel(): void {
-    this.showReactionPicker = false;
     this.activePanel = this.activePanel === 'chat' ? (this.isTeacher ? 'poll' : 'none') : 'chat';
   }
 
-  /**
-   * Purpose: Resets the live room side panel to its default state.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   resetPanel(): void {
-    this.showReactionPicker = false;
-    this.activePanel = 'none';
+    this.activePanel = this.isTeacher ? 'poll' : 'none';
   }
 
-  /**
-   * Purpose: Handles toggling the student reaction tray.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  toggleReactionPicker(): void {
-    if (this.isTeacher || !this.joined) {
-      return;
-    }
-
-    this.showReactionPicker = !this.showReactionPicker;
-  }
-
-  /**
-   * Purpose: Handles joining the live room and media services.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   async joinRoom(): Promise<void> {
     if (!this.isBrowser) {
-      this.roomError = 'Browser runtime is required for the live classroom.';
+      this.roomError = 'Browser runtime is required for SFU room connection.';
       return;
     }
-    const tokenRequest = this.buildLiveKitTokenRequest();
-    if (!tokenRequest) {
+    this.connectRealtimeSocket();
+
+    const userName = (this.displayName || '').trim() || (this.isTeacher ? 'Teacher' : 'Student');
+    const roomId = this.resolveRoomId(this.roomId || this.liveClass?.meetingLink, this.classId);
+    const userId = this.resolveUserId();
+    if (!userId) {
       this.roomError = 'Authenticated user details are missing. Please login again.';
       return;
     }
 
-    this.displayName = tokenRequest.userName;
-    this.roomId = tokenRequest.roomId;
-    const activeSession = this.session.getSession();
-    if (activeSession && activeSession.userName !== tokenRequest.userName) {
-      this.session.setSession({
-        ...activeSession,
-        userName: tokenRequest.userName,
-      });
-    }
-    this.joined = false;
-    this.roomError = '';
-    this.realtimeSocketId = '';
-    this.teacherSocketId = '';
-    this.realtimeRoomJoined = false;
-    this.connectRealtimeSocket();
-    if (this.isRealtimeConnected) {
-      this.sendRealtimeJoin();
-    }
+    this.displayName = userName;
+    this.roomId = roomId;
 
     try {
-
+      const auth = await firstValueFrom(
+        this.api.getZegoRoomAccess({
+          classId: this.classId,
+          roomId,
+          userId,
+          userName,
+          role: this.isTeacher ? 'teacher' : 'student',
+        }),
+      );
+      await this.connectRoom(auth);
       if (this.isTeacher) {
-        await this.ensureLocalMedia().catch(() => {});
-      }
-      const liveKit = await firstValueFrom(this.api.getLiveKitToken(tokenRequest));
-      if (!liveKit?.url || !liveKit?.token) {
-        throw new Error('Unable to prepare the live room connection.');
-      }
-      await this.connectRoom(liveKit.url, liveKit.token);
-      this.liveKitReady = true;
-      this.liveKitStatus = 'Live room connected';
-      this.joined = true;
-      if (!this.isTeacher) {
+        await this.ensureLocalMedia();
+        if (this.sessionPhase === 'LIVE') {
+          await this.publishLocalTracks();
+        }
+      } else {
         await this.room?.startAudio().catch(() => {});
       }
-      this.syncStudentJoin();
-      if (this.isRealtimeConnected) {
-        this.sendRealtimeJoin();
+      this.joined = true;
+      this.roomError = '';
+
+      if (!this.isTeacher) {
+        this.api.markAttendance({
+          liveClassId: this.classId,
+          studentId: this.currentUserId || 0,
+          status: 'PRESENT',
+        }).subscribe();
       }
 
       this.registerMediaDeviceListener();
       await this.refreshAudioInputDevices();
-
-      if (this.isTeacher && this.sessionPhase === 'LIVE') {
-        await this.publishLocalTracks();
-        await this.publishRealtime({
-          type: 'broadcast-status',
-          payload: { started: true },
-        });
-      }
-
       this.refreshParticipants();
+      if (!this.isTeacher) {
+        await this.tryEnableStudentAudio(false);
+      }
       this.cdr.detectChanges();
     } catch (error: any) {
-      this.joined = false;
-      this.room?.disconnect();
-      this.room = undefined;
-      const raw = String(error?.error?.message || error?.message || '');
-      this.roomError = raw || 'Unable to join the live classroom.';
+      const raw = String(error?.message || '');
+      if (/failed to fetch|could not establish signal connection/i.test(raw)) {
+        if (!this.joined) {
+          this.roomError = 'ZegoCloud room server is not reachable. Check the ZegoCloud SDK settings and try again.';
+        } else {
+          this.zegoStatus = 'Media server not reachable';
+        }
+      } else {
+        if (!this.joined) {
+          this.roomError = raw || 'Unable to join SFU room.';
+        } else {
+          this.zegoStatus = raw || 'Unable to join room.';
+        }
+      }
     }
   }
 
-  /**
-   * Purpose: Checks whether the LiveKit media server is reachable.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
-  async checkLiveKitReadiness(): Promise<void> {
-    const tokenRequest = this.buildLiveKitTokenRequest();
-    if (!tokenRequest) {
-      this.liveKitReady = false;
-      this.liveKitStatus = 'Live room details are incomplete';
-      return;
-    }
-
+  async checkZegoReadiness(): Promise<void> {
     try {
-      const status = await firstValueFrom(this.api.getLiveKitToken(tokenRequest));
-      this.liveKitReady = !!status?.url && !!status?.token;
-      this.liveKitStatus = this.liveKitReady ? 'Live room connection ready' : 'Live room token unavailable';
-      if (this.liveKitReady && this.roomError.toLowerCase().includes('livekit')) {
+      const status = await firstValueFrom(this.api.getZegoHealth());
+      this.zegoReady = !!status?.configured;
+      this.zegoStatus = status?.message || (this.zegoReady ? 'ZegoCloud ready' : 'ZegoCloud unavailable');
+      if (this.zegoReady && this.roomError.toLowerCase().includes('zego')) {
         this.roomError = '';
       }
-    } catch (error: any) {
-      this.liveKitReady = false;
-      this.liveKitStatus = String(error?.error?.message || error?.message || 'Live room connection unavailable');
+    } catch {
+      this.zegoReady = false;
+      this.zegoStatus = 'ZegoCloud unavailable';
     }
   }
 
-  /**
-   * Purpose: Starts the  broadcast feature.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   async startBroadcast(): Promise<void> {
     if (!this.isTeacher || !this.joined) return;
     try {
@@ -692,18 +434,10 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Stops the  broadcast feature.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   stopBroadcast(): void {
     if (!this.isTeacher || !this.joined) return;
     if (this.recording) {
       this.stopRecording();
-    }
-    if (this.screenSharing) {
-      void this.stopScreenShare();
     }
     this.sessionPhase = 'LOBBY';
     this.stopClassTimer(true);
@@ -715,16 +449,10 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       next: (updated) => {
         this.liveClass = updated;
         this.unpublishLocalVideoTracks();
-        this.navigateToQuizIfNeeded('teacher');
       },
     });
   }
 
-  /**
-   * Purpose: Handles toggling the mic in the live room UI.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   async toggleMic(): Promise<void> {
     if (!this.joined) return;
 
@@ -749,18 +477,16 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     this.micOn = !enabled;
   }
 
-  /**
-   * Purpose: Handles toggling the camera in the live room UI.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   async toggleCamera(): Promise<void> {
     if (!this.isTeacher || !this.joined) return;
+    if (this.screenSharing) {
+      await this.stopScreenShare();
+    }
     await this.ensureLocalMedia();
     if (!this.localVideoTrack) {
       const track = this.localStream?.getVideoTracks()[0];
-      if (track) {
-        await this.replaceLocalVideoTrack(track);
+      if (track && this.room) {
+        await this.replaceOutgoingVideoTrack(track);
       }
     }
     if (!this.localVideoTrack) return;
@@ -769,13 +495,12 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     this.cameraOn = !enabled;
   }
 
-  /**
-   * Purpose: Starts or stops teacher screen sharing and pushes the selected stage to students.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   async toggleScreenShare(): Promise<void> {
     if (!this.isTeacher || !this.joined) return;
+    if (!this.isBrowser || !navigator?.mediaDevices?.getDisplayMedia) {
+      this.roomError = 'Screen share is not supported in this browser.';
+      return;
+    }
     if (this.screenSharing) {
       await this.stopScreenShare();
       return;
@@ -784,46 +509,41 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: {
+          width: { ideal: 1280, max: 1920 },
+          height: { ideal: 720, max: 1080 },
           frameRate: { ideal: 30, max: 30 },
         },
         audio: false,
       });
-      const screenTrack = stream.getVideoTracks()[0];
-      if (!screenTrack) {
+      const track = stream.getVideoTracks()[0];
+      if (!track) {
+        this.roomError = 'Unable to start screen share.';
         return;
       }
 
-      this.screenShareStream?.getTracks().forEach((track) => track.stop());
       this.screenShareStream = stream;
+      this.screenShareTrack = track;
       this.screenSharing = true;
-      screenTrack.addEventListener('ended', () => {
-        if (this.screenSharing) {
+      track.onended = () => {
+        this.ngZone.run(() => {
           void this.stopScreenShare();
-        }
-      });
-      await this.replaceLocalVideoTrack(screenTrack);
+          this.cdr.detectChanges();
+        });
+      };
+
+      await this.replaceOutgoingVideoTrack(track);
       this.roomError = '';
     } catch {
-      this.roomError = 'Screen share was cancelled or blocked.';
+      this.roomError = 'Screen share permission denied.';
     }
   }
 
-  /**
-   * Purpose: Handles change mic device.
-   * Inputs: deviceId - Value passed into this function.
-   * Output: Returns Promise<void>.
-   */
   async changeMicDevice(deviceId: string): Promise<void> {
     const next = (deviceId || '').trim();
     if (!next || !this.joined) return;
     await this.switchMicrophoneDevice(next);
   }
 
-  /**
-   * Purpose: Starts the  recording feature.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   async startRecording(): Promise<void> {
     if (!this.isTeacher || this.recording || !this.joined || this.sessionPhase !== 'LIVE') return;
     this.chunks = [];
@@ -910,11 +630,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Stops the  recording feature.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   stopRecording(): void {
     if (!this.recording || !this.recorder) return;
     const recorder = this.recorder;
@@ -933,65 +648,29 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Handles sending the chat feature.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   sendChat(): void {
     const text = this.chatInput.trim();
-    if (!text) return;
+    if (!text || !this.isRealtimeConnected || this.sessionPhase !== 'LIVE') return;
 
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const nextMessage: ChatItem = {
-      id,
-      userName: this.displayName || (this.isTeacher ? 'Teacher' : 'Student'),
-      text,
-      at: Date.now(),
-    };
-    this.chatMessages = [...this.chatMessages, nextMessage].slice(-200);
-    this.chatInput = '';
-    const packet: RealtimePacket = {
+    this.chatMessages = [
+      ...this.chatMessages,
+      { id, userName: this.displayName, text, at: Date.now() },
+    ].slice(-200);
+    void this.publishRealtime({
       type: 'chat-message',
       payload: {
         id,
-        userName: nextMessage.userName,
-        text: nextMessage.text,
-        at: nextMessage.at,
-      },
-    };
-
-    void this.publishRealtime(packet);
-  }
-
-  /**
-   * Purpose: Toggles the raised-hand state for the current participant.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  toggleRaisedHand(): void {
-    if (!this.joined || this.sessionPhase !== 'LIVE') return;
-    this.showReactionPicker = false;
-    const nextRaisedHand = !this.hasRaisedHand;
-    this.setRaisedHandState(this.resolveUserId() ?? '', this.displayName, nextRaisedHand);
-    void this.publishRealtime({
-      type: 'reaction',
-      payload: {
         userName: this.displayName,
-        emoji: nextRaisedHand ? 'Raise Hand' : 'Lower Hand',
+        text,
         at: Date.now(),
       },
     });
+    this.chatInput = '';
   }
 
-  /**
-   * Purpose: Handles sending the reaction feature.
-   * Inputs: emoji - Value passed into this function.
-   * Output: Does not return a value.
-   */
   sendReaction(emoji: string): void {
-    if (!this.joined || this.sessionPhase !== 'LIVE') return;
-    this.showReactionPicker = false;
+    if (!this.isRealtimeConnected || this.sessionPhase !== 'LIVE') return;
     void this.publishRealtime({
       type: 'reaction',
       payload: {
@@ -1002,37 +681,19 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Purpose: Copies the student link value.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   copyStudentLink(): void {
     if (!this.liveClass) return;
-    const link = `${window.location.origin}/student/live-sessions/live-room/${this.liveClass.id}?autojoin=1`;
+    const link = `${window.location.origin}/live/${this.liveClass.id}/student`;
     navigator.clipboard?.writeText(link);
   }
 
-  /**
-   * Purpose: Refreshes the polls data.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   refreshPolls(): void {
-    this.api.getPollsByClass(this.classId, this.isTeacher ? 'teacher' : 'student').subscribe({
-      next: (list) => {
-        this.polls = list ?? [];
-        this.pollError = '';
-      },
+    this.api.getPollsByClass(this.classId).subscribe({
+      next: (list) => (this.polls = list ?? []),
       error: () => (this.pollError = 'Unable to load polls.'),
     });
   }
 
-  /**
-   * Purpose: Creates the  poll item.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   createPoll(): void {
     this.pollError = '';
     if (!this.isTeacher || !this.isPollsActive()) return;
@@ -1063,156 +724,58 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       error: (err) => {
         this.pollError = err?.error?.message || 'Unable to create poll.';
       },
-      complete: () => {
-        this.refreshPolls();
-      },
     });
   }
 
-  /**
-   * Purpose: Submits a vote for the selected poll option.
-   * Inputs: pollId - Value passed into this function. option - Value passed into this function.
-   * Output: Does not return a value.
-   */
   vote(pollId: number, option: string): void {
-    const poll = this.polls.find((item) => item.id === pollId);
     if (this.isTeacher) return;
-    if (this.sessionPhase !== 'LIVE') {
-      this.pollError = 'Polling is available only while the class is live.';
-      return;
-    }
-    if (!poll?.active) {
-      this.pollError = 'This poll is closed.';
-      return;
-    }
-    const studentId = Number(this.currentStudentId) || 0;
-    const payload = studentId > 0 ? { option, studentId } : { option };
-    this.api.votePoll(pollId, payload).subscribe({
+    if (!this.currentUserId) return;
+    this.api.votePoll(pollId, { studentId: this.currentUserId, option }).subscribe({
       next: (updated) => {
         this.replacePoll(updated);
-        this.pollError = '';
         void this.publishRealtime({
           type: 'poll-updated',
           payload: { poll: updated },
         });
       },
-      error: (err) => {
-        this.pollError = err?.error?.message || 'Unable to submit your vote.';
-      },
-      complete: () => {
-        this.refreshPolls();
-      },
     });
   }
 
-  /**
-   * Purpose: Closes the selected poll.
-   * Inputs: pollId - Value passed into this function.
-   * Output: Does not return a value.
-   */
   closePoll(pollId: number): void {
     if (!this.isTeacher) return;
     this.api.closePoll(pollId).subscribe({
       next: (updated) => {
         this.replacePoll(updated);
-        this.pollError = '';
         void this.publishRealtime({
           type: 'poll-updated',
           payload: { poll: updated },
         });
       },
-      error: (err) => {
-        this.pollError = err?.error?.message || 'Unable to close poll.';
-      },
-      complete: () => {
-        this.refreshPolls();
-      },
     });
   }
 
-  /**
-   * Purpose: Handles is polls active.
-   * Inputs: None.
-   * Output: Returns boolean.
-   */
   isPollsActive(): boolean {
     return this.sessionPhase === 'LIVE';
   }
 
-  /**
-   * Purpose: Handles total votes.
-   * Inputs: poll - Value passed into this function.
-   * Output: Returns number.
-   */
   totalVotes(poll: Poll): number {
     return Object.values(poll.votes || {}).reduce((sum, v) => sum + (Number(v) || 0), 0);
   }
 
-  /**
-   * Purpose: Handles option votes.
-   * Inputs: poll - Value passed into this function. option - Value passed into this function.
-   * Output: Returns number.
-   */
   optionVotes(poll: Poll, option: string): number {
     return Number(poll.votes?.[option] || 0);
   }
 
-  /**
-   * Purpose: Handles participant initial.
-   * Inputs: name - Value passed into this function.
-   * Output: Returns string.
-   */
   participantInitial(name: string): string {
-    const parts = String(name || '')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-    if (!parts.length) {
-      return '?';
-    }
-    if (parts.length === 1) {
-      return parts[0].slice(0, 2).toUpperCase();
-    }
-    return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
+    return (name || '?').charAt(0).toUpperCase();
   }
 
-  /**
-   * Purpose: Handles format chat time.
-   * Inputs: value - Value passed into this function.
-   * Output: Returns string.
-   */
   formatChatTime(value: number | string | undefined): string {
     const date = new Date(Number(value || Date.now()));
     if (Number.isNaN(date.getTime())) return '';
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
-  /**
-   * Purpose: Detects whether a chat item continues the previous sender block so the UI can keep messages visually grouped.
-   * Inputs: index - Chat item index in the current list.
-   * Output: Returns boolean.
-   */
-  isChatContinuation(index: number): boolean {
-    if (index <= 0 || index >= this.chatMessages.length) {
-      return false;
-    }
-
-    const current = this.chatMessages[index];
-    const previous = this.chatMessages[index - 1];
-    if (!current || !previous) {
-      return false;
-    }
-
-    const sameUser = this.normalizeParticipantName(current.userName) === this.normalizeParticipantName(previous.userName);
-    const withinFiveMinutes = Math.abs(Number(current.at) - Number(previous.at)) <= 5 * 60 * 1000;
-    return sameUser && withinFiveMinutes;
-  }
-
-  /**
-   * Purpose: Gets the host name shown in the live room.
-   * Inputs: None.
-   * Output: Returns string.
-   */
   get hostName(): string {
     const host = this.participants.find((participant) => participant.host);
     if (this.isTeacher && this.displayName.trim()) {
@@ -1224,11 +787,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     return 'Host';
   }
 
-  /**
-   * Purpose: Gets the host initial shown in the live room.
-   * Inputs: None.
-   * Output: Returns string.
-   */
   get hostInitial(): string {
     const parts = this.hostName.split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {
@@ -1237,94 +795,26 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     return this.participantInitial(this.hostName);
   }
 
-  /**
-   * Purpose: Navigates away from the live room page.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   goBack(): void {
     this.leaveRoom(false);
-    this.router.navigate(this.isTeacher ? ['/instructor', 'live-sessions'] : ['/student', 'live-sessions']);
+    this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
   }
 
-  /**
-   * Purpose: Handles the footer leave/end action so teachers end the class while students simply leave the room.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  handleFooterLeaveAction(): void {
-    if (this.isTeacher) {
-      this.openEndClassDialog();
-      return;
-    }
-    this.leaveRoom();
-  }
-
-  /**
-   * Purpose: Gets the footer leave button label.
-   * Inputs: None.
-   * Output: Returns string.
-   */
-  get footerLeaveLabel(): string {
-    return this.isTeacher && this.isBroadcastLive ? 'End class' : 'Leave room';
-  }
-
-  /**
-   * Purpose: Opens the teacher end-class confirmation dialog.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  openEndClassDialog(): void {
-    if (!this.isTeacher) {
-      return;
-    }
-    this.showEndClassDialog = true;
-  }
-
-  /**
-   * Purpose: Closes the teacher end-class confirmation dialog.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  closeEndClassDialog(): void {
-    this.showEndClassDialog = false;
-  }
-
-  /**
-   * Purpose: Confirms the teacher end-class action from the popup dialog.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  confirmEndClassDialog(): void {
-    this.showEndClassDialog = false;
-    if (this.isBroadcastLive) {
-      this.stopBroadcast();
-      return;
-    }
-    this.leaveRoom();
-  }
-
-  /**
-   * Purpose: Handles leaving the live room and cleaning up connections.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   leaveRoom(navigate = true): void {
     if (this.joined && !this.isTeacher) {
-      this.syncStudentLeave();
+      this.api.markAttendance({
+        liveClassId: this.classId,
+        studentId: this.currentUserId || 0,
+        status: 'ABSENT',
+      }).subscribe();
     }
 
-    this.showEndClassDialog = false;
-    this.showReactionPicker = false;
     this.joined = false;
     this.sessionPhase = 'ENDED';
     this.stopClassTimer(true);
     this.stopPollAutoRefresh();
     if (this.recording) {
       this.stopRecording();
-    }
-    if (this.screenSharing) {
-      void this.stopScreenShare(false);
     }
 
     this.unpublishLocalVideoTracks();
@@ -1334,21 +824,17 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     this.disconnectRealtimeSocket();
     this.room?.disconnect();
     this.room = undefined;
+    this.joinAuth = undefined;
     this.participants = [];
-    this.pendingRealtimePackets = [];
 
     if (navigate) {
-      this.router.navigate(this.isTeacher ? ['/instructor', 'live-sessions'] : ['/student', 'live-sessions']);
+      this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
     }
   }
 
-  /**
-   * Purpose: Connects the  room feature for the live room.
-   * Inputs: url - Value passed into this function. token - Value passed into this function.
-   * Output: Returns Promise<void>.
-   */
-  private async connectRoom(url: string, token: string): Promise<void> {
+  private async connectRoom(auth: ZegoRoomAccessResponse): Promise<void> {
     this.room?.disconnect();
+    this.joinAuth = auth;
     const room = new Room({
       adaptiveStream: false,
       dynacast: false,
@@ -1364,10 +850,10 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       .on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
         this.ngZone.run(() => {
           this.refreshParticipants();
-          if (!this.isTeacher && participant.identity.startsWith('teacher-')) {
+          if (!this.isTeacher && participant.identity === this.teacherIdentity) {
             this.cleanupRemoteVideo();
-            if (this.sessionPhase === 'LIVE' && this.wasLiveDuringSession) {
-              this.navigateToQuizIfNeeded('student');
+            if (this.wasLiveDuringSession) {
+              // No post-live redirect.
             }
           }
           this.cdr.detectChanges();
@@ -1380,14 +866,14 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
           _publication: RemoteTrackPublication,
           participant: RemoteParticipant,
         ) => {
-        this.ngZone.run(() => {
-          if (!this.isTeacher && participant.identity.startsWith('teacher-')) {
-            this.attachRemoteTrack(track);
-          }
-          this.refreshParticipants();
-          this.cdr.detectChanges();
-        });
-      },
+          this.ngZone.run(() => {
+            if (!this.isTeacher && participant.identity.startsWith('teacher-')) {
+              this.attachRemoteTrack(track);
+            }
+            this.refreshParticipants();
+            this.cdr.detectChanges();
+          });
+        },
       )
       .on(
         RoomEvent.TrackUnsubscribed,
@@ -1396,20 +882,14 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
           _publication: RemoteTrackPublication,
           participant: RemoteParticipant,
         ) => {
-        this.ngZone.run(() => {
-          if (!this.isTeacher && participant.identity.startsWith('teacher-')) {
-            this.detachRemoteTrack(track);
-          }
-          this.cdr.detectChanges();
-        });
-      },
+          this.ngZone.run(() => {
+            if (!this.isTeacher && participant.identity.startsWith('teacher-')) {
+              this.detachRemoteTrack(track);
+            }
+            this.cdr.detectChanges();
+          });
+        },
       )
-      .on(RoomEvent.DataReceived, (payload: Uint8Array) => {
-        this.ngZone.run(() => {
-          this.handleRealtimePacket(payload);
-          this.cdr.detectChanges();
-        });
-      })
       .on(RoomEvent.MediaDevicesChanged, () => {
         this.ngZone.run(() => {
           void this.handleMediaDevicesChanged();
@@ -1440,71 +920,64 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
         });
       });
 
-    await room.connect(url, token);
+    await room.connect(auth.serverUrl, auth.token, auth);
     this.room = room;
   }
 
-  /**
-   * Purpose: Refreshes the participants data.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private refreshParticipants(): void {
-    if (!this.room) {
+    if (!this.room || this.room.remoteParticipants.size === 0) {
       return;
     }
 
-    this.participants = this.mergeParticipants(this.participants, this.collectLiveKitParticipants());
+    const list: Participant[] = [];
+
+    const local = this.room.localParticipant;
+    list.push({
+      socketId: local.sid,
+      userID: local.identity,
+      userName: this.displayName || local.identity,
+      host: local.identity.startsWith('teacher-'),
+    });
+
+    for (const participant of this.room.remoteParticipants.values()) {
+      list.push({
+        socketId: participant.sid,
+        userID: participant.identity,
+        userName: participant.name || participant.identity,
+        host: participant.identity.startsWith('teacher-'),
+      });
+    }
+
+    this.participants = list;
   }
 
-  /**
-   * Purpose: Attaches the remote track to the live room UI.
-   * Inputs: track - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private attachRemoteTrack(track: RemoteTrack): void {
     const mediaTrack = track.mediaStreamTrack;
-    if (mediaTrack?.kind === 'video') {
-      this.hasRemoteVideo = true;
-    }
-    this.attachRemoteMediaTrack(mediaTrack);
-  }
-
-  /**
-   * Purpose: Attaches a remote browser media track to the student stage.
-   * Inputs: mediaTrack - Remote media track. stream - Optional remote media stream.
-   * Output: Does not return a value.
-   */
-  private attachRemoteMediaTrack(mediaTrack?: MediaStreamTrack, stream?: MediaStream): void {
     if (!mediaTrack) return;
 
-    if (stream) {
-      this.remoteStream = stream;
-    } else {
-      this.remoteStream = this.remoteStream ?? new MediaStream();
-      const existing = this.remoteStream.getTracks().find((t) => t.kind === mediaTrack.kind);
-      if (existing) {
-        this.remoteStream.removeTrack(existing);
-      }
-      this.remoteStream.addTrack(mediaTrack);
+    if (!this.remoteStream) {
+      this.remoteStream = new MediaStream();
     }
 
-    if (mediaTrack.kind === 'video') {
-      this.hasRemoteVideo = true;
+    const existing = this.remoteStream.getTracks().find((t) => t.kind === mediaTrack.kind);
+    if (existing) {
+      this.remoteStream.removeTrack(existing);
     }
+    this.remoteStream.addTrack(mediaTrack);
 
     if (this.remoteVideo?.nativeElement) {
       this.remoteVideo.nativeElement.srcObject = this.remoteStream;
-      this.remoteVideo.nativeElement.muted = !!this.isTeacher;
-      void this.remoteVideo.nativeElement.play().catch(() => {});
+      void this.remoteVideo.nativeElement.play().catch(() => {
+        if (!this.isTeacher) {
+          this.studentAudioBlocked = true;
+        }
+      });
+      if (!this.isTeacher) {
+        void this.tryEnableStudentAudio(false);
+      }
     }
   }
 
-  /**
-   * Purpose: Detaches the remote track from the live room UI.
-   * Inputs: track - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private detachRemoteTrack(track: RemoteTrack): void {
     const mediaTrack = track.mediaStreamTrack;
     if (!this.remoteStream || !mediaTrack) return;
@@ -1512,16 +985,8 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     if (existing) {
       this.remoteStream.removeTrack(existing);
     }
-    if (!this.remoteStream.getVideoTracks().length) {
-      this.hasRemoteVideo = false;
-    }
   }
 
-  /**
-   * Purpose: Handles  realtime packet for the live room.
-   * Inputs: bytes - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private handleRealtimePacket(bytes: Uint8Array): void {
     let packet: RealtimePacket | null = null;
     try {
@@ -1534,40 +999,10 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     this.handleRealtimeEvent(packet.type, packet.payload);
   }
 
-  /**
-   * Purpose: Publishes the  realtime to the live room.
-   * Inputs: packet - Value passed into this function.
-   * Output: Returns Promise<void>.
-   */
   private async publishRealtime(packet: RealtimePacket): Promise<void> {
-    const roomId = this.roomId || this.resolveRoomId(this.liveClass?.meetingLink, this.classId);
-    if (!this.isRealtimeReady) {
-      this.pendingRealtimePackets = [...this.pendingRealtimePackets, packet].slice(-50);
-      this.connectRealtimeSocket();
-      if (this.isRealtimeConnected) {
-        this.sendRealtimeJoin();
-      }
-      return;
-    }
-
-    if (packet.type === 'broadcast-status') {
-      this.sendRealtimeSocketEvent(packet.payload?.started ? 'start-broadcast' : 'stop-broadcast', {
-        roomId,
-      });
-      return;
-    }
-
-    this.sendRealtimeSocketEvent(packet.type, {
-      roomId,
-      ...(packet.payload ?? {}),
-    });
+    this.sendRealtimeSocketEvent(packet.type, packet.payload);
   }
 
-  /**
-   * Purpose: Connects the  realtime socket feature for the live room.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private connectRealtimeSocket(): void {
     if (!this.isBrowser || !this.roomId || this.realtimeSocket?.readyState === WebSocket.OPEN || this.realtimeSocket?.readyState === WebSocket.CONNECTING) {
       return;
@@ -1621,12 +1056,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
 
       socket.onclose = () => {
         this.ngZone.run(() => {
-          if (this.realtimeSocket === socket) {
-            this.realtimeSocket = undefined;
-          }
-          this.realtimeSocketId = '';
-          this.teacherSocketId = '';
-          this.realtimeRoomJoined = false;
           const shouldReconnect = this.sessionPhase !== 'ENDED' && !!this.roomId;
           if (shouldReconnect) {
             this.realtimeSocketReconnectTimer = setTimeout(() => {
@@ -1641,19 +1070,11 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Disconnects the  realtime socket feature.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private disconnectRealtimeSocket(): void {
     if (this.realtimeSocketReconnectTimer) {
       clearTimeout(this.realtimeSocketReconnectTimer);
       this.realtimeSocketReconnectTimer = undefined;
     }
-    this.realtimeSocketId = '';
-    this.teacherSocketId = '';
-    this.realtimeRoomJoined = false;
     if (this.realtimeSocket) {
       const socket = this.realtimeSocket;
       this.realtimeSocket = undefined;
@@ -1669,48 +1090,27 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Handles get realtime socket url.
-   * Inputs: None.
-   * Output: Returns string.
-   */
   private getRealtimeSocketUrl(): string {
     if (!this.isBrowser) return '';
-    const apiBase = String(environment.apiUrl || '').trim().replace(/\/+$/, '');
-    if (apiBase) {
-      return apiBase.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:') + '/ws/live-classes';
-    }
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${protocol}//${window.location.host}/ws/live-classes`;
   }
 
-  /**
-   * Purpose: Handles sending the realtime join feature.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private sendRealtimeJoin(): void {
     const userId = this.resolveUserId();
     if (!userId) {
       return;
     }
 
-    this.realtimeRoomJoined = false;
-
     this.sendRealtimeSocketEvent('join-room', {
       roomId: this.roomId || this.resolveRoomId(this.liveClass?.meetingLink, this.classId),
       userId,
       userName: this.displayName || (this.isTeacher ? 'Teacher' : 'Student'),
       role: this.isTeacher ? 'teacher' : 'student',
-      teacherId: this.isTeacher ? userId : undefined,
+      teacherId: this.teacherIdentity || undefined,
     });
   }
 
-  /**
-   * Purpose: Handles sending the realtime socket event feature.
-   * Inputs: event - Value passed into this function. payload - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private sendRealtimeSocketEvent(event: string, payload: any): void {
     if (!this.realtimeSocket || this.realtimeSocket.readyState !== WebSocket.OPEN) {
       return;
@@ -1723,87 +1123,9 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Sends queued chat messages after the websocket connection becomes ready.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  private flushPendingRealtimePackets(): void {
-    if (!this.isRealtimeReady || !this.pendingRealtimePackets.length) {
-      return;
-    }
-
-    const queued = [...this.pendingRealtimePackets];
-    this.pendingRealtimePackets = [];
-    for (const packet of queued) {
-      void this.publishRealtime(packet);
-    }
-  }
-
-  /**
-   * Purpose: Builds the LiveKit token request payload from the active live room state.
-   * Inputs: None.
-   * Output: Returns the token request or null when room details are incomplete.
-   */
-  private buildLiveKitTokenRequest(): LiveKitTokenRequest | null {
-    const userId = this.resolveUserId();
-    const roomId = this.resolveRoomId(this.roomId || this.liveClass?.meetingLink, this.classId);
-    const userName = (this.displayName || '').trim() || (this.isTeacher ? 'Teacher' : 'Student');
-    if (!userId || !roomId || this.classId <= 0) {
-      return null;
-    }
-    return {
-      classId: this.classId,
-      roomId,
-      userId,
-      userName,
-      role: this.isTeacher ? 'teacher' : 'student',
-    };
-  }
-
-  /**
-   * Purpose: Syncs the joined student state with the backend live-class join API.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  private syncStudentJoin(): void {
-    if (this.isTeacher || this.classId <= 0) {
-      return;
-    }
-    const studentId = Number(this.currentStudentId) || 0;
-    this.api.joinClassAsStudent(this.classId, studentId > 0 ? studentId : undefined).subscribe({
-      next: () => undefined,
-      error: () => undefined,
-    });
-  }
-
-  /**
-   * Purpose: Syncs the leaving student state with the backend live-class leave API.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  private syncStudentLeave(): void {
-    if (this.isTeacher || this.classId <= 0) {
-      return;
-    }
-    const studentId = Number(this.currentStudentId) || 0;
-    this.api.leaveClassAsStudent(this.classId, studentId > 0 ? studentId : undefined).subscribe({
-      next: () => undefined,
-      error: () => undefined,
-    });
-  }
-
-  /**
-   * Purpose: Loads the  subject name data.
-   * Inputs: subjectId - Value passed into this function.
-   * Output: Returns Promise<void>.
-   */
   private async loadSubjectName(subjectId: number): Promise<void> {
     try {
-      const lookups = await firstValueFrom(this.api.getLiveClassLookups(
-        { subjectIds: [subjectId] },
-        this.isTeacher ? 'teacher' : 'student',
-      ));
+      const lookups = await firstValueFrom(this.api.getLiveClassLookups({ subjectIds: [subjectId] }, this.isTeacher ? 'teacher' : 'student'));
       const subject = (lookups.subjects ?? []).find((item) => item.id === subjectId);
       this.subjectName = subject?.name || `Subject ${subjectId}`;
     } catch {
@@ -1811,11 +1133,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Handles  realtime socket message for the live room.
-   * Inputs: data - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private handleRealtimeSocketMessage(data: string): void {
     try {
       const parsed = JSON.parse(data) as { event?: string; payload?: any };
@@ -1826,43 +1143,27 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Handles  realtime event for the live room.
-   * Inputs: event - Value passed into this function. payload - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private handleRealtimeEvent(event: string, payload: any): void {
     switch (event) {
       case 'chat-message': {
         const id = payload?.id || `${Date.now()}`;
-        const nextMessage: ChatItem = {
-          id,
-          userName: payload?.userName || 'User',
-          text: payload?.text || '',
-          at: Number(payload?.at || Date.now()),
-        };
-        const existingIndex = this.chatMessages.findIndex((item) => item.id === id);
-        if (existingIndex === -1) {
-          this.chatMessages = [...this.chatMessages, nextMessage].slice(-200);
-          break;
-        }
-        const updated = [...this.chatMessages];
-        updated[existingIndex] = nextMessage;
-        this.chatMessages = updated.slice(-200);
+        this.chatMessages = [
+          ...this.chatMessages,
+          {
+            id,
+            userName: payload?.userName || 'User',
+            text: payload?.text || '',
+            at: Number(payload?.at || Date.now()),
+          },
+        ].slice(-200);
         break;
       }
       case 'reaction': {
-        const emoji = String(payload?.emoji || '');
-        const userId = String(payload?.userId || '');
-        const userName = String(payload?.userName || 'User');
-        if (emoji === 'Raise Hand' || emoji === 'Lower Hand') {
-          this.setRaisedHandState(userId, userName, emoji === 'Raise Hand');
-        }
         this.reactionFeed = [
           {
             at: String(payload?.at || Date.now()),
-            userName,
-            emoji,
+            userName: payload?.userName || 'User',
+            emoji: payload?.emoji || '',
           },
           ...this.reactionFeed,
         ].slice(0, 20);
@@ -1870,83 +1171,43 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
       }
       case 'poll-updated': {
         if (payload?.poll) {
-          const previousActivePollId = this.polls.find((poll) => poll.active)?.id ?? 0;
-          const updatedPoll = payload.poll as Poll;
-          this.replacePoll(updatedPoll);
-          this.pollError = '';
-          if (!this.isTeacher && updatedPoll?.active && updatedPoll.id !== previousActivePollId) {
-            this.activePanel = 'poll';
-          }
+          this.replacePoll(payload.poll as Poll);
         }
         break;
       }
       case 'broadcast-status': {
         const started = !!payload?.started;
-        this.teacherSocketId = String(payload?.teacherSocketId || this.teacherSocketId || '');
+        this.sessionPhase = started ? 'LIVE' : 'LOBBY';
         if (started) {
-          this.sessionPhase = 'LIVE';
           this.wasLiveDuringSession = true;
-          this.roomError = '';
           this.startClassTimer();
         } else {
-          this.sessionPhase = !this.isTeacher && this.wasLiveDuringSession ? 'ENDED' : 'LOBBY';
-          this.cleanupRemoteVideo();
           this.stopClassTimer(true);
           if (!this.isTeacher && this.wasLiveDuringSession) {
-            this.roomError = 'Class ended by teacher.';
-            this.stopPollAutoRefresh();
+            // No post-live redirect.
           }
         }
         break;
       }
       case 'participants-update': {
         const next = Array.isArray(payload?.participants) ? payload.participants : [];
-        this.teacherSocketId = String(payload?.teacherSocketId || this.teacherSocketId || '');
-        const mapped = next.map((item: any) => {
-          const userID = String(item?.userID || item?.userId || '');
-          const userName = String(item?.userName || item?.name || 'User');
-          const socketId = String(item?.socketId || '');
-          return {
-            socketId,
-            userID,
-            userName,
-            host: this.isHostParticipant({
-              socketId,
-              userID,
-              userName,
-              host: !!item?.host,
-              raisedHand: false,
-            }),
-            raisedHand: item?.raisedHand ?? this.resolveRaisedHandState(userID, userName),
-          };
-        });
-        this.participants = this.mergeParticipants(mapped, this.collectLiveKitParticipants());
+        this.participants = next
+          .map((item: any) => ({
+            socketId: String(item?.socketId || ''),
+            userID: String(item?.userID || item?.userId || ''),
+            userName: String(item?.userName || item?.name || 'User'),
+            host: !!item?.host,
+          }))
+          .sort((a: Participant, b: Participant) => Number(b.host) - Number(a.host));
         break;
       }
       case 'room-error': {
-        this.realtimeRoomJoined = false;
         this.roomError = String(payload?.message || 'Unable to join the room.');
         break;
       }
       case 'room-joined': {
-        this.realtimeSocketId = String(payload?.socketId || '');
-        this.realtimeRoomJoined = true;
+        this.joined = true;
         this.roomError = '';
-        this.flushPendingRealtimePackets();
-        this.refreshParticipants();
-        if (this.isTeacher && this.joined && this.sessionPhase === 'LIVE') {
-          void this.publishRealtime({
-            type: 'broadcast-status',
-            payload: { started: true },
-          });
-        }
-        break;
-      }
-      case 'student-joined': {
-        if (!this.isTeacher || !this.isBroadcastLive) {
-          break;
-        }
-        this.refreshParticipants();
         break;
       }
       case 'peer-left': {
@@ -1960,238 +1221,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Collects participants from the LiveKit room when media is connected.
-   * Inputs: None.
-   * Output: Returns Participant[].
-   */
-  private collectLiveKitParticipants(): Participant[] {
-    if (!this.room) {
-      return [];
-    }
-
-    const list: Participant[] = [];
-    const local = this.room.localParticipant;
-    const localUserId = this.normalizeParticipantUserId(local.identity);
-    const localUserName = this.displayName || local.identity;
-    list.push({
-      socketId: local.sid,
-      userID: localUserId,
-      userName: localUserName,
-      host: this.isHostParticipant({
-        socketId: local.sid,
-        userID: localUserId,
-        userName: localUserName,
-        host: local.identity.startsWith('teacher-'),
-        raisedHand: false,
-      }),
-      raisedHand: this.resolveRaisedHandState(local.identity, localUserName),
-    });
-
-    for (const participant of this.room.remoteParticipants.values()) {
-      const userID = this.normalizeParticipantUserId(participant.identity);
-      const userName = participant.name || participant.identity;
-      list.push({
-        socketId: participant.sid,
-        userID,
-        userName,
-        host: this.isHostParticipant({
-          socketId: participant.sid,
-          userID,
-          userName,
-          host: participant.identity.startsWith('teacher-'),
-          raisedHand: false,
-        }),
-        raisedHand: this.resolveRaisedHandState(participant.identity, userName),
-      });
-    }
-
-    return list;
-  }
-
-  /**
-   * Purpose: Merges participant state from websocket and LiveKit sources without dropping raised hands.
-   * Inputs: lists - Participant collections to combine.
-   * Output: Returns Participant[].
-   */
-  private mergeParticipants(...lists: Participant[][]): Participant[] {
-    const merged = new Map<string, Participant>();
-
-    for (const list of lists) {
-      for (const participant of list ?? []) {
-        const key = this.participantKey(participant);
-        const existing = merged.get(key);
-        const nextParticipant: Participant = {
-          socketId: existing?.socketId || participant.socketId,
-          userID: this.normalizeParticipantUserId(participant.userID || existing?.userID || ''),
-          userName: (participant.userName || existing?.userName || 'User').trim() || 'User',
-          host: participant.host || !!existing?.host,
-          raisedHand: existing?.raisedHand ?? participant.raisedHand ?? false,
-        };
-        merged.set(key, {
-          ...nextParticipant,
-          host: this.isHostParticipant(nextParticipant),
-        });
-      }
-    }
-
-    return this.sortParticipants(Array.from(merged.values()));
-  }
-
-  /**
-   * Purpose: Sorts participants so the host and raised hands stay visible at the top.
-   * Inputs: list - Participant list to order.
-   * Output: Returns Participant[].
-   */
-  private sortParticipants(list: Participant[]): Participant[] {
-    return [...list].sort((a, b) => {
-      const byHost = Number(b.host) - Number(a.host);
-      if (byHost !== 0) {
-        return byHost;
-      }
-      const byRaisedHand = Number(b.raisedHand) - Number(a.raisedHand);
-      if (byRaisedHand !== 0) {
-        return byRaisedHand;
-      }
-      return a.userName.localeCompare(b.userName, undefined, { sensitivity: 'base' });
-    });
-  }
-
-  /**
-   * Purpose: Builds a stable merge key for participant state.
-   * Inputs: participant - Participant value.
-   * Output: Returns string.
-   */
-  private participantKey(participant: Participant): string {
-    const userID = this.normalizeParticipantUserId(participant.userID);
-    if (userID) {
-      return `user:${userID}`;
-    }
-    const userName = this.normalizeParticipantName(participant.userName);
-    if (userName) {
-      return `name:${userName}`;
-    }
-    return `socket:${String(participant.socketId || '')}`;
-  }
-
-  /**
-   * Purpose: Normalizes participant ids so websocket users and LiveKit identities can be matched.
-   * Inputs: userID - Participant id value.
-   * Output: Returns string.
-   */
-  private normalizeParticipantUserId(userID: string | undefined): string {
-    return String(userID || '').trim().replace(/^(teacher-|student-)/, '');
-  }
-
-  /**
-   * Purpose: Normalizes participant names for frontend-only raised-hand matching.
-   * Inputs: name - Participant display name.
-   * Output: Returns string.
-   */
-  private normalizeParticipantName(name: string | undefined): string {
-    return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  }
-
-  /**
-   * Purpose: Detects whether a participant row belongs to the current room user.
-   * Inputs: participant - Participant candidate.
-   * Output: Returns boolean.
-   */
-  private isCurrentParticipant(participant: Partial<Participant> | null | undefined): boolean {
-    if (!participant) {
-      return false;
-    }
-
-    const currentId = this.resolveUserId();
-    const participantId = this.normalizeParticipantUserId(participant.userID);
-    if (currentId && participantId && currentId === participantId) {
-      return true;
-    }
-
-    const currentName = this.normalizeParticipantName(this.displayName);
-    const participantName = this.normalizeParticipantName(participant.userName);
-    return !!currentName && !!participantName && currentName === participantName;
-  }
-
-  /**
-   * Purpose: Resolves whether a participant should be shown as the host across websocket and LiveKit state.
-   * Inputs: participant - Participant candidate.
-   * Output: Returns boolean.
-   */
-  private isHostParticipant(participant: Partial<Participant> | null | undefined): boolean {
-    if (!participant) {
-      return false;
-    }
-
-    if (participant.host) {
-      return true;
-    }
-
-    const socketId = String(participant.socketId || '').trim();
-    if (socketId && this.teacherSocketId && socketId === this.teacherSocketId) {
-      return true;
-    }
-
-    if (this.isTeacher && socketId && this.realtimeSocketId && socketId === this.realtimeSocketId) {
-      return true;
-    }
-
-    const participantId = this.normalizeParticipantUserId(participant.userID);
-    const teacherId = Number(this.liveClass?.teacherId || 0);
-    if (participantId && teacherId > 0 && participantId === String(teacherId)) {
-      return true;
-    }
-
-    return false;
-  }
-
-  /**
-   * Purpose: Resolves the current raised-hand state for a participant using existing frontend state.
-   * Inputs: userID - Participant id. userName - Participant display name.
-   * Output: Returns boolean.
-   */
-  private resolveRaisedHandState(userID: string, userName: string): boolean {
-    const normalizedId = this.normalizeParticipantUserId(userID);
-    const normalizedName = this.normalizeParticipantName(userName);
-    return this.participants.some((participant) => {
-      if (!participant.raisedHand) {
-        return false;
-      }
-      const sameUser = !!normalizedId && this.normalizeParticipantUserId(participant.userID) === normalizedId;
-      const sameName = !!normalizedName && this.normalizeParticipantName(participant.userName) === normalizedName;
-      return sameUser || sameName;
-    });
-  }
-
-  /**
- * Purpose: Updates raised-hand state using participant id or fallback display name matching.
- * Inputs: userID - Participant id. userName - Participant name. raisedHand - Current raised-hand state.
- * Output: Does not return a value.
- */
-  private setRaisedHandState(userID: string, userName: string, raisedHand: boolean): void {
-    const normalizedId = this.normalizeParticipantUserId(userID);
-    const normalizedName = this.normalizeParticipantName(userName);
-    if (!normalizedId && !normalizedName) {
-      return;
-    }
-
-    const next = this.participants.map((participant) => {
-      const sameUser = !!normalizedId && this.normalizeParticipantUserId(participant.userID) === normalizedId;
-      const sameName = !!normalizedName && this.normalizeParticipantName(participant.userName) === normalizedName;
-      if (!sameUser && !sameName) {
-        return participant;
-      }
-      return { ...participant, raisedHand };
-    });
-
-    this.participants = this.sortParticipants(next);
-  }
-
-  /**
-   * Purpose: Makes sure the  local media is ready before continuing.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   private async ensureLocalMedia(forceRefresh = false): Promise<void> {
     if (!this.isTeacher) return;
     if (this.localStream && !forceRefresh) {
@@ -2221,13 +1250,8 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     this.renderTeacherStagePreview(this.localStream);
   }
 
-  /**
-   * Purpose: Publishes the  local tracks to the live room.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   private async publishLocalTracks(): Promise<void> {
-    if (!this.localStream) return;
+    if (!this.room || !this.localStream) return;
 
     const audioTrack = this.localStream.getAudioTracks()[0];
     const videoTrack = this.localStream.getVideoTracks()[0];
@@ -2238,113 +1262,85 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
 
     if (videoTrack) {
-      await this.replaceLocalVideoTrack(videoTrack);
-    }
-  }
-
-  /**
-   * Purpose: Replaces the teacher video source and propagates the new track to every student.
-   * Inputs: track - Video track to publish.
-   * Output: Returns Promise<void>.
-   */
-  private async replaceLocalVideoTrack(track: MediaStreamTrack): Promise<void> {
-    if (!track) return;
-    if (!this.localStream) {
-      this.localStream = new MediaStream();
-    }
-
-    for (const oldTrack of this.localStream.getVideoTracks()) {
-      if (oldTrack.id === track.id) {
-        continue;
+      if (this.localVideoPublication?.track) {
+        // Keep the existing camera source alive while republishing to avoid blank stage after screen share ends.
+        await this.room.localParticipant.unpublishTrack(this.localVideoPublication.track, false);
       }
-      this.localStream.removeTrack(oldTrack);
-      oldTrack.stop();
-    }
-    if (!this.localStream.getVideoTracks().some((item) => item.id === track.id)) {
-      this.localStream.addTrack(track);
-    }
-
-    if (this.room && this.localVideoPublication?.track) {
-      // Keep the existing camera source alive while republishing to avoid blank stage after screen share ends.
-      await this.room.localParticipant.unpublishTrack(this.localVideoPublication.track, false);
-    }
-
-    this.localVideoTrack = new LocalVideoTrack(track);
-    if (this.room) {
+      this.localVideoTrack = new LocalVideoTrack(videoTrack);
       this.localVideoPublication = await this.room.localParticipant.publishTrack(
         this.localVideoTrack,
         this.cameraPublishOptions(),
       );
-    } else {
-      this.localVideoPublication = { track: this.localVideoTrack };
-    }
-
-    this.cameraOn = this.localVideoTrack.mediaStreamTrack.enabled;
-    this.replaceRecordingVideoTrack(this.localVideoTrack.mediaStreamTrack);
-    if (this.localVideo?.nativeElement) {
-      this.localVideo.nativeElement.srcObject = this.localStream;
-      void this.localVideo.nativeElement.play().catch(() => {});
-    }
-    this.renderTeacherStagePreview(this.localStream);
-  }
-
-  /**
-   * Purpose: Stops screen sharing and restores the teacher camera preview/stream.
-   * Inputs: recoverCamera - Whether to restore the camera after stopping share.
-   * Output: Returns Promise<void>.
-   */
-  private async stopScreenShare(recoverCamera = true): Promise<void> {
-    const micWasOn = this.micOn;
-    const cameraWasOn = this.cameraOn;
-    this.screenShareStream?.getTracks().forEach((track) => track.stop());
-    this.screenShareStream = undefined;
-    this.screenSharing = false;
-
-    if (!recoverCamera || !this.isTeacher) {
-      return;
-    }
-
-    await this.ensureLocalMedia(true);
-    const audioTrack = this.localStream?.getAudioTracks()[0];
-    if (audioTrack) {
-      audioTrack.enabled = micWasOn;
-      await this.switchOutgoingAudioTrack(audioTrack);
-      this.micOn = micWasOn;
-    }
-    const cameraTrack = this.localStream?.getVideoTracks()[0];
-    if (cameraTrack) {
-      await this.replaceLocalVideoTrack(cameraTrack);
-    }
-    if (this.localVideoTrack) {
-      this.localVideoTrack.mediaStreamTrack.enabled = cameraWasOn;
-      this.cameraOn = cameraWasOn;
+      this.cameraOn = this.localVideoTrack.mediaStreamTrack.enabled;
     }
   }
 
-  /**
-   * Purpose: Unpublishes the  local video tracks from the live room.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private unpublishLocalVideoTracks(): void {
-    if (this.room) {
-      const local = this.room.localParticipant;
-      if (this.localVideoPublication?.track) {
-        void local.unpublishTrack(this.localVideoPublication.track);
-      }
-      if (this.localAudioPublication?.track) {
-        void local.unpublishTrack(this.localAudioPublication.track);
-      }
+    if (!this.room) return;
+    const local = this.room.localParticipant;
+    if (this.localVideoPublication?.track) {
+      void local.unpublishTrack(this.localVideoPublication.track);
+    }
+    if (this.localAudioPublication?.track) {
+      void local.unpublishTrack(this.localAudioPublication.track);
     }
     this.localVideoPublication = undefined;
     this.localAudioPublication = undefined;
   }
 
-  /**
-   * Purpose: Replaces the  recording audio track data with the latest value.
-   * Inputs: track - Value passed into this function.
-   * Output: Does not return a value.
-   */
+  private async replaceOutgoingVideoTrack(track: MediaStreamTrack): Promise<void> {
+    if (!track) return;
+    if (!this.localStream) {
+      this.localStream = new MediaStream();
+    }
+
+    for (const old of this.localStream.getVideoTracks()) {
+      if (old.id !== track.id) {
+        this.localStream.removeTrack(old);
+        old.stop();
+      }
+    }
+
+    if (!this.localStream.getVideoTracks().some((t) => t.id === track.id)) {
+      this.localStream.addTrack(track);
+    }
+
+    if (this.localVideo?.nativeElement) {
+      this.localVideo.nativeElement.muted = true;
+      this.localVideo.nativeElement.volume = 0;
+      this.localVideo.nativeElement.srcObject = this.localStream;
+      void this.localVideo.nativeElement.play().catch(() => {});
+    }
+    this.renderTeacherStagePreview(this.localStream);
+
+    if (this.room) {
+      if (this.localVideoPublication?.track) {
+        await this.room.localParticipant.unpublishTrack(this.localVideoPublication.track, false);
+      }
+      this.localVideoTrack = new LocalVideoTrack(track);
+      this.localVideoPublication = await this.room.localParticipant.publishTrack(
+        this.localVideoTrack,
+        this.cameraPublishOptions(),
+      );
+      this.cameraOn = this.localVideoTrack.mediaStreamTrack.enabled;
+    }
+  }
+
+  private async stopScreenShare(): Promise<void> {
+    if (!this.screenSharing) return;
+    this.screenSharing = false;
+    if (this.screenShareStream) {
+      this.screenShareStream.getTracks().forEach((t) => t.stop());
+    }
+    this.screenShareStream = undefined;
+    this.screenShareTrack = undefined;
+
+    await this.ensureLocalMedia(true);
+    if (this.room) {
+      await this.publishLocalTracks();
+    }
+  }
+
   private replaceRecordingAudioTrack(track: MediaStreamTrack): void {
     if (!this.recordingStream || !track) return;
 
@@ -2361,38 +1357,7 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Replaces the recording video track data with the latest active teacher stage.
-   * Inputs: track - Value passed into this function.
-   * Output: Does not return a value.
-   */
-  private replaceRecordingVideoTrack(track: MediaStreamTrack): void {
-    if (!this.recordingStream || !track) return;
-
-    const nextTrack = track.clone();
-    this.recordingStream.addTrack(nextTrack);
-
-    const staleTracks = this.recordingStream
-      .getVideoTracks()
-      .filter((t) => t.id !== nextTrack.id);
-
-    for (const oldTrack of staleTracks) {
-      this.recordingStream.removeTrack(oldTrack);
-      setTimeout(() => oldTrack.stop(), 0);
-    }
-  }
-
-  /**
-   * Purpose: Handles get recording video track.
-   * Inputs: None.
-   * Output: Returns MediaStreamTrack | undefined.
-   */
   private getRecordingVideoTrack(): MediaStreamTrack | undefined {
-    const activePublishedTrack = this.localVideoTrack?.mediaStreamTrack;
-    if (activePublishedTrack && activePublishedTrack.readyState === 'live') {
-      return activePublishedTrack;
-    }
-
     // Prefer stage capture so the recording follows screen share/camera switches seamlessly.
     const stage = this.remoteVideo?.nativeElement as HTMLVideoElement | undefined;
     if (stage) {
@@ -2414,11 +1379,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     return undefined;
   }
 
-  /**
-   * Purpose: Requests local camera and microphone media for the live room.
-   * Inputs: None.
-   * Output: Returns Promise<MediaStream>.
-   */
   private async acquireLocalMedia(): Promise<MediaStream> {
     const full: MediaStreamConstraints = {
       video: {
@@ -2468,43 +1428,31 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Cleans up the  media resources.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private cleanupMedia(): void {
+    if (this.screenShareStream) {
+      this.screenShareStream.getTracks().forEach((t) => t.stop());
+    }
+    this.screenShareStream = undefined;
+    this.screenShareTrack = undefined;
+    this.screenSharing = false;
     this.localStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
     this.localStream = undefined;
-    this.screenShareStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-    this.screenShareStream = undefined;
     this.localAudioTrack?.stop();
     this.localVideoTrack?.stop();
     this.localAudioTrack = undefined;
     this.localVideoTrack = undefined;
     this.micOn = false;
     this.cameraOn = false;
-    this.screenSharing = false;
     if (this.localVideo?.nativeElement) this.localVideo.nativeElement.srcObject = null;
     if (this.isTeacher && this.remoteVideo?.nativeElement) this.remoteVideo.nativeElement.srcObject = null;
   }
 
-  /**
-   * Purpose: Cleans up the  recording resources resources.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private cleanupRecordingResources(): void {
     this.recordingStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
     this.recordingStream = undefined;
     this.recordingUsesElementCapture = false;
   }
 
-  /**
-   * Purpose: Starts the  poll auto refresh feature.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private startPollAutoRefresh(): void {
     if (this.pollRefreshTimer) return;
     this.pollRefreshTimer = setInterval(() => {
@@ -2514,11 +1462,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }, 3000);
   }
 
-  /**
-   * Purpose: Stops the  poll auto refresh feature.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private stopPollAutoRefresh(): void {
     if (this.pollRefreshTimer) {
       clearInterval(this.pollRefreshTimer);
@@ -2526,11 +1469,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Registers the  media device listener listener.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private registerMediaDeviceListener(): void {
     if (!this.isBrowser || !navigator?.mediaDevices || this.deviceChangeHandler) return;
     this.deviceChangeHandler = () => {
@@ -2539,28 +1477,20 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     navigator.mediaDevices.addEventListener('devicechange', this.deviceChangeHandler);
   }
 
-  /**
-   * Purpose: Unregisters the  media device listener listener.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private unregisterMediaDeviceListener(): void {
     if (!this.isBrowser || !navigator?.mediaDevices || !this.deviceChangeHandler) return;
     navigator.mediaDevices.removeEventListener('devicechange', this.deviceChangeHandler);
     this.deviceChangeHandler = undefined;
   }
 
-  /**
-   * Purpose: Handles  media devices changed for the live room.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   private async handleMediaDevicesChanged(): Promise<void> {
-    if (!this.joined || this.recoveringAudioDevice) return;
+    if (!this.joined || !this.room || this.recoveringAudioDevice) return;
 
     try {
       await this.refreshAudioInputDevices();
-      if (!this.isTeacher) return;
+      if (!this.isTeacher) {
+        await this.room.startAudio().catch(() => {});
+      }
       if (!this.micOn) return;
 
       const activeTrack = this.localAudioTrack?.mediaStreamTrack;
@@ -2577,11 +1507,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Refreshes the audio input devices data.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   private async refreshAudioInputDevices(): Promise<void> {
     if (!this.isBrowser || !navigator?.mediaDevices?.enumerateDevices) return;
     try {
@@ -2609,13 +1534,8 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Switches the  microphone device used by the live room.
-   * Inputs: deviceId - Value passed into this function.
-   * Output: Returns Promise<void>.
-   */
   private async switchMicrophoneDevice(deviceId: string): Promise<void> {
-    if (!this.joined) return;
+    if (!this.room || !this.joined) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -2646,36 +1566,22 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Switches the  outgoing audio track used by the live room.
-   * Inputs: track - Value passed into this function.
-   * Output: Returns Promise<void>.
-   */
   private async switchOutgoingAudioTrack(track: MediaStreamTrack): Promise<void> {
-    if (!track) return;
-    if (this.room && this.localAudioPublication?.track) {
+    if (!this.room || !track) return;
+    if (this.localAudioPublication?.track) {
       // Keep source track alive while republishing; stopping it can cause silent mic after screen-share transitions.
       await this.room.localParticipant.unpublishTrack(this.localAudioPublication.track, false);
     }
     this.localAudioTrack = new LocalAudioTrack(track);
-    if (this.room) {
-      this.localAudioPublication = await this.room.localParticipant.publishTrack(
-        this.localAudioTrack,
-        this.microphonePublishOptions(),
-      );
-    } else {
-      this.localAudioPublication = { track: this.localAudioTrack };
-    }
+    this.localAudioPublication = await this.room.localParticipant.publishTrack(
+      this.localAudioTrack,
+      this.microphonePublishOptions(),
+    );
     this.lastKnownMicDeviceId = this.localAudioTrack.mediaStreamTrack.getSettings?.().deviceId || '';
     this.replaceRecordingAudioTrack(this.localAudioTrack.mediaStreamTrack);
     this.micOn = this.localAudioTrack.mediaStreamTrack.enabled;
   }
 
-  /**
-   * Purpose: Restores the  microphone track feature.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
   private async restoreMicrophoneTrack(): Promise<void> {
     let micTrack = this.localStream?.getAudioTracks()[0];
     if (!micTrack || micTrack.readyState === 'ended') {
@@ -2715,11 +1621,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     await this.switchOutgoingAudioTrack(micTrack);
   }
 
-  /**
-   * Purpose: Builds the preferred microphone constraints for classroom audio.
-   * Inputs: None.
-   * Output: Returns MediaTrackConstraints.
-   */
   private voiceAudioConstraints(): MediaTrackConstraints {
     return {
       echoCancellation: true,
@@ -2732,11 +1633,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     };
   }
 
-  /**
-   * Purpose: Builds the publish options for the microphone track.
-   * Inputs: None.
-   * Output: Returns any.
-   */
   private microphonePublishOptions(): any {
     return {
       audioPreset: AudioPresets.speech,
@@ -2750,11 +1646,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
   }
 
   // Use explicit camera encoding targets instead of SDK defaults to reduce blur at low bitrate.
-  /**
-   * Purpose: Builds the publish options for the camera track.
-   * Inputs: None.
-   * Output: Returns any.
-   */
   private cameraPublishOptions(): any {
     return {
       source: Track.Source.Camera,
@@ -2766,27 +1657,44 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     };
   }
 
-  /**
-   * Purpose: Cleans up the  remote video resources.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private cleanupRemoteVideo(): void {
     this.remoteStream?.getTracks().forEach((t: MediaStreamTrack) => {
       this.remoteStream?.removeTrack(t);
     });
     this.remoteStream = undefined;
-    this.hasRemoteVideo = false;
     if (!this.isTeacher && this.remoteVideo?.nativeElement) {
       this.remoteVideo.nativeElement.srcObject = null;
     }
+    if (!this.isTeacher) {
+      this.studentAudioEnabled = false;
+      this.studentAudioBlocked = false;
+    }
   }
 
-  /**
-   * Purpose: Handles render teacher stage preview.
-   * Inputs: stream - Value passed into this function.
-   * Output: Does not return a value.
-   */
+  async enableStudentAudio(): Promise<void> {
+    if (this.isTeacher) return;
+    await this.tryEnableStudentAudio(true);
+  }
+
+  private async tryEnableStudentAudio(userInitiated: boolean): Promise<void> {
+    if (this.isTeacher || !this.remoteVideo?.nativeElement) return;
+    const element = this.remoteVideo.nativeElement;
+    element.muted = false;
+    element.defaultMuted = false;
+    element.volume = 1;
+    try {
+      await element.play();
+      this.studentAudioEnabled = true;
+      this.studentAudioBlocked = false;
+    } catch {
+      if (userInitiated) {
+        this.roomError = 'Click again to allow audio playback.';
+      }
+      this.studentAudioEnabled = false;
+      this.studentAudioBlocked = true;
+    }
+  }
+
   private renderTeacherStagePreview(stream: MediaStream): void {
     if (!this.isTeacher || !this.remoteVideo?.nativeElement) return;
     const videoTrack = stream.getVideoTracks().find((t) => t.readyState === 'live');
@@ -2804,11 +1712,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     void element.play().catch(() => {});
   }
 
-  /**
-   * Purpose: Replaces the  poll data with the latest value.
-   * Inputs: updated - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private replacePoll(updated: Poll): void {
     const idx = this.polls.findIndex((p) => p.id === updated.id);
     if (idx === -1) {
@@ -2820,27 +1723,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     this.polls = copy;
   }
 
-  /**
-   * Purpose: Handles navigation to the next live room page.
-   * Inputs: role - Value passed into this function.
-   * Output: Does not return a value.
-   */
-  private navigateToQuizIfNeeded(role: 'teacher' | 'student'): void {
-    if (this.quizRedirected || this.classId <= 0) return;
-    this.quizRedirected = true;
-    this.leaveRoom(false);
-    if (role === 'teacher') {
-      this.router.navigate(['/instructor', 'live-sessions', 'quiz', this.classId]);
-      return;
-    }
-    this.router.navigate(['/student', 'live-sessions', 'quiz', this.classId]);
-  }
-
-  /**
-   * Purpose: Starts the  class timer feature.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   private startClassTimer(): void {
     if (this.classTimerId) return;
     this.classTimerId = setInterval(() => {
@@ -2849,11 +1731,6 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }, 1000);
   }
 
-  /**
-   * Purpose: Stops the  class timer feature.
-   * Inputs: reset - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private stopClassTimer(reset: boolean): void {
     if (this.classTimerId) {
       clearInterval(this.classTimerId);
@@ -2864,22 +1741,12 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Purpose: Resolves the  room id value.
-   * Inputs: rawRoomId - Value passed into this function. fallbackClassId - Value passed into this function.
-   * Output: Returns string.
-   */
   private resolveRoomId(rawRoomId: string | null | undefined, fallbackClassId: number | string): string {
     const trimmed = String(rawRoomId ?? '').trim();
     if (trimmed) return trimmed;
     return `class-${String(fallbackClassId || 'live').trim()}`;
   }
 
-  /**
-   * Purpose: Resolves the  user id value.
-   * Inputs: None.
-   * Output: Returns string | null.
-   */
   private resolveUserId(): string | null {
     const id = Number(this.currentUserId);
     if (Number.isFinite(id) && id > 0) {
@@ -2888,27 +1755,21 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     return null;
   }
 
-  /**
-   * Purpose: Automatically joins the room when auto-join is enabled.
-   * Inputs: None.
-   * Output: Returns Promise<void>.
-   */
+  private resolveTeacherId(defaultValue: string): string {
+    const id = Number(this.liveClass?.teacherId);
+    if (Number.isFinite(id) && id > 0) {
+      return String(id);
+    }
+    return defaultValue;
+  }
+
   private async autoJoinIfNeeded(): Promise<void> {
     if (!this.autoJoin || this.autoJoinTriggered || this.joined) return;
     this.autoJoinTriggered = true;
     await this.joinRoom();
   }
 
-  /**
-   * Purpose: Resolves the  room role value.
-   * Inputs: None.
-   * Output: Returns 'teacher' | 'student'.
-   */
   private resolveRoomRole(): 'teacher' | 'student' {
-    if (this.pageRole === 'teacher' || this.pageRole === 'student') {
-      return this.pageRole;
-    }
-
     const queryRole = (this.route.snapshot.queryParamMap.get('role') || '').toLowerCase();
     if (queryRole === 'teacher' || queryRole === 'student') {
       return queryRole;
@@ -2928,7 +1789,8 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     if (routePath.includes('/teacher')) return 'teacher';
     if (routePath.includes('/student')) return 'student';
 
-    const lastUrlSegment = this.route.snapshot.url.at(-1)?.path?.toLowerCase();
+    const urlSegments = this.route.snapshot.url;
+    const lastUrlSegment = (urlSegments.length ? urlSegments[urlSegments.length - 1] : undefined)?.path?.toLowerCase();
     if (lastUrlSegment === 'teacher' || lastUrlSegment === 'student') {
       return lastUrlSegment;
     }
@@ -2936,4 +1798,3 @@ export abstract class LiveRoomBase implements OnInit, OnDestroy {
     return 'student';
   }
 }
-

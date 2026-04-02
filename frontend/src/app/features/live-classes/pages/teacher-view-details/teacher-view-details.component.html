@@ -1,7 +1,3 @@
-<!--
-  Author: Renikunta Shivani
-  Description: Displays completed live class details for the teacher, including analytics, recordings, and quiz links.
--->
 <section class="min-h-screen bg-[#f5f7fb] font-sans">
   <div class="max-w-6xl mx-auto px-6 py-6">
     <!-- Breadcrumbs -->
@@ -34,7 +30,7 @@
     </div>
 
     <!-- Analytics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
       <div class="bg-white border border-[#dbe3f0] rounded-2xl p-6 min-h-[140px] flex flex-col items-center justify-center text-center">
         <lucide-icon
           [img]="PollIcon"
@@ -45,18 +41,6 @@
         </lucide-icon>
         <div class="text-3xl font-bold text-gray-900">{{ pollCount() }}</div>
         <div class="text-sm text-gray-500 mt-1">Live Polls Conducted</div>
-      </div>
-
-      <div class="bg-white border border-[#dbe3f0] rounded-2xl p-6 min-h-[140px] flex flex-col items-center justify-center text-center">
-        <lucide-icon
-          [img]="QuizIcon"
-          [size]="32"
-          [strokeWidth]="2"
-          [color]="'currentColor'"
-          class="text-green-600 mb-3">
-        </lucide-icon>
-        <div class="text-3xl font-bold text-gray-900">{{ quizCount() }}</div>
-        <div class="text-sm text-gray-500 mt-1">Quizzes Conducted</div>
       </div>
 
       <div class="bg-white border border-[#dbe3f0] rounded-2xl p-6 min-h-[140px] flex flex-col items-center justify-center text-center">
@@ -98,7 +82,3 @@
     </div>
   </div>
 </section>
-<!--
-  Author: Renikunta Shivani
-  Description: Teacher analytics page for reviewing completed live session details and activity counts.
--->

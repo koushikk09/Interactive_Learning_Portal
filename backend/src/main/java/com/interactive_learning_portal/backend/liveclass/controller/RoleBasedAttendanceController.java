@@ -1,8 +1,3 @@
-/**
- * Author: B Tejaswini
- * Description: Handles attendance APIs for teachers and students.
- */
-
 package com.interactive_learning_portal.backend.liveclass.controller;
 
 import com.interactive_learning_portal.backend.liveclass.dto.AttendanceSummaryResponse;
@@ -17,20 +12,12 @@ import java.util.Map;
 
 @RestController
 @CrossOrigin
-// Feature: Liveclass module component
 public class RoleBasedAttendanceController {
-
-// Section: Fields and dependencies
 
     private final AttendanceService attendanceService;
     private final TeacherAuthGuard teacherAuthGuard;
     private final StudentAuthGuard studentAuthGuard;
 
-/**
- * Purpose: Initializes the class with required dependencies.
- * Inputs: AttendanceService attendanceService, TeacherAuthGuard teacherAuthGuard, StudentAuthGuard studentAuthGuard
- * Output: Instance of class
- */
     public RoleBasedAttendanceController(AttendanceService attendanceService,
                                          TeacherAuthGuard teacherAuthGuard,
                                          StudentAuthGuard studentAuthGuard) {
@@ -39,40 +26,25 @@ public class RoleBasedAttendanceController {
         this.studentAuthGuard = studentAuthGuard;
     }
 
-/**
- * Purpose: Gets student attendance.
- * Inputs: Long liveClassId, Long studentId, HttpServletRequest httpRequest
- * Output: Attendance
- */
     @GetMapping("/api/student/attendance/{liveClassId}")
     public Attendance getStudentAttendance(
-            @PathVariable Long liveClassId,
-            @RequestParam Long studentId,
+            @PathVariable("liveClassId") Long liveClassId,
+            @RequestParam("studentId") Long studentId,
             HttpServletRequest httpRequest
     ) {
         studentAuthGuard.requireStudent(httpRequest);
         return attendanceService.getStudentAttendance(liveClassId, studentId);
     }
 
-/**
- * Purpose: Gets attendance report.
- * Inputs: Long liveClassId, HttpServletRequest request
- * Output: Map<String, Object>
- */
     @GetMapping("/api/teacher/attendance/live-class/{liveClassId}")
-    public Map<String, Object> getAttendanceReport(@PathVariable Long liveClassId,
+    public Map<String, Object> getAttendanceReport(@PathVariable("liveClassId") Long liveClassId,
                                                    HttpServletRequest request) {
         teacherAuthGuard.requireTeacher(request);
         return attendanceService.getAttendanceReport(liveClassId);
     }
 
-/**
- * Purpose: Gets completed attendance summary.
- * Inputs: Long studentId, HttpServletRequest request
- * Output: AttendanceSummaryResponse
- */
     @GetMapping("/api/student/attendance/completed/summary")
-    public AttendanceSummaryResponse getCompletedAttendanceSummary(@RequestParam Long studentId,
+    public AttendanceSummaryResponse getCompletedAttendanceSummary(@RequestParam("studentId") Long studentId,
                                                                    HttpServletRequest request) {
         studentAuthGuard.requireStudent(request);
         return attendanceService.getCompletedAttendanceSummary(studentId);

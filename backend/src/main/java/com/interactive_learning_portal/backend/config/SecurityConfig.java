@@ -88,9 +88,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/attendance/**").permitAll()
                         .requestMatchers("/api/student/attendance/**").permitAll()
                         .requestMatchers("/api/teacher/attendance/**").permitAll()
-                        .requestMatchers("/api/teacher/quizzes/**").permitAll()
-
-                        .requestMatchers("/api/student/quizzes/**").permitAll()
                         .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/api/doubts/**").authenticated()
                         .requestMatchers("/api/analytics/**").authenticated()   // Analytics test_report_1

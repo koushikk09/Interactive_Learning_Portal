@@ -1,17 +1,11 @@
-﻿/**
- * Author: Renikunta Shivani
- * Description: Teacher dashboard for creating, managing, starting, and reviewing live class sessions.
- */
-import { CommonModule, formatDate } from '@angular/common';
+﻿import { CommonModule, formatDate } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin, of, catchError } from 'rxjs';
 import { Calendar, CheckCircle, Clock, LucideAngularModule, Radio, RefreshCw, Video } from 'lucide-angular';
-import { LiveSessionService, LiveClass, LiveClassDetailsResponse, LiveClassStatus, LiveClassSummary, LookupItem } from '../../services/live-session.service';
+import { LiveSessionService, LiveClass, LiveClassDetailsResponse, LiveClassStatus, LookupItem } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
-import { ProfileService } from '../../../dashboards/profile/profile.service';
-import { QuizService } from '../../services/quiz.service';
 
 type DashboardTab = 'ONGOING' | 'UPCOMING' | 'COMPLETED';
 
@@ -23,19 +17,16 @@ type DashboardTab = 'ONGOING' | 'UPCOMING' | 'COMPLETED';
   styleUrls: ['./teacher-dashboard.component.css'],
 })
 export class TeacherDashboardComponent implements OnInit {
-  // Dashboard action icons used in the teacher UI cards and buttons.
   readonly RadioIcon = Radio;
   readonly RecordingIcon = CheckCircle;
   readonly RefreshIcon = RefreshCw;
   readonly VideoIcon = Video;
   readonly CalendarIcon = Calendar;
   readonly ClockIcon = Clock;
-  // Duplicate submission tracking for instant and scheduled class creation.
   private lastInstantSignature = '';
   private lastInstantAt = 0;
   private lastScheduleSignature = '';
   private lastScheduleAt = 0;
-  // Main dashboard state for tabs, pagination, and live class lists.
   endingClassIds = new Set<number>();
   readonly tabLabels: Record<DashboardTab, string> = {
     ONGOING: 'Ongoing',
@@ -62,13 +53,12 @@ export class TeacherDashboardComponent implements OnInit {
   searchText = '';
   statusFilter = '';
   loading = false;
-  // Lookup data and completed-class analytics used by the dashboard cards.
   teachers: LookupItem[] = [];
   courses: LookupItem[] = [];
   subjectNameMap: Record<number, string> = {};
   completedDetails: Record<number, LiveClassDetailsResponse> = {};
 
-  // Instant class popup state for the start-now feature.
+  // instant class modal state
   showInstantForm = false;
   subjects: LookupItem[] = [];
   instantTitle = '';
@@ -77,7 +67,7 @@ export class TeacherDashboardComponent implements OnInit {
   instantError = '';
   creatingInstant = false;
 
-  // Schedule class popup state for future class creation.
+  // schedule class modal state
   showScheduleForm = false;
   scheduleTitle = '';
   scheduleCourseName = '';
@@ -89,7 +79,7 @@ export class TeacherDashboardComponent implements OnInit {
   scheduleError = '';
   creatingSchedule = false;
 
-  // Edit popup state for updating or deleting an upcoming class.
+  // edit class modal state
   showEditForm = false;
   editMenuOpen = false;
   editTitle = '';
@@ -99,34 +89,12 @@ export class TeacherDashboardComponent implements OnInit {
   editError = '';
   editItem?: LiveClass;
 
-  // Quiz creation popup state for ongoing live classes.
-  showQuizForm = false;
-  quizItem?: LiveClass;
-  quizTitle = '';
-  quizSubject = '';
-  quizQuestions = 5;
-  quizDurationMinutes = 10;
-  quizError = '';
-  creatingQuiz = false;
-
-  /**
-   * Purpose: Creates the teacher dashboard component with the services needed for API calls and page navigation.
-   * Inputs: api - Live class service. session - Logged-in session service. router - Angular router service.
-   * Output: Does not return a value.
-   */
   constructor(
     private readonly api: LiveSessionService,
     private readonly session: AuthService,
     private readonly router: Router,
-    private readonly profileService: ProfileService,
-    private readonly quizApi: QuizService,
   ) {}
 
-  /**
-   * Purpose: Validates the teacher session and loads the dashboard data and lookup values.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   ngOnInit(): void {
     const user = this.session.getSession();
     if (!user || user.role !== 'teacher') {
@@ -134,16 +102,8 @@ export class TeacherDashboardComponent implements OnInit {
       return;
     }
 
-    const profileName = this.profileService.getProfile()?.fullName?.trim() || '';
     this.teacherId = user.userId;
-    this.teacherName = (user.userName || '').trim() || profileName || 'Teacher';
-    if (profileName && profileName !== user.userName) {
-      this.session.setSession({
-        ...user,
-        userName: profileName,
-      });
-    }
-    // Start loading summaries immediately; lookups can arrive in parallel.
+    this.teacherName = user.userName;
     this.refresh();
     this.api.getLiveClassLookups().subscribe({
       next: (lookups) => {
@@ -154,6 +114,7 @@ export class TeacherDashboardComponent implements OnInit {
         const mappedId = this.resolveTeacherId();
         if (mappedId > 0) {
           this.teacherId = mappedId;
+          this.refresh();
         }
       },
       error: () => {
@@ -164,51 +125,43 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Reloads the teacher dashboard data from the API.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   refresh(): void {
     this.loading = true;
     this.teacherId = this.resolveTeacherId();
     forkJoin([
-      this.api.getSessionSummaries('UPCOMING').pipe(catchError(() => of([]))),
-      this.api.getSessionSummaries('ONGOING').pipe(catchError(() => of([]))),
-      this.api.getSessionSummaries('COMPLETED').pipe(catchError(() => of([]))),
+      this.api.getUpcomingClasses(0, this.pageSize),
+      this.api.getOngoingClasses(0, this.pageSize),
+      this.api.getCompletedClasses(0, this.pageSize),
     ]).subscribe({
       next: ([upcoming, ongoing, completed]) => {
-        const upcomingPage = this.byTeacherSorted(this.mapSummariesToClasses(upcoming ?? []));
-        const ongoingPage = this.byTeacherSorted(this.mapSummariesToClasses(ongoing ?? []));
-        const completedPage = this.byTeacherSorted(this.mapSummariesToClasses(completed ?? []));
+        const upcomingPage = upcoming ?? [];
+        const ongoingPage = ongoing ?? [];
+        const completedPage = completed ?? [];
 
         this.pageIndex = { ONGOING: 0, UPCOMING: 0, COMPLETED: 0 };
         this.pageHasNext = {
-          ONGOING: ongoingPage.length > this.pageSize,
-          UPCOMING: upcomingPage.length > this.pageSize,
-          COMPLETED: completedPage.length > this.pageSize,
+          ONGOING: ongoingPage.length === this.pageSize,
+          UPCOMING: upcomingPage.length === this.pageSize,
+          COMPLETED: completedPage.length === this.pageSize,
         };
 
-        this.upcomingClasses = upcomingPage;
-        this.ongoingClasses = ongoingPage;
-        this.completedClasses = completedPage;
+        this.upcomingClasses = this.byTeacherSorted(upcomingPage);
+        this.ongoingClasses = this.byTeacherSorted(ongoingPage);
+        this.completedClasses = this.byTeacherSorted(completedPage);
         this.prefetchSubjects([
           ...this.upcomingClasses,
           ...this.ongoingClasses,
           ...this.completedClasses,
         ]);
-        this.loadCompletedDetails(this.completedClasses);
+        if (this.activeTab === 'COMPLETED') {
+          this.loadCompletedDetails(this.completedClasses);
+        }
         this.loading = false;
       },
       error: () => (this.loading = false),
     });
   }
 
-  /**
-   * Purpose: Handles teacher dashboard tab switching.
-   * Inputs: tab - Value passed into this function.
-   * Output: Does not return a value.
-   */
   setActiveTab(tab: DashboardTab): void {
     if (this.activeTab === tab) return;
     this.activeTab = tab;
@@ -217,140 +170,81 @@ export class TeacherDashboardComponent implements OnInit {
     }
   }
 
-  /**
-   * Purpose: Handles page label.
-   * Inputs: tab - Value passed into this function.
-   * Output: Returns number.
-   */
   pageLabel(tab: DashboardTab): number {
     return (this.pageIndex[tab] ?? 0) + 1;
   }
 
-  /**
-   * Purpose: Handles has prev.
-   * Inputs: tab - Value passed into this function.
-   * Output: Returns boolean.
-   */
   hasPrev(tab: DashboardTab): boolean {
     return (this.pageIndex[tab] ?? 0) > 0;
   }
 
-  /**
-   * Purpose: Handles has next.
-   * Inputs: tab - Value passed into this function.
-   * Output: Returns boolean.
-   */
   hasNext(tab: DashboardTab): boolean {
-    return this.filteredItemsForTab(tab).length > ((this.pageIndex[tab] ?? 0) + 1) * this.pageSize;
+    return !!this.pageHasNext[tab];
   }
 
-  /**
-   * Purpose: Handles prev page.
-   * Inputs: tab - Value passed into this function.
-   * Output: Does not return a value.
-   */
   prevPage(tab: DashboardTab): void {
     if (this.loading || !this.hasPrev(tab)) return;
     const nextPage = (this.pageIndex[tab] ?? 0) - 1;
     this.loadTabPage(tab, nextPage);
   }
 
-  /**
-   * Purpose: Handles next page.
-   * Inputs: tab - Value passed into this function.
-   * Output: Does not return a value.
-   */
   nextPage(tab: DashboardTab): void {
     if (this.loading || !this.hasNext(tab)) return;
     const nextPage = (this.pageIndex[tab] ?? 0) + 1;
     this.loadTabPage(tab, nextPage);
   }
 
-  /**
-   * Purpose: Handles load tab page.
-   * Inputs: tab - Value passed into this function. page - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private loadTabPage(tab: DashboardTab, page: number): void {
-    const totalItems = this.filteredItemsForTab(tab).length;
-    const maxPage = Math.max(0, Math.ceil(totalItems / this.pageSize) - 1);
-    this.pageIndex[tab] = Math.min(Math.max(0, page), maxPage);
-    this.pageHasNext[tab] = this.hasNext(tab);
-    if (tab === 'COMPLETED') {
-      this.loadCompletedDetails(this.completedClasses);
-    }
+    this.loading = true;
+    const request = tab === 'UPCOMING'
+      ? this.api.getUpcomingClasses(page, this.pageSize)
+      : tab === 'ONGOING'
+        ? this.api.getOngoingClasses(page, this.pageSize)
+        : this.api.getCompletedClasses(page, this.pageSize);
+
+    request.subscribe({
+      next: (items) => {
+        const incoming = items ?? [];
+        if (!incoming.length && page > 0) {
+          this.pageHasNext[tab] = false;
+          this.loading = false;
+          return;
+        }
+
+        this.pageIndex[tab] = page;
+        this.pageHasNext[tab] = incoming.length === this.pageSize;
+
+        if (tab === 'UPCOMING') {
+          this.upcomingClasses = this.byTeacherSorted(incoming);
+        } else if (tab === 'ONGOING') {
+          this.ongoingClasses = this.byTeacherSorted(incoming);
+        } else {
+          this.completedClasses = this.byTeacherSorted(incoming);
+          this.loadCompletedDetails(this.completedClasses);
+        }
+
+        this.prefetchSubjects([
+          ...this.upcomingClasses,
+          ...this.ongoingClasses,
+          ...this.completedClasses,
+        ]);
+        this.loading = false;
+      },
+      error: () => (this.loading = false),
+    });
   }
 
-  /**
-   * Purpose: Handles by teacher sorted.
-   * Inputs: classes - Value passed into this function.
-   * Output: Returns LiveClass[].
-   */
   private byTeacherSorted(classes: LiveClass[] | null | undefined): LiveClass[] {
+    const teacherId = Number(this.teacherId);
     const list = this.uniqueByKey(classes ?? []);
-    return list.sort(
+    const filtered = teacherId > 0
+      ? list.filter((item) => Number(item.teacherId) === teacherId)
+      : list;
+    return filtered.sort(
       (a, b) => new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime(),
     );
   }
 
-  /**
-   * Purpose: Returns the filtered full dataset for the requested dashboard tab.
-   * Inputs: tab - Dashboard tab value.
-   * Output: Returns LiveClass[].
-   */
-  private filteredItemsForTab(tab: DashboardTab): LiveClass[] {
-    const source = tab === 'UPCOMING'
-      ? this.upcomingClasses
-      : tab === 'ONGOING'
-        ? this.ongoingClasses
-        : this.completedClasses;
-    const status = tab === 'UPCOMING'
-      ? 'UPCOMING'
-      : tab === 'ONGOING'
-        ? 'ONGOING'
-        : 'COMPLETED';
-    return source.filter((item) => this.matches(item, status));
-  }
-
-  /**
-   * Purpose: Returns the current local page of teacher dashboard data for one tab.
-   * Inputs: tab - Dashboard tab value.
-   * Output: Returns LiveClass[].
-   */
-  private pageItemsForTab(tab: DashboardTab): LiveClass[] {
-    const filtered = this.filteredItemsForTab(tab);
-    const page = Math.max(0, this.pageIndex[tab] ?? 0);
-    const start = page * this.pageSize;
-    return filtered.slice(start, start + this.pageSize);
-  }
-
-  /**
-   * Purpose: Converts teacher summary responses into the live-class shape used by the dashboard UI.
-   * Inputs: summaries - Summary list from the teacher summaries API.
-   * Output: Returns LiveClass[].
-   */
-  private mapSummariesToClasses(summaries: LiveClassSummary[]): LiveClass[] {
-    return (summaries ?? []).map((summary) => ({
-      id: Number(summary.liveClassId),
-      courseId: Number(summary.courseId),
-      subjectId: Number(summary.subjectId),
-      teacherId: Number(summary.teacherId),
-      title: summary.title || 'Untitled Session',
-      scheduledTime: summary.scheduledTime,
-      durationMinutes: Number(summary.durationMinutes || 0),
-      meetingLink: '',
-      allowRecording: true,
-      status: summary.status,
-      isLive: !!summary.isLive,
-      totalAttended: 0,
-    }));
-  }
-
-  /**
-   * Purpose: Handles matches.
-   * Inputs: item - Value passed into this function. status - Value passed into this function.
-   * Output: Returns boolean.
-   */
   private matches(item: LiveClass, status: LiveClassStatus): boolean {
     const q = this.searchText.trim().toLowerCase();
     const byText = !q || item.title.toLowerCase().includes(q);
@@ -358,41 +252,16 @@ export class TeacherDashboardComponent implements OnInit {
     return byText && byFilter;
   }
 
-  /**
-   * Purpose: Handles upcoming.
-   * Inputs: None.
-   * Output: Returns LiveClass[].
-   */
-  upcoming(): LiveClass[] { return this.pageItemsForTab('UPCOMING'); }
-  /**
-   * Purpose: Handles ongoing.
-   * Inputs: None.
-   * Output: Returns LiveClass[].
-   */
-  ongoing(): LiveClass[] { return this.pageItemsForTab('ONGOING'); }
-  /**
-   * Purpose: Handles completed.
-   * Inputs: None.
-   * Output: Returns LiveClass[].
-   */
-  completed(): LiveClass[] { return this.pageItemsForTab('COMPLETED'); }
+  upcoming(): LiveClass[] { return this.upcomingClasses.filter((it) => this.matches(it, 'UPCOMING')); }
+  ongoing(): LiveClass[] { return this.ongoingClasses.filter((it) => this.matches(it, 'ONGOING')); }
+  completed(): LiveClass[] { return this.completedClasses.filter((it) => this.matches(it, 'COMPLETED')); }
 
-  /**
-   * Purpose: Handles title label.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns string.
-   */
   titleLabel(item: LiveClass): string {
     const detailTitle = this.completedDetails[item.id]?.title;
     const title = (detailTitle ?? item.title ?? '').trim();
     return title ? title : 'Untitled Session';
   }
 
-  /**
-   * Purpose: Handles subject label.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns string.
-   */
   subjectLabel(item: LiveClass): string {
     const subjectId = Number(item.subjectId);
     const detailsName = this.completedDetails[item.id]?.subjectName;
@@ -411,22 +280,12 @@ export class TeacherDashboardComponent implements OnInit {
     return 'Subject';
   }
 
-  /**
-   * Purpose: Handles ongoing subline.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns string.
-   */
   ongoingSubline(item: LiveClass): string {
     const subject = this.subjectLabel(item);
     const topic = item.meetingLink?.trim();
     return topic ? `${subject} · ${topic}` : subject;
   }
 
-  /**
-   * Purpose: Formats how long ago an ongoing class started.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns string.
-   */
   startedAgoLabel(item: LiveClass): string {
     const start = this.toDate(item.scheduledTime);
     if (!start) return 'Started recently';
@@ -440,11 +299,6 @@ export class TeacherDashboardComponent implements OnInit {
     return `Started ${hours}h ${rem}m ago`;
   }
 
-  /**
-   * Purpose: Handles upcoming date label.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns string.
-   */
   upcomingDateLabel(item: LiveClass): string {
     const date = this.toDate(item.scheduledTime);
     if (!date) return 'Date TBD';
@@ -458,11 +312,6 @@ export class TeacherDashboardComponent implements OnInit {
     return `${this.formatDate(date)}, ${timePart}`;
   }
 
-  /**
-   * Purpose: Handles upcoming duration label.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns string.
-   */
   upcomingDurationLabel(item: LiveClass): string {
     const total = Number(item.durationMinutes ?? 0);
     if (!Number.isFinite(total) || total <= 0) return 'Duration TBD';
@@ -473,11 +322,6 @@ export class TeacherDashboardComponent implements OnInit {
     return `${minutes} min`;
   }
 
-  /**
-   * Purpose: Handles past date label.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns string.
-   */
   pastDateLabel(item: LiveClass): string {
     const details = this.completedDetails[item.id];
     const date = this.toDate(details?.scheduledTime ?? details?.summary?.scheduledTime ?? item.scheduledTime);
@@ -485,11 +329,6 @@ export class TeacherDashboardComponent implements OnInit {
     return this.formatDate(date);
   }
 
-  /**
-   * Purpose: Handles past duration label.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns string.
-   */
   pastDurationLabel(item: LiveClass): string {
     const details = this.completedDetails[item.id];
     const total = Number(
@@ -508,11 +347,6 @@ export class TeacherDashboardComponent implements OnInit {
     return `Duration: ${minutes}m`;
   }
 
-  /**
-   * Purpose: Handles past attended count.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns number.
-   */
   pastAttendedCount(item: LiveClass): number {
     const details = this.completedDetails[item.id];
     if (details) {
@@ -526,39 +360,15 @@ export class TeacherDashboardComponent implements OnInit {
 
 
 
-  /**
-   * Purpose: Handles ongoing students label.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns string.
-   */
   ongoingStudentsLabel(item: LiveClass): string {
     const count = this.safeCount(item.totalAttended);
     return `${count} ${count === 1 ? 'student' : 'students'}`;
   }
 
-  /**
-   * Purpose: Handles past poll count.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns number.
-   */
   pastPollCount(item: LiveClass): number {
     return this.safeCount(this.completedDetails[item.id]?.summary?.pollCount);
   }
 
-  /**
-   * Purpose: Handles past quiz count.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns number.
-   */
-  pastQuizCount(item: LiveClass): number {
-    return this.safeCount(this.completedDetails[item.id]?.summary?.quizCount);
-  }
-
-  /**
-   * Purpose: Handles past recording available.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns boolean.
-   */
   pastRecordingAvailable(item: LiveClass): boolean {
     const details = this.completedDetails[item.id];
     const recordingCount = Number(details?.recordingCount ?? 0);
@@ -571,12 +381,7 @@ export class TeacherDashboardComponent implements OnInit {
     return false;
   }
 
-  // Button click feature for opening the instant class popup.
-  /**
-   * Purpose: Opens the instant feature in the teacher dashboard.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
+  // open the instant class dialog
   openInstant(): void {
     this.instantTitle = '';
     this.instantSubjectName = '';
@@ -594,11 +399,6 @@ export class TeacherDashboardComponent implements OnInit {
     }
   }
 
-  /**
-   * Purpose: Validates and submits the instant action.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   submitInstant(): void {
     this.instantError = '';
     if (this.creatingInstant) return;
@@ -663,11 +463,6 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Opens the schedule feature in the teacher dashboard.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   openSchedule(): void {
     this.scheduleTitle = '';
     this.scheduleCourseName = '';
@@ -690,11 +485,6 @@ export class TeacherDashboardComponent implements OnInit {
     }
   }
 
-  /**
-   * Purpose: Validates and submits the schedule action.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   submitSchedule(): void {
     this.scheduleError = '';
     if (this.creatingSchedule) return;
@@ -762,11 +552,6 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Opens the edit feature in the teacher dashboard.
-   * Inputs: item - Value passed into this function.
-   * Output: Does not return a value.
-   */
   openEdit(item: LiveClass): void {
     this.editItem = item;
     this.editTitle = item.title ?? '';
@@ -779,31 +564,16 @@ export class TeacherDashboardComponent implements OnInit {
     this.showEditForm = true;
   }
 
-  /**
-   * Purpose: Handles close edit.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   closeEdit(): void {
     this.showEditForm = false;
     this.editMenuOpen = false;
     this.editError = '';
   }
 
-  /**
-   * Purpose: Controls the edit menu behavior.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   toggleEditMenu(): void {
     this.editMenuOpen = !this.editMenuOpen;
   }
 
-  /**
-   * Purpose: Validates and submits the edit action.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   submitEdit(): void {
     if (!this.editItem) return;
     this.editError = '';
@@ -838,11 +608,6 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Deletes the selected class from the edit popup.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   deleteUpcomingClass(): void {
     if (!this.editItem) return;
     this.editError = '';
@@ -860,20 +625,10 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Opens the past details feature in the teacher dashboard.
-   * Inputs: item - Value passed into this function.
-   * Output: Does not return a value.
-   */
   openPastDetails(item: LiveClass): void {
     this.router.navigate(['/instructor', 'live-sessions', 'view-details', item.id]);
   }
 
-  /**
-   * Purpose: Starts the selected live class.
-   * Inputs: item - Value passed into this function.
-   * Output: Does not return a value.
-   */
   startClass(item: LiveClass): void {
     this.api.startClass(item.id).subscribe((updated) => {
       this.refresh();
@@ -884,11 +639,6 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Opens the selected live class room.
-   * Inputs: item - Value passed into this function.
-   * Output: Does not return a value.
-   */
   joinClass(item: LiveClass): void {
     this.openLiveRoom(item.id, 'teacher', {
       role: 'teacher',
@@ -896,88 +646,8 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Opens the quiz section feature in the teacher dashboard.
-   * Inputs: item - Value passed into this function.
-   * Output: Does not return a value.
-   */
-  openQuizSection(item: LiveClass): void {
-    this.quizItem = item;
-    this.quizTitle = `${this.titleLabel(item)} Quiz`.trim();
-    this.quizSubject = this.subjectLabel(item);
-    this.quizQuestions = 5;
-    this.quizDurationMinutes = 10;
-    this.quizError = '';
-    this.showQuizForm = true;
-  }
-
-  /**
-   * Purpose: Closes the quiz creation dialog.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  closeQuizDialog(): void {
-    this.showQuizForm = false;
-    this.quizError = '';
-    this.quizItem = undefined;
-  }
-
-  /**
-   * Purpose: Creates the quiz for the selected live class.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
-  submitQuiz(): void {
-    if (!this.quizItem) return;
-    const title = this.quizTitle.trim();
-    const subject = this.quizSubject.trim();
-    const questions = Number(this.quizQuestions);
-    const duration = Number(this.quizDurationMinutes);
-
-    if (!title) {
-      this.quizError = 'Quiz title is required.';
-      return;
-    }
-    if (!subject) {
-      this.quizError = 'Subject is required.';
-      return;
-    }
-    if (!Number.isFinite(questions) || questions < 1) {
-      this.quizError = 'Enter a valid question count.';
-      return;
-    }
-    if (!Number.isFinite(duration) || duration < 1) {
-      this.quizError = 'Enter a valid duration.';
-      return;
-    }
-
-    this.creatingQuiz = true;
-    this.quizApi.createQuiz({
-      classId: this.quizItem.id,
-      teacherId: this.teacherId,
-      title,
-      durationMinutes: duration,
-      totalMarks: questions,
-    }).subscribe({
-      next: () => {
-        this.creatingQuiz = false;
-        this.showQuizForm = false;
-        this.router.navigate(['/instructor', 'live-sessions', 'quiz', this.quizItem!.id]);
-      },
-      error: (err) => {
-        this.creatingQuiz = false;
-        this.quizError = String(err?.error?.message || err?.message || 'Unable to create quiz.');
-      },
-    });
-  }
 
 
-
-  /**
-   * Purpose: Handles end class.
-   * Inputs: item - Value passed into this function.
-   * Output: Does not return a value.
-   */
   endClass(item: LiveClass): void {
     if (this.endingClassIds.has(item.id)) return;
     this.endingClassIds.add(item.id);
@@ -1012,69 +682,22 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Clears the session and returns to the home page.
-   * Inputs: None.
-   * Output: Does not return a value.
-   */
   logout(): void {
     this.session.clear();
     this.router.navigate(['/']);
   }
 
-  /**
-   * Purpose: Handles resolve teacher id.
-   * Inputs: None.
-   * Output: Returns number.
-   */
   private resolveTeacherId(): number {
-    const match = this.findTeacherLookupMatch();
+    const idMatch = this.teachers.find((t) => t.id === this.teacherId);
+    if (idMatch) return idMatch.id;
+    const normalized = this.normalizeName(this.teacherName);
+    const match = this.teachers.find((t) => this.normalizeName(t.name) === normalized);
     if (match) return match.id;
     if (this.teachers.length === 1) return this.teachers[0].id;
+    if (this.teachers.length > 0) return this.teachers[0].id;
     return this.teacherId;
   }
 
-  /**
-   * Purpose: Resolves a teacher id for list filtering without hiding all classes when lookup mapping is missing.
-   * Inputs: None.
-   * Output: Returns number.
-   */
-  private resolveTeacherIdForFilter(): number {
-    const match = this.findTeacherLookupMatch();
-    if (match) return match.id;
-    if (this.teachers.length === 1) return this.teachers[0].id;
-    return 0;
-  }
-
-  /**
-   * Purpose: Matches the current teacher session to the lookup list using id and tolerant name matching.
-   * Inputs: None.
-   * Output: Returns LookupItem | undefined.
-   */
-  private findTeacherLookupMatch(): LookupItem | undefined {
-    const idMatch = this.teachers.find((t) => t.id === this.teacherId);
-    if (idMatch) return idMatch;
-
-    const normalized = this.normalizeName(this.teacherName);
-    if (!normalized) return undefined;
-
-    const exact = this.teachers.find((t) => this.normalizeName(t.name) === normalized);
-    if (exact) return exact;
-
-    const partial = this.teachers.filter((t) => {
-      const teacherNormalized = this.normalizeName(t.name);
-      return teacherNormalized.includes(normalized) || normalized.includes(teacherNormalized);
-    });
-    if (partial.length === 1) return partial[0];
-
-    return undefined;
-  }
-
-  /**
-   * Purpose: Handles resolve subject id by name.
-   * Inputs: name - Value passed into this function.
-   * Output: Returns number | null.
-   */
   private resolveSubjectIdByName(name: string): number | null {
     const normalized = this.normalizeName(name);
     if (!normalized) return null;
@@ -1093,11 +716,6 @@ export class TeacherDashboardComponent implements OnInit {
     return null;
   }
 
-  /**
-   * Purpose: Handles resolve course id.
-   * Inputs: None.
-   * Output: Returns number | null.
-   */
   private resolveCourseId(nameValue = ''): number | null {
     if (!this.courses.length) return null;
     const numeric = Number(nameValue);
@@ -1116,38 +734,17 @@ export class TeacherDashboardComponent implements OnInit {
     return null;
   }
 
-  /**
-   * Purpose: Handles normalize name.
-   * Inputs: value - Value passed into this function.
-   * Output: Returns string.
-   */
   private normalizeName(value: string): string {
-    return value
-      .trim()
-      .toLowerCase()
-      .replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, '')
-      .replace(/[^a-z0-9]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    return value.trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
 
 
-  /**
-   * Purpose: Handles safe count.
-   * Inputs: value - Value passed into this function.
-   * Output: Returns number.
-   */
   private safeCount(value: any): number {
     const num = Number(value);
     return Number.isFinite(num) && num >= 0 ? num : 0;
   }
 
-  /**
-   * Purpose: Opens the native picker feature in the teacher dashboard.
-   * Inputs: input - Value passed into this function. event - Value passed into this function.
-   * Output: Does not return a value.
-   */
   openNativePicker(input: HTMLInputElement | null, event: MouseEvent): void {
     if (!input) return;
 
@@ -1169,25 +766,12 @@ export class TeacherDashboardComponent implements OnInit {
     input.click();
   }
 
-  /**
-   * Purpose: Opens the live room feature in the teacher dashboard.
-   * Inputs: classId - Value passed into this function. role - Value passed into this function. queryParams - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private openLiveRoom(classId: number, role: 'teacher' | 'student', queryParams: Record<string, string>): void {
-    const target = role === 'teacher'
-      ? ['/instructor', 'live-sessions', 'live-room', classId]
-      : ['/student', 'live-sessions', 'live-room', classId];
-    this.router.navigate(target, { queryParams }).catch(() => {
+    this.router.navigate(['/live', classId, role], { queryParams }).catch(() => {
       this.refresh();
     });
   }
 
-  /**
-   * Purpose: Handles build scheduled time.
-   * Inputs: dateValue - Value passed into this function. timeValue - Value passed into this function.
-   * Output: Returns string | null.
-   */
   private buildScheduledTime(dateValue: string, timeValue: string): string | null {
     const isoDate = this.normalizeDate(dateValue);
     if (!isoDate) return null;
@@ -1202,11 +786,6 @@ export class TeacherDashboardComponent implements OnInit {
     return `${year}-${pad(month)}-${pad(day)}T${pad(hours)}:${pad(minutes)}:00`;
   }
 
-  /**
-   * Purpose: Handles normalize date.
-   * Inputs: value - Value passed into this function.
-   * Output: Returns string | null.
-   */
   private normalizeDate(value: string): string | null {
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
       return value;
@@ -1221,11 +800,6 @@ export class TeacherDashboardComponent implements OnInit {
     return null;
   }
 
-  /**
-   * Purpose: Handles to date.
-   * Inputs: value - Value passed into this function.
-   * Output: Returns Date | null.
-   */
   private toDate(value?: any): Date | null {
     if (!value) return null;
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
@@ -1251,29 +825,14 @@ export class TeacherDashboardComponent implements OnInit {
     return null;
   }
 
-  /**
-   * Purpose: Handles format date.
-   * Inputs: value - Value passed into this function.
-   * Output: Returns string.
-   */
   private formatDate(value: Date): string {
     return formatDate(value, 'MMM d, y', 'en-IN');
   }
 
-  /**
-   * Purpose: Handles format time.
-   * Inputs: value - Value passed into this function.
-   * Output: Returns string.
-   */
   private formatTime(value: Date): string {
     return formatDate(value, 'h:mm a', 'en-IN');
   }
 
-  /**
-   * Purpose: Handles cache subjects.
-   * Inputs: list - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private cacheSubjects(list: LookupItem[]): void {
     for (const item of list ?? []) {
       if (item?.id != null && item?.name) {
@@ -1282,11 +841,6 @@ export class TeacherDashboardComponent implements OnInit {
     }
   }
 
-  /**
-   * Purpose: Handles prefetch subjects.
-   * Inputs: items - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private prefetchSubjects(items: LiveClass[]): void {
     const ids = Array.from(new Set(
       items
@@ -1305,11 +859,6 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Handles fetch subject name.
-   * Inputs: subjectId - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private fetchSubjectName(subjectId: number): void {
     if (this.subjectNameMap[subjectId]) return;
     this.api.getLiveClassLookups({ subjectIds: [subjectId] }).subscribe({
@@ -1323,11 +872,6 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Handles merge lookups.
-   * Inputs: existing - Value passed into this function. incoming - Value passed into this function.
-   * Output: Returns LookupItem[].
-   */
   private mergeLookups(existing: LookupItem[], incoming: LookupItem[]): LookupItem[] {
     const map = new Map<number, LookupItem>();
     for (const item of existing ?? []) {
@@ -1339,11 +883,6 @@ export class TeacherDashboardComponent implements OnInit {
     return Array.from(map.values());
   }
 
-  /**
-   * Purpose: Handles unique by key.
-   * Inputs: items - Value passed into this function.
-   * Output: Returns LiveClass[].
-   */
   private uniqueByKey(items: LiveClass[]): LiveClass[] {
     const seen = new Set<string>();
     const result: LiveClass[] = [];
@@ -1359,20 +898,10 @@ export class TeacherDashboardComponent implements OnInit {
     return result;
   }
 
-  /**
-   * Purpose: Handles is ending.
-   * Inputs: item - Value passed into this function.
-   * Output: Returns boolean.
-   */
   isEnding(item: LiveClass): boolean {
     return this.endingClassIds.has(item.id);
   }
 
-  /**
-   * Purpose: Handles is recent duplicate.
-   * Inputs: signature - Value passed into this function. type - Value passed into this function.
-   * Output: Returns boolean.
-   */
   private isRecentDuplicate(signature: string, type: 'instant' | 'schedule', windowMs = 5000): boolean {
     const now = Date.now();
     if (type === 'instant') {
@@ -1381,11 +910,6 @@ export class TeacherDashboardComponent implements OnInit {
     return this.lastScheduleSignature === signature && (now - this.lastScheduleAt) < windowMs;
   }
 
-  /**
-   * Purpose: Handles mark duplicate.
-   * Inputs: signature - Value passed into this function. type - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private markDuplicate(signature: string, type: 'instant' | 'schedule'): void {
     if (type === 'instant') {
       this.lastInstantSignature = signature;
@@ -1396,11 +920,6 @@ export class TeacherDashboardComponent implements OnInit {
     this.lastScheduleAt = Date.now();
   }
 
-  /**
-   * Purpose: Handles build instant signature.
-   * Inputs: payload - Value passed into this function.
-   * Output: Returns string.
-   */
   private buildInstantSignature(payload: Partial<LiveClass>): string {
     return [
       (payload.title || '').trim().toLowerCase(),
@@ -1410,11 +929,6 @@ export class TeacherDashboardComponent implements OnInit {
     ].join('|');
   }
 
-  /**
-   * Purpose: Handles build schedule signature.
-   * Inputs: payload - Value passed into this function. scheduledTime - Value passed into this function.
-   * Output: Returns string.
-   */
   private buildScheduleSignature(payload: Partial<LiveClass> & { scheduledTime: string }): string {
     return [
       (payload.title || '').trim().toLowerCase(),
@@ -1426,11 +940,6 @@ export class TeacherDashboardComponent implements OnInit {
     ].join('|');
   }
 
-  /**
-   * Purpose: Handles has duplicate instant.
-   * Inputs: payload - Value passed into this function.
-   * Output: Returns boolean.
-   */
   private hasDuplicateInstant(payload: Partial<LiveClass>): boolean {
     const title = (payload.title || '').trim().toLowerCase();
     const subjectId = Number(payload.subjectId);
@@ -1445,11 +954,6 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Handles has duplicate schedule.
-   * Inputs: title - Value passed into this function. subjectId - Value passed into this function. courseId - Value passed into this function. scheduledTime - Value passed into this function.
-   * Output: Returns boolean.
-   */
   private hasDuplicateSchedule(title: string, subjectId: number, courseId: number, scheduledTime: string): boolean {
     const normalizedTitle = title.trim().toLowerCase();
     const lists = [...this.upcomingClasses, ...this.ongoingClasses, ...this.completedClasses];
@@ -1461,11 +965,6 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Handles is same schedule time.
-   * Inputs: a - Value passed into this function. b - Value passed into this function.
-   * Output: Returns boolean.
-   */
   private isSameScheduleTime(a?: string, b?: string): boolean {
     if (!a || !b) return false;
     const da = new Date(a);
@@ -1476,11 +975,6 @@ export class TeacherDashboardComponent implements OnInit {
     return Math.abs(da.getTime() - db.getTime()) < 60000;
   }
 
-  /**
-   * Purpose: Handles load completed details.
-   * Inputs: items - Value passed into this function.
-   * Output: Does not return a value.
-   */
   private loadCompletedDetails(items: LiveClass[]): void {
     const ids = Array.from(new Set(items.map((item) => item.id).filter((id) => Number.isFinite(id))));
     const pending = ids.filter((id) => !this.completedDetails[id]);
@@ -1517,11 +1011,6 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  /**
-   * Purpose: Handles split scheduled time.
-   * Inputs: value - Value passed into this function.
-   * Output: Returns the split date and time object.
-   */
   private splitScheduledTime(value?: string | null): { date: string; time: string } {
     if (!value) return { date: '', time: '' };
     const match = value.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
@@ -1537,7 +1026,6 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
 }
-
 
 
 

@@ -1,8 +1,3 @@
-/**
- * Author: B Tejaswini
- * Description: Contains business logic for liveclass features.
- */
-
 package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
@@ -13,6 +8,7 @@ import com.interactive_learning_portal.backend.liveclass.dto.LiveClassCountsResp
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassDetailsResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassLookupResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.LiveClassSummaryResponse;
+import com.interactive_learning_portal.backend.liveclass.entity.Attendance;
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
@@ -21,8 +17,8 @@ import com.interactive_learning_portal.backend.liveclass.repository.AttendanceRe
 import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRecordingRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.PollRepository;
-import com.interactive_learning_portal.backend.liveclass.repository.QuizRepository;
 import com.interactive_learning_portal.backend.liveclass.util.RoomIdGenerator;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -30,62 +26,71 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
+import javax.crypto.Cipher;
+import javax.crypto.Mac;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.security.SecureRandom;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
+import java.util.Random;
 import java.util.stream.Collectors;
 
 @Service
-// Feature: Liveclass module component
 public class LiveClassService {
-
-// Section: Fields and dependencies
 
     private final LiveClassRepository liveRepo;
     private final AttendanceRepository attendanceRepo;
     private final LiveClassEventPublisher eventPublisher;
     private final PollRepository pollRepo;
-    private final QuizRepository quizRepo;
     private final LiveClassRecordingRepository recordingRepo;
     private final TeacherRepository teacherRepository;
     private final CourseRepository courseRepository;
     private final SubjectRepository subjectRepository;
     private final AttendanceService attendanceService;
+    private final AccessControlService accessControl;
 
-/**
- * Purpose: Initializes the class with required dependencies.
- * Inputs: LiveClassRepository liveRepo, AttendanceRepository attendanceRepo, LiveClassEventPublisher eventPublisher, PollRepository pollRepo, QuizRepository quizRepo, LiveClassRecordingRepository recordingRepo, TeacherRepository teacherRepository, CourseRepository courseRepository, SubjectRepository subjectRepository, AttendanceService attendanceService
- * Output: Instance of class
- */
+    @Value("${zego.app-id}")
+    private long zegoAppId;
+
+    @Value("${zego.server-secret}")
+    private String zegoServerSecret;
+
+    @Value("${zego.server-url}")
+    private String zegoServerUrl;
+
     public LiveClassService(LiveClassRepository liveRepo,
                             AttendanceRepository attendanceRepo,
                             LiveClassEventPublisher eventPublisher,
                             PollRepository pollRepo,
-                            QuizRepository quizRepo,
                             LiveClassRecordingRepository recordingRepo,
                             TeacherRepository teacherRepository,
                             CourseRepository courseRepository,
                             SubjectRepository subjectRepository,
-                            AttendanceService attendanceService) {
+                            AttendanceService attendanceService,
+                            AccessControlService accessControl) {
         this.liveRepo = liveRepo;
         this.attendanceRepo = attendanceRepo;
         this.eventPublisher = eventPublisher;
         this.pollRepo = pollRepo;
-        this.quizRepo = quizRepo;
         this.recordingRepo = recordingRepo;
         this.teacherRepository = teacherRepository;
         this.courseRepository = courseRepository;
         this.subjectRepository = subjectRepository;
         this.attendanceService = attendanceService;
+        this.accessControl = accessControl;
     }
 
-/**
- * Purpose: Creates instant meeting.
- * Inputs: LiveClass liveClass
- * Output: LiveClass
- */
     public LiveClass createInstantMeeting(LiveClass liveClass) {
         validateForeignKeys(liveClass);
         ensureRoomId(liveClass);
@@ -100,14 +105,9 @@ public class LiveClassService {
         }
         LiveClass saved = liveRepo.save(liveClass);
         eventPublisher.publish("CLASS_CREATED", saved.getId());
-        return saved;
+        return enrichDisplayNames(saved);
     }
 
-/**
- * Purpose: Schedules meeting.
- * Inputs: LiveClass liveClass
- * Output: LiveClass
- */
     public LiveClass scheduleMeeting(LiveClass liveClass) {
         validateForeignKeys(liveClass);
         if (liveClass.getScheduledTime() == null) {
@@ -133,14 +133,9 @@ public class LiveClassService {
         liveClass.setIsLive(Boolean.FALSE);
         LiveClass saved = liveRepo.save(liveClass);
         eventPublisher.publish("CLASS_CREATED", saved.getId());
-        return saved;
+        return enrichDisplayNames(saved);
     }
 
-/**
- * Purpose: Starts meeting.
- * Inputs: Long id
- * Output: LiveClass
- */
     public LiveClass startMeeting(Long id) {
         LiveClass liveClass = getById(id);
 
@@ -151,23 +146,20 @@ public class LiveClassService {
         }
 
         if (liveClass.getScheduledTime() != null && LocalDateTime.now().isBefore(liveClass.getScheduledTime())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Class cannot be started before scheduled time: " + liveClass.getScheduledTime());
+            // Allow instructors to start early; update scheduled time so the session can go live.
+            liveClass.setScheduledTime(LocalDateTime.now());
+        }
+        if (liveClass.getScheduledTime() == null) {
+            liveClass.setScheduledTime(LocalDateTime.now());
         }
 
         liveClass.setStatus(LiveClassStatus.ONGOING);
         liveClass.setIsLive(Boolean.TRUE);
         LiveClass saved = liveRepo.save(liveClass);
         eventPublisher.publish("CLASS_STARTED", saved.getId());
-        return saved;
+        return enrichDisplayNames(saved);
     }
 
-/**
- * Purpose: Ends meeting.
- * Inputs: Long id
- * Output: LiveClass
- */
     public LiveClass endMeeting(Long id) {
         LiveClass liveClass = getById(id);
 
@@ -177,21 +169,13 @@ public class LiveClassService {
                     "Only live class can be ended");
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        attendanceService.closeOpenSessionsForClass(id, now);
         liveClass.setStatus(LiveClassStatus.COMPLETED);
         liveClass.setIsLive(Boolean.FALSE);
         LiveClass saved = liveRepo.save(liveClass);
-        attendanceService.refreshStatuses(id);
         eventPublisher.publish("CLASS_ENDED", saved.getId());
-        return saved;
+        return enrichDisplayNames(saved);
     }
 
-/**
- * Purpose: Joins as student.
- * Inputs: Long id, Long studentId
- * Output: LiveClass
- */
     public LiveClass joinAsStudent(Long id, Long studentId) {
         LiveClass liveClass = getById(id);
         if (liveClass.getStatus() == LiveClassStatus.CANCELLED) {
@@ -203,11 +187,6 @@ public class LiveClassService {
         return liveClass;
     }
 
-/**
- * Purpose: Deletes scheduled live class.
- * Inputs: Long id
- * Output: void
- */
     public void deleteScheduledLiveClass(Long id) {
         LiveClass liveClass = getById(id);
 
@@ -223,11 +202,6 @@ public class LiveClassService {
         eventPublisher.publish("CLASS_CANCELLED", id);
     }
 
-/**
- * Purpose: Updates meeting.
- * Inputs: Long id, LiveClass request
- * Output: LiveClass
- */
     public LiveClass updateMeeting(Long id, LiveClass request) {
         LiveClass existing = getById(id);
 
@@ -240,7 +214,7 @@ public class LiveClassService {
         if (request.getCourseId() != null) existing.setCourseId(request.getCourseId());
         if (request.getSubjectId() != null) existing.setSubjectId(request.getSubjectId());
         if (request.getTeacherId() != null) existing.setTeacherId(request.getTeacherId());
-        if (request.getTitle() != null && !request.getTitle().isBlank()) existing.setTitle(request.getTitle());
+        if (request.getTitle() != null && !request.getTitle().trim().isEmpty()) existing.setTitle(request.getTitle());
         if (request.getScheduledTime() != null) {
             if (request.getScheduledTime().isBefore(LocalDateTime.now().minusMinutes(1))) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Scheduled time must be future");
@@ -250,7 +224,7 @@ public class LiveClassService {
         if (request.getDurationMinutes() != null && request.getDurationMinutes() > 0) {
             existing.setDurationMinutes(request.getDurationMinutes());
         }
-        if (request.getMeetingLink() != null && !request.getMeetingLink().isBlank()) {
+        if (request.getMeetingLink() != null && !request.getMeetingLink().trim().isEmpty()) {
             existing.setMeetingLink(request.getMeetingLink());
         }
         if (request.getAllowRecording() != null) {
@@ -258,14 +232,9 @@ public class LiveClassService {
         }
 
         validateForeignKeys(existing);
-        return liveRepo.save(existing);
+        return enrichDisplayNames(liveRepo.save(existing));
     }
 
-/**
- * Purpose: Gets attendance report.
- * Inputs: Long liveClassId
- * Output: AttendanceReportResponse
- */
     public AttendanceReportResponse getAttendanceReport(Long liveClassId) {
         getById(liveClassId);
 
@@ -286,11 +255,6 @@ public class LiveClassService {
         );
     }
 
-/**
- * Purpose: Gets attendance report by course.
- * Inputs: Long courseId
- * Output: AttendanceReportResponse
- */
     public AttendanceReportResponse getAttendanceReportByCourse(Long courseId) {
         List<LiveClass> classes = liveRepo.findByCourse_Id(courseId);
 
@@ -322,130 +286,64 @@ public class LiveClassService {
         );
     }
 
-/**
- * Purpose: Gets by id.
- * Inputs: Long id
- * Output: LiveClass
- */
     public LiveClass getById(Long id) {
-        return liveRepo.findById(id)
+        LiveClass liveClass = liveRepo.findById(id)
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
                                 "Live class not found"));
+        return enrichDisplayNames(liveClass);
     }
 
-/**
- * Purpose: Gets all.
- * Inputs: None
- * Output: List<LiveClass>
- */
     public List<LiveClass> getAll() {
-        return liveRepo.findAll();
+        return enrichDisplayNames(liveRepo.findAll());
     }
 
-/**
- * Purpose: Gets all.
- * Inputs: Pageable pageable
- * Output: List<LiveClass>
- */
     public List<LiveClass> getAll(Pageable pageable) {
-        return liveRepo.findAll(pageable).getContent();
+        return enrichDisplayNames(liveRepo.findAll(pageable).getContent());
     }
 
-/**
- * Purpose: Gets upcoming.
- * Inputs: None
- * Output: List<LiveClass>
- */
     public List<LiveClass> getUpcoming() {
-        return liveRepo.findByStatus(LiveClassStatus.UPCOMING);
+        return enrichDisplayNames(liveRepo.findByStatus(LiveClassStatus.UPCOMING));
     }
 
-/**
- * Purpose: Gets upcoming.
- * Inputs: Pageable pageable
- * Output: List<LiveClass>
- */
     public List<LiveClass> getUpcoming(Pageable pageable) {
-        return liveRepo.findByStatus(LiveClassStatus.UPCOMING, pageable).getContent();
+        return enrichDisplayNames(liveRepo.findByStatus(LiveClassStatus.UPCOMING, pageable).getContent());
     }
 
-/**
- * Purpose: Gets ongoing.
- * Inputs: None
- * Output: List<LiveClass>
- */
     public List<LiveClass> getOngoing() {
-        return liveRepo.findByStatus(LiveClassStatus.ONGOING);
+        return enrichDisplayNames(liveRepo.findByStatus(LiveClassStatus.ONGOING));
     }
 
-/**
- * Purpose: Gets ongoing.
- * Inputs: Pageable pageable
- * Output: List<LiveClass>
- */
     public List<LiveClass> getOngoing(Pageable pageable) {
-        return liveRepo.findByStatus(LiveClassStatus.ONGOING, pageable).getContent();
+        return enrichDisplayNames(liveRepo.findByStatus(LiveClassStatus.ONGOING, pageable).getContent());
     }
 
-/**
- * Purpose: Gets completed.
- * Inputs: None
- * Output: List<LiveClass>
- */
     public List<LiveClass> getCompleted() {
-        return liveRepo.findByStatus(LiveClassStatus.COMPLETED);
+        return enrichDisplayNames(liveRepo.findByStatus(LiveClassStatus.COMPLETED));
     }
 
-/**
- * Purpose: Gets completed.
- * Inputs: Pageable pageable
- * Output: List<LiveClass>
- */
     public List<LiveClass> getCompleted(Pageable pageable) {
-        return liveRepo.findByStatus(LiveClassStatus.COMPLETED, pageable).getContent();
+        return enrichDisplayNames(liveRepo.findByStatus(LiveClassStatus.COMPLETED, pageable).getContent());
     }
 
-/**
- * Purpose: Gets latest page.
- * Inputs: int page, int size
- * Output: Pageable
- */
     public Pageable latestPage(int page, int size) {
         int safePage = Math.max(0, page);
         int safeSize = size < 1 ? 5 : Math.min(size, 100);
         return PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "scheduledTime"));
     }
 
-/**
- * Purpose: Gets counts.
- * Inputs: Long liveClassId
- * Output: LiveClassCountsResponse
- */
     public LiveClassCountsResponse getCounts(Long liveClassId) {
         getById(liveClassId);
         long pollCount = pollRepo.countByLiveClass_Id(liveClassId);
-        long quizCount = quizRepo.countByLiveClass_Id(liveClassId);
-        long activeQuizCount = quizRepo.countByLiveClass_IdAndIsActiveTrue(liveClassId);
-        return new LiveClassCountsResponse(liveClassId, pollCount, quizCount, activeQuizCount);
+        return new LiveClassCountsResponse(liveClassId, pollCount);
     }
 
-/**
- * Purpose: Gets session summary.
- * Inputs: Long liveClassId
- * Output: LiveClassSummaryResponse
- */
     public LiveClassSummaryResponse getSessionSummary(Long liveClassId) {
         LiveClass liveClass = getById(liveClassId);
         return toSummary(liveClass);
     }
 
-/**
- * Purpose: Gets session details.
- * Inputs: Long liveClassId
- * Output: LiveClassDetailsResponse
- */
     public LiveClassDetailsResponse getSessionDetails(Long liveClassId) {
         LiveClass liveClass = getById(liveClassId);
 
@@ -457,7 +355,7 @@ public class LiveClassService {
         response.setDurationMinutes(liveClass.getDurationMinutes());
         response.setRecordingDurationMinutes(liveClass.getRecordingDurationMinutes());
 
-        var attendances = attendanceService.refreshStatuses(liveClassId);
+        List<Attendance> attendances = attendanceService.refreshStatuses(liveClassId);
         response.setTotalAttendance((long) attendances.size());
         response.setPresentCount(attendances.stream().filter(a -> a.getStatus() == AttendanceStatus.PRESENT).count());
         response.setLeftCount(attendances.stream().filter(a -> a.getStatus() == AttendanceStatus.LEFT).count());
@@ -475,32 +373,12 @@ public class LiveClassService {
         return response;
     }
 
-/**
- * Purpose: Gets session summaries.
- * Inputs: LiveClassStatus status
- * Output: List<LiveClassSummaryResponse>
- */
     public List<LiveClassSummaryResponse> getSessionSummaries(LiveClassStatus status) {
         List<LiveClass> classes = status == null ? liveRepo.findAll() : liveRepo.findByStatus(status);
-        // Skip per-class counts for list screens to keep response time low.
-        return classes.stream().map(liveClass -> toSummary(liveClass, false)).toList();
+        return classes.stream().map(this::toSummary).collect(Collectors.toList());
     }
 
-/**
- * Purpose: Converts to summary.
- * Inputs: LiveClass liveClass
- * Output: LiveClassSummaryResponse
- */
     private LiveClassSummaryResponse toSummary(LiveClass liveClass) {
-        return toSummary(liveClass, true);
-    }
-
-    /**
-     * Purpose: Converts to summary with optional counts for faster list loading.
-     * Inputs: LiveClass liveClass, boolean includeCounts
-     * Output: LiveClassSummaryResponse
-     */
-    private LiveClassSummaryResponse toSummary(LiveClass liveClass, boolean includeCounts) {
         Long liveClassId = liveClass.getId();
         LiveClassSummaryResponse summary = new LiveClassSummaryResponse();
         summary.setLiveClassId(liveClassId);
@@ -512,15 +390,7 @@ public class LiveClassService {
         summary.setScheduledTime(liveClass.getScheduledTime());
         summary.setDurationMinutes(liveClass.getDurationMinutes());
         summary.setIsLive(liveClass.getIsLive());
-        if (includeCounts) {
-            summary.setPollCount(pollRepo.countByLiveClass_Id(liveClassId));
-            summary.setQuizCount(quizRepo.countByLiveClass_Id(liveClassId));
-            summary.setActiveQuizCount(quizRepo.countByLiveClass_IdAndIsActiveTrue(liveClassId));
-        } else {
-            summary.setPollCount(0);
-            summary.setQuizCount(0);
-            summary.setActiveQuizCount(0);
-        }
+        summary.setPollCount(pollRepo.countByLiveClass_Id(liveClassId));
 
         if (liveClass.getStatus() == LiveClassStatus.ONGOING && liveClass.getScheduledTime() != null) {
             long minutes = Math.max(0, Duration.between(liveClass.getScheduledTime(), LocalDateTime.now()).toMinutes());
@@ -530,22 +400,12 @@ public class LiveClassService {
         return summary;
     }
 
-/**
- * Purpose: Ensures room id.
- * Inputs: LiveClass liveClass
- * Output: void
- */
     private void ensureRoomId(LiveClass liveClass) {
-        if (liveClass.getMeetingLink() == null || liveClass.getMeetingLink().isBlank()) {
+        if (liveClass.getMeetingLink() == null || liveClass.getMeetingLink().trim().isEmpty()) {
             liveClass.setMeetingLink(RoomIdGenerator.generate());
         }
     }
 
-/**
- * Purpose: Validates foreign keys.
- * Inputs: LiveClass liveClass
- * Output: void
- */
     private void validateForeignKeys(LiveClass liveClass) {
         Long teacherId = liveClass.getTeacherId();
         Long courseId = liveClass.getCourseId();
@@ -572,11 +432,6 @@ public class LiveClassService {
         }
     }
 
-/**
- * Purpose: Gets lookup data.
- * Inputs: List<Long> teacherIds, List<Long> courseIds, List<Long> subjectIds
- * Output: LiveClassLookupResponse
- */
     public LiveClassLookupResponse getLookupData(List<Long> teacherIds,
                                                  List<Long> courseIds,
                                                  List<Long> subjectIds) {
@@ -588,7 +443,7 @@ public class LiveClassService {
         teacherRepository.findAll().forEach(teacher -> {
             String name = teacher.getUser() != null ? teacher.getUser().getFullName() : null;
             if (name != null
-                    && !name.isBlank()
+                    && !name.trim().isEmpty()
                     && (teacherFilter.isEmpty() || teacherFilter.contains(teacher.getId()))) {
                 teachers.add(new LiveClassLookupResponse.LookupItem(teacher.getId(), name));
             }
@@ -596,30 +451,325 @@ public class LiveClassService {
 
         List<LiveClassLookupResponse.LookupItem> courses = courseRepository.findAll().stream()
                 .filter(course -> course.getTitle() != null
-                        && !course.getTitle().isBlank()
+                        && !course.getTitle().trim().isEmpty()
                         && (courseFilter.isEmpty() || courseFilter.contains(course.getId())))
                 .map(course -> new LiveClassLookupResponse.LookupItem(course.getId(), course.getTitle()))
-                .toList();
+                .collect(Collectors.toList());
 
         List<LiveClassLookupResponse.LookupItem> subjects = subjectRepository.findAll().stream()
                 .filter(subject -> subject.getName() != null
-                        && !subject.getName().isBlank()
+                        && !subject.getName().trim().isEmpty()
                         && (subjectFilter.isEmpty() || subjectFilter.contains(subject.getId())))
                 .map(subject -> new LiveClassLookupResponse.LookupItem(subject.getId(), subject.getName()))
-                .toList();
+                .collect(Collectors.toList());
 
         return new LiveClassLookupResponse(teachers, courses, subjects);
     }
 
-/**
- * Purpose: Converts to filter set.
- * Inputs: List<Long> rawIds
- * Output: Set<Long>
- */
     private Set<Long> toFilterSet(List<Long> rawIds) {
         if (rawIds == null || rawIds.isEmpty()) {
-            return Set.of();
+            return Collections.emptySet();
         }
         return rawIds.stream().filter(id -> id != null && id > 0).collect(Collectors.toSet());
     }
+
+    private List<LiveClass> enrichDisplayNames(List<LiveClass> classes) {
+        if (classes == null || classes.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<Long, String> teacherNames = Collections.emptyMap();
+        try {
+            teacherNames = teacherRepository.findAllById(
+                            classes.stream()
+                                    .map(LiveClass::getTeacherId)
+                                    .filter(id -> id != null && id > 0)
+                                    .collect(Collectors.toSet()))
+                    .stream()
+                    .collect(Collectors.toMap(
+                            teacher -> teacher.getId(),
+                            teacher -> teacher.getUser() != null && teacher.getUser().getFullName() != null
+                                    ? teacher.getUser().getFullName()
+                                    : "Teacher " + teacher.getId()
+                    ));
+        } catch (Exception ex) {
+            teacherNames = Collections.emptyMap();
+        }
+
+        Map<Long, String> courseNames = courseRepository.findAllById(
+                        classes.stream()
+                                .map(LiveClass::getCourseId)
+                                .filter(id -> id != null && id > 0)
+                                .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(
+                        course -> course.getId(),
+                        course -> course.getTitle() != null ? course.getTitle() : "Course " + course.getId()
+                ));
+
+        Map<Long, String> subjectNames = subjectRepository.findAllById(
+                        classes.stream()
+                                .map(LiveClass::getSubjectId)
+                                .filter(id -> id != null && id > 0)
+                                .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(
+                        subject -> subject.getId(),
+                        subject -> subject.getName() != null ? subject.getName() : "Subject " + subject.getId()
+                ));
+
+        for (LiveClass liveClass : classes) {
+            enrichDisplayNames(liveClass, courseNames, subjectNames, teacherNames);
+        }
+        return classes;
+    }
+
+    private LiveClass enrichDisplayNames(LiveClass liveClass) {
+        if (liveClass == null) {
+            return null;
+        }
+        return enrichDisplayNames(liveClass, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    private LiveClass enrichDisplayNames(LiveClass liveClass,
+                                         Map<Long, String> courseNames,
+                                         Map<Long, String> subjectNames,
+                                         Map<Long, String> teacherNames) {
+        if (liveClass == null) {
+            return null;
+        }
+
+        Long courseId = liveClass.getCourseId();
+        if (courseId != null) {
+            liveClass.setCourseName(courseNames.getOrDefault(courseId, "Course " + courseId));
+        }
+
+        Long subjectId = liveClass.getSubjectId();
+        if (subjectId != null) {
+            liveClass.setSubjectName(subjectNames.getOrDefault(subjectId, "Subject " + subjectId));
+        }
+
+        Long teacherId = liveClass.getTeacherId();
+        if (teacherId != null) {
+            liveClass.setTeacherName(teacherNames.getOrDefault(teacherId, "Teacher " + teacherId));
+        }
+
+        return liveClass;
+    }
+
+    public Map<String, Object> issueZegoRoomAccess(Long classId,
+                                                  String roomId,
+                                                  String userId,
+                                                  String userName,
+                                                  String role,
+                                                  Long actorUserId,
+                                                  String actorRole) {
+        String normalizedRole = accessControl.normalizeRole(role);
+
+        LiveClass liveClass = getById(classId);
+        String resolvedRoomId = resolveRoomId(roomId, liveClass.getMeetingLink(), liveClass.getId());
+        if (liveClass.getMeetingLink() != null
+                && !liveClass.getMeetingLink().trim().isEmpty()
+                && !liveClass.getMeetingLink().equals(resolvedRoomId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid room for class");
+        }
+
+        long requesterId = accessControl.requireActorUserId(actorUserId);
+        String normalizedActorRole = accessControl.normalizeRole(actorRole);
+        if (!normalizedRole.equals(normalizedActorRole)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Actor role does not match requested room role");
+        }
+
+        Long requestedUserId = parseUserId(userId);
+        if (requestedUserId == null || requestedUserId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valid userId is required");
+        }
+        accessControl.requireSelf(requesterId, requestedUserId, "user");
+
+        String streamId = buildStreamId(normalizedRole, userId);
+        String payload = buildPayload(resolvedRoomId, streamId, normalizedRole);
+        TokenInfo token = generateToken04(
+                zegoAppId,
+                String.valueOf(requestedUserId),
+                zegoServerSecret,
+                60 * 60 * 24,
+                payload
+        );
+        if (token.error.code != ErrorCode.SUCCESS) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, token.error.message);
+        }
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("appId", zegoAppId);
+        response.put("serverUrl", zegoServerUrl);
+        response.put("roomId", resolvedRoomId);
+        response.put("streamId", streamId);
+        response.put("token", token.data);
+        response.put("userId", String.valueOf(requestedUserId));
+        response.put("userName", userName == null || userName.trim().isEmpty() ? streamId : userName);
+        response.put("role", normalizedRole);
+        response.put("expiresAt", Instant.now().plusSeconds(60L * 60L * 24L).toString());
+        Map<String, Object> roomConfig = new LinkedHashMap<>();
+        roomConfig.put("token", token.data);
+        roomConfig.put("isUserStatusNotify", true);
+        roomConfig.put("maxMemberCount", 500);
+        response.put("roomConfig", roomConfig);
+        return response;
+    }
+
+    public Map<String, Object> getZegoHealth() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("serverUrl", zegoServerUrl);
+        result.put("configured", zegoAppId > 0 && zegoServerSecret != null && zegoServerSecret.length() == 32);
+        result.put("message", "ZegoCloud configuration loaded");
+        return result;
+    }
+
+    private static String resolveRoomId(String requestRoomId, String meetingLink, Long classId) {
+        String room = requestRoomId == null ? "" : requestRoomId.trim();
+        if (!room.trim().isEmpty()) {
+            return room;
+        }
+        room = meetingLink == null ? "" : meetingLink.trim();
+        if (!room.trim().isEmpty()) {
+            return room;
+        }
+        return "class-" + classId;
+    }
+
+    private static Long parseUserId(String userId) {
+        if (userId == null) {
+            return null;
+        }
+        try {
+            return Long.parseLong(userId.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static String buildStreamId(String role, String userId) {
+        String safeUserId = sanitize(userId);
+        return "teacher".equals(role) ? "teacher-" + safeUserId : "student-" + safeUserId;
+    }
+
+    private static String buildPayload(String roomId, String streamId, String role) {
+        String privilegeJson = "{"
+                + "\"1\":1,"
+                + "\"2\":" + ("teacher".equals(role) ? 1 : 0)
+                + "}";
+        String streamListJson = "teacher".equals(role)
+                ? "[\"" + sanitize(streamId) + "\"]"
+                : "[]";
+        return "{"
+                + "\"room_id\":\"" + sanitize(roomId) + "\","
+                + "\"privilege\":" + privilegeJson + ","
+                + "\"stream_id_list\":" + streamListJson
+                + "}";
+    }
+
+    private static String sanitize(String value) {
+        String trimmed = value == null ? "" : value.trim();
+        if (trimmed.trim().isEmpty()) {
+            trimmed = String.valueOf(System.currentTimeMillis());
+        }
+        return trimmed.replaceAll("[^a-zA-Z0-9_-]", "_");
+    }
+
+    private static final String VERSION_FLAG = "04";
+    private static final int IV_LENGTH = 16;
+    private static final String TRANSFORMATION = "AES/CBC/PKCS5Padding";
+
+    private static TokenInfo generateToken04(long appId, String userId, String secret, int effectiveTimeInSeconds, String payload) {
+        TokenInfo token = new TokenInfo();
+
+        if (appId == 0) {
+            token.error.code = ErrorCode.ILLEGAL_APP_ID;
+            token.error.message = "illegal appId";
+            return token;
+        }
+        if (userId == null || userId.trim().isEmpty() || userId.length() > 64) {
+            token.error.code = ErrorCode.ILLEGAL_USER_ID;
+            token.error.message = "illegal userId";
+            return token;
+        }
+        if (secret == null || secret.trim().isEmpty() || secret.length() != 32) {
+            token.error.code = ErrorCode.ILLEGAL_SECRET;
+            token.error.message = "illegal secret";
+            return token;
+        }
+        if (effectiveTimeInSeconds <= 0) {
+            token.error.code = ErrorCode.ILLEGAL_EFFECTIVE_TIME;
+            token.error.message = "effectiveTimeInSeconds must > 0";
+            return token;
+        }
+
+        byte[] ivBytes = new byte[IV_LENGTH];
+        new SecureRandom().nextBytes(ivBytes);
+
+        long nowTime = System.currentTimeMillis() / 1000;
+        long expireTime = nowTime + effectiveTimeInSeconds;
+        int nonce = new Random().nextInt();
+        String content = "{"
+                + "\"app_id\":" + appId + ","
+                + "\"user_id\":\"" + escapeJson(userId) + "\","
+                + "\"ctime\":" + nowTime + ","
+                + "\"expire\":" + expireTime + ","
+                + "\"nonce\":" + nonce + ","
+                + "\"payload\":\"" + escapeJson(payload == null ? "" : payload) + "\""
+                + "}";
+
+        try {
+            byte[] contentBytes = encrypt(content.getBytes("UTF-8"), secret.getBytes(), ivBytes);
+            ByteBuffer buffer = ByteBuffer.wrap(new byte[contentBytes.length + IV_LENGTH + 12]);
+            buffer.order(ByteOrder.BIG_ENDIAN);
+            buffer.putLong(expireTime);
+            packBytes(ivBytes, buffer);
+            packBytes(contentBytes, buffer);
+            token.data = VERSION_FLAG + Base64.getEncoder().encodeToString(buffer.array());
+            token.error.code = ErrorCode.SUCCESS;
+        } catch (Exception ex) {
+            token.error.code = ErrorCode.OTHER;
+            token.error.message = String.valueOf(ex);
+        }
+        return token;
+    }
+
+    private static byte[] encrypt(byte[] content, byte[] secretKey, byte[] ivBytes) throws Exception {
+        SecretKeySpec key = new SecretKeySpec(secretKey, "AES");
+        IvParameterSpec iv = new IvParameterSpec(ivBytes);
+        Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+        cipher.init(Cipher.ENCRYPT_MODE, key, iv);
+        return cipher.doFinal(content == null ? new byte[]{} : content);
+    }
+
+    private static void packBytes(byte[] buffer, ByteBuffer target) {
+        target.putShort((short) buffer.length);
+        target.put(buffer);
+    }
+
+    private static String escapeJson(String value) {
+        String safe = value == null ? "" : value;
+        return safe.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private enum ErrorCode {
+        SUCCESS,
+        ILLEGAL_APP_ID,
+        ILLEGAL_USER_ID,
+        ILLEGAL_SECRET,
+        ILLEGAL_EFFECTIVE_TIME,
+        OTHER
+    }
+
+    private static final class ErrorInfo {
+        private ErrorCode code = ErrorCode.SUCCESS;
+        private String message = "";
+    }
+
+    private static final class TokenInfo {
+        private String data = "";
+        private final ErrorInfo error = new ErrorInfo();
+    }
 }
+
