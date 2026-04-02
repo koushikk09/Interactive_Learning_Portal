@@ -1,0 +1,28 @@
+<section class="summary-panel px-5 py-5">
+  <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-500">
+    Attempt Summary
+  </p>
+
+  <div class="mt-4 grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+    <div class="summary-card">
+      <span class="summary-label">Answered</span>
+      <span class="summary-value text-emerald-600">
+        {{ answeredCount }}
+      </span>
+    </div>
+
+    <div class="summary-card">
+      <span class="summary-label">Pending</span>
+      <span class="summary-value text-orange-600">
+        {{ pendingCount }}
+      </span>
+    </div>
+
+    <div class="summary-card">
+      <span class="summary-label">Review</span>
+      <span class="summary-value text-violet-600">
+        {{ reviewCount }}
+      </span>
+    </div>
+  </div>
+</section>

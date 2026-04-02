@@ -64,8 +64,37 @@ export class ScheduledTestsInstructions implements OnInit {
     });
   }
 
- startExam(): void {
+startExam(): void {
+
   if (this.form.invalid || this.loading() || !this.testId()) {
+    return;
+  }
+
+  // 👉 Popup size
+  const width = 2000;
+  const height = 1200;
+
+  const left = (window.screen.width / 2) - (width / 2);
+  const top = (window.screen.height / 2) - (height / 2);
+
+  const features = `
+    width=${width},
+    height=${height},
+    top=${top},
+    left=${left},
+    menubar=no,
+    toolbar=no,
+    location=no,
+    status=no,
+    resizable=yes,
+    scrollbars=yes
+  `;
+
+  // ✅ Open empty popup first
+  const examWindow = window.open('', 'ExamWindow', features);
+
+  if (!examWindow) {
+    alert('Popup blocked! Please allow popups.');
     return;
   }
 
@@ -73,28 +102,39 @@ export class ScheduledTestsInstructions implements OnInit {
   this.error.set('');
 
   this.examsService.launchStudentTest(this.testId()).subscribe({
-    next: response => {
-      console.log('Test launched successfully:', response);
-      this.router.navigate(
-        ['/exam/scheduled-tests', this.testId(), 'attempt', response.testId],
-        {
-          queryParams: {
-            testName: this.test()?.testName || response.testName || '',
-            examCode: this.test()?.examCode || '',
-            candidateName: this.profileService.getProfile()?.fullName || '',
-          },
-        }
+
+    next: (response) => {
+
+      const url = this.router.serializeUrl(
+        this.router.createUrlTree(
+          ['/exam/scheduled-tests', this.testId(), 'attempt', response.testId],
+          {
+            queryParams: {
+              testName: this.test()?.testName || response.testName || '',
+              examCode: this.test()?.examCode || '',
+              candidateName: this.profileService.getProfile()?.fullName || '',
+            },
+          }
+        )
       );
 
+      // 👉 Load exam inside popup
+      examWindow.location.href = url;
+      examWindow.focus();
+
       this.loading.set(false);
     },
+
     error: () => {
+
+      examWindow.close();
+
       this.loading.set(false);
       this.error.set('Unable to start the test right now.');
-    },
+    }
+
   });
 }
-
   goBack(): void {
     this.router.navigate(['/student/test-generator'], {
       queryParams: { tab: 'scheduled' },

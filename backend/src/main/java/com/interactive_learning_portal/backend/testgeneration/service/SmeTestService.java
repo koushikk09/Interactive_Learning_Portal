@@ -760,13 +760,13 @@ public class SmeTestService {
         Test genericTest = new Test();
         genericTest.setTitle(generatedTitle);
         genericTest.setTestType(TestType.EXAM);
-        genericTest.setStatus(Status.ACTIVE);
+        genericTest.setStatus(Status.PUBLISHED);
         genericTest.setCreatedAt(LocalDateTime.now());
-        genericTest.setCreatedBy(studentId);
+        genericTest.setCreatedBy(studentId != null ? studentId : 1L);
         genericTest.setCreatedRole("STUDENT");
+        genericTest.setCourseId(resolveGenericCourseId(test));
         genericTest.setExamId(test.getExamId());
         genericTest.setDurationMinutes(test.getDurationMinutes());
-        genericTest.setTotalQuestions(test.getTestQuestions() == null ? 0 : test.getTestQuestions().size());
 
         List<TestQuestion> copiedQuestions = new ArrayList<>();
         if (test.getTestQuestions() != null) {
@@ -787,12 +787,31 @@ public class SmeTestService {
         }
 
         genericTest.setTestQuestions(copiedQuestions);
+        genericTest.setTotalQuestions(copiedQuestions.size());
         int totalMarks = copiedQuestions.stream()
                 .mapToInt(tq -> tq.getMarks() != null ? tq.getMarks() : 1)
                 .sum();
         genericTest.setTotalMarks(totalMarks);
 
         return genericTestRepository.saveAndFlush(genericTest);
+    }
+
+    // Purpose: Resolves a valid course id for the generated student-facing generic test.
+    // Inputs: SmeTest test
+    // Output: Long
+    private Long resolveGenericCourseId(SmeTest test) {
+        if (test == null || test.getTestQuestions() == null) {
+            return 1L;
+        }
+
+        for (SmeTestQuestion testQuestion : test.getTestQuestions()) {
+            if (testQuestion == null || testQuestion.getQuestion() == null || testQuestion.getQuestion().getCourseId() == null) {
+                continue;
+            }
+            return testQuestion.getQuestion().getCourseId().longValue();
+        }
+
+        return 1L;
     }
 
     // Purpose: Handles the buildTestNumber operation for this feature.

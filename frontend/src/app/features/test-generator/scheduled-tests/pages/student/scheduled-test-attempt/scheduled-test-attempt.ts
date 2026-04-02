@@ -2,22 +2,23 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { LatexComponent } from '../../../../shared/components/latex.component/latex.component';
 import {
+  ScheduledPaletteGroup,
   ScheduledPaletteItem,
   ScheduledQuestionStatus,
   ScheduledTestPaletteComponent,
 } from '../../../components/student/scheduled-test-palette/scheduled-test-palette';
+import { ScheduledTestAttemptSummaryComponent } from '../../../components/student/scheduled-test-attempt-summary/scheduled-test-attempt-summary';
 import {
   ScheduledTestHeaderComponent,
   ScheduledTestHeaderSubject,
 } from '../../../components/student/scheduled-test-header/scheduled-test-header';
+import { ScheduledTestQuestionPanelComponent } from '../../../components/student/scheduled-test-question-panel/scheduled-test-question-panel';
 import {
   ScheduledSubjectSummary,
   ScheduledSubmitTestPayload,
   ScheduledTestAttempt,
   ScheduledTestAttemptQuestion,
-  ScheduledTestRunnerOption,
   ScheduledTestRunnerService,
 } from '../../../services/scheduled-test-runner.service';
 
@@ -58,17 +59,15 @@ const EMPTY_ATTEMPT_QUESTION: ScheduledTestAttemptQuestion = {
   standalone: true,
   imports: [
     CommonModule,
-    LatexComponent,
     ScheduledTestHeaderComponent,
+    ScheduledTestQuestionPanelComponent,
+    ScheduledTestAttemptSummaryComponent,
     ScheduledTestPaletteComponent,
   ],
   templateUrl: './scheduled-test-attempt.html',
   styleUrl: './scheduled-test-attempt.css',
 })
 export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
-  private readonly apiBaseUrl = 'http://localhost:8080';
-  private readonly optionLabels = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
   private routeSub?: Subscription;
   private timerHandle: ReturnType<typeof setInterval> | null = null;
 
@@ -103,10 +102,14 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
   currentQuestion = computed(
     () => this.questions()[this.currentQuestionIndex()] ?? EMPTY_ATTEMPT_QUESTION,
   );
+  currentSelections = computed(() => this.answers()[this.currentQuestion().id] ?? []);
+  currentMarkedForReview = computed(() => !!this.reviewFlags()[this.currentQuestion().id]);
 
   currentQuestionNumber = computed(() => this.currentQuestionIndex() + 1);
 
   totalQuestions = computed(() => this.questions().length);
+  isFirstQuestion = computed(() => this.currentQuestionIndex() === 0);
+  isLastQuestion = computed(() => this.currentQuestionIndex() >= this.totalQuestions() - 1);
 
   headerSubjects = computed<ScheduledTestHeaderSubject[]>(() => {
     const names = this.subjectNameMap();
@@ -147,6 +150,47 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
       active: index === this.currentQuestionIndex(),
     })),
   );
+  paletteGroups = computed<ScheduledPaletteGroup[]>(() => {
+    const groups = new Map<string, ScheduledPaletteGroup>();
+
+    this.questions().forEach((question, index) => {
+      const subjectId = question.question.subjectId ?? null;
+      const subjectLabel = this.questionSubjectLabel(question);
+      const key = `${subjectId ?? 'na'}:${subjectLabel}`;
+      const item: ScheduledPaletteItem = {
+        index,
+        label: `${index + 1}`.padStart(2, '0'),
+        status: this.getQuestionStatus(question),
+        active: index === this.currentQuestionIndex(),
+      };
+
+      const existing = groups.get(key);
+      if (existing) {
+        existing.items.push(item);
+        existing.active = existing.active || item.active;
+        return;
+      }
+
+      groups.set(key, {
+        subjectId,
+        subjectLabel,
+        active: item.active,
+        items: [item],
+      });
+    });
+
+    return Array.from(groups.values());
+  });
+  visiblePaletteGroups = computed<ScheduledPaletteGroup[]>(() => {
+    const groups = this.paletteGroups();
+    const activeSubjectId = this.activeSubjectId();
+
+    const matchingGroups = groups.filter(
+      group => (group.subjectId ?? null) === activeSubjectId,
+    );
+
+    return matchingGroups.length ? matchingGroups : groups;
+  });
 
   formattedRemainingTime = computed(() => this.formatDuration(this.remainingSeconds()));
   answeredCount = computed(
@@ -445,41 +489,6 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
     this.goToQuestion(this.currentQuestionIndex() + 1);
   }
 
-  isFirstQuestion(): boolean {
-    return this.currentQuestionIndex() === 0;
-  }
-
-  isLastQuestion(): boolean {
-    return this.currentQuestionIndex() >= this.totalQuestions() - 1;
-  }
-
-  isCurrentQuestionMarkedForReview(): boolean {
-    return !!this.reviewFlags()[this.currentQuestion().id];
-  }
-
-  hasCurrentSelection(): boolean {
-    return (this.answers()[this.currentQuestion().id] ?? []).length > 0;
-  }
-
-  isSelected(optionId: number): boolean {
-    return (this.answers()[this.currentQuestion().id] ?? []).includes(optionId);
-  }
-
-  optionLabel(index: number): string {
-    return this.optionLabels[index] ?? `${index + 1}`;
-  }
-
-  getOptionClasses(option: ScheduledTestRunnerOption): string {
-    const base =
-      'flex w-full items-start gap-4 rounded-2xl border px-4 py-4 text-left transition sm:px-5';
-
-    if (this.isSelected(option.id)) {
-      return `${base} border-sky-500 bg-sky-50 text-sky-800 shadow-sm`;
-    }
-
-    return `${base} border-slate-200 bg-white text-slate-700 hover:border-sky-200 hover:bg-sky-50/50`;
-  }
-
   questionSubjectLabel(question: ScheduledTestAttemptQuestion): string {
     const subjectId = question.question.subjectId ?? null;
     return (subjectId != null ? this.subjectNameMap()[subjectId] : null) || question.question.subjectName || this.examCode() || 'Assessment';
@@ -494,39 +503,36 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
     return type.replace(/_/g, ' ');
   }
 
-  getQuestionText(questionText: string | null | undefined): string {
-    if (!questionText) {
-      return '';
-    }
-
-    return questionText.replace(/!\[image\]\((.*?)\)/gi, '').trim();
-  }
-
-  getQuestionImageUrl(questionText: string | null | undefined): string | null {
-    if (!questionText) {
-      return null;
-    }
-
-    const match = questionText.match(/!\[image\]\((.*?)\)/i);
-    return this.resolveAssetUrl(match?.[1] ?? null);
-  }
-
-  resolveOptionImageUrl(option: ScheduledTestRunnerOption): string | null {
-    return this.resolveAssetUrl(option.optionImageUrl);
-  }
-
-  supportsOptionSelection(question: ScheduledTestAttemptQuestion): boolean {
-    return (question.question.options ?? []).length > 0;
-  }
-
   submitTest(fromTimer = false): void {
     const activeAttempt = this.attempt();
     if (!activeAttempt?.id || this.submitting()) {
       return;
     }
 
-    if (!fromTimer && !window.confirm('Submit the scheduled test now?')) {
-      return;
+    if (!fromTimer) {
+      const reviewCount = this.reviewCount();
+      const pendingCount = this.pendingCount();
+      const warningLines: string[] = [];
+
+      if (reviewCount > 0) {
+        warningLines.push(
+          `${reviewCount} question${reviewCount === 1 ? ' is' : 's are'} still marked for review.`,
+        );
+      }
+
+      if (pendingCount > 0) {
+        warningLines.push(
+          `${pendingCount} question${pendingCount === 1 ? ' is' : 's are'} still unanswered or not visited.`,
+        );
+      }
+
+      const message = warningLines.length
+        ? `${warningLines.join('\n')}\n\nSubmit the scheduled test now?`
+        : 'Submit the scheduled test now?';
+
+      if (!window.confirm(message)) {
+        return;
+      }
     }
 
     this.submitting.set(true);
@@ -617,32 +623,6 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
       ...state,
       [questionId]: true,
     }));
-  }
-
-  private resolveAssetUrl(value: string | null | undefined): string | null {
-    if (!value) {
-      return null;
-    }
-
-    const trimmed = value.trim();
-    if (!trimmed) {
-      return null;
-    }
-
-    if (
-      trimmed.startsWith('http://') ||
-      trimmed.startsWith('https://') ||
-      trimmed.startsWith('data:') ||
-      trimmed.startsWith('blob:')
-    ) {
-      return trimmed;
-    }
-
-    if (trimmed.startsWith('/')) {
-      return `${this.apiBaseUrl}${trimmed}`;
-    }
-
-    return `${this.apiBaseUrl}/${trimmed}`;
   }
 
   private normalizeGenericTestTitle(value: string | null | undefined): string {

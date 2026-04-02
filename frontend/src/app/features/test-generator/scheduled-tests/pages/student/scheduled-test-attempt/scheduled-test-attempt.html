@@ -41,205 +41,43 @@
     }
 
     @if (!loading() && attempt()) {
-      <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div class="attempt-grid grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <main class="space-y-6">
-          <section class="question-panel overflow-hidden">
-            <div class="border-b border-slate-200 px-5 py-5 sm:px-7">
-              <div class="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p class="text-xs font-semibold uppercase tracking-[0.28em] text-sky-600">
-                    Question {{ currentQuestionNumber() }} of {{ totalQuestions() }}
-                  </p>
-                  <h2 class="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-                    {{ questionSubjectLabel(currentQuestion()) }}
-                  </h2>
-                </div>
-
-                <div class="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                  <span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-2">
-                    {{ questionTypeLabel(currentQuestion()) }}
-                  </span>
-                  <span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-2">
-                    Marks {{ currentQuestion().maxMarks ?? currentQuestion().question.marks ?? 1 }}
-                  </span>
-                  @if (isCurrentQuestionMarkedForReview()) {
-                    <span class="rounded-full border border-violet-200 bg-violet-50 px-3 py-2 text-violet-700">
-                      Review
-                    </span>
-                  }
-                </div>
-              </div>
-            </div>
-
-            <div class="space-y-6 px-5 py-6 sm:px-7">
-              <div class="question-statement rounded-[28px] border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
-                <div class="text-lg leading-8 text-slate-900">
-                  <app-latex [content]="getQuestionText(currentQuestion().question.questionText)"></app-latex>
-                </div>
-
-                @if (getQuestionImageUrl(currentQuestion().question.questionText); as imageUrl) {
-                  <div class="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <img
-                      [src]="imageUrl"
-                      alt="Question illustration"
-                      class="mx-auto max-h-[420px] w-full object-contain" />
-                  </div>
-                }
-              </div>
-
-              @if ((currentQuestion().question.questionType ?? '').toUpperCase() === 'MSQ' || (currentQuestion().question.questionType ?? '').toUpperCase() === 'MULTI_SELECT' || (currentQuestion().question.questionType ?? '').toUpperCase() === 'MULTI_CORRECT') {
-                <div class="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-700">
-                  Select one or more options for this question.
-                </div>
-              }
-
-              @if (supportsOptionSelection(currentQuestion())) {
-                <div class="space-y-3">
-                  @for (option of currentQuestion().question.options; track option.id; let i = $index) {
-                    <button
-                      type="button"
-                      (click)="selectOption(option.id)"
-                      [class]="getOptionClasses(option)">
-                      <span class="option-badge shrink-0">
-                        {{ optionLabel(i) }}
-                      </span>
-
-                      <span class="min-w-0 flex-1">
-                        @if (option.optionText) {
-                          <span class="block text-sm leading-6 sm:text-base">
-                            <app-latex [content]="option.optionText"></app-latex>
-                          </span>
-                        }
-
-                        @if (resolveOptionImageUrl(option); as optionImageUrl) {
-                          <span class="mt-4 block overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                            <img
-                              [src]="optionImageUrl"
-                              alt="Option illustration"
-                              class="mx-auto max-h-64 w-full object-contain" />
-                          </span>
-                        }
-                      </span>
-                    </button>
-                  }
-                </div>
-              } @else {
-                <div class="rounded-[28px] border border-amber-200 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-800">
-                  This question does not expose selectable options through the current student API, so answer entry is not available in this view.
-                </div>
-              }
-            </div>
-
-            <div class="border-t border-slate-200 bg-slate-50/70 px-5 py-5 sm:px-7">
-              <div class="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  (click)="saveAndNext()"
-                  class="action-button bg-emerald-500 text-white hover:bg-emerald-600">
-                  Save & Next
-                </button>
-
-                <button
-                  type="button"
-                  (click)="toggleReview()"
-                  class="action-button bg-amber-400 text-slate-950 hover:bg-amber-300">
-                  {{ isCurrentQuestionMarkedForReview() ? 'Unmark Review' : 'Mark for Review' }}
-                </button>
-
-                <button
-                  type="button"
-                  (click)="markForReviewAndNext()"
-                  class="action-button bg-sky-600 text-white hover:bg-sky-700">
-                  Review & Next
-                </button>
-
-                <button
-                  type="button"
-                  (click)="clearResponse()"
-                  class="action-button border border-slate-300 bg-white text-slate-700 hover:border-rose-200 hover:text-rose-600">
-                  Clear Response
-                </button>
-              </div>
-
-              <div class="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5">
-                <div class="text-sm text-slate-500">
-                  @if (hasCurrentSelection()) {
-                    <span>Your response is ready for submission.</span>
-                  } @else {
-                    <span>No option selected for this question yet.</span>
-                  }
-                </div>
-
-                <div class="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    (click)="previousQuestion()"
-                    [disabled]="isFirstQuestion()"
-                    class="nav-button"
-                    [class.opacity-50]="isFirstQuestion()"
-                    [class.cursor-not-allowed]="isFirstQuestion()">
-                    Back
-                  </button>
-
-                  <button
-                    type="button"
-                    (click)="nextQuestion()"
-                    [disabled]="isLastQuestion()"
-                    class="nav-button bg-slate-900 text-white hover:bg-slate-800"
-                    [class.opacity-50]="isLastQuestion()"
-                    [class.cursor-not-allowed]="isLastQuestion()">
-                    Next
-                  </button>
-
-                  <button
-                    type="button"
-                    (click)="submitTest()"
-                    [disabled]="submitting()"
-                    class="nav-button bg-emerald-500 text-white hover:bg-emerald-600"
-                    [class.opacity-60]="submitting()"
-                    [class.cursor-not-allowed]="submitting()">
-                    {{ submitting() ? 'Submitting...' : 'Submit Test' }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
+          <app-scheduled-test-question-panel
+            [question]="currentQuestion()"
+            [questionNumber]="currentQuestionNumber()"
+            [totalQuestions]="totalQuestions()"
+            [subjectLabel]="questionSubjectLabel(currentQuestion())"
+            [questionType]="questionTypeLabel(currentQuestion())"
+            [isMarkedForReview]="currentMarkedForReview()"
+            [selectedOptionIds]="currentSelections()"
+            [isFirstQuestion]="isFirstQuestion()"
+            [isLastQuestion]="isLastQuestion()"
+            [submitting]="submitting()"
+            [hasSelection]="currentSelections().length > 0"
+            (optionSelected)="selectOption($event)"
+            (saveAndNext)="saveAndNext()"
+            (toggleReview)="toggleReview()"
+            (markForReviewAndNext)="markForReviewAndNext()"
+            (clearResponse)="clearResponse()"
+            (previousQuestion)="previousQuestion()"
+            (nextQuestion)="nextQuestion()"
+            (submitTest)="submitTest()">
+          </app-scheduled-test-question-panel>
         </main>
 
-        <div class="space-y-6">
-          <section class="question-panel px-5 py-5">
-            <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-500">
-              Attempt Summary
-            </p>
-            <div class="mt-4 grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
-              <div class="summary-card">
-                <span class="summary-label">Answered</span>
-                <span class="summary-value text-emerald-600">
-                  {{ answeredCount() }}
-                </span>
-              </div>
-
-              <div class="summary-card">
-                <span class="summary-label">Pending</span>
-                <span class="summary-value text-orange-600">
-                  {{ pendingCount() }}
-                </span>
-              </div>
-
-              <div class="summary-card">
-                <span class="summary-label">Review</span>
-                <span class="summary-value text-violet-600">
-                  {{ reviewCount() }}
-                </span>
-              </div>
-            </div>
-          </section>
+        <aside class="sidebar-column">
+          <app-scheduled-test-attempt-summary
+            [answeredCount]="answeredCount()"
+            [pendingCount]="pendingCount()"
+            [reviewCount]="reviewCount()">
+          </app-scheduled-test-attempt-summary>
 
           <app-scheduled-test-palette
-            [items]="paletteItems()"
+            [groups]="visiblePaletteGroups()"
             (questionSelected)="goToQuestion($event)">
           </app-scheduled-test-palette>
-        </div>
+        </aside>
       </div>
     }
   </div>

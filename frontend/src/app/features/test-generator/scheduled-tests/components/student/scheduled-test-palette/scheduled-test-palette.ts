@@ -15,6 +15,13 @@ export interface ScheduledPaletteItem {
   active: boolean;
 }
 
+export interface ScheduledPaletteGroup {
+  subjectId: number | null;
+  subjectLabel: string;
+  active: boolean;
+  items: ScheduledPaletteItem[];
+}
+
 @Component({
   selector: 'app-scheduled-test-palette',
   standalone: true,
@@ -24,9 +31,17 @@ export interface ScheduledPaletteItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScheduledTestPaletteComponent {
-  @Input() items: ScheduledPaletteItem[] = [];
+  @Input() groups: ScheduledPaletteGroup[] = [];
 
   @Output() questionSelected = new EventEmitter<number>();
+
+  get items(): ScheduledPaletteItem[] {
+    return this.groups.flatMap(group => group.items);
+  }
+
+  get totalQuestions(): number {
+    return this.items.length;
+  }
 
   get notVisitedCount(): number {
     return this.items.filter(item => item.status === 'notVisited').length;
@@ -54,7 +69,7 @@ export class ScheduledTestPaletteComponent {
 
   buttonClasses(item: ScheduledPaletteItem): string {
     const base =
-      'flex h-11 w-11 items-center justify-center rounded-2xl border text-sm font-semibold transition sm:h-12 sm:w-12';
+      'flex h-10 w-10 items-center justify-center rounded-2xl border text-[13px] font-semibold transition';
 
     if (item.active) {
       return `${base} border-slate-900 bg-slate-900 text-white shadow-md`;
