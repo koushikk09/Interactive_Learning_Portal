@@ -1,85 +1,106 @@
-<div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+<div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
 
-  <div class="bg-white w-full max-w-2xl rounded-2xl shadow-xl p-6 space-y-4">
+  <!-- MODAL -->
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-[700px] p-6">
 
-    <h2 class="text-xl font-bold text-gray-800">Edit Course</h2>
-
-    <!-- Course Name -->
-    <div>
-      <label class="text-sm text-gray-500">Course Name</label>
-      <input type="text" [(ngModel)]="editable.title"
-        class="w-full border rounded-lg px-3 py-2 mt-1">
+    <!-- HEADER -->
+    <div class="mb-6">
+      <h2 class="text-2xl font-bold text-gray-800">Edit Course</h2>
+      <p class="text-sm text-gray-500">Update course details</p>
     </div>
 
-    <!-- Description  -->
-    <div>
-      <label class="text-sm text-gray-500">Description</label>
-      <textarea [(ngModel)]="editable.description"
-        rows="4"
-        class="w-full border rounded-lg px-3 py-2 mt-1 resize-vertical"
-        placeholder="Enter course description...">
-      </textarea>
+    <!-- FORM -->
+    <div class="space-y-5">
+
+      <!-- COURSE NAME -->
+      <div>
+        <p class="font-semibold mb-1">Course Name *</p>
+        <input type="text" [(ngModel)]="editable.title" placeholder="Enter course name"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+      </div>
+
+      <!-- DESCRIPTION -->
+      <div>
+        <p class="font-semibold mb-1">Course Description *</p>
+        <textarea [(ngModel)]="editable.description" rows="4" placeholder="Enter course description"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl resize-none">
+        </textarea>
+      </div>
+
+      <!-- EXAM + COURSE TYPE -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- EXAM (DISABLED) -->
+        <div>
+          <p class="font-semibold mb-1">Exam</p>
+          <input type="text" [value]="course.examName" disabled
+            class="w-full border border-gray-200 bg-gray-100 px-3 py-2.5 rounded-xl text-gray-600" />
+        </div>
+
+        <!-- COURSE TYPE (DISABLED DISPLAY) -->
+        <div>
+          <p class="font-semibold mb-1">Course Type</p>
+          <input type="text" [value]="
+                  course.courseTypeId === 1 ? 'Video Lectures' :
+                  course.courseTypeId === 2 ? 'Worksheets' :
+                  course.courseTypeId === 3 ? 'Test Series' :
+                  course.courseTypeId === 4 ? 'Combo Course' :
+                  'Unknown'
+" disabled class="w-full border border-gray-200 bg-gray-100 px-3 py-2.5 rounded-xl text-gray-600" />
+        </div>
+
+      </div>
+
+      <!-- SUBJECT + TEACHER -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- SUBJECT (DISABLED) -->
+        <div>
+          <p class="font-semibold mb-1">Subject</p>
+          <input type="text" [value]="course.subjectName" disabled
+            class="w-full border border-gray-200 bg-gray-100 px-3 py-2.5 rounded-xl text-gray-600" />
+        </div>
+
+        <!-- TEACHER (ONLY IF NOT COMBO) -->
+        <div *ngIf="course.courseTypeId !== 4">
+          <p class="font-semibold mb-1">Select Teacher</p>
+          <select [(ngModel)]="editable.teacherId" class="w-full border border-gray-300 px-3 py-2.5 rounded-xl">
+            <option *ngFor="let t of teachers" [value]="t.id">
+              {{ t.fullName }}
+            </option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- PRICE -->
+      <div>
+        <p class="font-semibold mb-1">Price *</p>
+        <input type="number" [(ngModel)]="editable.price" placeholder="Enter price"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+      </div>
+
+      <!-- VALIDITY -->
+      <div>
+        <p class="font-semibold mb-1">Validity (Days) *</p>
+        <input type="number" [(ngModel)]="editable.validityDays" placeholder="Enter validity in days"
+          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+      </div>
+
     </div>
 
-    <!-- Exam -->
-<div>
-  <label class="text-sm text-gray-500">Exam</label>
-  <p class="font-semibold bg-gray-50 border border-gray-200 p-2 rounded-lg mt-1">
-    {{ course.examName }}
-  </p>
-</div>
+    <!-- FOOTER -->
+    <div class="flex justify-end gap-3 mt-6">
 
-<!-- Subject -->
-<div>
-  <label class="text-sm text-gray-500">Subject</label>
-  <p class="font-semibold bg-gray-50 border border-gray-200 p-2 rounded-lg mt-1">
-    {{ course.subjectName }}
-  </p>
-</div>
-
-<!-- ✅ Teacher (ONLY for non-combo courses) -->
-<div *ngIf="course.courseTypeId !== 4">
-  <label class="text-sm text-gray-500">Teacher</label>
-
-  <select
-    [(ngModel)]="editable.teacherId"
-    class="w-full border rounded-lg px-3 py-2 mt-1"
-  >
-    <option *ngFor="let t of teachers" [value]="t.id">
-      {{ t.fullName }}
-    </option>
-  </select>
-</div>
-
-    <!--  Price -->
-    <div>
-      <label class="text-sm text-gray-500">Price</label>
-      <input type="number" [(ngModel)]="editable.price"
-        class="w-full border rounded-lg px-3 py-2 mt-1">
-    </div>
-
-    <!-- Validity -->
-    <div>
-      <label class="text-sm text-gray-500">Validity Days</label>
-      <input type="number" [(ngModel)]="editable.validityDays"
-        class="w-full border rounded-lg px-3 py-2 mt-1">
-    </div>
-
-    <!-- Buttons -->
-    <div class="flex justify-end gap-3 pt-4">
-
-      <button (click)="closeDialog()"
-        class="px-4 py-2 rounded-lg border">
+      <button (click)="closeDialog()" class="px-4 py-2 bg-gray-200 rounded-xl hover:bg-gray-300">
         Cancel
       </button>
 
-      <button (click)="deleteCourse()"
-        class="px-4 py-2 rounded-lg bg-red-500 text-white">
+      <button (click)="deleteCourse()" class="px-4 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600">
         Delete
       </button>
 
-      <button (click)="updateCourse()"
-        class="px-4 py-2 rounded-lg bg-blue-600 text-white">
+      <button (click)="updateCourse()" class="px-5 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700">
         Update
       </button>
 

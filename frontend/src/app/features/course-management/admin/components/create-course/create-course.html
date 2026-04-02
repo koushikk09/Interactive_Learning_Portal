@@ -1,133 +1,193 @@
-<div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+<div class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[999] flex items-center justify-center">
 
   <!-- MODAL -->
-<div class="bg-white rounded-3xl shadow-2xl w-full max-w-[700px] p-6">
+  <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl p-6 relative z-[1000]"
+    (click)="$event.stopPropagation()">
+
     <!-- HEADER -->
-    <div class="mb-6">
-      <h2 class="text-2xl font-bold text-gray-800">Create Course</h2>
-      <p class="text-sm text-gray-500">Fill all required details</p>
+    <div class="flex justify-between items-center mb-6 pb-3">
+      <h2 class="text-2xl font-semibold text-gray-800">Create Course</h2>
     </div>
 
     <!-- FORM -->
-    <div class="space-y-5">
+    <div class="space-y-5 max-h-[70vh] overflow-y-auto pr-2">
 
-      <!-- COURSE NAME -->
+      <!-- TITLE -->
       <div>
-        <p class="font-semibold mb-1">Course Name *</p>
-        <input [(ngModel)]="data.title" type="text" maxlength="100" placeholder="Enter course name"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+        <label class="text-sm font-medium text-gray-700">
+          Course Title <span class="text-red-500">*</span>
+        </label>
+        <input [(ngModel)]="data.title" (ngModelChange)="validateField('title')" placeholder="Enter course title"
+          class="mt-1 w-full border px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+          [class.border-red-400]="fieldErrors.title" />
+        <p *ngIf="fieldErrors.title" class="text-red-500 text-xs mt-1">
+          {{ fieldErrors.title }}
+        </p>
       </div>
 
       <!-- DESCRIPTION -->
       <div>
-        <p class="font-semibold mb-1">Course Description *</p>
-        <textarea [(ngModel)]="data.description" maxlength="500" placeholder="Enter course description"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl h-24"></textarea>
+        <label class="text-sm font-medium text-gray-700">
+          Description <span class="text-red-500">*</span>
+        </label>
+        <textarea [(ngModel)]="data.description" (ngModelChange)="validateField('description')"
+          placeholder="Enter description"
+          class="mt-1 w-full border px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+          [class.border-red-400]="fieldErrors.description"></textarea>
+        <p *ngIf="fieldErrors.description" class="text-red-500 text-xs mt-1">
+          {{ fieldErrors.description }}
+        </p>
       </div>
 
-      <!-- THUMBNAIL -->
-      <div>
-        <p class="font-semibold mb-1">Thumbnail Image</p>
-        <input [(ngModel)]="data.thumbnailUrl" type="url" placeholder="Enter thumbnail URL"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
-      </div>
-
-      <!-- EXAM + COURSE TYPE (SIDE BY SIDE) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- EXAM + COURSE TYPE -->
+      <div class="grid grid-cols-2 gap-4">
 
         <!-- EXAM -->
         <div class="relative">
-          <p class="font-semibold mb-1">Select Exam *</p>
-          <input [(ngModel)]="searchExam" (click)="showExamDropdown = true" (input)="filterExams()"
-            placeholder="Search exam"
-            class="w-full border border-gray-300 px-3 py-2.5 rounded-xl pr-10" />
+          <label class="text-sm font-medium text-gray-700">
+            Exam <span class="text-red-500">*</span>
+          </label>
 
-          
+          <input [(ngModel)]="searchExam" (input)="filterExams(); showExamDropdown = true; validateField('examId')"
+            (focus)="showExamDropdown = true" placeholder="Search exam"
+            class="mt-1 w-full border px-3 py-2.5 rounded-xl" [class.border-red-400]="fieldErrors.examId" />
 
+          <!-- DROPDOWN -->
           <div *ngIf="showExamDropdown && filteredExams.length"
-            class="absolute w-full bg-white border border-gray-200 rounded-xl shadow-lg mt-2 z-20 max-h-44 overflow-y-auto">
+            class="absolute w-full bg-white border mt-1 rounded-xl shadow max-h-40 overflow-y-auto z-50">
+
             <div *ngFor="let e of filteredExams" (click)="selectExam(e)"
-              class="px-4 py-2 hover:bg-blue-50 cursor-pointer">
-              {{e.name}}
+              class="px-3 py-2 hover:bg-blue-100 cursor-pointer">
+              {{ e.name }}
             </div>
           </div>
+
+          <p *ngIf="fieldErrors.examId" class="text-red-500 text-xs mt-1">
+            {{ fieldErrors.examId }}
+          </p>
         </div>
 
         <!-- COURSE TYPE -->
-        <div class="relative">
-          <p class="font-semibold mb-1">Course Type *</p>
-          <select [(ngModel)]="data.courseTypeId"
-            class="w-full border border-gray-300 px-3 py-2.5 rounded-xl pr-10">
-            <option value="">Select course type</option>
+        <div>
+          <label class="text-sm font-medium text-gray-700">
+            Course Type <span class="text-red-500">*</span>
+          </label>
+
+          <select [(ngModel)]="data.courseTypeId" (change)="validateField('courseTypeId')"
+            class="mt-1 w-full border px-3 py-2.5 rounded-xl" [class.border-red-400]="fieldErrors.courseTypeId">
+
+            <option value="">Select type</option>
             <option value="1">Video Lectures</option>
-            <option value="3">Test Series</option>
             <option value="2">Worksheets</option>
+            <option value="3">Test Series</option>
           </select>
-          
+
+          <p *ngIf="fieldErrors.courseTypeId" class="text-red-500 text-xs mt-1">
+            {{ fieldErrors.courseTypeId }}
+          </p>
         </div>
 
       </div>
 
-      <!-- SUBJECT + TEACHER (SIDE BY SIDE) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- SUBJECT + TEACHER -->
+      <div class="grid grid-cols-2 gap-4">
 
         <!-- SUBJECT -->
         <div>
-          <p class="font-semibold mb-1">Select Subject *</p>
-          <div (click)="!data.examId && handleSubjectClick()"></div>
-          <select [(ngModel)]="data.subjectId" (change)="onSubjectChange()"
-                        [disabled]="!data.examId"
-            class="w-full border border-gray-300 px-3 py-2.5 rounded-xl">
-            <option value="" disabled selected>Select subject</option>
-            <option *ngFor="let s of subjects" [value]="s.id">
-              {{s.name}}
+          <label class="text-sm font-medium text-gray-700">
+            Subject <span class="text-red-500">*</span>
+          </label>
+
+          <select [(ngModel)]="data.subjectId" (click)="handleSubjectClick()"
+            (change)="onSubjectChange(); validateField('subjectId')" [disabled]="!data.examId"
+            class="mt-1 w-full border px-3 py-2.5 rounded-xl">
+
+            <option [ngValue]="null">All Subjects</option>
+            <option *ngFor="let s of subjects" [ngValue]="s.id">
+              {{ s.name }}
             </option>
           </select>
-          
+
+          <p *ngIf="fieldErrors.subjectId" class="text-red-500 text-xs mt-1">
+            {{ fieldErrors.subjectId }}
+          </p>
         </div>
 
         <!-- TEACHER -->
         <div>
-          <p class="font-semibold mb-1">Select Teacher *</p>
-          <div (click)="!data.subjectId && handleTeacherClick()"></div>
-          <select [(ngModel)]="data.teacherId"
-            
-            [disabled]="!data.subjectId"
-            class="w-full border border-gray-300 px-3 py-2.5 rounded-xl">
-            <option value="" disabled selected>Select teacher</option>
-            <option *ngFor="let t of teachers" [value]="t.id">
-              {{t.fullName}}
+          <label class="text-sm font-medium text-gray-700">
+            Teacher <span class="text-red-500">*</span>
+          </label>
+
+          <select [(ngModel)]="data.teacherId" (click)="handleTeacherClick()" [disabled]="data.subjectId === null"
+            class="mt-1 w-full border px-3 py-2.5 rounded-xl">
+
+            <option [ngValue]="null">None</option>
+            <option *ngFor="let t of teachers" [ngValue]="t.id">
+              {{ t.fullName }}
             </option>
           </select>
-          
         </div>
 
       </div>
 
-      <!-- PRICE -->
-      <div>
-        <p class="font-semibold mb-1">Price *</p>
-        <input [(ngModel)]="data.price" type="number" placeholder="Enter price"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
-      </div>
+      <!-- PRICE + VALIDITY -->
+      <div class="grid grid-cols-2 gap-4">
 
-      <!-- VALIDITY -->
-      <div>
-        <p class="font-semibold mb-1">Validity (Days) *</p>
-        <input [(ngModel)]="data.validityDays" type="number" placeholder="Enter validity in days"
-          class="w-full border border-gray-300 px-3 py-2.5 rounded-xl" />
+        <!-- PRICE -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">
+            Price <span class="text-red-500">*</span>
+          </label>
+
+          <input [(ngModel)]="data.price" (keypress)="allowOnlyNumbers($event)" (input)="validateField('price')"
+            placeholder="Enter price" type="text" inputmode="numeric" pattern="[0-9]*"
+            class="mt-1 w-full border px-3 py-2.5 rounded-xl" [class.border-red-400]="fieldErrors.price" />
+
+          <p *ngIf="fieldErrors.price" class="text-red-500 text-xs mt-1">
+            {{ fieldErrors.price }}
+          </p>
+        </div>
+
+        <!-- VALIDITY -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">
+            Validity (Days) <span class="text-red-500">*</span>
+          </label>
+
+          <input [(ngModel)]="data.validityDays" (keypress)="allowOnlyNumbers($event)"
+            (input)="validateField('validityDays')" placeholder="Enter days" type="text" inputmode="numeric"
+            pattern="[0-9]*" class="mt-1 w-full border px-3 py-2.5 rounded-xl"
+            [class.border-red-400]="fieldErrors.validityDays" />
+
+
+          <p *ngIf="fieldErrors.validityDays" class="text-red-500 text-xs mt-1">
+            {{ fieldErrors.validityDays }}
+          </p>
+        </div>
+
       </div>
 
     </div>
+    <!-- ERROR ALERT -->
+    <div *ngIf="errors.length" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl">
+
+      <ul class="list-disc pl-5 text-sm">
+        <li *ngFor="let err of errors">{{ err }}</li>
+      </ul>
+    </div>
 
     <!-- FOOTER -->
-    <div class="flex justify-end gap-3 mt-6">
-      <button (click)="cancel()" class="px-4 py-2 bg-gray-200 rounded-xl">Cancel</button>
+    <div class="flex justify-end gap-3 mt-6 pt-4">
+      <button (click)="cancel()" class="px-5 py-2 rounded-lg bg-gray-200 hover:bg-gray-300">
+        Cancel
+      </button>
 
-      <button (click)="createCourse()"
-        [disabled]="!data.title || !data.description || !data.examId || !data.courseTypeId || !data.subjectId || !data.price || !data.validityDays"
-        class="px-5 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700">
-        Create Course
+      <button (click)="createCourse()" [disabled]="isLoading"
+        class="px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
+
+        <span *ngIf="!isLoading">Create Course</span>
+        <span *ngIf="isLoading">Creating...</span>
       </button>
     </div>
 

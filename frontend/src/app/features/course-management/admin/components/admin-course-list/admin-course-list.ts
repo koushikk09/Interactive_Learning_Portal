@@ -1,4 +1,4 @@
-import {   Component,   OnInit,  signal,  ElementRef,  ViewChild,  HostListener } from '@angular/core';
+import { Component, OnInit, signal, ElementRef, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AdminCourseService } from '../../services/admin-course-service';
 import { Course } from '../../models/admin-course';
@@ -27,13 +27,6 @@ export class AdminCourseListComponent implements OnInit {
   teachers: any[] = [];
   subjectMap: { [key: number]: string } = {};
 
-  courseTypes = [
-    { id: 1, name: 'Video Lectures' },
-    { id: 2, name: 'Worksheets' },
-    { id: 3, name: 'Test Series' },
-    { id: 4, name: 'Combo Plans' }
-  ];
-
   showCreateDropdown = false;
   showCreateDialog = false;
   showComboPage = false;
@@ -43,21 +36,24 @@ export class AdminCourseListComponent implements OnInit {
 
   @ViewChild('dropdownContainer') dropdownContainer!: ElementRef;
 
+  courseTypes = [
+    { id: 1, name: 'Video Lectures' },
+    { id: 2, name: 'Worksheets' },
+    { id: 3, name: 'Test Series' },
+    { id: 4, name: 'Combo Plans' }
+  ];
+
   constructor(private courseService: AdminCourseService) {}
 
   ngOnInit() {
     this.fetchCourses();
 
-    this.courseService.getExams().subscribe((res: any[]) => {
-      this.exams = res;
-    });
-
-    this.courseService.getTeachers().subscribe((res: any[]) => {
-      this.teachers = res;
-    });
+    // preload data (important for fast UI)
+    this.courseService.getExams().subscribe(res => this.exams = res);
+    this.courseService.getTeachers().subscribe(res => this.teachers = res);
   }
 
-  // ================= FETCH COURSES =================
+  // FETCH COURSES
   fetchCourses() {
     const type = this.selectedType();
     this.loading.set(true);
@@ -88,30 +84,27 @@ export class AdminCourseListComponent implements OnInit {
                 this.subjectMap[s.id] = s.name;
               });
             },
-            error: (err) => console.error('Subject API error:', err)
+            error: err => console.error('Subject API error:', err)
           });
         });
 
         this.loading.set(false);
       },
-      error: (err) => {
+      error: err => {
         console.error('API ERROR:', err);
         this.loading.set(false);
       }
     });
   }
 
-  // ================= FILTER =================
+  // FILTER
   onTypeChange(event: any) {
     this.selectedType.set(+event.target.value);
     this.fetchCourses();
   }
 
-  // ================= EDIT =================
+  // EDIT
   editCourse(course: Course) {
-    console.log('editCourse called for course:', course);
-
-    // Set basic course data immediately
     this.selectedCourse = {
       ...course,
       examName: 'Loading...',
@@ -119,46 +112,31 @@ export class AdminCourseListComponent implements OnInit {
       teacherName: 'Loading...'
     };
 
-    // Open dialog immediately
     this.showEditDialog = true;
-    console.log('showEditDialog set to true');
 
-    // Then load additional data
     const exam = this.exams.find(e => e.id === course.examId);
-    console.log('Found exam:', exam);
 
-    this.courseService.getSubjectsByExam(course.examId)
-      .subscribe({
-        next: (subjects: any[]) => {
-          console.log('Subjects received:', subjects);
+    this.courseService.getSubjectsByExam(course.examId).subscribe({
+      next: (subjects: any[]) => {
+        const subject = subjects.find(s => s.id === course.subjectId);
+        const teacher = this.teachers.find(t => t.id === course.teacherId);
 
-          const subject = subjects.find(s => s.id === course.subjectId);
-          const teacher = this.teachers.find(t => t.id === course.teacherId);
-
-          console.log('Found subject:', subject);
-          console.log('Found teacher:', teacher);
-
-          // Update the selectedCourse with loaded data
-          this.selectedCourse = {
-            ...course,
-            examName: exam?.name || 'N/A',
-            subjectName: subject?.name || 'N/A',
-            teacherName: teacher?.fullName || 'N/A'
-          };
-
-          console.log('Updated selectedCourse:', this.selectedCourse);
-        },
-        error: (err) => {
-          console.error('Failed to load subjects for edit:', err);
-          // Update with fallback data
-          this.selectedCourse = {
-            ...course,
-            examName: exam?.name || 'N/A',
-            subjectName: 'Error loading',
-            teacherName: 'Error loading'
-          };
-        }
-      });
+        this.selectedCourse = {
+          ...course,
+          examName: exam?.name || 'N/A',
+          subjectName: subject?.name || 'N/A',
+          teacherName: teacher?.fullName || 'N/A'
+        };
+      },
+      error: () => {
+        this.selectedCourse = {
+          ...course,
+          examName: exam?.name || 'N/A',
+          subjectName: 'Error',
+          teacherName: 'Error'
+        };
+      }
+    });
   }
 
   closeEdit() {
@@ -169,73 +147,53 @@ export class AdminCourseListComponent implements OnInit {
     this.fetchCourses();
   }
 
-  // ================= CREATE / COMBO =================
+  // CREATE
   toggleCreateDropdown() {
     this.showCreateDropdown = !this.showCreateDropdown;
   }
 
-  // ✅ FIXED METHOD
   selectCreateOption(type: string) {
     this.showCreateDropdown = false;
-
-    // 🔥 Reset everything first
-    this.showCreateDialog = false;
-    this.showComboPage = false;
 
     if (type === 'combo') {
       this.showComboPage = true;
     } else {
-      this.showCreateDialog = true;
+      this.showCreateDialog = true; // instant open
     }
   }
 
   closeDialog() {
     this.showCreateDialog = false;
     this.showComboPage = false;
-
-    setTimeout(() => {
-      this.fetchCourses();
-    }, 2000);
+    this.fetchCourses(); // no delay
   }
 
   closeCombo() {
     this.showComboPage = false;
-
-    setTimeout(() => {
-      this.fetchCourses();
-    }, 2000);
+    this.fetchCourses();
   }
 
-  // ================= TRACK =================
-  trackByCourseId(index: number, course: Course): number {
-    return course.id;
-  }
-
+  // PUBLISH TOGGLE
   togglePublish(course: Course) {
-    console.log('togglePublish called for course:', course);
-    const updatedCourse = {
-      ...course,
-      isActive: !course.isActive
-    };
-    console.log('Updated course:', updatedCourse);
+    const updated = { ...course, isActive: !course.isActive };
 
-    this.courseService.updateCourse(updatedCourse).subscribe({
+    this.courseService.updateCourse(updated).subscribe({
       next: () => {
-        console.log('Publish toggle successful');
-        // ✅ Optimistic UI update (no reload needed)
         this.courses.update(list =>
           list.map(c =>
             c.id === course.id ? { ...c, isActive: !c.isActive } : c
           )
         );
       },
-      error: (err) => {
-        console.error('Publish toggle failed', err);
-      }
+      error: err => console.error('Publish toggle failed', err)
     });
   }
 
-  // ================= OUTSIDE CLICK =================
+  trackByCourseId(index: number, course: Course) {
+    return course.id;
+  }
+
+  // OUTSIDE CLICK
   @HostListener('document:click', ['$event'])
   handleOutsideClick(event: MouseEvent) {
     if (

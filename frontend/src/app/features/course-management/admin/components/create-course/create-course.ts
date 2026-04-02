@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, OnInit } from '@angular/core';
+import { Component, EventEmitter, Output, Input, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -15,10 +15,11 @@ export class CreateCourseComponent implements OnInit {
 
   @Output() close = new EventEmitter<void>();
 
-  exams: any[] = [];
+ @Input() exams: any[] = [];
   filteredExams: any[] = [];
   subjects: any[] = [];
   teachers: any[] = [];
+  errors: string[] = [];
 
   searchExam = '';
   showExamDropdown = false;
@@ -36,10 +37,18 @@ export class CreateCourseComponent implements OnInit {
     isActive: 0
   };
 
-  constructor(private service: CourseService, private router: Router) {}
+  fieldErrors: any = {};
+
+  constructor(private service: CourseService, private router: Router) { }
 
   ngOnInit() {
     this.loadExams();
+  }
+
+  // ===================== CLOSE DROPDOWN =====================
+  @HostListener('document:click')
+  closeDropdown() {
+    this.showExamDropdown = false;
   }
 
   // ===================== EXAMS =====================
@@ -62,100 +71,188 @@ export class CreateCourseComponent implements OnInit {
     this.filteredExams = [];
     this.showExamDropdown = false;
 
-    // 🔥 Reset dependent fields
+    // reset
     this.data.subjectId = null;
     this.data.teacherId = null;
     this.subjects = [];
     this.teachers = [];
 
-    // ✅ Fetch subjects for selected exam
     this.service.getSubjectsByExam(e.id).subscribe(res => {
-      this.subjects = res;
+      this.subjects = [
+        { id: null, name: 'All Subjects' },
+        ...res
+      ];
     });
+
+    this.validateField('examId');
   }
 
   handleSubjectClick() {
-  if (!this.data.examId) {
-    alert('Please select exam first');
+    if (!this.data.examId) {
+      alert('Please select exam first');
+    }
   }
-}
 
-handleTeacherClick() {
-  if (!this.data.subjectId) {
-    alert('Please select subject first');
+  handleTeacherClick() {
+    if (!this.data.subjectId && this.data.subjectId !== null) {
+      alert('Please select subject first');
+    }
   }
-}
 
   // ===================== SUBJECT =====================
   onSubjectChange() {
+
+    if (this.data.subjectId === null) {
+      this.teachers = [{ id: null, fullName: 'None' }];
+      this.data.teacherId = null;
+      return;
+    }
+
     if (!this.data.subjectId) return;
 
-    // 🔥 Reset teacher when subject changes
     this.data.teacherId = null;
     this.teachers = [];
 
-    // ✅ Fetch teachers based on subject
     this.service.getTeachersBySubject(this.data.subjectId).subscribe(res => {
       this.teachers = res;
     });
   }
 
-  // ===================== ACTIONS =====================
-  cancel() {
-    this.close.emit();
-    this.router.navigate(['/admin/courses']);
-  }
+  allowOnlyNumbers(event: KeyboardEvent) {
+    const charCode = event.which ? event.which : event.keyCode;
 
-  async createCourse() {
 
-    // ✅ VALIDATIONS
-    if (!this.data.title?.trim()) return alert('Enter Course Name');
-    if (!this.data.description?.trim()) return alert('Enter Description');
-    if (!this.data.examId) return alert('Select Exam');
-    if (!this.data.courseTypeId) return alert('Select Course Type');
-    if (!this.data.subjectId) return alert('Select Subject');
-
-    const price = Number(this.data.price);
-    const days = Number(this.data.validityDays);
-
-    if (isNaN(price) || price < 0) return alert('Invalid price');
-    if (isNaN(days) || days < 1) return alert('Invalid validity days');
-
-    const token = sessionStorage.getItem('token');
-    if (!token) {
-      alert('User not authenticated. Please login again.');
+    if (
+      charCode === 8 ||   // backspace
+      charCode === 46 ||  // delete
+      charCode === 37 ||  // left arrow
+      charCode === 39     // right arrow
+    ) {
       return;
     }
 
-    try {
+    // Allow only numbers (0–9)
+    if (charCode < 48 || charCode > 57) {
+      event.preventDefault();
+    }
+  }
 
-      const coursePayload: any = {
+  validateField(field: string) {
+    switch (field) {
+      case 'title':
+        this.fieldErrors.title =
+          this.data.title?.trim() ? '' : 'Course name is required';
+        break;
+
+      case 'description':
+        this.fieldErrors.description =
+          this.data.description?.trim() ? '' : 'Description is required';
+        break;
+
+      case 'examId':
+        this.fieldErrors.examId =
+          this.data.examId ? '' : 'Please select exam';
+        break;
+
+      case 'courseTypeId':
+        this.fieldErrors.courseTypeId =
+          this.data.courseTypeId ? '' : 'Please select course type';
+        break;
+
+      case 'subjectId':
+        this.fieldErrors.subjectId =
+          (this.data.subjectId !== undefined)
+            ? ''
+            : 'Please select subject';
+        break;
+
+      case 'price':
+        const price = Number(this.data.price);
+        this.fieldErrors.price =
+          (!this.data.price || isNaN(price) || price <= 0)
+            ? 'Enter valid price (numbers only)'
+            : '';
+        break;
+
+      case 'validityDays':
+        const days = Number(this.data.validityDays);
+        this.fieldErrors.validityDays =
+          (!this.data.validityDays || isNaN(days) || days <= 0)
+            ? 'Enter valid days (numbers only)'
+            : '';
+        break;
+    }
+  }
+
+  isFormValid(): boolean {
+    return (
+      !Object.values(this.fieldErrors).some(e => e) &&
+      this.data.title &&
+      this.data.description &&
+      this.data.examId &&
+      this.data.courseTypeId &&
+      this.data.subjectId !== undefined &&
+      this.data.price &&
+      this.data.validityDays
+    );
+  }
+
+  // ===================== ACTION =====================
+  isLoading = false;
+
+  async createCourse() {
+    this.errors = [];
+
+    // validate all fields first
+    Object.keys(this.data).forEach(field => this.validateField(field));
+
+    if (!this.isFormValid()) {
+      this.errors.push('Please fix validation errors before submitting.');
+      return;
+    }
+
+    this.isLoading = true;
+
+    try {
+      const payload = {
         title: this.data.title,
         description: this.data.description,
         thumbnailUrl: this.data.thumbnailUrl || null,
-        price,
-        validityDays: days,
+        price: Number(this.data.price),
+        validityDays: Number(this.data.validityDays),
         examId: this.data.examId,
         courseTypeId: Number(this.data.courseTypeId),
         subjectId: this.data.subjectId,
-        teacherId: this.data.teacherId || null, // optional
+        teacherId: this.data.teacherId,
         isActive: 0
       };
 
-      await lastValueFrom(
-        this.service.createCourse(coursePayload)
-      );
+      console.log('PAYLOAD:', payload); // 🔍 debug
 
-      alert('Course Created (Inactive) ✅');
+      await lastValueFrom(this.service.createCourse(payload));
+
+      alert('✅ Course created successfully!');
       this.close.emit();
 
     } catch (e: any) {
-      console.error('FULL ERROR:', e);
+      console.error('CREATE COURSE ERROR:', e);
 
-      const status = e?.status || 'Unknown';
-      const message = e?.message || 'Something went wrong';
+      // 🔥 Extract backend error if available
+      if (e?.error?.message) {
+        this.errors.push(e.error.message);
+      } else if (e?.status === 500) {
+        this.errors.push('Server error (500). Please check backend logs.');
+      } else {
+        this.errors.push('Something went wrong. Please try again.');
+      }
 
-      alert('Status: ' + status + ' | Message: ' + message);
+    } finally {
+      this.isLoading = false;
     }
+  }
+
+  cancel() {
+    this.close.emit();
+    this.router.navigate(['/admin/courses']);
   }
 }
