@@ -164,6 +164,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   private classId = 0;
   private currentUserId = 0;
   private teacherIdentity = '';
+  private teacherUserId = '';
   private wasLiveDuringSession = false;
   private autoJoinTriggered = false;
   private classTimerId?: ReturnType<typeof setInterval>;
@@ -216,6 +217,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         this.liveClass = cls;
         this.roomId = this.resolveRoomId(cls.meetingLink, cls.id);
         const teacherId = this.resolveTeacherId(String(this.currentUserId || 'teacher'));
+        this.teacherUserId = teacherId;
         this.teacherIdentity = `teacher-${teacherId}`;
         this.subjectName = '';
         if (Number(cls.subjectId) > 0) {
@@ -850,7 +852,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       .on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
         this.ngZone.run(() => {
           this.refreshParticipants();
-          if (!this.isTeacher && participant.identity === this.teacherIdentity) {
+          if (!this.isTeacher && this.isTeacherIdentity(participant.identity)) {
             this.cleanupRemoteVideo();
             if (this.wasLiveDuringSession) {
               // No post-live redirect.
@@ -867,7 +869,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
           participant: RemoteParticipant,
         ) => {
           this.ngZone.run(() => {
-            if (!this.isTeacher && participant.identity.startsWith('teacher-')) {
+            if (!this.isTeacher && this.isTeacherIdentity(participant.identity)) {
               this.attachRemoteTrack(track);
             }
             this.refreshParticipants();
@@ -883,7 +885,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
           participant: RemoteParticipant,
         ) => {
           this.ngZone.run(() => {
-            if (!this.isTeacher && participant.identity.startsWith('teacher-')) {
+            if (!this.isTeacher && this.isTeacherIdentity(participant.identity)) {
               this.detachRemoteTrack(track);
             }
             this.cdr.detectChanges();
@@ -936,7 +938,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       socketId: local.sid,
       userID: local.identity,
       userName: this.displayName || local.identity,
-      host: local.identity.startsWith('teacher-'),
+      host: this.isTeacherIdentity(local.identity),
     });
 
     for (const participant of this.room.remoteParticipants.values()) {
@@ -944,7 +946,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         socketId: participant.sid,
         userID: participant.identity,
         userName: participant.name || participant.identity,
-        host: participant.identity.startsWith('teacher-'),
+        host: this.isTeacherIdentity(participant.identity),
       });
     }
 
@@ -1761,6 +1763,14 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       return String(id);
     }
     return defaultValue;
+  }
+
+  private isTeacherIdentity(identity: string | undefined | null): boolean {
+    const normalized = String(identity || '').trim();
+    if (!normalized) return false;
+    if (normalized.startsWith('teacher-')) return true;
+    if (this.teacherUserId && normalized === this.teacherUserId) return true;
+    return false;
   }
 
   private async autoJoinIfNeeded(): Promise<void> {

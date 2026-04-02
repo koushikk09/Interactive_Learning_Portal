@@ -281,68 +281,84 @@ export class Room {
 
     this.engine.on('roomStreamUpdate', async (_roomID: string, updateType: string, streamList: Array<any>) => {
       const streams = Array.isArray(streamList) ? streamList : [];
+      const handleAdd = async (stream: any) => {
+        const streamID = String(stream?.streamID || stream?.streamId || '');
+        if (!streamID || streamID === this.publishedStreamId) {
+          return;
+        }
+        try {
+          const remoteMediaStream = await this.engine.startPlayingStream(streamID);
+          if (remoteMediaStream instanceof MediaStream) {
+            this.remoteStreams.set(streamID, remoteMediaStream);
+            const audioTrack = remoteMediaStream.getAudioTracks()[0];
+            const videoTrack = remoteMediaStream.getVideoTracks()[0];
+            const identitySource = streamID.startsWith('teacher-') || streamID.startsWith('student-')
+              ? streamID
+              : String(stream?.userID || stream?.userId || streamID);
+            const participant = {
+              identity: identitySource,
+              sid: streamID,
+              name: String(stream?.userName || streamID),
+            };
+
+            if (videoTrack) {
+              this.emit(
+                RoomEvent.TrackSubscribed,
+                new RemoteTrack(videoTrack),
+                { track: new RemoteTrack(videoTrack) },
+                participant,
+              );
+            }
+            if (audioTrack) {
+              this.emit(
+                RoomEvent.TrackSubscribed,
+                new RemoteTrack(audioTrack),
+                { track: new RemoteTrack(audioTrack) },
+                participant,
+              );
+            }
+          }
+        } catch {
+          // Ignore play failures here; the component will surface a room error if needed.
+        }
+      };
+
+      const handleDelete = async (stream: any) => {
+        const streamID = String(stream?.streamID || stream?.streamId || '');
+        if (!streamID) return;
+        let remoteMediaStream = this.remoteStreams.get(streamID);
+        try {
+          await this.engine.stopPlayingStream(streamID);
+        } catch {
+          // Ignore stop failures.
+        }
+        this.remoteStreams.delete(streamID);
+        const tracks = [
+          ...(remoteMediaStream?.getVideoTracks?.() ?? []),
+          ...(remoteMediaStream?.getAudioTracks?.() ?? []),
+        ];
+        for (const track of tracks) {
+          this.emit(
+            RoomEvent.TrackUnsubscribed,
+            new RemoteTrack(track),
+            { track: new RemoteTrack(track) },
+            { identity: streamID, sid: streamID, name: streamID },
+          );
+        }
+      };
+
       if (updateType === 'ADD') {
         for (const stream of streams) {
-          const streamID = String(stream?.streamID || stream?.streamId || '');
-          if (!streamID || streamID === this.publishedStreamId) {
-            continue;
-          }
-          try {
-            const remoteMediaStream = await this.engine.startPlayingStream(streamID);
-            if (remoteMediaStream instanceof MediaStream) {
-              this.remoteStreams.set(streamID, remoteMediaStream);
-              const audioTrack = remoteMediaStream.getAudioTracks()[0];
-              const videoTrack = remoteMediaStream.getVideoTracks()[0];
-              const participant = {
-                identity: String(stream?.userID || stream?.userId || streamID),
-                sid: streamID,
-                name: String(stream?.userName || streamID),
-              };
-
-              if (videoTrack) {
-                this.emit(
-                  RoomEvent.TrackSubscribed,
-                  new RemoteTrack(videoTrack),
-                  { track: new RemoteTrack(videoTrack) },
-                  participant,
-                );
-              }
-              if (audioTrack) {
-                this.emit(
-                  RoomEvent.TrackSubscribed,
-                  new RemoteTrack(audioTrack),
-                  { track: new RemoteTrack(audioTrack) },
-                  participant,
-                );
-              }
-            }
-          } catch {
-            // Ignore play failures here; the component will surface a room error if needed.
-          }
+          await handleAdd(stream);
         }
       } else if (updateType === 'DELETE') {
         for (const stream of streams) {
-          const streamID = String(stream?.streamID || stream?.streamId || '');
-          if (!streamID) continue;
-          try {
-            await this.engine.stopPlayingStream(streamID);
-          } catch {
-            // Ignore stop failures.
-          }
-          this.remoteStreams.delete(streamID);
-          const remoteMediaStream = this.remoteStreams.get(streamID);
-          const tracks = [
-            ...(remoteMediaStream?.getVideoTracks?.() ?? []),
-            ...(remoteMediaStream?.getAudioTracks?.() ?? []),
-          ];
-          for (const track of tracks) {
-            this.emit(
-              RoomEvent.TrackUnsubscribed,
-              new RemoteTrack(track),
-              { track: new RemoteTrack(track) },
-              { identity: streamID, sid: streamID, name: streamID },
-            );
-          }
+          await handleDelete(stream);
+        }
+      } else if (updateType === 'UPDATE') {
+        for (const stream of streams) {
+          await handleDelete(stream);
+          await handleAdd(stream);
         }
       }
     });
