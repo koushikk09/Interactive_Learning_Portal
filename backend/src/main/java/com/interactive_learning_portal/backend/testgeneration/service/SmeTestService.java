@@ -235,7 +235,7 @@ public class SmeTestService {
                         List.of(SmeTestStatus.SCHEDULED, SmeTestStatus.PUBLISHED)
                 )
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
-        ensureStudentVisible(test);
+        ensureStudentCanView(test);
         return test;
     }
 
@@ -734,22 +734,15 @@ public class SmeTestService {
         }
     }
 
-    // Purpose: Ensures a student can only access published or scheduled tests.
+    // Purpose: Ensures a student can view published or scheduled test details.
     // Inputs: SmeStudentTestSummaryView test
     // Output: void
-    private void ensureStudentVisible(SmeStudentTestSummaryView test) {
+    private void ensureStudentCanView(SmeStudentTestSummaryView test) {
         if (test == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found");
         }
         if (test.getStatus() != SmeTestStatus.SCHEDULED && test.getStatus() != SmeTestStatus.PUBLISHED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test is not available for students");
-        }
-        LocalDateTime now = LocalDateTime.now();
-        if (test.getStartAt() != null && now.isBefore(test.getStartAt())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test has not started yet");
-        }
-        if (test.getEndAt() != null && now.isAfter(test.getEndAt())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test has ended");
         }
     }
 
