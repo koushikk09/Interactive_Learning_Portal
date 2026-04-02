@@ -916,3 +916,45 @@
   .footer__top { grid-template-columns: 1fr; }
   .float-card { display: none; }
 }
+
+
+
+/* Responsive images – add this at the end of your existing CSS */
+.responsive-img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.hero-image {
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  object-fit: cover;
+}
+
+.course-thumb {
+  position: relative;
+  overflow: hidden;
+  height: 130px;
+}
+
+.course-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 16px 16px 0 0;
+}
+
+/* For testimonial avatars as images */
+.testi-av {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  text-indent: -9999px;
+  overflow: hidden;
+}
