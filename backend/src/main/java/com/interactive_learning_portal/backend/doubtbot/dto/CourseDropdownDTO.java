@@ -1,14 +1,18 @@
+// ─── FILE: dto/CourseDropdownDTO.java ────────────────────────────────────────
 package com.interactive_learning_portal.backend.doubtbot.dto;
 
 import lombok.Builder;
 import lombok.Data;
-import java.util.List;
 
+/**
+ * First dropdown shown to student/teacher.
+ * Student → enrolled courses.
+ * Teacher → assigned courses.
+ */
 @Data
 @Builder
 public class CourseDropdownDTO {
-    private Long courseId;
+    private Long   courseId;
     private String courseTitle;
-    private String courseType; // DIRECT or BUNDLE
-    private List<SubjectDropdownDTO> subjects;
+    private String thumbnailUrl;
 }

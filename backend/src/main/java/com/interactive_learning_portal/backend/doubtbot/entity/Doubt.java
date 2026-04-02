@@ -9,6 +9,11 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Doubt entity — one doubt belongs to a specific course AND subject.
+ * course_id added so teacher sees only doubts in their assigned courses,
+ * and student dropdown flows Course → Subject → Doubts.
+ */
 @Entity
 @Table(name = "doubts")
 @Data
@@ -21,14 +26,12 @@ public class Doubt {
     @Column(name = "student_id", nullable = false)
     private Long studentId;
 
-    @Column(name = "teacher_id")
-    private Long teacherId;  // Store teacher ID directly for performance
+    /** NEW: which enrolled course this doubt belongs to */
+    @Column(name = "course_id", nullable = false)
+    private Long courseId;
 
     @Column(name = "subject_id", nullable = false)
     private Long subjectId;
-
-    @Column(name = "course_id")
-    private Long courseId;  // Store course ID for filtering
 
     @Column(name = "chapter_id")
     private Long chapterId;
@@ -36,7 +39,7 @@ public class Doubt {
     @Column(name = "topic_id")
     private Long topicId;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 300)
     private String title;
 
     @Column(name = "question_text", columnDefinition = "TEXT", nullable = false)
@@ -45,9 +48,6 @@ public class Doubt {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DoubtStatus status = DoubtStatus.OPEN;
-
-    @Column(name = "is_active")
-    private Boolean isActive = true;
 
     @Column(nullable = false)
     private Boolean resolved = false;

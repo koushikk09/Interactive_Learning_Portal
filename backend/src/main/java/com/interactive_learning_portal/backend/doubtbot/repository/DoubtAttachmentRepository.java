@@ -11,21 +11,20 @@ import java.util.List;
 @Repository
 public interface DoubtAttachmentRepository extends JpaRepository<DoubtAttachment, Long> {
 
-    @Query("""
-        SELECT a FROM DoubtAttachment a
-        WHERE a.doubt.id = :doubtId AND a.response IS NULL
-    """)
-    List<DoubtAttachment> findByDoubtIdAndResponseIsNull(@Param("doubtId") Long doubtId);
+    /** Question-level attachments for one doubt */
+    List<DoubtAttachment> findByDoubtIdAndResponseIsNull(Long doubtId);
 
-    @Query("""
-        SELECT a FROM DoubtAttachment a
-        WHERE a.response.id = :responseId
-    """)
-    List<DoubtAttachment> findByResponseId(@Param("responseId") Long responseId);
+    /** All attachments for a specific response */
+    List<DoubtAttachment> findByResponseId(Long responseId);
 
+    /**
+     * BATCH: question-level attachments for a list of doubt IDs in one query.
+     * Eliminates N+1 on list views.
+     */
     @Query("""
         SELECT a FROM DoubtAttachment a
-        WHERE a.doubt.id IN :doubtIds AND a.response IS NULL
+        WHERE a.doubt.id IN :doubtIds
+          AND a.response IS NULL
     """)
     List<DoubtAttachment> findQuestionAttachmentsByDoubtIds(@Param("doubtIds") List<Long> doubtIds);
 }
