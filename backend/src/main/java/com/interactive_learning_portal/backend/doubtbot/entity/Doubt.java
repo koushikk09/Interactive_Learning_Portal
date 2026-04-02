@@ -1,3 +1,6 @@
+/** Author name: Emireddy Roshini
+ * Entity representing a doubt/question submitted by a student.
+ */
 package com.interactive_learning_portal.backend.doubtbot.entity;
 
 import jakarta.persistence.*;
@@ -9,11 +12,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Doubt entity — one doubt belongs to a specific course AND subject.
- * course_id added so teacher sees only doubts in their assigned courses,
- * and student dropdown flows Course → Subject → Doubts.
- */
 @Entity
 @Table(name = "doubts")
 @Data
@@ -23,13 +21,11 @@ public class Doubt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Plain Long FK — resolved via StudentService (no cross-module JPA)
     @Column(name = "student_id", nullable = false)
     private Long studentId;
 
-    /** NEW: which enrolled course this doubt belongs to */
-    @Column(name = "course_id", nullable = false)
-    private Long courseId;
-
+    // Plain Long FK — resolved via SubjectService (no cross-module JPA)
     @Column(name = "subject_id", nullable = false)
     private Long subjectId;
 

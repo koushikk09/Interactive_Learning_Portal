@@ -1,3 +1,53 @@
+/** Author name: Emireddy Roshini
+ * Repository interface for managing `Doubt` entities.
+ *
+ * Extends `JpaRepository` to provide standard CRUD operations, plus
+ * custom queries for student and teacher views, notifications, and
+ * scheduler tasks.
+ *
+ * Key query categories:
+ *
+ * 1. Student-specific queries:
+ *    - `findByStudentIdOrderByCreatedAtDesc(Long studentId)`:
+ *      Returns all doubts created by a student, most recent first.
+ *
+ *    - `findByStudentIdAndSubjectIdOrderByCreatedAtDesc(Long studentId, Long subjectId)`:
+ *      Returns doubts for one exact subject for a student.
+ *
+ *    - `findByStudentIdAndSubjectIdIn(Long studentId, List<Long> subjectIds)`:
+ *      Groups multiple subject IDs under one name (e.g., "Mathematics" → JEE + EAMCET Maths)
+ *      and fetches all related doubts for the student.
+ *
+ * 2. Teacher-specific queries:
+ *    - `findBySubjectIdAndStatusOrderByCreatedAtDesc(Long subjectId, Doubt.DoubtStatus status)`:
+ *      Fetch doubts by subject and status (OPEN/RESPONDED/RESOLVED).
+ *
+ *    - `findBySubjectIdOrderByCreatedAtDesc(Long subjectId)`:
+ *      Fetch all doubts for a subject.
+ *
+ *    - `findBySubjectIdInOrderByCreatedAtDesc(List<Long> subjectIds)`:
+ *      Fetch doubts across multiple subject IDs (e.g., grouped subjects).
+ *
+ *    - `findBySubjectIdInAndStatusOrderByCreatedAtDesc(List<Long> subjectIds, Doubt.DoubtStatus status)`:
+ *      Same as above but filtered by status.
+ *
+ * 3. Fetch with attachments:
+ *    - `findByIdWithAttachments(Long id)`:
+ *      Fetch a doubt with all attachments.
+ *
+ * 4. Teacher student-list panel:
+ *    - `findDistinctStudentIdsBySubjectIds(List<Long> subjectIds)`:
+ *      Returns distinct student IDs who have doubts in the given subjects.
+ *
+ * 5. Scheduler tasks:
+ *    - `findResolvedBefore(LocalDateTime cutoff)`:
+ *      Fetch resolved doubts older than cutoff date for auto-deletion.
+ *
+ * 6. Unread notification counts:
+ *    - `countUnreadTeacherResponsesByStudentAndSubjects(Long studentId, List<Long> subjectIds)`:
+ *      Counts unread teacher responses for a student across specified subjects.
+ */
+
 package com.interactive_learning_portal.backend.doubtbot.repository;
 
 import com.interactive_learning_portal.backend.doubtbot.entity.Doubt;
@@ -13,77 +63,73 @@ import java.util.Optional;
 @Repository
 public interface DoubtRepository extends JpaRepository<Doubt, Long> {
 
-    // ── STUDENT: all doubts for a course ──────────────────────────────────
-    List<Doubt> findByStudentIdAndCourseIdOrderByCreatedAtDesc(Long studentId, Long courseId);
+    // ─── Student: all doubts ───────────────────────────────────────────────
+    List<Doubt> findByStudentIdOrderByCreatedAtDesc(Long studentId);
 
-    // ── STUDENT: doubts for a specific subject within a course ────────────
-    List<Doubt> findByStudentIdAndCourseIdAndSubjectIdOrderByCreatedAtDesc(
-            Long studentId, Long courseId, Long subjectId);
+    // ─── Student: doubts for one exact subject ─────────────────────────────
+    List<Doubt> findByStudentIdAndSubjectIdOrderByCreatedAtDesc(Long studentId, Long subjectId);
 
-    // ── STUDENT: with optional status filter ──────────────────────────────
+    /**
+     * Student clicks "Mathematics" → groups JEE Maths + EAMCET Maths together.
+     * subjectIds list comes from SubjectRepository.findByName("Mathematics").
+     */
     @Query("""
         SELECT d FROM Doubt d
         WHERE d.studentId = :studentId
-          AND d.courseId  = :courseId
-          AND d.subjectId = :subjectId
-          AND (:status IS NULL OR d.status = :status)
+          AND d.subjectId IN :subjectIds
         ORDER BY d.createdAt DESC
     """)
-    List<Doubt> findByStudentCourseSubjectStatus(
+    List<Doubt> findByStudentIdAndSubjectIdIn(
             @Param("studentId") Long studentId,
-            @Param("courseId")  Long courseId,
-            @Param("subjectId") Long subjectId,
-            @Param("status")    Doubt.DoubtStatus status);
+            @Param("subjectIds") List<Long> subjectIds);
 
-    // ── TEACHER: doubts for a subject (across all students) ───────────────
+    // ─── Teacher: doubts for one exact subject ─────────────────────────────
+    List<Doubt> findBySubjectIdAndStatusOrderByCreatedAtDesc(Long subjectId, Doubt.DoubtStatus status);
+
+    List<Doubt> findBySubjectIdOrderByCreatedAtDesc(Long subjectId);
+
+    /**
+     * Teacher selects "Mathematics" sidebar item → all maths doubts across ALL exams.
+     */
     @Query("""
         SELECT d FROM Doubt d
-        WHERE d.subjectId = :subjectId
-          AND d.courseId  IN :courseIds
-          AND (:status IS NULL OR d.status = :status)
+        WHERE d.subjectId IN :subjectIds
         ORDER BY d.createdAt DESC
     """)
-    List<Doubt> findBySubjectAndCourseIds(
-            @Param("subjectId")  Long subjectId,
-            @Param("courseIds")  List<Long> courseIds,
-            @Param("status")     Doubt.DoubtStatus status);
+    List<Doubt> findBySubjectIdInOrderByCreatedAtDesc(@Param("subjectIds") List<Long> subjectIds);
 
-    // ── TEACHER: all doubts in assigned courses ────────────────────────────
     @Query("""
         SELECT d FROM Doubt d
-        WHERE d.courseId IN :courseIds
-          AND (:status IS NULL OR d.status = :status)
+        WHERE d.subjectId IN :subjectIds
+          AND d.status = :status
         ORDER BY d.createdAt DESC
     """)
-    List<Doubt> findByCourseIds(
-            @Param("courseIds") List<Long> courseIds,
-            @Param("status")    Doubt.DoubtStatus status);
+    List<Doubt> findBySubjectIdInAndStatusOrderByCreatedAtDesc(
+            @Param("subjectIds") List<Long> subjectIds,
+            @Param("status") Doubt.DoubtStatus status);
 
-    // ── SINGLE doubt with attachments (detail view) ───────────────────────
+    // ─── Fetch with attachments (avoids N+1) ──────────────────────────────
     @Query("SELECT d FROM Doubt d LEFT JOIN FETCH d.attachments WHERE d.id = :id")
     Optional<Doubt> findByIdWithAttachments(@Param("id") Long id);
 
-    // ── TEACHER student-list ──────────────────────────────────────────────
-    @Query("SELECT DISTINCT d.studentId FROM Doubt d WHERE d.courseId IN :courseIds")
-    List<Long> findDistinctStudentIdsByCourseIds(@Param("courseIds") List<Long> courseIds);
+    // ─── Teacher student-list panel ────────────────────────────────────────
+    @Query("SELECT DISTINCT d.studentId FROM Doubt d WHERE d.subjectId IN :subjectIds")
+    List<Long> findDistinctStudentIdsBySubjectIds(@Param("subjectIds") List<Long> subjectIds);
 
-    // ── SCHEDULER: old resolved doubts ───────────────────────────────────
+    // ─── Scheduler: auto-delete old resolved doubts ────────────────────────
     @Query("SELECT d FROM Doubt d WHERE d.resolved = true AND d.resolvedAt < :cutoff")
     List<Doubt> findResolvedBefore(@Param("cutoff") LocalDateTime cutoff);
 
-    // ── OPTIMIZED: unread counts per subject for student ─────────────────
-    // Single round-trip replaces N per-subject COUNT queries.
+    // ─── Unread notification badge counts ─────────────────────────────────
     @Query("""
-        SELECT d.subjectId, COUNT(r)
-        FROM DoubtResponse r
+        SELECT COUNT(r) FROM DoubtResponse r
         JOIN r.doubt d
         WHERE d.studentId = :studentId
-          AND d.courseId  = :courseId
+          AND d.subjectId IN :subjectIds
           AND r.responderRole = com.interactive_learning_portal.backend.doubtbot.entity.DoubtResponse.ResponderRole.TEACHER
           AND r.isRead = false
-        GROUP BY d.subjectId
     """)
-    List<Object[]> countUnreadPerSubjectInCourse(
+    Long countUnreadTeacherResponsesByStudentAndSubjects(
             @Param("studentId") Long studentId,
-            @Param("courseId")  Long courseId);
+            @Param("subjectIds") List<Long> subjectIds);
 }
