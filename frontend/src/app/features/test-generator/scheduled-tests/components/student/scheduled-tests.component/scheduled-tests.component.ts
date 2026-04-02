@@ -6,7 +6,7 @@ import { JsonPipe } from '@angular/common';
 @Component({
   selector: 'app-scheduled-tests',
   standalone: true,
-  imports: [RouterLink, JsonPipe],
+  imports: [RouterLink,],
   templateUrl: './scheduled-tests.component.html',
   
 })

@@ -59,7 +59,7 @@ export class ExamsService {
 
   // student side
   getStudentExams(): Observable<StudentTestSummary[]> {
-    return this.getStudentTests();
+    return this.http.get<StudentTestSummary[]>(`http://localhost:8080/api/student/tests`);
   }
 
   getStudentTests(): Observable<StudentTestSummary[]> {
@@ -100,3 +100,4 @@ export class ExamsService {
     return this.http.get<StudentAttemptSummary[]>(`http://localhost:8080/api/student/attempts/scheduled`);
   }
 }
+  
