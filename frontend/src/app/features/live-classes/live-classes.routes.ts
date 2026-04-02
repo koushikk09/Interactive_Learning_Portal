@@ -4,6 +4,7 @@
  */
 import { Routes } from '@angular/router';
 import { liveClassesRedirectGuard } from './live-classes.guard';
+import { LiveClassesRedirectComponent } from './pages/live-classes-redirect/live-classes-redirect.component';
 
 export const LIVE_CLASSES_ROUTES: Routes = [
   // Redirect the base live route to the correct dashboard based on the logged-in role.
@@ -11,6 +12,7 @@ export const LIVE_CLASSES_ROUTES: Routes = [
     path: '',
     pathMatch: 'full',
     canActivate: [liveClassesRedirectGuard],
+    component: LiveClassesRedirectComponent,
   },
   // Teacher analytics page for reviewing completed live class details.
   {
@@ -53,17 +55,5 @@ export const LIVE_CLASSES_ROUTES: Routes = [
     path: ':id/student',
     pathMatch: 'full',
     redirectTo: '/student/live-sessions/live-room/:id',
-  },
-  // Teacher quiz route shown after a live class ends.
-  {
-    path: 'teacher/quiz/:classId',
-    pathMatch: 'full',
-    redirectTo: '/instructor/live-sessions/quiz/:classId',
-  },
-  // Student quiz route used for attempting the class quiz.
-  {
-    path: 'student/quiz/:classId',
-    pathMatch: 'full',
-    redirectTo: '/student/live-sessions/quiz/:classId',
   },
 ];

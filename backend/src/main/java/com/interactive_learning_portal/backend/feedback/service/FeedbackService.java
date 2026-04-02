@@ -3,9 +3,7 @@ package com.interactive_learning_portal.backend.feedback.service;
 import com.interactive_learning_portal.backend.authnotes.repository.ParentStudentMappingRepository;
 import com.interactive_learning_portal.backend.doubtbot.service.FileStorageService;
 import com.interactive_learning_portal.backend.feedback.dto.FeedbackRequest;
-import com.interactive_learning_portal.backend.feedback.dto.FeedbackResponse.AdminFeedbackResponse;
-import com.interactive_learning_portal.backend.feedback.dto.FeedbackResponse.AttachmentDto;
-import com.interactive_learning_portal.backend.feedback.dto.FeedbackResponse.FeedbackSubmitResponse;
+import com.interactive_learning_portal.backend.feedback.dto.FeedbackResponse.*;
 import com.interactive_learning_portal.backend.feedback.entity.Feedback;
 import com.interactive_learning_portal.backend.feedback.entity.FeedbackAttachment;
 import com.interactive_learning_portal.backend.feedback.enums.*;
@@ -21,72 +19,37 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * FeedbackService — optimized to the minimum set of DB queries per operation.
- *
- * Query counts per endpoint (after optimization):
- *
- *   TEST FEEDBACK      → 3 queries: studentId lookup, testTitle lookup, duplicate check + insert
- *   COURSE FEEDBACK    → 3 queries: studentId lookup, courseTitle lookup, duplicate check + insert
- *   APPLICATION FEEDBACK → 2 queries: studentId lookup (best-effort), insert
- *   PARENT FEEDBACK    → 4 queries: parentId lookup, student-link check, purchase check, insert
- *
- * The 2 user+user_roles queries that appear in every request are fired by the
- * JwtAuthenticationFilter (loadUserByUserId + userRepo.findById) before this
- * service is ever called — they cannot be eliminated from here.
- *
- * Removed dependencies vs previous version:
- *   - StudentRepository  (replaced by scalar native query on FeedbackRepository)
- *   - ParentRepository   (replaced by scalar native query on FeedbackRepository)
- *   - AdminRepository    (was unused)
- *   - TestRepository     (replaced by scalar title-only native query)
- *   - CourseRepository   (replaced by scalar title-only native query — eliminates the
- *                         massive Course join across exam/subject/teacher/user_roles)
- *   - StudentPurchaseRepository (replaced by single countActivePurchases query)
- */
 @Service
 public class FeedbackService {
 
-    private final FeedbackRepository               feedbackRepo;
-    private final FeedbackAttachmentRepository     attachmentRepo;
-    private final ParentStudentMappingRepository   parentStudentMappingRepo;
-    private final FileStorageService               fileStorageService;
+    private final FeedbackRepository feedbackRepo;
+    private final FeedbackAttachmentRepository attachmentRepo;
+    private final ParentStudentMappingRepository parentStudentMappingRepo;
+    private final FileStorageService fileStorageService;
 
     public FeedbackService(
             FeedbackRepository feedbackRepo,
             FeedbackAttachmentRepository attachmentRepo,
             ParentStudentMappingRepository parentStudentMappingRepo,
-            FileStorageService fileStorageService
-    ) {
-        this.feedbackRepo              = feedbackRepo;
-        this.attachmentRepo            = attachmentRepo;
-        this.parentStudentMappingRepo  = parentStudentMappingRepo;
-        this.fileStorageService        = fileStorageService;
+            FileStorageService fileStorageService) {
+        this.feedbackRepo = feedbackRepo;
+        this.attachmentRepo = attachmentRepo;
+        this.parentStudentMappingRepo = parentStudentMappingRepo;
+        this.fileStorageService = fileStorageService;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1.  TEST FEEDBACK
-    //     Queries: SELECT students.id | SELECT tests.title | EXISTS feedback | INSERT
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // Student: Test Feedback
     @Transactional
     public FeedbackSubmitResponse submitTestFeedback(
-            Long userId,
-            Long testId,
-            FeedbackRequest.TestFeedbackRequest request
-    ) {
-        // Q1 — scalar: only students.id, no User/roles join
-        Long studentId = feedbackRepo.findStudentIdByUserId(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN, "Only students can submit test feedback"));
+            Long userId, Long testId, FeedbackRequest.TestFeedbackRequest request) {
+        Long studentId = requireStudentId(userId);
 
-        // Q2 — scalar: only tests.title, no entity load
         String testTitle = feedbackRepo.findTestTitleById(testId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Test not found: " + testId));
+                        HttpStatus.NOT_FOUND, "Test not found"));
 
-        // Q3 — exists check (duplicate guard)
-        if (feedbackRepo.existsByStudentIdAndFeedbackTypeAndReferenceId(studentId, FeedbackType.TEST, testId)) {
+        if (feedbackRepo.existsByStudentIdAndFeedbackTypeAndReferenceId(
+                studentId, FeedbackType.TEST, testId)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "You have already submitted feedback for this test");
         }
@@ -94,40 +57,27 @@ public class FeedbackService {
         Feedback feedback = new Feedback();
         feedback.setFeedbackType(FeedbackType.TEST);
         feedback.setFeedbackSource(FeedbackSource.STUDENT);
-        feedback.setUserId(userId);
         feedback.setStudentId(studentId);
         feedback.setReferenceId(testId);
         feedback.setReferenceName(testTitle);
         feedback.setRating(request.getRating());
         feedback.setDescription(request.getDescription());
 
-        // Q4 — INSERT
         return toSubmitResponse(feedbackRepo.save(feedback));
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2.  COURSE FEEDBACK
-    //     Queries: SELECT students.id | SELECT courses.title | EXISTS feedback | INSERT
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // Student: Course Feedback
     @Transactional
     public FeedbackSubmitResponse submitCourseFeedback(
-            Long userId,
-            Long courseId,
-            FeedbackRequest.CourseFeedbackRequest request
-    ) {
-        // Q1 — scalar: only students.id
-        Long studentId = feedbackRepo.findStudentIdByUserId(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN, "Only students can submit course feedback"));
+            Long userId, Long courseId, FeedbackRequest.CourseFeedbackRequest request) {
+        Long studentId = requireStudentId(userId);
 
-        // Q2 — scalar: only courses.title  (no exam/subject/teacher/user_roles join)
         String courseTitle = feedbackRepo.findCourseTitleById(courseId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Course not found: " + courseId));
+                        HttpStatus.NOT_FOUND, "Course not found"));
 
-        // Q3 — exists check (duplicate guard)
-        if (feedbackRepo.existsByStudentIdAndFeedbackTypeAndReferenceId(studentId, FeedbackType.COURSE, courseId)) {
+        if (feedbackRepo.existsByStudentIdAndFeedbackTypeAndReferenceId(
+                studentId, FeedbackType.COURSE, courseId)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "You have already submitted feedback for this course");
         }
@@ -135,218 +85,157 @@ public class FeedbackService {
         Feedback feedback = new Feedback();
         feedback.setFeedbackType(FeedbackType.COURSE);
         feedback.setFeedbackSource(FeedbackSource.STUDENT);
-        feedback.setUserId(userId);
         feedback.setStudentId(studentId);
         feedback.setReferenceId(courseId);
         feedback.setReferenceName(courseTitle);
         feedback.setRating(request.getRating());
         feedback.setDescription(request.getDescription());
 
-        // Q4 — INSERT
         return toSubmitResponse(feedbackRepo.save(feedback));
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3.  APPLICATION FEEDBACK  (any authenticated user)
-    //     Queries: SELECT students.id (best-effort, may return empty) | INSERT
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // Student: Application Feedback (with category)
     @Transactional
-    public FeedbackSubmitResponse submitApplicationFeedback(
+    public FeedbackSubmitResponse submitStudentAppFeedback(
             Long userId,
-            FeedbackRequest.ApplicationFeedbackRequest request,
-            List<MultipartFile> files
-    ) {
+            FeedbackRequest.StudentAppFeedbackRequest request,
+            List<MultipartFile> files) {
+        Long studentId = requireStudentId(userId);
+
         Feedback feedback = new Feedback();
-        feedback.setFeedbackType(FeedbackType.APPLICATION);
+        feedback.setFeedbackType(FeedbackType.STUDENT_APP);
         feedback.setFeedbackSource(FeedbackSource.STUDENT);
-        feedback.setUserId(userId);
-        feedback.setCategory(request.getCategory());
+        feedback.setStudentId(studentId);
         feedback.setTitle(request.getTitle());
         feedback.setDescription(request.getDescription());
-        feedback.setSeverity(request.getSeverity() != null ? request.getSeverity() : FeedbackSeverity.LOW);
+        feedback.setCategory(request.getCategory());
+        feedback.setSeverity(request.getSeverity() != null ?
+                request.getSeverity() : FeedbackSeverity.LOW);
 
-        // Q1 — best-effort: set studentId if the user happens to be a student
-        feedbackRepo.findStudentIdByUserId(userId).ifPresent(feedback::setStudentId);
-
-        // Q2 — INSERT
         Feedback saved = feedbackRepo.save(feedback);
-
         if (files != null && !files.isEmpty()) {
             saveAttachments(saved, files);
         }
-
         return toSubmitResponse(saved);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4.  PARENT FEEDBACK
-    //     Queries: SELECT parents.id | EXISTS parent_student_mapping | COUNT purchases | INSERT
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // Parent: Generic Feedback
     @Transactional
-    public FeedbackSubmitResponse submitParentFeedback(
+    public FeedbackSubmitResponse submitParentAppFeedback(
             Long userId,
-            FeedbackRequest.ParentFeedbackRequest request,
-            List<MultipartFile> files
-    ) {
-        // ───────────── 1. Parent Validation ─────────────
-        Long parentId = feedbackRepo.findParentIdByUserId(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN, "Only parents can submit feedback"));
+            FeedbackRequest.ParentAppFeedbackRequest request,
+            List<MultipartFile> files) {
+        Long parentId = requireParentId(userId);
 
-        if (!parentStudentMappingRepo.existsByParentIdAndStudentId(parentId, request.getStudentId())) {
-            boolean hasAnyChildren = !parentStudentMappingRepo.findByParentId(parentId).isEmpty();
-            if (!hasAnyChildren) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Your child has not been enrolled yet.");
-            }
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Invalid student mapping");
-        }
-
-        if (feedbackRepo.countActivePurchases(request.getStudentId()) == 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Student is not enrolled in any course");
-        }
-
-        // ───────────── 2. CATEGORY BASED VALIDATION ─────────────
-        switch (request.getCategory()) {
-
-            case STUDENT_PERFORMANCE:
-            case COURSE:
-                if (request.getRating() == null) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rating is required");
-                }
-                if (request.getDescription() == null || request.getDescription().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment is required");
-                }
-                break;
-
-            case APPLICATION:
-                if (request.getTitle() == null || request.getTitle().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
-                }
-                if (request.getDescription() == null || request.getDescription().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Description is required");
-                }
-                if (request.getSeverity() == null) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Severity is required");
-                }
-                break;
-
-            case OTHER:
-                if (request.getTitle() == null || request.getTitle().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
-                }
-                if (request.getDescription() == null || request.getDescription().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Description is required");
-                }
-                break;
-
-            default:
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid category");
-        }
-
-        // ───────────── 3. SAVE FEEDBACK ─────────────
         Feedback feedback = new Feedback();
-        feedback.setFeedbackType(FeedbackType.PARENT);
+        feedback.setFeedbackType(FeedbackType.PARENT_APP);
         feedback.setFeedbackSource(FeedbackSource.PARENT);
-        feedback.setUserId(userId);
         feedback.setParentId(parentId);
-        feedback.setStudentId(request.getStudentId());
-        feedback.setCategory(request.getCategory());
-
-        // Common mapping
         feedback.setTitle(request.getTitle());
         feedback.setDescription(request.getDescription());
-        feedback.setRating(request.getRating());
-
-        // Only APPLICATION
-        if (request.getCategory() == FeedbackCategory.APPLICATION) {
-            feedback.setSeverity(request.getSeverity());
-        }
+        feedback.setSuggestions(request.getSuggestions());
 
         Feedback saved = feedbackRepo.save(feedback);
-
-        // ───────────── 4. ATTACHMENTS ─────────────
         if (files != null && !files.isEmpty()) {
             saveAttachments(saved, files);
         }
-
         return toSubmitResponse(saved);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // ADMIN — list with filters
-    // ─────────────────────────────────────────────────────────────────────────
+    // Student History
+    @Transactional(readOnly = true)
+    public List<FeedbackHistoryResponse> getStudentFeedbackHistory(Long userId) {
+        Long studentId = requireStudentId(userId);
+        return feedbackRepo.findByStudentIdOrderByCreatedAtDesc(studentId)
+                .stream().map(this::toHistoryResponse).collect(Collectors.toList());
+    }
 
+    // Parent History
+    @Transactional(readOnly = true)
+    public List<FeedbackHistoryResponse> getParentFeedbackHistory(Long userId) {
+        Long parentId = requireParentId(userId);
+        return feedbackRepo.findByParentIdOrderByCreatedAtDesc(parentId)
+                .stream().map(this::toHistoryResponse).collect(Collectors.toList());
+    }
+
+    // Admin: Get all with filters
     @Transactional(readOnly = true)
     public List<AdminFeedbackResponse> getAdminFeedbacks(
-            FeedbackType type, FeedbackSource source,
-            FeedbackStatus status, FeedbackSeverity severity
-    ) {
-        return feedbackRepo.findByFilters(type, source, status, severity)
+            FeedbackType type, FeedbackCategory category,
+            FeedbackStatus status, FeedbackSeverity severity) {
+        return feedbackRepo.findByFilters(type, category, status, severity)
                 .stream().map(this::toAdminResponse).collect(Collectors.toList());
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // ADMIN — single feedback detail
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // Admin: Get by ID
     @Transactional(readOnly = true)
-    public AdminFeedbackResponse getAdminFeedbackById(Long feedbackId) {
-        return toAdminResponse(feedbackRepo.findById(feedbackId)
+    public AdminFeedbackResponse getAdminFeedbackById(Long id) {
+        return toAdminResponse(feedbackRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Feedback not found: " + feedbackId)));
+                        HttpStatus.NOT_FOUND, "Feedback not found")));
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // ADMIN — update status
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // Admin: Update status
     @Transactional
-    public AdminFeedbackResponse updateFeedbackStatus(Long feedbackId, FeedbackRequest.UpdateStatusRequest request) {
-        Feedback feedback = feedbackRepo.findById(feedbackId)
+    public AdminFeedbackResponse updateFeedbackStatus(
+            Long id, FeedbackRequest.UpdateStatusRequest request) {
+        Feedback feedback = feedbackRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Feedback not found: " + feedbackId));
+                        HttpStatus.NOT_FOUND, "Feedback not found"));
         feedback.setStatus(request.getStatus());
         return toAdminResponse(feedbackRepo.save(feedback));
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // ADMIN — analytics by test / course
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // Admin: Distinct courses with feedback
     @Transactional(readOnly = true)
-    public List<AdminFeedbackResponse> getFeedbackByTest(Long testId) {
-        return feedbackRepo.findByTestId(testId)
+    public List<ReferenceNameDto> getDistinctCourseReferences() {
+        return feedbackRepo.findDistinctCourseReferences(FeedbackType.COURSE);
+    }
+
+    // Admin: Distinct tests with feedback
+    @Transactional(readOnly = true)
+    public List<ReferenceNameDto> getDistinctTestReferences() {
+        return feedbackRepo.findDistinctTestReferences(FeedbackType.TEST);
+    }
+
+    // Admin: Filter by specific course
+    @Transactional(readOnly = true)
+    public List<AdminFeedbackResponse> getFeedbackByCourseReference(
+            Long courseId, FeedbackCategory category) {
+        return feedbackRepo.findByReferenceAndType(courseId, FeedbackType.COURSE, category)
                 .stream().map(this::toAdminResponse).collect(Collectors.toList());
     }
 
+    // Admin: Filter by specific test
     @Transactional(readOnly = true)
-    public List<AdminFeedbackResponse> getFeedbackByCourse(Long courseId) {
-        return feedbackRepo.findByCourseId(courseId)
+    public List<AdminFeedbackResponse> getFeedbackByTestReference(Long testId) {
+        return feedbackRepo.findByTestReference(testId, FeedbackType.TEST)
                 .stream().map(this::toAdminResponse).collect(Collectors.toList());
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Private helpers
-    // ─────────────────────────────────────────────────────────────────────────
+    // Helper methods
+    private Long requireStudentId(Long userId) {
+        return feedbackRepo.findStudentIdByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Only students can perform this action"));
+    }
+
+    private Long requireParentId(Long userId) {
+        return feedbackRepo.findParentIdByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Only parents can perform this action"));
+    }
 
     private void saveAttachments(Feedback feedback, List<MultipartFile> files) {
         List<FeedbackAttachment> attachments = new ArrayList<>();
         for (MultipartFile file : files) {
             if (file == null || file.isEmpty()) continue;
-            FeedbackAttachment attachment = new FeedbackAttachment();
-            attachment.setFeedback(feedback);
-            attachment.setFileUrl(fileStorageService.storeFile(file));
-            attachment.setFileName(file.getOriginalFilename());
-            attachment.setFileType(file.getContentType());
-            attachments.add(attachment);
+            FeedbackAttachment a = new FeedbackAttachment();
+            a.setFeedback(feedback);
+            a.setFileUrl(fileStorageService.storeFile(file));
+            a.setFileName(file.getOriginalFilename());
+            a.setFileType(file.getContentType());
+            attachments.add(a);
         }
         attachmentRepo.saveAll(attachments);
         feedback.getAttachments().addAll(attachments);
@@ -362,6 +251,19 @@ public class FeedbackService {
         return res;
     }
 
+    private FeedbackHistoryResponse toHistoryResponse(Feedback f) {
+        FeedbackHistoryResponse res = new FeedbackHistoryResponse();
+        res.setId(f.getId());
+        res.setFeedbackType(f.getFeedbackType());
+        res.setCategory(f.getCategory());
+        res.setStatus(f.getStatus());
+        res.setReferenceName(f.getReferenceName());
+        res.setTitle(f.getTitle());
+        res.setRating(f.getRating());
+        res.setCreatedAt(f.getCreatedAt());
+        return res;
+    }
+
     private AdminFeedbackResponse toAdminResponse(Feedback f) {
         AdminFeedbackResponse res = new AdminFeedbackResponse();
         res.setId(f.getId());
@@ -370,18 +272,25 @@ public class FeedbackService {
         res.setStatus(f.getStatus());
         res.setSeverity(f.getSeverity());
         res.setCategory(f.getCategory());
-        res.setUserId(f.getUserId());
         res.setStudentId(f.getStudentId());
         res.setParentId(f.getParentId());
         res.setReferenceId(f.getReferenceId());
         res.setReferenceName(f.getReferenceName());
         res.setTitle(f.getTitle());
         res.setDescription(f.getDescription());
+        res.setSuggestions(f.getSuggestions());
         res.setRating(f.getRating());
         res.setCreatedAt(f.getCreatedAt());
         res.setUpdatedAt(f.getUpdatedAt());
         res.setAttachments(f.getAttachments().stream()
-                .map(a -> new AttachmentDto(a.getId(), a.getFileUrl(), a.getFileName(), a.getFileType()))
+                .map(a -> {
+                    AttachmentDto dto = new AttachmentDto();
+                    dto.setId(a.getId());
+                    dto.setFileUrl(a.getFileUrl());
+                    dto.setFileName(a.getFileName());
+                    dto.setFileType(a.getFileType());
+                    return dto;
+                })
                 .collect(Collectors.toList()));
         return res;
     }

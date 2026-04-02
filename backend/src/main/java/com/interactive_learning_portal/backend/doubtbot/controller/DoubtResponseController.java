@@ -68,7 +68,7 @@ public class DoubtResponseController {
 
         Long userId = userDetails.getId();
         boolean isTeacher = userDetails.getAuthorities()
-                .contains(new SimpleGrantedAuthority("ROLE_TEACHER"));
+                .contains(new SimpleGrantedAuthority("TEACHER"));
 
         if (isTeacher) {
             Long teacherId = teacherService.getTeacherByUserId(userId).getId();

@@ -1,107 +1,104 @@
-<div class="min-h-screen flex items-center justify-center bg-gray-100 px-4">
-
-  <div class="w-full max-w-2xl bg-white rounded-xl shadow-lg p-8">
-
-    <!-- Icon -->
-    <div class="flex justify-center mb-6">
-      <div class="w-16 h-16 flex items-center justify-center rounded-full bg-orange-50">
-        <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" stroke-width="2"
-             viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round"
-                d="M12 3l7 4v5c0 5-3.5 9-7 9s-7-4-7-9V7l7-4z" />
-        </svg>
+<div class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 px-4 py-8">
+  <div class="mx-auto w-full max-w-4xl">
+    <div class="mb-6 flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-500">Exam Instructions</p>
+        <h1 class="mt-2 text-2xl font-semibold text-slate-950 sm:text-3xl">
+          {{ test()?.testName || 'Scheduled Test' }}
+        </h1>
       </div>
+
+      <button
+        type="button"
+        (click)="goBack()"
+        class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+        Back
+      </button>
     </div>
 
-    <!-- Title -->
-    <h2 class="text-2xl font-semibold text-center text-gray-800">
-      Exam Guidelines
-    </h2>
-
-    <p class="text-center text-gray-500 mt-2 mb-6">
-      Please read carefully before proceeding
-    </p>
-
-    <!-- Guidelines Box -->
-    <div class="border border-gray-200 rounded-lg p-6 space-y-4 bg-gray-50">
-
-      <div class="flex items-start gap-3">
-        <span class="text-orange-500 mt-1">⚠️</span>
-        <p class="text-gray-700 text-sm">
-          Once the test starts, you cannot go back to previous questions.
-        </p>
+    @if (error()) {
+      <div class="rounded-3xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+        {{ error() }}
       </div>
+    } @else if (test()) {
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Exam Name</p>
+              <p class="mt-2 text-lg font-semibold text-slate-950">{{ test()?.testName }}</p>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Status</p>
+              <p class="mt-2 text-lg font-semibold text-slate-950">{{ friendlyStatus(test()?.status) }}</p>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Duration</p>
+              <p class="mt-2 text-lg font-semibold text-slate-950">{{ test()?.durationMinutes }} minutes</p>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Exam Code</p>
+              <p class="mt-2 text-lg font-semibold text-slate-950">{{ test()?.examCode }}</p>
+            </div>
+          </div>
 
-      <div class="flex items-start gap-3">
-        <span class="text-orange-500 mt-1">⚠️</span>
-        <p class="text-gray-700 text-sm">
-          You must attempt all questions. Unanswered questions will be marked incorrect.
-        </p>
+          <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <p class="text-sm font-semibold text-slate-800">Before you begin</p>
+            <ul class="mt-4 space-y-3 text-sm leading-6 text-slate-600">
+              <li>Read each question carefully before submitting.</li>
+              <li>MSQ questions let you choose multiple options.</li>
+              <li>Once you start, the test opens in a separate window.</li>
+              <li>Keep an eye on the timer while moving through questions.</li>
+            </ul>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center gap-3">
+            <form [formGroup]="form" class="flex items-center gap-2">
+              <input
+                id="accepted"
+                type="checkbox"
+                formControlName="accepted"
+                class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <label for="accepted" class="text-sm text-slate-600">
+                I have read the instructions
+              </label>
+            </form>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
+            <button
+              type="button"
+              (click)="startExam()"
+              [disabled]="form.invalid || loading()"
+              class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+              {{ loading() ? 'Starting...' : 'Start Test' }}
+            </button>
+          </div>
+        </section>
+
+        <aside class="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Schedule</p>
+          <div class="mt-4 space-y-3 text-sm text-slate-700">
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Starts</p>
+              <p class="mt-1 font-medium">{{ formatDateTime(test()?.startAt) }}</p>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Ends</p>
+              <p class="mt-1 font-medium">{{ formatDateTime(test()?.endAt) }}</p>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Timezone</p>
+              <p class="mt-1 font-medium">{{ test()?.timezone || 'Asia/Calcutta' }}</p>
+            </div>
+          </div>
+        </aside>
       </div>
-
-      <div class="flex items-start gap-3">
-        <span class="text-orange-500 mt-1">⚠️</span>
-        <p class="text-gray-700 text-sm">
-          A mandatory timer will be displayed at the top of the screen.
-        </p>
+    } @else {
+      <div class="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div class="h-4 w-48 animate-pulse rounded bg-slate-200"></div>
+        <div class="mt-4 h-28 animate-pulse rounded-2xl bg-slate-100"></div>
       </div>
-
-      <div class="flex items-start gap-3">
-        <span class="text-orange-500 mt-1">⚠️</span>
-        <p class="text-gray-700 text-sm">
-          The test will auto-submit when the timer runs out.
-        </p>
-      </div>
-
-      <div class="flex items-start gap-3">
-        <span class="text-orange-500 mt-1">⚠️</span>
-        <p class="text-gray-700 text-sm">
-          Do not switch tabs or minimize the browser during the test.
-        </p>
-      </div>
-
-      <div class="flex items-start gap-3">
-        <span class="text-orange-500 mt-1">⚠️</span>
-        <p class="text-gray-700 text-sm">
-          Ensure a stable internet connection before starting.
-        </p>
-      </div>
-
-    </div>
-
-    <!-- Checkbox -->
-    <form [formGroup]="form" class="mt-6">
-      <div class="flex items-center gap-2">
-        <input
-          type="checkbox"
-          formControlName="accepted"
-          class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-        />
-        <label class="text-sm text-gray-700">
-          I have read and understood the exam guidelines
-        </label>
-      </div>
-
-      <!-- Buttons -->
-      <div class="flex justify-between mt-6">
-
-        <button
-          type="button"
-          (click)="goBack()"
-          class="px-6 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition">
-          ← Back
-        </button>
-
-        <button
-          type="button"
-          [disabled]="form.invalid"
-          (click)="startExam()"
-          class="px-6 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition">
-          ▶ Start Exam
-        </button>
-
-      </div>
-    </form>
-
+    }
   </div>
 </div>

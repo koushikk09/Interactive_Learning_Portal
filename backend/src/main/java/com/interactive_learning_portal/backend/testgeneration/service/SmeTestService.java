@@ -10,12 +10,17 @@ import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.SmeTest;
 import com.interactive_learning_portal.backend.testgeneration.entity.SmeTestAuditLog;
 import com.interactive_learning_portal.backend.testgeneration.entity.SmeTestQuestion;
+import com.interactive_learning_portal.backend.testgeneration.entity.Test;
+import com.interactive_learning_portal.backend.testgeneration.entity.TestQuestion;
 import com.interactive_learning_portal.backend.testgeneration.enums.SmeTestStatus;
+import com.interactive_learning_portal.backend.testgeneration.enums.Status;
+import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionOptionRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.SmeTestAuditLogRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.SmeTestRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.TestRepository;
 import com.interactive_learning_portal.backend.testgeneration.util.SmeQuestionTypeUtil;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -48,6 +53,7 @@ public class SmeTestService {
     private final QuestionOptionRepository questionOptionRepository;
     private final SmeTestAuditLogRepository auditLogRepository;
     private final SmeExamPatternService patternService;
+    private final TestRepository genericTestRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public SmeTestService(SmeTestRepository testRepository,
@@ -55,12 +61,14 @@ public class SmeTestService {
                           QuestionOptionRepository questionOptionRepository,
                           SmeTestAuditLogRepository auditLogRepository,
                           SmeExamPatternService patternService,
+                          TestRepository genericTestRepository,
                           JdbcTemplate jdbcTemplate) {
         this.testRepository = testRepository;
         this.questionRepository = questionRepository;
         this.questionOptionRepository = questionOptionRepository;
         this.auditLogRepository = auditLogRepository;
         this.patternService = patternService;
+        this.genericTestRepository = genericTestRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -89,6 +97,8 @@ public class SmeTestService {
         test.setCreatedBy(adminUserId);
         test.setCreatedAt(LocalDateTime.now());
         test.setUpdatedAt(LocalDateTime.now());
+        boolean hasSchedule = applyOptionalSchedule(test, request);
+        test.setStatus(hasSchedule ? resolvePublishStatus(test) : SmeTestStatus.DRAFT);
 
         test = testRepository.saveAndFlush(test);
         test.setTestNumber(buildTestNumber(test.getId()));
@@ -204,6 +214,49 @@ public class SmeTestService {
         return results.map(test -> toView(test, patternCache.computeIfAbsent(
                 test.getExamCode(), patternService::getPatternByExamCode)));
     }
+
+    // Purpose: Handles the listStudentVisibleTests operation for this feature.
+    // Inputs: None
+    // Output: List<SmeTestView>
+    public List<SmeStudentTestSummaryView> listStudentVisibleTests() {
+        return testRepository.findStudentVisibleTests(List.of(SmeTestStatus.SCHEDULED, SmeTestStatus.PUBLISHED))
+                .stream()
+                .sorted(Comparator.comparing(SmeStudentTestSummaryView::getStartAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(SmeStudentTestSummaryView::getTestId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
+    }
+
+    // Purpose: Handles the getStudentVisibleTest operation for this feature.
+    // Inputs: Long testId
+    // Output: SmeStudentTestSummaryView
+    public SmeStudentTestSummaryView getStudentVisibleTest(Long testId) {
+        SmeStudentTestSummaryView test = testRepository.findStudentVisibleTestById(
+                        testId,
+                        List.of(SmeTestStatus.SCHEDULED, SmeTestStatus.PUBLISHED)
+                )
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
+        ensureStudentVisible(test);
+        return test;
+    }
+
+    // Purpose: Handles the launchStudentTest operation for this feature.
+    // Inputs: Long testId, Long studentId
+    // Output: StudentSmeTestLaunchResponse
+    @Transactional
+    public StudentSmeTestLaunchResponse launchStudentTest(Long testId, Long studentId) {
+        SmeTest test = resolveActiveTest(testId);
+        ensureStudentVisible(test);
+
+        String generatedTitle = buildStudentTestTitle(test);
+        Test genericTest = genericTestRepository.findByTitleIgnoreCase(generatedTitle)
+                .orElseGet(() -> createGenericStudentTest(test, generatedTitle, studentId));
+
+        StudentSmeTestLaunchResponse response = new StudentSmeTestLaunchResponse();
+        response.setTestId(genericTest.getId());
+        response.setTestName(test.getTitle());
+        return response;
+    }
+
     @Transactional
     // Purpose: Handles the addQuestions operation for this feature.
     // Inputs: Long testId, SmeTestAddQuestionsRequest request, Long adminUserId
@@ -662,6 +715,93 @@ public class SmeTestService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
     }
 
+    // Purpose: Ensures a student can only access published or scheduled tests.
+    // Inputs: SmeTest test
+    // Output: void
+    private void ensureStudentVisible(SmeTest test) {
+        if (test == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found");
+        }
+        if (test.getStatus() != SmeTestStatus.SCHEDULED && test.getStatus() != SmeTestStatus.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test is not available for students");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (test.getStartAt() != null && now.isBefore(test.getStartAt())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test has not started yet");
+        }
+        if (test.getEndAt() != null && now.isAfter(test.getEndAt())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test has ended");
+        }
+    }
+
+    // Purpose: Ensures a student can only access published or scheduled tests.
+    // Inputs: SmeStudentTestSummaryView test
+    // Output: void
+    private void ensureStudentVisible(SmeStudentTestSummaryView test) {
+        if (test == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found");
+        }
+        if (test.getStatus() != SmeTestStatus.SCHEDULED && test.getStatus() != SmeTestStatus.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test is not available for students");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (test.getStartAt() != null && now.isBefore(test.getStartAt())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test has not started yet");
+        }
+        if (test.getEndAt() != null && now.isAfter(test.getEndAt())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test has ended");
+        }
+    }
+
+    // Purpose: Builds a stable title for the generated student-facing generic test.
+    // Inputs: SmeTest test
+    // Output: String
+    private String buildStudentTestTitle(SmeTest test) {
+        return "SME_SCHEDULED_" + (test.getId() == null ? 0 : test.getId()) + "_" + test.getTitle();
+    }
+
+    // Purpose: Creates or reuses the generic test used by the existing exam runner.
+    // Inputs: SmeTest test, String generatedTitle, Long studentId
+    // Output: Test
+    private Test createGenericStudentTest(SmeTest test, String generatedTitle, Long studentId) {
+        Test genericTest = new Test();
+        genericTest.setTitle(generatedTitle);
+        genericTest.setTestType(TestType.EXAM);
+        genericTest.setStatus(Status.ACTIVE);
+        genericTest.setCreatedAt(LocalDateTime.now());
+        genericTest.setCreatedBy(studentId);
+        genericTest.setCreatedRole("STUDENT");
+        genericTest.setExamId(test.getExamId());
+        genericTest.setDurationMinutes(test.getDurationMinutes());
+        genericTest.setTotalQuestions(test.getTestQuestions() == null ? 0 : test.getTestQuestions().size());
+
+        List<TestQuestion> copiedQuestions = new ArrayList<>();
+        if (test.getTestQuestions() != null) {
+            List<SmeTestQuestion> sorted = new ArrayList<>(test.getTestQuestions());
+            sorted.sort(Comparator.comparing(SmeTestQuestion::getDisplayOrder, Comparator.nullsLast(Integer::compareTo)));
+
+            for (SmeTestQuestion smeQuestion : sorted) {
+                if (smeQuestion.getQuestion() == null) {
+                    continue;
+                }
+                TestQuestion copied = new TestQuestion();
+                copied.setTest(genericTest);
+                copied.setQuestion(smeQuestion.getQuestion());
+                copied.setMarks(smeQuestion.getMarks() != null ? smeQuestion.getMarks() : 1);
+                copied.setDisplayOrder(smeQuestion.getDisplayOrder());
+                copiedQuestions.add(copied);
+            }
+        }
+
+        genericTest.setTestQuestions(copiedQuestions);
+        int totalMarks = copiedQuestions.stream()
+                .mapToInt(tq -> tq.getMarks() != null ? tq.getMarks() : 1)
+                .sum();
+        genericTest.setTotalMarks(totalMarks);
+
+        return genericTestRepository.saveAndFlush(genericTest);
+    }
+
     // Purpose: Handles the buildTestNumber operation for this feature.
     // Inputs: Long testId
     // Output: String
@@ -705,6 +845,48 @@ public class SmeTestService {
         test.setTimezone(timezone);
         test.setStartAt(startAt);
         test.setEndAt(endAt);
+    }
+
+    // Purpose: Handles the applyOptionalSchedule operation for this feature.
+    // Inputs: SmeTest test, SmeTestCreateRequest request
+    // Output: void
+    private boolean applyOptionalSchedule(SmeTest test, SmeTestCreateRequest request) {
+        if (request == null) {
+            return false;
+        }
+
+        boolean hasStart = request.getStartAt() != null && !request.getStartAt().isBlank();
+        boolean hasEnd = request.getEndAt() != null && !request.getEndAt().isBlank();
+        boolean hasTimezone = request.getTimezone() != null && !request.getTimezone().isBlank();
+
+        if (!hasStart && !hasEnd && !hasTimezone) {
+            return false;
+        }
+
+        if (!(hasStart && hasEnd && hasTimezone)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "startAt, endAt, and timezone are required together"
+            );
+        }
+
+        String timezone = request.getTimezone().trim();
+        try {
+            ZoneId.of(timezone);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid timezone: " + request.getTimezone());
+        }
+
+        LocalDateTime startAt = parseDateTime(request.getStartAt(), "startAt");
+        LocalDateTime endAt = parseDateTime(request.getEndAt(), "endAt");
+        if (!startAt.isBefore(endAt)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "startAt must be before endAt");
+        }
+
+        test.setStartAt(startAt);
+        test.setEndAt(endAt);
+        test.setTimezone(timezone);
+        return true;
     }
 
     // Purpose: Handles the parseDateTime operation for this feature.

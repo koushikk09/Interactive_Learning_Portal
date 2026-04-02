@@ -1,13 +1,17 @@
 /** Author name: Emireddy Roshini
- * ADDITIONAL PERFORMANCE CHANGES in this revision:
- *  6. getDoubtsByStudentAndSubjectName — uses findIdsByName (ID-only query) instead of
- *     findByName (full entity), skips redundant second subject fetch in toDTOList,
- *     passes subjectName directly from the already-known dropdown selection.
- *  7. getDoubtsBySubjectName — same findIdsByName optimization for teacher view.
- *  8. toDTOList / toDTOListTeacher — batch-fetch ALL question attachments for the
- *     entire doubt list in ONE query, group into a map, then pass per-doubt slice
- *     into buildDoubtDTO. Eliminates attachment N+1 (was 1 query per doubt row).
- *  9. buildDoubtDTO — accepts pre-built attachment list; skips DB call when provided.
+ * Service layer for managing doubts/questions submitted by students and
+ * their associated operations.
+ *
+ * Responsibilities:
+ * - Creating and managing doubts submitted by students.
+ * - Attaching files to doubts (question attachments) and responses.
+ * - Reading doubts for students and teachers with support for
+ *   filtering by subject, subject name, and status.
+ * - Managing access control based on student purchases/subscriptions.
+ * - Resolving doubts and marking them as resolved with timestamps.
+ * - Fetching distinct student lists and subject lists for teachers.
+ * - Counting unread teacher responses for notification badges.
+ * - Scheduled cleanup of resolved doubts older than a specified period.
  */
 package com.interactive_learning_portal.backend.doubtbot.service;
 
@@ -30,7 +34,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -64,14 +67,18 @@ public class DoubtService {
 
     // ═══════════════════════════════════════════════════════════
     // OWNERSHIP CHECK
+    // Throws 403 if the doubt does not belong to the given student.
+    // Called by the controller before allowing attachment uploads.
     // ═══════════════════════════════════════════════════════════
 
     public void verifyDoubtOwnership(Long doubtId, Long studentId) {
         Doubt doubt = doubtRepository.findById(doubtId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Doubt not found: " + doubtId));
+
         if (!doubt.getStudentId().equals(studentId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this doubt");
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "You do not own this doubt");
         }
     }
 
@@ -81,9 +88,12 @@ public class DoubtService {
 
     @Transactional
     public DoubtDTO createDoubt(CreateDoubtRequest req) {
-        if (!hasAccessToSubject(req.getStudentId(), req.getSubjectId())) {
+
+        boolean hasAccess = hasAccessToSubject(req.getStudentId(), req.getSubjectId());
+        if (!hasAccess) {
             throw new RuntimeException("You do not have an active subscription for this subject.");
         }
+
         Doubt doubt = new Doubt();
         doubt.setStudentId(req.getStudentId());
         doubt.setSubjectId(req.getSubjectId());
@@ -91,136 +101,109 @@ public class DoubtService {
         doubt.setTopicId(req.getTopicId());
         doubt.setTitle(req.getTitle());
         doubt.setQuestionText(req.getQuestionText());
+
         Doubt saved = doubtRepository.save(doubt);
         log.info("Doubt created: id={} student={}", saved.getId(), saved.getStudentId());
+
         return toDTO(saved, false);
     }
 
     // ═══════════════════════════════════════════════════════════
-    // CREATE — DOUBT ATTACHMENT
+    // CREATE — DOUBT ATTACHMENT (question attachment, response=null)
+    // Ownership is verified in the controller BEFORE this is called.
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
     public AttachmentDTO addAttachmentToDoubt(Long doubtId, MultipartFile file) {
+
         Doubt doubt = doubtRepository.findById(doubtId)
                 .orElseThrow(() -> new RuntimeException("Doubt not found: " + doubtId));
+
+        // storeFile() now returns "/api/files/<uuid>.ext" — usable directly by frontend
         String url = fileStorageService.storeFile(file);
+
         DoubtAttachment attachment = new DoubtAttachment();
         attachment.setDoubt(doubt);
-        attachment.setResponse(null);
+        attachment.setResponse(null);           // null = question attachment
         attachment.setFileUrl(url);
         attachment.setFileName(file.getOriginalFilename());
         attachment.setFileType(file.getContentType());
         attachment.setFileSizeKb(file.getSize() / 1024);
+
         return toAttachmentDTO(attachmentRepository.save(attachment));
     }
 
     // ═══════════════════════════════════════════════════════════
-    // READ — STUDENT list views
+    // READ — STUDENT
     // ═══════════════════════════════════════════════════════════
 
     @Transactional(readOnly = true)
     public List<DoubtDTO> getDoubtsByStudent(Long studentId) {
-        List<Doubt> doubts = doubtRepository.findByStudentIdOrderByCreatedAtDesc(studentId);
-        return toDTOList(doubts, studentId, null);
+        return doubtRepository.findByStudentIdOrderByCreatedAtDesc(studentId)
+                .stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<DoubtDTO> getDoubtsByStudentAndSubject(Long studentId, Long subjectId) {
-        List<Doubt> doubts = doubtRepository
-                .findByStudentIdAndSubjectIdOrderByCreatedAtDesc(studentId, subjectId);
-        // subjectId is known — look up name once, skip batch subject fetch inside toDTOList
-        String subjectName = subjectRepository.findById(subjectId)
-                .map(Subject::getName).orElse("");
-        return toDTOList(doubts, studentId, subjectName);
+        return doubtRepository.findByStudentIdAndSubjectIdOrderByCreatedAtDesc(studentId, subjectId)
+                .stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
     }
 
-    /**
-     * OPTIMIZED — called when student picks a subject name from the dropdown.
-     * Changes vs previous version:
-     *  - findIdsByName: ID-only JPQL query (hits idx_subjects_name), no entity mapping overhead.
-     *  - subjectName passed directly into toDTOList so it is never fetched again inside the loop.
-     */
     @Transactional(readOnly = true)
     public List<DoubtDTO> getDoubtsByStudentAndSubjectName(Long studentId, String subjectName) {
-        // 1 query: IDs only, no entity hydration
-        List<Long> subjectIds = subjectRepository.findIdsByName(subjectName);
+        List<Long> subjectIds = subjectRepository.findByName(subjectName)
+                .stream().map(Subject::getId).collect(Collectors.toList());
+
         if (subjectIds.isEmpty()) return List.of();
 
-        // 1 query: doubts for this student + subject group
-        List<Doubt> doubts = doubtRepository.findByStudentIdAndSubjectIdIn(studentId, subjectIds);
-
-        // subjectName is already known — pass it in, skip second subject DB call
-        return toDTOList(doubts, studentId, subjectName);
+        return doubtRepository.findByStudentIdAndSubjectIdIn(studentId, subjectIds)
+                .stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
     }
 
-    // ═══════════════════════════════════════════════════════════
-    // OPTIMIZED: GET ACCESSIBLE SUBJECTS WITH UNREAD COUNTS
-    // ═══════════════════════════════════════════════════════════
-
+    // GET /api/doubts/my/accessible-subjects
     @Transactional(readOnly = true)
     public List<SubjectWithUnreadDTO> getStudentAccessibleSubjectsWithUnread(Long studentId) {
+
         List<Long> subjectIds = getAccessibleSubjectIds(studentId);
-        if (subjectIds.isEmpty()) return List.of();
 
-        Map<Long, Subject> subjectMap = subjectRepository.findAllById(subjectIds)
-                .stream().collect(Collectors.toMap(Subject::getId, Function.identity()));
+        return subjectIds.stream().map(subjectId -> {
+            Subject subject = subjectRepository.findById(subjectId).orElse(null);
+            if (subject == null) return null;
 
-        Map<Long, Long> unreadMap = doubtRepository
-                .countUnreadPerSubject(studentId, subjectIds)
-                .stream()
-                .collect(Collectors.toMap(
-                        row -> ((Number) row[0]).longValue(),
-                        row -> ((Number) row[1]).longValue()
-                ));
+            Long unread = doubtRepository.countUnreadTeacherResponsesByStudentAndSubjects(
+                    studentId, List.of(subjectId));
 
-        return subjectIds.stream()
-                .map(subjectMap::get)
-                .filter(Objects::nonNull)
-                .map(subject -> SubjectWithUnreadDTO.builder()
-                        .subjectId(subject.getId())
-                        .subjectName(subject.getName())
-                        .unreadCount(unreadMap.getOrDefault(subject.getId(), 0L))
-                        .build())
-                .collect(Collectors.toList());
+            return SubjectWithUnreadDTO.builder()
+                    .subjectId(subjectId)
+                    .subjectName(subject.getName())
+                    .unreadCount(unread != null ? unread : 0L)
+                    .build();
+        }).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
-    // ═══════════════════════════════════════════════════════════
-    // OPTIMIZED: SUBJECT DROPDOWN
-    // ═══════════════════════════════════════════════════════════
-
+    // GET /api/doubts/my/subject-dropdown
     @Transactional(readOnly = true)
     public List<SubjectDropdownDTO> getStudentSubjectDropdown(Long studentId) {
+
         List<Long> accessibleIds = getAccessibleSubjectIds(studentId);
         if (accessibleIds.isEmpty()) return List.of();
 
-        Map<Long, Subject> subjectMap = subjectRepository.findAllById(accessibleIds)
-                .stream().collect(Collectors.toMap(Subject::getId, Function.identity()));
-
         Map<String, List<Long>> nameToIds = new LinkedHashMap<>();
         for (Long subjectId : accessibleIds) {
-            Subject s = subjectMap.get(subjectId);
-            if (s != null) {
-                nameToIds.computeIfAbsent(s.getName(), k -> new ArrayList<>()).add(subjectId);
-            }
+            subjectRepository.findById(subjectId).ifPresent(subject ->
+                    nameToIds.computeIfAbsent(subject.getName(), k -> new ArrayList<>()).add(subjectId)
+            );
         }
-
-        Map<Long, Long> unreadMap = doubtRepository
-                .countUnreadPerSubject(studentId, accessibleIds)
-                .stream()
-                .collect(Collectors.toMap(
-                        row -> ((Number) row[0]).longValue(),
-                        row -> ((Number) row[1]).longValue()
-                ));
 
         return nameToIds.entrySet().stream().map(entry -> {
             String name    = entry.getKey();
             List<Long> ids = entry.getValue();
-            long unread    = ids.stream().mapToLong(id -> unreadMap.getOrDefault(id, 0L)).sum();
+            Long unread    = doubtRepository.countUnreadTeacherResponsesByStudentAndSubjects(studentId, ids);
+
             return SubjectDropdownDTO.builder()
                     .subjectName(name)
                     .subjectIds(ids)
-                    .unreadCount(unread)
+                    .unreadCount(unread != null ? unread : 0L)
                     .build();
         }).collect(Collectors.toList());
     }
@@ -235,19 +218,18 @@ public class DoubtService {
                 .map(Subject::getName).distinct().sorted().collect(Collectors.toList());
     }
 
-    /**
-     * OPTIMIZED — uses findIdsByName instead of findByName.
-     * Subject name is already known (came from the request path), passed directly
-     * into toDTOListTeacher to skip any further subject DB lookups.
-     */
     @Transactional(readOnly = true)
     public List<DoubtDTO> getDoubtsBySubjectName(String subjectName, Doubt.DoubtStatus status) {
-        List<Long> subjectIds = subjectRepository.findIdsByName(subjectName);
+        List<Long> subjectIds = subjectRepository.findByName(subjectName)
+                .stream().map(Subject::getId).collect(Collectors.toList());
+
         if (subjectIds.isEmpty()) return List.of();
+
         List<Doubt> doubts = (status == null)
                 ? doubtRepository.findBySubjectIdInOrderByCreatedAtDesc(subjectIds)
                 : doubtRepository.findBySubjectIdInAndStatusOrderByCreatedAtDesc(subjectIds, status);
-        return toDTOListTeacher(doubts, subjectName);
+
+        return doubts.stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
@@ -255,32 +237,36 @@ public class DoubtService {
         List<Doubt> doubts = (status == null)
                 ? doubtRepository.findBySubjectIdOrderByCreatedAtDesc(subjectId)
                 : doubtRepository.findBySubjectIdAndStatusOrderByCreatedAtDesc(subjectId, status);
-        String subjectName = subjectRepository.findById(subjectId)
-                .map(Subject::getName).orElse("");
-        return toDTOListTeacher(doubts, subjectName);
+
+        return doubts.stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<StudentDTO> getStudentsBySubjectName(String subjectName) {
-        List<Long> subjectIds = subjectRepository.findIdsByName(subjectName);
-        if (subjectIds.isEmpty()) return List.of();
-        List<Long> studentIds = doubtRepository.findDistinctStudentIdsBySubjectIds(subjectIds);
-        return studentIds.stream()
-                .map(id -> { try { return studentService.getStudentById(id); } catch (Exception e) { return null; } })
+        List<Long> subjectIds = subjectRepository.findByName(subjectName)
+                .stream().map(Subject::getId).collect(Collectors.toList());
+
+        return doubtRepository.findDistinctStudentIdsBySubjectIds(subjectIds).stream()
+                .map(id -> {
+                    try { return studentService.getStudentById(id); }
+                    catch (Exception e) { return null; }
+                })
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
 
     // ═══════════════════════════════════════════════════════════
-    // READ — SINGLE DOUBT (full detail with responses)
+    // READ — SINGLE DOUBT
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
     public DoubtDTO getDoubtById(Long doubtId) {
         Doubt doubt = doubtRepository.findByIdWithAttachments(doubtId)
                 .orElseThrow(() -> new RuntimeException("Doubt not found: " + doubtId));
+
         int marked = responseRepository.markTeacherResponsesAsRead(doubtId);
         if (marked > 0) log.debug("Marked {} teacher responses as read for doubt {}", marked, doubtId);
+
         return toDTO(doubt, true);
     }
 
@@ -292,9 +278,11 @@ public class DoubtService {
     public DoubtDTO resolveDoubt(Long doubtId) {
         Doubt doubt = doubtRepository.findById(doubtId)
                 .orElseThrow(() -> new RuntimeException("Doubt not found: " + doubtId));
+
         doubt.setResolved(true);
         doubt.setResolvedAt(LocalDateTime.now());
         doubt.setStatus(Doubt.DoubtStatus.RESOLVED);
+
         return toDTO(doubtRepository.save(doubt), false);
     }
 
@@ -314,99 +302,11 @@ public class DoubtService {
     }
 
     // ═══════════════════════════════════════════════════════════
-    // BATCH LIST HELPERS
-    // ═══════════════════════════════════════════════════════════
-
-    /**
-     * Student list view converter.
-     * @param knownSubjectName pass the name if already known (e.g. from dropdown selection)
-     *                         to skip a batch subject DB lookup entirely.
-     *                         Pass null to do a single batch findAllById for mixed subjects.
-     *
-     * ATTACHMENT N+1 FIX: fetches ALL question attachments for the full doubt list
-     * in ONE query, groups them into a map by doubtId, then passes each doubt's
-     * slice into buildDoubtDTO — zero per-row attachment queries.
-     */
-    private List<DoubtDTO> toDTOList(List<Doubt> doubts, Long studentId, String knownSubjectName) {
-        if (doubts.isEmpty()) return List.of();
-
-        // 1 query: student name (single student for student list views)
-        String studentName = "", studentImage = "";
-        try {
-            StudentDTO student = studentService.getStudentById(studentId);
-            studentName  = student.getFullName();
-            studentImage = student.getProfileImageUrl();
-        } catch (Exception ignored) {}
-
-        // subject name map — skip entirely if name is already known
-        Map<Long, String> subjectNameMap;
-        if (knownSubjectName != null) {
-            // name came from caller, no DB needed
-            subjectNameMap = Collections.emptyMap();
-        } else {
-            // 1 query: batch fetch only distinct subject IDs present in this list
-            Set<Long> subjectIdSet = doubts.stream().map(Doubt::getSubjectId).collect(Collectors.toSet());
-            subjectNameMap = subjectRepository.findAllById(subjectIdSet)
-                    .stream().collect(Collectors.toMap(Subject::getId, Subject::getName));
-        }
-
-        // 1 query: batch fetch ALL question attachments for ALL doubts in this list
-        List<Long> doubtIds = doubts.stream().map(Doubt::getId).collect(Collectors.toList());
-        Map<Long, List<DoubtAttachment>> attachmentMap = attachmentRepository
-                .findQuestionAttachmentsByDoubtIds(doubtIds)
-                .stream()
-                .collect(Collectors.groupingBy(a -> a.getDoubt().getId()));
-
-        final String sName  = studentName;
-        final String sImage = studentImage;
-        final String resolvedSubjectName = knownSubjectName; // effectively final for lambda
-
-        return doubts.stream().map(d -> {
-            String sbjName = resolvedSubjectName != null
-                    ? resolvedSubjectName
-                    : subjectNameMap.getOrDefault(d.getSubjectId(), "");
-            List<DoubtAttachment> attachments = attachmentMap.getOrDefault(d.getId(), List.of());
-            return buildDoubtDTO(d, sName, sImage, sbjName, false, attachments);
-        }).collect(Collectors.toList());
-    }
-
-    /**
-     * Teacher list view converter.
-     * Same attachment batch optimization as toDTOList.
-     */
-    private List<DoubtDTO> toDTOListTeacher(List<Doubt> doubts, String knownSubjectName) {
-        if (doubts.isEmpty()) return List.of();
-
-        // batch resolve student names — one lookup per distinct student, not per row
-        Set<Long> studentIds = doubts.stream().map(Doubt::getStudentId).collect(Collectors.toSet());
-        Map<Long, StudentDTO> studentMap = new HashMap<>();
-        for (Long sid : studentIds) {
-            try { studentMap.put(sid, studentService.getStudentById(sid)); }
-            catch (Exception ignored) {}
-        }
-
-        // 1 query: batch fetch ALL question attachments for entire list
-        List<Long> doubtIds = doubts.stream().map(Doubt::getId).collect(Collectors.toList());
-        Map<Long, List<DoubtAttachment>> attachmentMap = attachmentRepository
-                .findQuestionAttachmentsByDoubtIds(doubtIds)
-                .stream()
-                .collect(Collectors.groupingBy(a -> a.getDoubt().getId()));
-
-        return doubts.stream().map(d -> {
-            StudentDTO st = studentMap.get(d.getStudentId());
-            String name  = st != null ? st.getFullName()        : "";
-            String image = st != null ? st.getProfileImageUrl() : "";
-            List<DoubtAttachment> attachments = attachmentMap.getOrDefault(d.getId(), List.of());
-            return buildDoubtDTO(d, name, image, knownSubjectName, false, attachments);
-        }).collect(Collectors.toList());
-    }
-
-    // ═══════════════════════════════════════════════════════════
     // CONVERTERS
     // ═══════════════════════════════════════════════════════════
 
-    /** Single-doubt detail (getDoubtById) — resolves everything fresh, includes responses */
     private DoubtDTO toDTO(Doubt d, boolean includeResponses) {
+
         String studentName = "", studentImage = "";
         try {
             StudentDTO student = studentService.getStudentById(d.getStudentId());
@@ -417,27 +317,9 @@ public class DoubtService {
         String subjectName = subjectRepository.findById(d.getSubjectId())
                 .map(Subject::getName).orElse("");
 
-        // For single detail view, load attachments normally (already LEFT JOIN FETCHed on the doubt)
-        List<DoubtAttachment> attachments = attachmentRepository
-                .findByDoubtIdAndResponseIsNull(d.getId());
-
-        return buildDoubtDTO(d, studentName, studentImage, subjectName, includeResponses, attachments);
-    }
-
-    /**
-     * Core DTO builder — all data passed in, zero DB calls inside.
-     * @param preloadedAttachments already-fetched attachments (from batch or single fetch).
-     */
-    private DoubtDTO buildDoubtDTO(Doubt d,
-                                   String studentName,
-                                   String studentImage,
-                                   String subjectName,
-                                   boolean includeResponses,
-                                   List<DoubtAttachment> preloadedAttachments) {
-
-        List<AttachmentDTO> attachmentDTOs = preloadedAttachments.stream()
-                .map(this::toAttachmentDTO)
-                .collect(Collectors.toList());
+        List<AttachmentDTO> attachmentDTOs = attachmentRepository
+                .findByDoubtIdAndResponseIsNull(d.getId())
+                .stream().map(this::toAttachmentDTO).collect(Collectors.toList());
 
         List<DoubtResponseDTO> responseDTOs = null;
         if (includeResponses) {
@@ -467,6 +349,7 @@ public class DoubtService {
     }
 
     private DoubtResponseDTO toResponseDTO(DoubtResponse r) {
+
         String responderName = "", responderImage = "";
         try {
             if (r.getResponderRole() == DoubtResponse.ResponderRole.STUDENT) {

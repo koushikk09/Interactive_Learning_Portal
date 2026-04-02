@@ -94,7 +94,7 @@ export const liveClassesRedirectGuard: CanActivateFn = () => {
   const profileService = inject(ProfileService);
 
   const role = resolveRole(appAuth);
-  const token = sessionStorage.getItem('token');
+  const token = sessionStorage.getItem('token') || localStorage.getItem('token');
   if (!role || !token) {
     return router.createUrlTree(['/login']);
   }
@@ -117,7 +117,7 @@ export const liveClassesSessionGuard: CanActivateFn = (route) => {
   const profileService = inject(ProfileService);
 
   const role = resolveRole(appAuth);
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token') || localStorage.getItem('token');
   const skipAccess = route.queryParamMap?.get('skipAccess') === '1';
   if (!role || !token) {
     return router.createUrlTree(['/login']);

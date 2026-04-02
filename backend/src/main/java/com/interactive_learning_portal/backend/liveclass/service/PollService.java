@@ -1,8 +1,3 @@
-/**
- * Author: B Tejaswini
- * Description: Contains business logic for liveclass features.
- */
-
 package com.interactive_learning_portal.backend.liveclass.service;
 
 import com.interactive_learning_portal.backend.liveclass.dto.poll.PollCreateRequest;
@@ -29,10 +24,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
-// Feature: Liveclass module component
 public class PollService {
-
-// Section: Fields and dependencies
 
     private final PollRepository pollRepository;
     private final PollVoteRepository voteRepository;
@@ -40,11 +32,6 @@ public class PollService {
     private final AttendanceRepository attendanceRepository;
     private final ObjectMapper objectMapper;
 
-/**
- * Purpose: Initializes the class with required dependencies.
- * Inputs: PollRepository pollRepository, PollVoteRepository voteRepository, LiveClassRepository liveClassRepository, AttendanceRepository attendanceRepository, ObjectMapper objectMapper
- * Output: Instance of class
- */
     public PollService(PollRepository pollRepository,
                        PollVoteRepository voteRepository,
                        LiveClassRepository liveClassRepository,
@@ -57,11 +44,6 @@ public class PollService {
         this.objectMapper = objectMapper;
     }
 
-/**
- * Purpose: Creates poll.
- * Inputs: PollCreateRequest request
- * Output: PollResponse
- */
     public PollResponse createPoll(PollCreateRequest request) {
         validateCreateRequest(request);
 
@@ -85,17 +67,12 @@ public class PollService {
         return toResponse(saved);
     }
 
-/**
- * Purpose: Handles task.
- * Inputs: Long pollId, PollVoteRequest request
- * Output: PollResponse
- */
     public PollResponse vote(Long pollId, PollVoteRequest request) {
         if (request.getStudentId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
         }
 
-        if (request.getOption() == null || request.getOption().isBlank()) {
+        if (request.getOption() == null || request.getOption().trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "option is required");
         }
 
@@ -121,31 +98,16 @@ public class PollService {
         return toResponse(poll);
     }
 
-/**
- * Purpose: Closes poll.
- * Inputs: Long pollId
- * Output: PollResponse
- */
     public PollResponse closePoll(Long pollId) {
         Poll poll = getPollEntity(pollId);
         poll.setActive(false);
         return toResponse(pollRepository.save(poll));
     }
 
-/**
- * Purpose: Gets by id.
- * Inputs: Long pollId
- * Output: PollResponse
- */
     public PollResponse getById(Long pollId) {
         return toResponse(getPollEntity(pollId));
     }
 
-/**
- * Purpose: Gets by live class.
- * Inputs: Long liveClassId
- * Output: List<PollResponse>
- */
     public List<PollResponse> getByLiveClass(Long liveClassId) {
         return pollRepository.findByLiveClass_IdOrderByCreatedAtDesc(liveClassId)
                 .stream()
@@ -153,27 +115,17 @@ public class PollService {
                 .collect(Collectors.toList());
     }
 
-/**
- * Purpose: Gets poll entity.
- * Inputs: Long pollId
- * Output: Poll
- */
     private Poll getPollEntity(Long pollId) {
         return pollRepository.findById(pollId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Poll not found"));
     }
 
-/**
- * Purpose: Validates create request.
- * Inputs: PollCreateRequest request
- * Output: void
- */
     private void validateCreateRequest(PollCreateRequest request) {
         if (request.getLiveClassId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "liveClassId is required");
         }
 
-        if (request.getQuestion() == null || request.getQuestion().isBlank()) {
+        if (request.getQuestion() == null || request.getQuestion().trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "question is required");
         }
 
@@ -181,28 +133,18 @@ public class PollService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least 2 options are required");
         }
 
-        boolean hasBlank = request.getOptions().stream().anyMatch(option -> option == null || option.isBlank());
+        boolean hasBlank = request.getOptions().stream().anyMatch(option -> option == null || option.trim().isEmpty());
         if (hasBlank) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Poll options cannot be blank");
         }
     }
 
-/**
- * Purpose: Ensures live class is ongoing.
- * Inputs: LiveClass liveClass
- * Output: void
- */
     private void ensureLiveClassIsOngoing(LiveClass liveClass) {
         if (liveClass.getStatus() != LiveClassStatus.ONGOING || !Boolean.TRUE.equals(liveClass.getIsLive())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Polls are available only during live broadcast");
         }
     }
 
-/**
- * Purpose: Ensures student joined.
- * Inputs: Long liveClassId, Long studentId
- * Output: void
- */
     private void ensureStudentJoined(Long liveClassId, Long studentId) {
         boolean joined = attendanceRepository
                 .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
@@ -212,11 +154,6 @@ public class PollService {
         }
     }
 
-/**
- * Purpose: Converts to response.
- * Inputs: Poll poll
- * Output: PollResponse
- */
     private PollResponse toResponse(Poll poll) {
         List<String> options = readOptions(poll);
         List<PollVote> votes = voteRepository.findByPoll_Id(poll.getId());
@@ -238,14 +175,9 @@ public class PollService {
         return response;
     }
 
-/**
- * Purpose: Handles options.
- * Inputs: Poll poll
- * Output: List<String>
- */
     private List<String> readOptions(Poll poll) {
         String json = poll.getOptionsJson();
-        if (json == null || json.isBlank()) {
+        if (json == null || json.trim().isEmpty()) {
             return fromLegacyColumns(poll);
         }
 
@@ -261,22 +193,12 @@ public class PollService {
         }
     }
 
-/**
- * Purpose: Handles legacy columns.
- * Inputs: Poll poll
- * Output: List<String>
- */
     private List<String> fromLegacyColumns(Poll poll) {
         return java.util.stream.Stream.of(poll.getOption1(), poll.getOption2(), poll.getOption3())
-                .filter(option -> option != null && !option.isBlank())
+                .filter(option -> option != null && !option.trim().isEmpty())
                 .collect(Collectors.toList());
     }
 
-/**
- * Purpose: Handles options.
- * Inputs: List<String> options
- * Output: String
- */
     private String writeOptions(List<String> options) {
         try {
             return objectMapper.writeValueAsString(options);
