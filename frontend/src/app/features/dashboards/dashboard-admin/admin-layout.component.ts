@@ -52,12 +52,12 @@ private restoreProfile() {
   showUserDropdown = false;
 
   sidebarItems = [
-    { key: 'dashboard', label: 'Dashboard', badge: null },
-    { key: 'users',     label: 'Users',     badge: null },
-    { key: 'courses',   label: 'Courses',   badge: null },
-    { key: 'feedback',  label: 'Feedback',  badge: 3   },
-    { key: 'revenue',   label: 'Revenue',   badge: null },
-  ];
+  { label: 'Dashboard', route: '/admin/dashboard', badge: null },
+  { label: 'Users',     route: '/admin/users',     badge: null },
+  { label: 'Courses',   route: '/admin/courses',   badge: null },
+  { label: 'Feedback',  route: '/admin/feedback',  badge: 3 },
+  { label: 'Revenue',   route: '/admin/revenue',   badge: null },
+];
 
   activeKey = 'dashboard';
 

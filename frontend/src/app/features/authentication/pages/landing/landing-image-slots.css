@@ -1,0 +1,104 @@
+/* ═══════════════════════════════════════════
+   IMAGE SLOT ADDITIONS
+   Append these to the bottom of landing.component.css
+═══════════════════════════════════════════ */
+
+/* ── AREA 1: Sidebar course icon images ── */
+.ci-icon {
+  position: relative;
+  overflow: hidden;
+}
+
+.ci-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 7px;
+  display: block;
+}
+
+/* SVG shows by default; hidden when image loads successfully */
+.ci-svg-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── AREA 2: Course card thumbnail images ── */
+.course-thumb {
+  position: relative;
+  overflow: hidden;
+}
+
+/* The actual image — fills the thumbnail area */
+.course-thumb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  z-index: 1;
+  border-radius: 0;
+  transition: transform 0.4s ease;
+}
+
+.course-card:hover .course-thumb-img {
+  transform: scale(1.05);
+}
+
+/* Fallback SVG — shown when no image or broken image */
+.course-thumb-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+/* Badge sits above image */
+.course-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
+/* ── AREA 3: Testimonial author photos ── */
+.testi-av-wrap {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+/* Real photo */
+.testi-photo {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Fallback initials avatar */
+.testi-av-fallback {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: none; /* shown only when image fails via onerror */
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  position: absolute;
+  inset: 0;
+}

@@ -1,104 +1,32 @@
-/**
- * Author: B Tejaswini
- * Description: Response payload for liveclass APIs.
- */
-
 package com.interactive_learning_portal.backend.liveclass.dto;
 
-// Feature: Liveclass module component
 public class LiveClassCountsResponse {
-
-// Section: Fields and dependencies
 
     private Long liveClassId;
     private long pollCount;
-    private long quizCount;
-    private long activeQuizCount;
 
-/**
- * Purpose: Initializes the class with required dependencies.
- * Inputs: ) {} public LiveClassCountsResponse(Long liveClassId, long pollCount, long quizCount, long activeQuizCount
- * Output: Instance of class
- */
     public LiveClassCountsResponse() {}
 
-    public LiveClassCountsResponse(Long liveClassId, long pollCount, long quizCount, long activeQuizCount) {
+    public LiveClassCountsResponse(Long liveClassId, long pollCount) {
         this.liveClassId = liveClassId;
         this.pollCount = pollCount;
-        this.quizCount = quizCount;
-        this.activeQuizCount = activeQuizCount;
     }
 
-/**
- * Purpose: Gets live class id.
- * Inputs: None
- * Output: Long
- */
     public Long getLiveClassId() {
         return liveClassId;
     }
 
-/**
- * Purpose: Sets live class id.
- * Inputs: Long liveClassId
- * Output: void
- */
     public void setLiveClassId(Long liveClassId) {
         this.liveClassId = liveClassId;
     }
 
-/**
- * Purpose: Gets poll count.
- * Inputs: None
- * Output: long
- */
     public long getPollCount() {
         return pollCount;
     }
 
-/**
- * Purpose: Sets poll count.
- * Inputs: long pollCount
- * Output: void
- */
     public void setPollCount(long pollCount) {
         this.pollCount = pollCount;
     }
 
-/**
- * Purpose: Gets quiz count.
- * Inputs: None
- * Output: long
- */
-    public long getQuizCount() {
-        return quizCount;
-    }
-
-/**
- * Purpose: Sets quiz count.
- * Inputs: long quizCount
- * Output: void
- */
-    public void setQuizCount(long quizCount) {
-        this.quizCount = quizCount;
-    }
-
-/**
- * Purpose: Gets active quiz count.
- * Inputs: None
- * Output: long
- */
-    public long getActiveQuizCount() {
-        return activeQuizCount;
-    }
-
-/**
- * Purpose: Sets active quiz count.
- * Inputs: long activeQuizCount
- * Output: void
- */
-    public void setActiveQuizCount(long activeQuizCount) {
-        this.activeQuizCount = activeQuizCount;
-    }
 }
 

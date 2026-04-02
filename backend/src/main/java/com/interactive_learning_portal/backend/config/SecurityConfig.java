@@ -81,6 +81,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/live-classes/**").permitAll()
                         .requestMatchers("/api/teacher/live-classes/**").permitAll()
                         .requestMatchers("/api/student/live-classes/**").permitAll()
+                        .requestMatchers("/api/zego/**").permitAll()
+                        .requestMatchers("/api/teacher/zego/**").permitAll()
+                        .requestMatchers("/api/student/zego/**").permitAll()
                         .requestMatchers("/api/livekit/**").permitAll()
                         .requestMatchers("/api/teacher/livekit/**").permitAll()
                         .requestMatchers("/api/student/livekit/**").permitAll()
@@ -88,9 +91,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/attendance/**").permitAll()
                         .requestMatchers("/api/student/attendance/**").permitAll()
                         .requestMatchers("/api/teacher/attendance/**").permitAll()
-                        .requestMatchers("/api/teacher/quizzes/**").permitAll()
-
-                        .requestMatchers("/api/student/quizzes/**").permitAll()
                         .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/api/doubts/**").authenticated()
                         .requestMatchers("/api/analytics/**").authenticated()   // Analytics test_report_1
