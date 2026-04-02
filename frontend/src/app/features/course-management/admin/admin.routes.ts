@@ -5,7 +5,7 @@ import { ComboCourseListComponent } from './components/combo-course-list/combo-c
 
 export const ADMIN_ROUTES: Routes = [
   {
-    path: 'courses',
+    path: '',
     component: AdminCourseListComponent
   },
   {
