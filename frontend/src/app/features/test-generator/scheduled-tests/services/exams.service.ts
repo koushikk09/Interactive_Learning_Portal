@@ -1,18 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, shareReplay } from 'rxjs';
-import { SmeExamPattern, SmeExamSummary } from '../models/sme-test.models';
-
-export interface StudentTestSummary {
-  testId: number;
-  testName: string;
-  testType: string;
-  status: string;
-  totalQuestions: number | null;
-  totalMarks: number | null;
-  durationMinutes: number | null;
-  chapterName: string | null;
-}
+import {
+  SmeExamPattern,
+  SmeExamSummary,
+  StudentSmeTestLaunchResponse,
+  StudentSmeTestSummary,
+} from '../models/sme-test.models';
 
 export interface StudentAttemptSummary {
   id: number;
@@ -46,7 +40,7 @@ export class ExamsService {
     .get<SmeExamSummary[]>(`${this.baseUrl}/exams`)
     .pipe(shareReplay(1));
   private readonly studentTests$ = this.http
-    .get<StudentTestSummary[]>(`http://localhost:8080/api/student/tests`)
+    .get<StudentSmeTestSummary[]>(`http://localhost:8080/api/student/sme/tests`)
     .pipe(shareReplay(1));
 
   getExams(): Observable<SmeExamSummary[]> {
@@ -58,12 +52,23 @@ export class ExamsService {
   }
 
   // student side
-  getStudentExams(): Observable<StudentTestSummary[]> {
-    return this.http.get<StudentTestSummary[]>(`http://localhost:8080/api/student/tests`);
+  getStudentExams(): Observable<StudentSmeTestSummary[]> {
+    return this.getStudentTests();
   }
 
-  getStudentTests(): Observable<StudentTestSummary[]> {
+  getStudentTests(): Observable<StudentSmeTestSummary[]> {
     return this.studentTests$;
+  }
+
+  getStudentTest(testId: number): Observable<StudentSmeTestSummary> {
+    return this.http.get<StudentSmeTestSummary>(`http://localhost:8080/api/student/sme/tests/${testId}`);
+  }
+
+  launchStudentTest(testId: number): Observable<StudentSmeTestLaunchResponse> {
+    return this.http.post<StudentSmeTestLaunchResponse>(
+      `http://localhost:8080/api/student/sme/tests/${testId}/start`,
+      {},
+    );
   }
 
   getStudentAttempts(): Observable<StudentAttemptSummary[]> {

@@ -9,6 +9,8 @@ import java.util.List;
 @Repository
 public class AnalyticsQueryRepository {
 
+    private static final int EXAM_TEST_TYPE_ID = 3;
+
     @Autowired
     private EntityManager entityManager;
 
@@ -89,16 +91,19 @@ public class AnalyticsQueryRepository {
         String sql = "SELECT DISTINCT ta.test_id " +
                 "FROM TEST_ATTEMPTS ta " +
                 "JOIN TESTS t ON ta.test_id = t.id " +
-                "LEFT JOIN test_reports tr ON tr.attempt_id = ta.id " +
-                "WHERE t.test_type_id = 3 " +
+                "WHERE t.test_type_id = :examTestTypeId " +
                 "AND t.status = 'PUBLISHED' " +
                 "AND t.ends_at IS NOT NULL " +
                 "AND t.ends_at <= CURRENT_TIMESTAMP " +
                 "AND ta.status IN ('SUBMITTED', 'EVALUATED') " +
-                "AND tr.id IS NULL " +
+                "AND NOT EXISTS (" +
+                "    SELECT 1 FROM test_reports tr " +
+                "    WHERE tr.attempt_id = ta.id" +
+                ") " +
                 "ORDER BY ta.test_id ASC";
 
         Query query = entityManager.createNativeQuery(sql);
+        query.setParameter("examTestTypeId", EXAM_TEST_TYPE_ID);
         return getObjectResultList(query).stream()
                 .map(value -> ((Number) value).longValue())
                 .toList();
