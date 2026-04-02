@@ -1,3 +1,20 @@
+/** Author name: Emireddy Roshini
+ * Repository interface for managing `DoubtResponse` entities.
+ * Key query methods:
+ *
+ * 1. `findByDoubtIdWithAttachments(Long doubtId)`:
+ *    - Fetches all responses for a specific doubt along with their attachments
+ *      using LEFT JOIN FETCH to avoid the N+1 select problem.
+ *    - Results are ordered by creation time ascending.
+ *
+ * 2. `countByDoubtId(Long doubtId)`:
+ *    - Returns the total number of responses associated with a specific doubt.
+ *
+ * 3. `markTeacherResponsesAsRead(Long doubtId)`:
+ *    - Marks all unread teacher responses for a given doubt as read.
+ *    - This is called when a student opens the doubt to view responses.
+ *    - Uses a `@Modifying` query to perform bulk update efficiently.
+ */
 package com.interactive_learning_portal.backend.doubtbot.repository;
 
 import com.interactive_learning_portal.backend.doubtbot.entity.DoubtResponse;
@@ -12,7 +29,7 @@ import java.util.List;
 @Repository
 public interface DoubtResponseRepository extends JpaRepository<DoubtResponse, Long> {
 
-    /** Fetch all responses + their attachments eagerly (avoids N+1 on thread view) */
+    // Fetch all responses for a doubt with attachments eagerly (avoids N+1)
     @Query("""
         SELECT r FROM DoubtResponse r
         LEFT JOIN FETCH r.attachments
@@ -23,7 +40,9 @@ public interface DoubtResponseRepository extends JpaRepository<DoubtResponse, Lo
 
     long countByDoubtId(Long doubtId);
 
-    /** Mark all unread teacher responses as read when student opens a doubt */
+    /**
+     * Called when student opens a doubt — marks all teacher responses as read.
+     */
     @Modifying
     @Query("""
         UPDATE DoubtResponse r

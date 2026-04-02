@@ -1,0 +1,28 @@
+<div class="p-6">
+
+  <div class="flex justify-between mb-4">
+    <h1 class="font-bold text-xl">Topics</h1>
+    <button (click)="openAdd()" class="bg-green-600 text-white px-4 py-2 rounded">Add</button>
+  </div>
+
+  <div *ngFor="let t of topics()" class="border p-3 mb-2 flex justify-between">
+
+    <div>{{ t.name }}</div>
+
+    <div class="space-x-2">
+      <button (click)="openEdit(t)">Edit</button>
+      <button (click)="delete(t.id)" class="text-red-500">Delete</button>
+      <button (click)="open(t)" class="text-green-600">Open</button>
+    </div>
+
+  </div>
+
+  <app-topic-dialog
+    [isOpen]="showDialog()"
+    [subjectId]="subjectId"
+    [topic]="selectedTopic()"
+    (close)="showDialog.set(false)"
+    (save)="save($event)">
+  </app-topic-dialog>
+
+</div>

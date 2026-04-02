@@ -18,6 +18,7 @@ export class EditCourseComponent implements OnInit {
   @Output() updated = new EventEmitter<void>();
 
   editable: any = {};
+  loading = false;
 
   constructor(private service: AdminCourseService) {}
 
@@ -25,21 +26,51 @@ export class EditCourseComponent implements OnInit {
     this.editable = { ...this.course };
   }
 
+  // ✅ UPDATE
   updateCourse() {
-    this.service.updateCourse(this.editable).subscribe(() => {
-      alert('Course Updated ✅');
-      this.updated.emit();
-      this.close.emit();
+    console.log('updateCourse called with editable:', this.editable);
+    this.loading = true;
+
+    this.service.updateCourse(this.editable).subscribe({
+      next: () => {
+        console.log('Course updated successfully');
+        alert('Course Updated ✅');
+        this.updated.emit();   // refresh parent
+        this.close.emit();     // close dialog
+      },
+      error: (err) => {
+        console.error('Update failed:', err);
+        alert('Update failed ❌');
+      },
+      complete: () => {
+        this.loading = false;
+      }
     });
   }
 
+  // ✅ DELETE (FIXED)
   deleteCourse() {
     if (!confirm('Are you sure you want to delete this course?')) return;
 
-    this.service.deleteCourse(this.course.id).subscribe(() => {
-      alert('Course Deleted 🗑️');
-      this.updated.emit();
-      this.close.emit();
+    console.log('deleteCourse called for course id:', this.course.id);
+    this.loading = true;
+
+    this.service.deleteCourse(this.course.id).subscribe({
+      next: (response) => {
+        console.log('Delete response:', response);
+        alert('Course Deleted 🗑️');
+
+        // 🔥 IMPORTANT ORDER
+        this.updated.emit();   // refresh list
+        this.close.emit();     // close dialog
+      },
+      error: (err) => {
+        console.error('Delete error:', err);
+        alert('Delete failed ❌');
+      },
+      complete: () => {
+        this.loading = false;
+      }
     });
   }
 
