@@ -133,6 +133,7 @@ export class Room {
   private connectOptions?: ConnectOptions;
   private localStreamId = '';
   private publishedStreamId = '';
+  private lastPublishedTrackKey = '';
   private remoteStreams = new Map<string, MediaStream>();
   constructor(_options?: { adaptiveStream?: boolean; dynacast?: boolean }) {
     this.localParticipant = new ZegoLocalParticipant(this);
@@ -145,6 +146,27 @@ export class Room {
     return this;
   }
 
+  async createLocalStream(constraints: MediaStreamConstraints): Promise<MediaStream> {
+    const wantsVideo = !!constraints.video;
+    const wantsAudio = !!constraints.audio;
+    if (this.engine?.createStream) {
+      try {
+        const stream = await this.engine.createStream({
+          camera: {
+            video: wantsVideo,
+            audio: wantsAudio,
+          },
+        });
+        if (stream instanceof MediaStream) {
+          return stream;
+        }
+      } catch {
+        // Fall back to browser media capture.
+      }
+    }
+    return navigator.mediaDevices.getUserMedia(constraints);
+  }
+
   async connect(_url: string, _token: string, options?: ConnectOptions): Promise<void> {
     this.connectOptions = options;
     if (!options) {
@@ -152,12 +174,13 @@ export class Room {
     }
 
     let ZegoExpressEngine: any;
+    let engineModule: any = undefined;
     try {
-      const module = await import('zego-express-engine-webrtc');
+      engineModule = await import('zego-express-engine-webrtc');
       ZegoExpressEngine =
-        (module as any).ZegoExpressEngine ??
-        (module as any).default?.ZegoExpressEngine ??
-        (module as any).default;
+        (engineModule as any).ZegoExpressEngine ??
+        (engineModule as any).default?.ZegoExpressEngine ??
+        (engineModule as any).default;
     } catch {
       const globalAny = globalThis as any;
       ZegoExpressEngine =
@@ -177,17 +200,31 @@ export class Room {
 
     let loginResult: any;
     try {
+      const role = this.resolveRoomRole(options, engineModule);
       loginResult = await this.engine.loginRoom(
         options.roomId,
         _token,
         { userID: options.userId, userName: options.userName },
-        { userUpdate: true, token: _token, isUserStatusNotify: true, maxMemberCount: 500 },
+        {
+          userUpdate: true,
+          token: _token,
+          isUserStatusNotify: true,
+          maxMemberCount: 500,
+          ...(role !== undefined ? { role } : {}),
+        },
       );
     } catch {
+      const role = this.resolveRoomRole(options, engineModule);
       loginResult = await this.engine.loginRoom(
         options.roomId,
         { userID: options.userId, userName: options.userName },
-        { userUpdate: true, token: _token, isUserStatusNotify: true, maxMemberCount: 500 },
+        {
+          userUpdate: true,
+          token: _token,
+          isUserStatusNotify: true,
+          maxMemberCount: 500,
+          ...(role !== undefined ? { role } : {}),
+        },
       );
     }
     if (loginResult !== true && loginResult?.errorCode && loginResult.errorCode !== 0) {
@@ -242,9 +279,49 @@ export class Room {
       this.publishedStreamId = this.localStreamId || `stream-${Date.now()}`;
     }
 
+    const trackKey = mediaStream.getTracks().map((track) => track.id).join('|');
+    const shouldRestart = this.lastPublishedTrackKey !== trackKey;
+    this.lastPublishedTrackKey = trackKey;
+
     if (this.engine.startPublishingStream) {
+      if (shouldRestart && this.engine.stopPublishingStream) {
+        try {
+          await this.engine.stopPublishingStream(this.publishedStreamId);
+        } catch {
+          // Ignore stop errors; we'll retry publish anyway.
+        }
+      }
       await this.engine.startPublishingStream(this.publishedStreamId, mediaStream);
     }
+  }
+
+  private resolveRoomRole(options: ConnectOptions, module: any): any {
+    const engineAny = this.engine as any;
+    const scenario = (module as any)?.ZegoScenario ?? (globalThis as any)?.ZegoScenario;
+    if (scenario && typeof engineAny?.setRoomScenario === 'function') {
+      const mode =
+        scenario.LiveBroadcasting ??
+        scenario.Live ??
+        scenario.BROADCAST ??
+        scenario.Broadcast ??
+        scenario.General;
+      if (mode !== undefined) {
+        try {
+          engineAny.setRoomScenario(mode);
+        } catch {
+          // Ignore scenario setup failures.
+        }
+      }
+    }
+
+    const roomRole = (module as any)?.ZegoRoomRole ?? (globalThis as any)?.ZegoRoomRole;
+    if (!roomRole) {
+      return undefined;
+    }
+    if (options.role === 'teacher') {
+      return roomRole.Host ?? roomRole.HOST ?? roomRole.host ?? 1;
+    }
+    return roomRole.Audience ?? roomRole.AUDIENCE ?? roomRole.audience ?? 0;
   }
 
   private registerEngineEvents(): void {

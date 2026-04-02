@@ -419,13 +419,13 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     if (!this.isTeacher || !this.joined) return;
     try {
       await this.ensureLocalMedia();
-      await this.publishLocalTracks();
       const updated = await firstValueFrom(this.api.startClass(this.classId));
       this.liveClass = updated;
       this.liveClass.isLive = true;
       this.sessionPhase = 'LIVE';
       this.wasLiveDuringSession = true;
       this.startClassTimer();
+      await this.publishLocalTracks();
       await this.publishRealtime({
         type: 'broadcast-status',
         payload: { started: true },
@@ -460,10 +460,15 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
 
     if (!this.localAudioTrack) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: this.voiceAudioConstraints(),
-          video: false,
-        });
+        const stream = this.room?.createLocalStream
+          ? await this.room.createLocalStream({
+              audio: this.voiceAudioConstraints(),
+              video: false,
+            })
+          : await navigator.mediaDevices.getUserMedia({
+              audio: this.voiceAudioConstraints(),
+              video: false,
+            });
         const track = stream.getAudioTracks()[0];
         if (!track || !this.room) return;
         await this.switchOutgoingAudioTrack(track);
@@ -1240,8 +1245,19 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
 
     this.localStream = await this.acquireLocalMedia();
-    this.micOn = !!this.localStream.getAudioTracks()[0]?.enabled;
-    this.cameraOn = !!this.localStream.getVideoTracks()[0]?.enabled;
+    const audioTrack = this.localStream.getAudioTracks()[0];
+    const videoTrack = this.localStream.getVideoTracks()[0];
+    if (audioTrack) {
+      this.localAudioTrack = new LocalAudioTrack(audioTrack);
+    }
+    if (videoTrack) {
+      this.localVideoTrack = new LocalVideoTrack(videoTrack);
+    }
+    if (this.room) {
+      this.room.localParticipant.setTracks(this.localAudioTrack, this.localVideoTrack);
+    }
+    this.micOn = !!audioTrack?.enabled;
+    this.cameraOn = !!videoTrack?.enabled;
 
     if (this.localVideo?.nativeElement) {
       this.localVideo.nativeElement.muted = true;
@@ -1269,6 +1285,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         await this.room.localParticipant.unpublishTrack(this.localVideoPublication.track, false);
       }
       this.localVideoTrack = new LocalVideoTrack(videoTrack);
+      this.room.localParticipant.setTracks(this.localAudioTrack, this.localVideoTrack);
       this.localVideoPublication = await this.room.localParticipant.publishTrack(
         this.localVideoTrack,
         this.cameraPublishOptions(),
@@ -1320,6 +1337,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         await this.room.localParticipant.unpublishTrack(this.localVideoPublication.track, false);
       }
       this.localVideoTrack = new LocalVideoTrack(track);
+      this.room.localParticipant.setTracks(this.localAudioTrack, this.localVideoTrack);
       this.localVideoPublication = await this.room.localParticipant.publishTrack(
         this.localVideoTrack,
         this.cameraPublishOptions(),
@@ -1394,6 +1412,9 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     };
     try {
       this.roomError = '';
+      if (this.room?.createLocalStream) {
+        return await this.room.createLocalStream(full);
+      }
       return await navigator.mediaDevices.getUserMedia(full);
     } catch (err: any) {
       const code = String(err?.name || '');
@@ -1411,12 +1432,19 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
 
       if (isNotFound) {
         try {
-          const audioOnly = await navigator.mediaDevices.getUserMedia({
-            video: false,
-            audio: {
-              ...this.voiceAudioConstraints(),
-            },
-          });
+          const audioOnly = this.room?.createLocalStream
+            ? await this.room.createLocalStream({
+                video: false,
+                audio: {
+                  ...this.voiceAudioConstraints(),
+                },
+              })
+            : await navigator.mediaDevices.getUserMedia({
+                video: false,
+                audio: {
+                  ...this.voiceAudioConstraints(),
+                },
+              });
           this.roomError = 'Camera device not found. Continuing with audio only.';
           return audioOnly;
         } catch {
@@ -1539,13 +1567,21 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   private async switchMicrophoneDevice(deviceId: string): Promise<void> {
     if (!this.room || !this.joined) return;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          ...this.voiceAudioConstraints(),
-          deviceId: { exact: deviceId },
-        },
-        video: false,
-      });
+      const stream = this.room?.createLocalStream
+        ? await this.room.createLocalStream({
+            audio: {
+              ...this.voiceAudioConstraints(),
+              deviceId: { exact: deviceId },
+            },
+            video: false,
+          })
+        : await navigator.mediaDevices.getUserMedia({
+            audio: {
+              ...this.voiceAudioConstraints(),
+              deviceId: { exact: deviceId },
+            },
+            video: false,
+          });
       const freshTrack = stream.getAudioTracks()[0];
       if (!freshTrack) return;
 
@@ -1575,6 +1611,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       await this.room.localParticipant.unpublishTrack(this.localAudioPublication.track, false);
     }
     this.localAudioTrack = new LocalAudioTrack(track);
+    this.room.localParticipant.setTracks(this.localAudioTrack, this.localVideoTrack);
     this.localAudioPublication = await this.room.localParticipant.publishTrack(
       this.localAudioTrack,
       this.microphonePublishOptions(),
