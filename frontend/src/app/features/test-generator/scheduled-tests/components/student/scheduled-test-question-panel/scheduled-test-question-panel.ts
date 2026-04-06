@@ -64,7 +64,10 @@ export class ScheduledTestQuestionPanelComponent {
   get maxMarks(): number {
     return this.question.maxMarks ?? this.question.question.marks ?? 1;
   }
-
+ isNumerical(question: ScheduledTestAttemptQuestion): boolean {
+  const type = (question.question.questionType ?? '').trim().toUpperCase();
+  return type === 'NAT' || type === 'NUMERICAL';
+}
   get isMultiSelect(): boolean {
     const type = (this.question.question.questionType ?? '').trim().toUpperCase();
     return type === 'MSQ' || type === 'MULTI_SELECT' || type === 'MULTI_CORRECT';

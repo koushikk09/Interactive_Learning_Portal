@@ -9,7 +9,7 @@
     (subjectSelected)="jumpToSubject($event)">
   </app-scheduled-test-header>
 
-  <div class="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 lg:px-6">
+  <div class="attempt-shell mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 lg:px-6">
     @if (loading()) {
       <section class="question-panel flex min-h-[420px] items-center justify-center">
         <div class="text-center">
@@ -41,8 +41,8 @@
     }
 
     @if (!loading() && attempt()) {
-      <div class="attempt-grid grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <main class="space-y-6">
+      <div class="attempt-grid grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <main class="main-column">
           <app-scheduled-test-question-panel
             [question]="currentQuestion()"
             [questionNumber]="currentQuestionNumber()"

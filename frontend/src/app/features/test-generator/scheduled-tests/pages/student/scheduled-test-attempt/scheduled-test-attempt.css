@@ -11,8 +11,16 @@
   min-height: 100vh;
 }
 
+.attempt-shell {
+  min-height: 0;
+}
+
 .attempt-grid {
   align-items: start;
+}
+
+.main-column {
+  min-height: 0;
 }
 
 .question-panel {
@@ -27,6 +35,21 @@
 }
 
 .sidebar-column {
+  min-height: 0;
+}
+
+app-scheduled-test-question-panel {
+  display: block;
+  min-height: 0;
+}
+
+app-scheduled-test-attempt-summary {
+  display: block;
+  flex: 0 0 auto;
+}
+
+app-scheduled-test-palette {
+  display: block;
   min-height: 0;
 }
 
@@ -87,7 +110,6 @@ button:disabled {
   .sidebar-column {
     position: sticky;
     top: 9.25rem;
-    max-height: calc(100vh - 10rem);
-    align-self: start;
+    align-self: stretch;
   }
 }

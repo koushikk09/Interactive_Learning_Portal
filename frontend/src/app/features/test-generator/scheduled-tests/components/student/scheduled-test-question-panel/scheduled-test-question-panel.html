@@ -26,7 +26,7 @@
     </div>
   </div>
 
-  <div class="space-y-4 px-4 py-4 sm:px-5 sm:py-5">
+  <div class="question-content space-y-4 px-4 py-4 sm:px-5 sm:py-5">
     <div class="question-statement rounded-[24px] border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
       <div class="text-base leading-7 text-slate-900 sm:text-[1.02rem]">
         <app-latex [content]="getQuestionText(question.question.questionText)"></app-latex>
@@ -78,7 +78,16 @@
           </button>
         }
       </div>
-    } @else {
+    }
+    @else if(isNumerical(question)){
+        <div class="mt-4">
+    <input
+      type="number"
+      class="w-full rounded-lg border border-slate-300 p-3"
+      placeholder="Enter your answer">
+  </div>
+    } 
+    @else {
       <div class="rounded-[24px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
         This question does not expose selectable options through the current student API, so answer entry is not available in this view.
       </div>

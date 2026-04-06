@@ -69,7 +69,7 @@ export class ScheduledTestPaletteComponent {
 
   buttonClasses(item: ScheduledPaletteItem): string {
     const base =
-      'flex h-10 w-10 items-center justify-center rounded-2xl border text-[13px] font-semibold transition';
+      'flex h-9 w-9 items-center justify-center rounded-xl border text-xs font-semibold transition';
 
     if (item.active) {
       return `${base} border-slate-900 bg-slate-900 text-white shadow-md`;
