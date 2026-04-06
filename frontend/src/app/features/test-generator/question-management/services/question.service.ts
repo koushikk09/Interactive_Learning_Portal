@@ -106,7 +106,7 @@ loadQuestions() {
 
 
 
-    getQuestionSummary() {
+  getQuestionSummary() {
     const token = sessionStorage.getItem('token'); 
 
     const headers = new HttpHeaders({
@@ -116,17 +116,28 @@ loadQuestions() {
     return this.http.get(this.apiUrl + '/summary', { headers });
   }
 
+  getQuestionBanks() {
+    return this.http.get<any[]>(this.apiUrl + '/banks');
+  }
+
+  getGroupedQuestions() {
+    return this.http.get<any[]>(this.apiUrl + '/grouped-by-subject');
+  }
+
 
   getFilteredQuestions(subjectId: number, topicId: number, chapterId: number) {
-  return this.http.get<QuestionResponse[]>(
-    `http://localhost:8080/api/teacher/questions`,
-    {
-      params: {
-        subjectId: subjectId,
-        topicId: topicId,
-        chapterId: chapterId
+    return this.http.get<any>(
+      `http://localhost:8080/api/teacher/questions`,
+      {
+        params: {
+          subjectId: subjectId,
+          topicId: topicId,
+          chapterId: chapterId,
+          page: 0,
+          size: 1000,
+          includeOptions: true
+        }
       }
-    }
-  );
+    );
   }
 }
