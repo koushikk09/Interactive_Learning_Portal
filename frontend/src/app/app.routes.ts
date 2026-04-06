@@ -6,7 +6,8 @@ import { liveClassesGuard as liveClassesSessionGuard } from './features/live_cla
 export const routes: Routes = [
 
   // ───────── DEFAULT ─────────
-  { path: '', redirectTo: 'home', pathMatch: 'full' },
+  { path: '', redirectTo: 'student/live-classes', pathMatch: 'full' },
+  { path: 'student-dashboard', redirectTo: 'student/live-classes', pathMatch: 'full' },
 
   // ───────── LANDING ─────────
   {
@@ -106,6 +107,8 @@ export const routes: Routes = [
 
   // ───────── LIVE SESSIONS (outside layout, full-screen) ─────────
  
+  { path: 'live-classes', redirectTo: 'student/live-classes', pathMatch: 'full' },
+  { path: 'live-sessions', redirectTo: 'student/live-classes', pathMatch: 'full' },
 
   {
     path: 'live/:id/:role',
@@ -129,9 +132,8 @@ export const routes: Routes = [
       { path: 'notes', loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCourses) },
-      { path: 'live-sessions/recording/:classId', loadComponent: () => import('./features/live_classes/pages/student-dashboard/student-dashboard.component').then(m => m.StudentDashboardComponent) },
-      { path: 'live-sessions', canActivate: [liveClassesSessionGuard], data: { roles: ['student'] }, loadComponent: () => import('./features/live_classes/pages/student-dashboard/student-dashboard.component').then(m => m.StudentDashboardComponent) },
-      { path: 'live-classes', canActivate: [liveClassesSessionGuard], data: { roles: ['student'] }, loadComponent: () => import('./features/live_classes/pages/student-dashboard/student-dashboard.component').then(m => m.StudentDashboardComponent) },
+      { path: 'live-sessions', canActivate: [liveClassesSessionGuard], data: { roles: ['student'] }, loadChildren: () => import('./features/live_classes/pages/student-dashboard/student-live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
+      { path: 'live-classes', canActivate: [liveClassesSessionGuard], data: { roles: ['student'] }, loadChildren: () => import('./features/live_classes/pages/student-dashboard/student-live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
       { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
       { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
       { path: 'notifications', loadChildren: () => import('./features/notifications/notifications.routes').then(m => m.NotificationsRoutes) },
