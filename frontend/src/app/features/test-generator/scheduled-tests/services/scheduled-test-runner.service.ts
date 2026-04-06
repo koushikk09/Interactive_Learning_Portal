@@ -47,7 +47,7 @@ export interface ScheduledTestAttempt {
   id: number;
   testId: number;
   studentId: number | null;
-  attemptNumber: number | null;
+  attemptNumber: number | null; 
   status: string | null;
   score: number | null;
   startedAt: string | null;
