@@ -235,7 +235,7 @@ public class SmeTestService {
                         List.of(SmeTestStatus.SCHEDULED, SmeTestStatus.PUBLISHED)
                 )
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found"));
-        ensureStudentVisible(test);
+        ensureStudentCanView(test);
         return test;
     }
 
@@ -734,22 +734,15 @@ public class SmeTestService {
         }
     }
 
-    // Purpose: Ensures a student can only access published or scheduled tests.
+    // Purpose: Ensures a student can view published or scheduled test details.
     // Inputs: SmeStudentTestSummaryView test
     // Output: void
-    private void ensureStudentVisible(SmeStudentTestSummaryView test) {
+    private void ensureStudentCanView(SmeStudentTestSummaryView test) {
         if (test == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Test not found");
         }
         if (test.getStatus() != SmeTestStatus.SCHEDULED && test.getStatus() != SmeTestStatus.PUBLISHED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test is not available for students");
-        }
-        LocalDateTime now = LocalDateTime.now();
-        if (test.getStartAt() != null && now.isBefore(test.getStartAt())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test has not started yet");
-        }
-        if (test.getEndAt() != null && now.isAfter(test.getEndAt())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test has ended");
         }
     }
 
@@ -767,13 +760,13 @@ public class SmeTestService {
         Test genericTest = new Test();
         genericTest.setTitle(generatedTitle);
         genericTest.setTestType(TestType.EXAM);
-        genericTest.setStatus(Status.ACTIVE);
+        genericTest.setStatus(Status.PUBLISHED);
         genericTest.setCreatedAt(LocalDateTime.now());
-        genericTest.setCreatedBy(studentId);
+        genericTest.setCreatedBy(studentId != null ? studentId : 1L);
         genericTest.setCreatedRole("STUDENT");
+        genericTest.setCourseId(resolveGenericCourseId(test));
         genericTest.setExamId(test.getExamId());
         genericTest.setDurationMinutes(test.getDurationMinutes());
-        genericTest.setTotalQuestions(test.getTestQuestions() == null ? 0 : test.getTestQuestions().size());
 
         List<TestQuestion> copiedQuestions = new ArrayList<>();
         if (test.getTestQuestions() != null) {
@@ -794,12 +787,31 @@ public class SmeTestService {
         }
 
         genericTest.setTestQuestions(copiedQuestions);
+        genericTest.setTotalQuestions(copiedQuestions.size());
         int totalMarks = copiedQuestions.stream()
                 .mapToInt(tq -> tq.getMarks() != null ? tq.getMarks() : 1)
                 .sum();
         genericTest.setTotalMarks(totalMarks);
 
         return genericTestRepository.saveAndFlush(genericTest);
+    }
+
+    // Purpose: Resolves a valid course id for the generated student-facing generic test.
+    // Inputs: SmeTest test
+    // Output: Long
+    private Long resolveGenericCourseId(SmeTest test) {
+        if (test == null || test.getTestQuestions() == null) {
+            return 1L;
+        }
+
+        for (SmeTestQuestion testQuestion : test.getTestQuestions()) {
+            if (testQuestion == null || testQuestion.getQuestion() == null || testQuestion.getQuestion().getCourseId() == null) {
+                continue;
+            }
+            return testQuestion.getQuestion().getCourseId().longValue();
+        }
+
+        return 1L;
     }
 
     // Purpose: Handles the buildTestNumber operation for this feature.

@@ -1,16 +1,24 @@
 <div class="space-y-4">
   <div class="flex items-end justify-between gap-3">
-    <h2 class="text-lg font-semibold">Upcoming Scheduled Tests</h2>
-    <span class="text-xs text-gray-500">{{ exams.length }} available</span>
+    <h2 class="text-lg font-semibold">Upcoming & Live Scheduled Tests</h2>
+    <span class="text-xs text-gray-500">{{ visibleExams.length }} available</span>
   </div>
 
-  @if (!exams.length) {
+  @if (loading) {
     <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-      No scheduled tests are available right now.
+      Loading scheduled tests...
+    </div>
+  } @else if (error) {
+    <div class="rounded-2xl border border-dashed border-rose-300 bg-white p-6 text-sm text-rose-600">
+      {{ error }}
+    </div>
+  } @else if (!visibleExams.length) {
+    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
+      No upcoming or live scheduled tests are available right now.
     </div>
   } @else {
     <div class="grid gap-4">
-      @for (test of exams; track test.testId) {
+      @for (test of visibleExams; track test.testId) {
         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
           <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
