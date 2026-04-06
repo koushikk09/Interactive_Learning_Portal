@@ -1,0 +1,18 @@
+<section class="role-wrap">
+  <div class="card">
+    <h1>Live Sessions</h1>
+    <p>Select how you want to enter the platform.</p>
+
+    <div class="row">
+      <label>Teacher Name</label>
+      <input [(ngModel)]="teacherName" />
+      <button (click)="enterTeacher()">Continue as Teacher</button>
+    </div>
+
+    <div class="row">
+      <label>Student Name</label>
+      <input [(ngModel)]="studentName" />
+      <button class="ghost" (click)="enterStudent()">Continue as Student</button>
+    </div>
+  </div>
+</section>

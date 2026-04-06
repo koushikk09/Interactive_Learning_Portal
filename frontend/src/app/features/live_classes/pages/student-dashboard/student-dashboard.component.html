@@ -1,0 +1,72 @@
+<section class="page">
+  <header class="top">
+    <div>
+      <h1>Welcome, {{ studentName }}</h1>
+      <p>Join ongoing live classes and view upcoming sessions</p>
+    </div>
+    <div class="actions">
+      <button class="ghost" (click)="refresh()">Refresh</button>
+      <button class="ghost" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  @if (loading) { <p>Loading sessions...</p> }
+
+  <h2>Ongoing Sessions</h2>
+  <div class="grid live">
+    @for (item of ongoing(); track item.id) {
+      <article class="card live-card">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <p>Room: {{ item.meetingLink }}</p>
+        <button (click)="joinClass(item)">Join Live Class</button>
+      </article>
+    }
+  </div>
+
+  <h2>Upcoming Sessions</h2>
+  <div class="stack">
+    @for (item of upcoming(); track item.id) {
+      <article class="card wide">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <p>Starts soon</p>
+      </article>
+    }
+  </div>
+
+  <h2>Past Sessions</h2>
+  <div class="grid">
+    @for (item of completed(); track item.id) {
+      <article class="card muted">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <p>Completed</p>
+      </article>
+    }
+  </div>
+
+  <h2>Recorded Sessions</h2>
+  <div class="grid">
+    @for (item of recorded(); track item.id) {
+      <article class="card">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <button (click)="openRecording(item)">Watch Recording</button>
+      </article>
+    }
+  </div>
+</section>
+
+
+@if (playerOpen) {
+  <div class="player-backdrop" (click)="closePlayer()">
+    <div class="player-modal" (click)="$event.stopPropagation()">
+      <div class="player-head">
+        <h3>{{ playerTitle }}</h3>
+        <button class="ghost" (click)="closePlayer()">Close</button>
+      </div>
+      <video class="player-video" [src]="playerUrl" controls autoplay></video>
+    </div>
+  </div>
+}

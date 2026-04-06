@@ -36,6 +36,7 @@ export class QuestionBankDashboard {
   ngOnInit() {
     this.questionService.getQuestionBanks().subscribe({
       next: (res) => {
+<<<<<<< HEAD
         const banks = (res ?? []).map((b: any) => ({
           subject: b.subjectName,
           topic: b.topicName,
@@ -47,6 +48,10 @@ export class QuestionBankDashboard {
           difficulty: this.mapDifficulty(b.difficulty)
         }));
         this.banks.set(banks);
+=======
+        console.log('Question summary loaded:', res);
+        this.summary.set(res);
+>>>>>>> db15498b7f29b99a2fe6668f100e77701e4ec508
       },
       error: (err) => {
         console.error('Failed to load question banks:', err);
