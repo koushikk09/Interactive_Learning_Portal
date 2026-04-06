@@ -31,7 +31,7 @@ public class Poll {
     @Column(name = "option3", length = 255)
     private String option3;
 
-    @Column(nullable = false)
+    @Column(name = "active", nullable = false)
     private Boolean active = true;
 
     @Column(name = "created_at", nullable = false)

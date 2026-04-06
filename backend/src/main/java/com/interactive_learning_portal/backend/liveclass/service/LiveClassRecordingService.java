@@ -50,7 +50,7 @@ public class LiveClassRecordingService {
         }
 
         LiveClassRecording saved = recordingRepository.save(recording);
-        liveClass.setRecordingUrl("/api/live-classes/recordings/" + saved.getId() + "/stream");
+        liveClass.setRecordingUrl("/api/teacher/live-classes/recordings/" + saved.getId() + "/stream");
         if (durationSeconds != null && durationSeconds > 0) {
             liveClass.setRecordingDurationMinutes((int) Math.ceil(durationSeconds / 60.0));
         }
@@ -80,7 +80,7 @@ public class LiveClassRecordingService {
         response.setSizeBytes(recording.getSizeBytes());
         response.setDurationSeconds(recording.getDurationSeconds());
         response.setCreatedAt(recording.getCreatedAt());
-        response.setDownloadUrl("/api/live-classes/recordings/" + recording.getId() + "/stream");
+        response.setDownloadUrl("/api/teacher/live-classes/recordings/" + recording.getId() + "/stream");
         return response;
     }
 }

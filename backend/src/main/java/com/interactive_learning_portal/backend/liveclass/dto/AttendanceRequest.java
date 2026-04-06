@@ -32,3 +32,4 @@ public class AttendanceRequest {
         this.status = status;
     }
 }
+
