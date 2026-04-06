@@ -9,6 +9,5 @@ import java.util.List;
 @Repository
 public interface LiveClassRecordingRepository extends JpaRepository<LiveClassRecording, Long> {
     List<LiveClassRecording> findByLiveClass_IdOrderByCreatedAtDesc(Long liveClassId);
-    long countByLiveClass_Id(Long liveClassId);
 }
 

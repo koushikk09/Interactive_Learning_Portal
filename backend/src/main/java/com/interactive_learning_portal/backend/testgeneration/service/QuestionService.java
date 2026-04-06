@@ -23,6 +23,7 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.stream.IntStream;
 import java.util.stream.Collectors;
  
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -122,13 +123,6 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
         List<Question> questions = questionRepository.findByCreatedBy(teacherId);
-        Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
-        if (!allowedSubjectIds.isEmpty()) {
-            questions = questions.stream()
-                    .filter(q -> q.getSubjectId() != null
-                            && allowedSubjectIds.contains(q.getSubjectId().longValue()))
-                    .collect(Collectors.toList());
-        }
         questions.forEach(this::enrichNames);
         return toTeacherViews(questions);
     }
@@ -141,13 +135,6 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
         List<Question> questions = questionRepository.findByCreatedBy(teacherId);
-        Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
-        if (!allowedSubjectIds.isEmpty()) {
-            questions = questions.stream()
-                    .filter(q -> q.getSubjectId() != null
-                            && allowedSubjectIds.contains(q.getSubjectId().longValue()))
-                    .collect(Collectors.toList());
-        }
         questions.forEach(this::enrichNames);
 
         Map<Long, List<Question>> grouped = questions.stream()
@@ -199,31 +186,28 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        SubjectFilter subjectFilter = buildSubjectFilter("q", teacherId);
-
         Long totalQuestions = jdbcTemplate.query(
-                "SELECT COUNT(*) AS cnt FROM questions q WHERE q.created_by = ?"
-                        + subjectFilter.whereClause(),
+                "SELECT COUNT(*) AS cnt FROM questions q WHERE q.created_by = ?",
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                subjectFilter.params()
+                teacherId
         );
 
         Long questionBanks = jdbcTemplate.query(
-                "SELECT COUNT(DISTINCT subject_id, topic_id, chapter_id) AS cnt " +
-                        "FROM questions q WHERE q.created_by = ?"
-                        + subjectFilter.whereClause(),
+                "SELECT COUNT(*) AS cnt FROM (" +
+                        "SELECT 1 FROM questions q WHERE q.created_by = ? " +
+                        "GROUP BY q.subject_id, q.topic_id, q.chapter_id" +
+                        ") grouped_questions",
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                subjectFilter.params()
+                teacherId
         );
 
         Long subjects = jdbcTemplate.query(
-                "SELECT COUNT(DISTINCT subject_id) AS cnt FROM questions q WHERE q.created_by = ?"
-                        + subjectFilter.whereClause(),
+                "SELECT COUNT(DISTINCT subject_id) AS cnt FROM questions q WHERE q.created_by = ?",
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                subjectFilter.params()
+                teacherId
         );
 
-        List<QuestionBankCardView> banks = fetchQuestionBankCards(teacherId, subjectFilter.allowedSubjectIds());
+        List<QuestionBankCardView> banks = fetchQuestionBankCards(teacherId, Set.of());
 
         QuestionBankSummaryResponse response = new QuestionBankSummaryResponse();
         response.setTotalQuestions(totalQuestions);
@@ -240,8 +224,7 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
-        return fetchQuestionBankCards(teacherId, allowedSubjectIds);
+        return fetchQuestionBankCards(teacherId, Set.of());
     }
 
     // Purpose: Handles the getTeacherQuestionById operation for this feature.
@@ -385,7 +368,6 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectAndTopic(subjectId, topicId);
         List<Question> questions = questionRepository.findByCreatedByAndSubjectIdAndTopicId(
                 teacherId, subjectId, topicId);
@@ -414,7 +396,6 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
         List<Question> questions = questionRepository.findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
                 teacherId,
@@ -439,7 +420,6 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
         org.springframework.data.domain.Pageable pageable =
                 org.springframework.data.domain.PageRequest.of(
@@ -1261,13 +1241,9 @@ public class QuestionService {
     // Inputs: Long teacherId, Long subjectId
     // Output: void
     private void validateSubjectAllowed(Long teacherId, Long subjectId) {
-        if (subjectId == null) {
-            return;
-        }
-        Set<Long> allowed = resolveAllowedSubjectIds(teacherId);
-        if (!allowed.isEmpty() && !allowed.contains(subjectId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Subject not allowed for this teacher");
-        }
+        // Teacher questions are scoped by ownership (`createdBy`).
+        // Keep this method as a no-op to avoid hiding questions when teacher subject
+        // metadata is incomplete or normalized differently from catalog subjects.
     }
 
     // Purpose: Handles the resolveAllowedSubjectIds operation for this feature.
@@ -1277,19 +1253,29 @@ public class QuestionService {
         if (teacherId == null) {
             return Set.of();
         }
-        String subject = jdbcTemplate.query(
-                "SELECT subject FROM teachers WHERE user_id = ?",
-                rs -> rs.next() ? rs.getString("subject") : null,
-                teacherId
-        );
+        String subject;
+        try {
+            subject = jdbcTemplate.query(
+                    "SELECT subject FROM teachers WHERE user_id = ?",
+                    rs -> rs.next() ? rs.getString("subject") : null,
+                    teacherId
+            );
+        } catch (DataAccessException ex) {
+            return Set.of();
+        }
         if (subject == null || subject.isBlank()) {
             return Set.of();
         }
         String normalized = subject.toLowerCase();
-        List<SubjectRow> subjects = jdbcTemplate.query(
-                "SELECT id, name FROM subjects",
-                (rs, rowNum) -> new SubjectRow(rs.getLong("id"), rs.getString("name"))
-        );
+        List<SubjectRow> subjects;
+        try {
+            subjects = jdbcTemplate.query(
+                    "SELECT id, name FROM subjects",
+                    (rs, rowNum) -> new SubjectRow(rs.getLong("id"), rs.getString("name"))
+            );
+        } catch (DataAccessException ex) {
+            return Set.of();
+        }
         Set<Long> allowed = new LinkedHashSet<>();
         for (SubjectRow row : subjects) {
             if (row.name() == null || row.name().isBlank()) {

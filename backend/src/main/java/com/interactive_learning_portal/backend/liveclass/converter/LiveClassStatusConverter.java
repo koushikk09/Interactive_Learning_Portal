@@ -13,18 +13,12 @@ public class LiveClassStatusConverter implements AttributeConverter<LiveClassSta
             return null;
         }
 
-        switch (status) {
-            case UPCOMING:
-                return "UPCOMING";
-            case ONGOING:
-                return "ONGOING";
-            case COMPLETED:
-                return "COMPLETED";
-            case CANCELLED:
-                return "CANCELLED";
-            default:
-                return "UPCOMING";
-        }
+        return switch (status) {
+            case UPCOMING -> "UPCOMING";
+            case ONGOING -> "ONGOING";
+            case COMPLETED -> "COMPLETED";
+            case CANCELLED -> "CANCELLED";
+        };
     }
 
     @Override
@@ -34,20 +28,13 @@ public class LiveClassStatusConverter implements AttributeConverter<LiveClassSta
         }
 
         String value = dbValue.trim().toUpperCase();
-        switch (value) {
-            case "SCHEDULED":
-            case "UPCOMING":
-                return LiveClassStatus.UPCOMING;
-            case "LIVE":
-            case "ONGOING":
-                return LiveClassStatus.ONGOING;
-            case "COMPLETED":
-                return LiveClassStatus.COMPLETED;
-            case "CANCELLED":
-                return LiveClassStatus.CANCELLED;
-            default:
-                return LiveClassStatus.UPCOMING;
-        }
+        return switch (value) {
+            case "UPCOMING", "SCHEDULED" -> LiveClassStatus.UPCOMING;
+            case "ONGOING", "LIVE" -> LiveClassStatus.ONGOING;
+            case "COMPLETED" -> LiveClassStatus.COMPLETED;
+            case "CANCELLED" -> LiveClassStatus.CANCELLED;
+            default -> LiveClassStatus.UPCOMING;
+        };
     }
 }
 

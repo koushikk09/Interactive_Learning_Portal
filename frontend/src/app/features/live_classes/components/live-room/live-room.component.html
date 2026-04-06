@@ -1,0 +1,426 @@
+<section class="min-h-screen bg-[#040814] px-4 py-4 text-slate-100 sm:px-6 lg:px-8">
+  <div class="mx-auto flex min-h-[calc(100vh-2rem)] max-w-[1600px] flex-col gap-4">
+    <header class="flex flex-col gap-4 border-b border-white/10 pb-4 lg:flex-row lg:items-end lg:justify-between">
+      <div>
+        <p class="text-[11px] uppercase tracking-[0.45em] text-slate-500">Live Class</p>
+        <h1 class="mt-1 text-3xl font-semibold text-white sm:text-4xl">
+          {{ liveClass?.title || 'Live Session' }}
+        </h1>
+        <p class="mt-2 text-sm text-slate-400">
+          {{ isTeacher ? 'Teacher View' : 'Student View' }}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+        <span
+          class="rounded-full border px-3 py-1 font-medium"
+          [ngClass]="
+            sessionPhase === 'LIVE'
+              ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
+              : 'border-slate-600/50 bg-slate-800/60 text-slate-300'
+          "
+        >
+          {{ sessionPhase === 'LIVE' ? 'LIVE' : 'OFFLINE' }}
+        </span>
+        <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-slate-300">
+          {{ liveTimerLabel() }}
+        </span>
+        <span class="rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-blue-300">
+          {{ hostLabel() }}
+        </span>
+      </div>
+    </header>
+
+    @if (loadingRoom) {
+      <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-300">
+        Preparing live room...
+      </div>
+    }
+    @if (roomError) {
+      <div class="rounded-2xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        {{ roomError }}
+      </div>
+    }
+    @if (recordingStatus) {
+      <div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+        {{ recordingStatus }}
+      </div>
+    }
+
+    <div class="grid flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <section class="flex min-h-[760px] flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#0a1222] shadow-2xl shadow-black/40">
+        <div class="flex items-center justify-between border-b border-white/5 px-5 py-4">
+          <div>
+            <p class="text-xs uppercase tracking-[0.35em] text-slate-500">Stage</p>
+            <p class="text-sm text-slate-300">
+              {{ screenSharing ? (isTeacher ? 'Your screen is live' : 'Teacher is sharing screen') : 'Camera feed live' }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-white/5 px-3 py-1 text-xs text-slate-300 ring-1 ring-white/10">
+              {{ participants.length }} participants
+            </span>
+            <span class="rounded-full bg-blue-500/10 px-3 py-1 text-xs text-blue-300 ring-1 ring-blue-400/20">
+              {{ isTeacher ? 'Host' : 'Student' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="relative flex-1 bg-[radial-gradient(circle_at_top,_rgba(64,90,155,.24),_transparent_35%),linear-gradient(180deg,#0b1324_0%,#070c17_100%)]">
+          <video
+            #remoteVideo
+            class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300"
+            autoplay
+            playsinline
+            [class.opacity-100]="joined && (isTeacher || sessionPhase === 'LIVE')"
+          ></video>
+
+          @if (!joined) {
+            <div class="absolute inset-0 flex items-center justify-center bg-black/55 px-4">
+              <div class="w-full max-w-md rounded-[24px] border border-white/10 bg-slate-950/85 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl">
+                <p class="text-xs uppercase tracking-[0.4em] text-slate-500">Join Room</p>
+                <h2 class="mt-2 text-2xl font-semibold text-white">Enter live session</h2>
+                <p class="mt-2 text-sm text-slate-400">Allow camera and microphone when prompted.</p>
+                <input
+                  [(ngModel)]="displayName"
+                  placeholder="Enter your name"
+                  class="mt-5 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-slate-100 outline-none ring-0 placeholder:text-slate-500 focus:border-blue-400/60"
+                />
+                <button
+                  type="button"
+                  (click)="joinRoom()"
+                  class="mt-4 w-full rounded-2xl bg-blue-500 px-4 py-3 font-medium text-white transition hover:bg-blue-400"
+                >
+                  Join Room
+                </button>
+                @if (isTeacher && liveClass) {
+                  <button
+                    type="button"
+                    class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 font-medium text-slate-200 transition hover:bg-white/10"
+                    (click)="copyStudentLink()"
+                  >
+                    Copy Student Link
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          @if (joined && sessionPhase !== 'LIVE' && !isTeacher) {
+            <div class="absolute inset-0 flex items-center justify-center bg-black/45 px-4">
+              <div class="rounded-[24px] border border-white/10 bg-slate-950/80 px-6 py-5 text-center shadow-2xl shadow-black/30 backdrop-blur-xl">
+                <p class="text-lg font-medium text-white">Waiting for the teacher to start</p>
+                <p class="mt-1 text-sm text-slate-400">You are in the room. The live class will appear here soon.</p>
+              </div>
+            </div>
+          }
+
+          @if (joined && shouldShowThumbnailTile()) {
+            <div class="absolute right-4 bottom-4 z-10 w-[240px] overflow-hidden rounded-[18px] border border-white/10 bg-slate-950/70 shadow-2xl shadow-black/40 backdrop-blur-xl">
+              <video #localVideo autoplay playsinline muted class="h-[160px] w-full object-cover"></video>
+              <div class="flex items-center justify-between px-3 py-2 text-[11px] uppercase tracking-[0.28em] text-slate-300">
+                <span>{{ isTeacher ? 'Your camera' : 'Teacher camera' }}</span>
+                <span class="text-blue-300">{{ isTeacher ? 'Host' : 'Live' }}</span>
+              </div>
+            </div>
+          }
+
+          <audio #cameraAudio autoplay playsinline class="hidden"></audio>
+        </div>
+
+        <div class="border-t border-white/5 bg-slate-950/80 px-4 py-4">
+          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            @if (isTeacher) {
+              <button
+                type="button"
+                class="rounded-full border border-white/10 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
+                [disabled]="!joined"
+                (click)="toggleMic()"
+              >
+                {{ micOn ? 'Mute' : 'Unmute' }}
+              </button>
+              <button
+                type="button"
+                class="rounded-full border border-white/10 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
+                [disabled]="!joined"
+                (click)="toggleCamera()"
+              >
+                {{ cameraOn ? 'Camera Off' : 'Camera On' }}
+              </button>
+              <button
+                type="button"
+                class="rounded-full border border-white/10 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
+                [disabled]="!joined || sessionPhase !== 'LIVE'"
+                (click)="toggleScreenShare()"
+              >
+                {{ screenSharing ? 'Stop Share' : 'Share Screen' }}
+              </button>
+              @if (sessionPhase !== 'LIVE') {
+                <button
+                  type="button"
+                  class="rounded-full bg-emerald-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-400 disabled:opacity-50"
+                  [disabled]="!joined"
+                  (click)="startBroadcast()"
+                >
+                  Start Class
+                </button>
+              }
+              @if (sessionPhase === 'LIVE') {
+                <button
+                  type="button"
+                  class="rounded-full bg-rose-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-rose-400 disabled:opacity-50"
+                  [disabled]="!joined"
+                  (click)="stopBroadcast()"
+                >
+                  End Class
+                </button>
+              }
+              <button
+                type="button"
+                class="rounded-full border border-white/10 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
+                [disabled]="!joined || sessionPhase !== 'LIVE' || recording"
+                (click)="startRecording()"
+              >
+                Start Recording
+              </button>
+              <button
+                type="button"
+                class="rounded-full border border-white/10 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
+                [disabled]="!recording"
+                (click)="stopRecording()"
+              >
+                Stop Recording
+              </button>
+            }
+
+            @if (!isTeacher) {
+              <button
+                type="button"
+                class="rounded-full border border-white/10 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
+                [disabled]="!joined"
+                (click)="toggleMic()"
+              >
+                {{ micOn ? 'Mute' : 'Unmute' }}
+              </button>
+            }
+
+            <button
+              type="button"
+              class="rounded-full bg-slate-700 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-600 disabled:opacity-50"
+              [disabled]="!joined"
+              (click)="leaveRoom()"
+            >
+              Leave
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="flex min-h-[760px] flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#0a1222] shadow-2xl shadow-black/40">
+        <div class="grid grid-cols-3 border-b border-white/10">
+          <button
+            type="button"
+            class="border-b-2 px-3 py-4 text-xs font-semibold uppercase tracking-[0.3em] transition"
+            [class.border-blue-400]="sidebarTab === 'chat'"
+            [class.text-blue-300]="sidebarTab === 'chat'"
+            [class.border-transparent]="sidebarTab !== 'chat'"
+            [class.text-slate-500]="sidebarTab !== 'chat'"
+            (click)="selectSidebarTab('chat')"
+          >
+            Chat
+          </button>
+          <button
+            type="button"
+            class="border-b-2 px-3 py-4 text-xs font-semibold uppercase tracking-[0.3em] transition"
+            [class.border-blue-400]="sidebarTab === 'students'"
+            [class.text-blue-300]="sidebarTab === 'students'"
+            [class.border-transparent]="sidebarTab !== 'students'"
+            [class.text-slate-500]="sidebarTab !== 'students'"
+            (click)="selectSidebarTab('students')"
+          >
+            Students
+          </button>
+          <button
+            type="button"
+            class="border-b-2 px-3 py-4 text-xs font-semibold uppercase tracking-[0.3em] transition"
+            [class.border-blue-400]="sidebarTab === 'polls'"
+            [class.text-blue-300]="sidebarTab === 'polls'"
+            [class.border-transparent]="sidebarTab !== 'polls'"
+            [class.text-slate-500]="sidebarTab !== 'polls'"
+            (click)="selectSidebarTab('polls')"
+          >
+            Polls
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-auto p-4">
+          @if (sidebarTab === 'chat') {
+            <div class="space-y-4">
+              <div class="rounded-[24px] border border-white/10 bg-white/5 p-4">
+                <h3 class="text-lg font-semibold text-white">Class Chat</h3>
+                <div class="mt-4 flex flex-wrap gap-2">
+                  @for (emoji of emojiOptions; track emoji) {
+                    <button
+                      type="button"
+                      class="rounded-full border border-white/10 bg-slate-800/70 px-3 py-1.5 text-sm text-slate-200 transition hover:bg-slate-700 disabled:opacity-50"
+                      [disabled]="!joined || sessionPhase !== 'LIVE'"
+                      (click)="sendReaction(emoji)"
+                    >
+                      {{ emoji }}
+                    </button>
+                  }
+                </div>
+                <div class="mt-4 max-h-48 space-y-2 overflow-auto pr-1">
+                  @for (reaction of reactionFeed; track reaction.at) {
+                    <div class="rounded-2xl border border-white/5 bg-black/20 px-3 py-2 text-sm text-slate-300">
+                      <span class="font-medium text-slate-100">{{ reaction.userName }}:</span>
+                      <span class="ml-1">{{ reaction.emoji }}</span>
+                    </div>
+                  }
+                </div>
+                <div class="mt-4 max-h-52 space-y-2 overflow-auto pr-1">
+                  @for (msg of chatMessages; track msg.id) {
+                    <div class="rounded-2xl border border-white/5 bg-slate-900/80 px-3 py-2 text-sm text-slate-200">
+                      <span class="font-semibold text-white">{{ msg.userName }}:</span>
+                      <span class="ml-1 text-slate-300">{{ msg.text }}</span>
+                    </div>
+                  }
+                </div>
+                <div class="mt-4 flex gap-2">
+                  <input
+                    [(ngModel)]="chatInput"
+                    [disabled]="!joined || sessionPhase !== 'LIVE'"
+                    placeholder="Type message"
+                    class="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-slate-100 outline-none placeholder:text-slate-500 focus:border-blue-400/60"
+                  />
+                  <button
+                    type="button"
+                    class="rounded-2xl bg-blue-500 px-4 py-3 font-medium text-white transition hover:bg-blue-400 disabled:opacity-50"
+                    [disabled]="!joined || sessionPhase !== 'LIVE' || !chatInput.trim()"
+                    (click)="sendChat()"
+                  >
+                    Send
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (sidebarTab === 'students') {
+            <div class="rounded-[24px] border border-white/10 bg-white/5 p-4">
+              <h3 class="text-lg font-semibold text-white">Participants ({{ participants.length }})</h3>
+              <div class="mt-4 space-y-3">
+                @for (item of participants; track item.socketId || item.userID) {
+                  <div class="flex items-center gap-3 rounded-2xl border border-white/5 bg-black/20 px-3 py-3">
+                    <div class="grid h-10 w-10 place-items-center rounded-full bg-slate-700 text-sm font-semibold text-slate-100">
+                      {{ participantInitial(item.userName) }}
+                    </div>
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-medium text-white">
+                        {{ item.userName }}
+                        @if (item.host) {
+                          <span class="ml-1 text-xs text-blue-300">(Host)</span>
+                        }
+                      </p>
+                      <p class="text-xs text-slate-500">Joined live class</p>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (sidebarTab === 'polls') {
+            <div class="space-y-4">
+              <div class="rounded-[24px] border border-white/10 bg-white/5 p-4">
+                <div class="flex items-center justify-between gap-3">
+                  <h3 class="text-lg font-semibold text-white">Live Polls</h3>
+                  <span class="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-slate-300">
+                    {{ isPollsActive() ? 'Active' : 'Waiting' }}
+                  </span>
+                </div>
+                @if (!isPollsActive()) {
+                  <p class="mt-3 text-sm text-slate-400">Polls activate only after broadcast starts.</p>
+                }
+
+                @if (isTeacher && isPollsActive()) {
+                  <div class="mt-4 space-y-3">
+                    <input
+                      [(ngModel)]="question"
+                      placeholder="Ask a question"
+                      class="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-slate-100 outline-none placeholder:text-slate-500 focus:border-blue-400/60"
+                    />
+                    <input
+                      [(ngModel)]="optionOne"
+                      placeholder="Option 1"
+                      class="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-slate-100 outline-none placeholder:text-slate-500 focus:border-blue-400/60"
+                    />
+                    <input
+                      [(ngModel)]="optionTwo"
+                      placeholder="Option 2"
+                      class="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-slate-100 outline-none placeholder:text-slate-500 focus:border-blue-400/60"
+                    />
+                    <input
+                      [(ngModel)]="optionThree"
+                      placeholder="Option 3 (optional)"
+                      class="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-slate-100 outline-none placeholder:text-slate-500 focus:border-blue-400/60"
+                    />
+                    <button
+                      type="button"
+                      class="w-full rounded-2xl bg-blue-500 px-4 py-3 font-medium text-white transition hover:bg-blue-400"
+                      (click)="createPoll()"
+                    >
+                      Create Poll
+                    </button>
+                  </div>
+                }
+
+                @if (pollError) {
+                  <p class="mt-3 text-sm text-rose-300">{{ pollError }}</p>
+                }
+              </div>
+
+              @if (isPollsActive()) {
+                <div class="space-y-3">
+                  @for (poll of polls; track poll.id) {
+                    <article class="rounded-[24px] border border-white/10 bg-white/5 p-4">
+                      <h4 class="text-base font-semibold text-white">{{ poll.question }}</h4>
+                      <p class="mt-1 text-sm" [class.text-emerald-300]="poll.active" [class.text-slate-400]="!poll.active">
+                        {{ poll.active ? 'Open' : 'Closed' }}
+                      </p>
+                      <p class="mt-1 text-xs uppercase tracking-[0.3em] text-slate-500">
+                        Total responses: {{ totalVotes(poll) }}
+                      </p>
+                      <div class="mt-4 space-y-2">
+                        @for (option of poll.options; track option) {
+                          <button
+                            type="button"
+                            class="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-left text-sm text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
+                            [disabled]="isTeacher || !poll.active"
+                            (click)="vote(poll.id, option)"
+                          >
+                            <span>{{ option }}</span>
+                            <span class="text-slate-400">{{ optionVotes(poll, option) }} vote(s)</span>
+                          </button>
+                        }
+                      </div>
+                      @if (isTeacher && poll.active) {
+                        <button
+                          type="button"
+                          class="mt-4 w-full rounded-2xl bg-rose-500 px-4 py-3 font-medium text-white transition hover:bg-rose-400"
+                          (click)="closePoll(poll.id)"
+                        >
+                          Close Poll
+                        </button>
+                      }
+                    </article>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>

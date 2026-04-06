@@ -44,6 +44,7 @@ import { CourseService } from '../../services/course-service';
 import { Course } from '../../models/models/course';
 import { Router, RouterOutlet } from '@angular/router';
 import { ChevronDown, ChevronRight, Home, LucideAngularModule, Radio } from 'lucide-angular';
+import { SessionService } from '../../../../live_classes/services/session.service';
 
 @Component({
   selector: 'app-my-courses',
@@ -70,7 +71,8 @@ export class MyCourses implements OnInit {
 
   constructor(
     private courseService: CourseService,
-    private router: Router
+    private router: Router,
+    private liveSession: SessionService
   ) {}
 
   ngOnInit(): void {
@@ -100,7 +102,17 @@ export class MyCourses implements OnInit {
   }
 
   goToStudentDashboard(): void {
-    this.router.navigate(['/student/live-sessions'], { queryParams: { skipAccess: '1' } });
+    const userIdRaw = sessionStorage.getItem('userId');
+    const userId = userIdRaw ? Number(userIdRaw) : 0;
+    const userName = sessionStorage.getItem('userName') ?? 'Student';
+
+    this.liveSession.setSession({
+      role: 'student',
+      userId: Number.isFinite(userId) && userId > 0 ? userId : 0,
+      userName,
+    });
+
+    this.router.navigate(['/student/live-classes']);
   }
 
 }

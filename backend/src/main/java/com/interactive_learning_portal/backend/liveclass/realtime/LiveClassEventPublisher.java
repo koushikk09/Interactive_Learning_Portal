@@ -22,7 +22,7 @@ public class LiveClassEventPublisher {
 
     public void publish(String type, Long liveClassId) {
         Map<String, Object> event = new HashMap<>();
-        event.put("type", type);
+        event.put("event", type);
         event.put("liveClassId", liveClassId);
         event.put("timestamp", LocalDateTime.now().toString());
 

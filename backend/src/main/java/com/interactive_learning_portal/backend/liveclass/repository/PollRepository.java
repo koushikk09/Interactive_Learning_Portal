@@ -7,6 +7,5 @@ import java.util.List;
 
 public interface PollRepository extends JpaRepository<Poll, Long> {
     List<Poll> findByLiveClass_IdOrderByCreatedAtDesc(Long liveClassId);
-    long countByLiveClass_Id(Long liveClassId);
 }
 

@@ -1,0 +1,51 @@
+<section class="page">
+  <div class="form-card">
+    <h1>{{ editingId ? 'Edit Session' : 'Schedule Live Class' }}</h1>
+    <p>{{ editingId ? 'Update session details' : 'Create a new live teaching session' }}</p>
+
+    <label>Title</label>
+    <input [(ngModel)]="title" placeholder="Enter session title" />
+
+    <label>Sub Topic</label>
+    <textarea [(ngModel)]="subTopic" rows="3"></textarea>
+
+    <div class="date-time">
+      <div>
+        <label>Course ID</label>
+        <input [(ngModel)]="courseId" type="number" min="1" placeholder="Optional" />
+      </div>
+      <div>
+        <label>Subject ID</label>
+        <input [(ngModel)]="subjectId" type="number" min="1" placeholder="Optional" />
+      </div>
+    </div>
+
+    <label>Duration (minutes)</label>
+    <select [(ngModel)]="durationMinutes">
+      <option [ngValue]="30">30</option>
+      <option [ngValue]="45">45</option>
+      <option [ngValue]="60">60</option>
+      <option [ngValue]="90">90</option>
+    </select>
+
+    <div class="date-time">
+      <div>
+        <label>Date</label>
+        <input [(ngModel)]="date" type="date" />
+      </div>
+      <div>
+        <label>Time</label>
+        <input [(ngModel)]="time" type="time" />
+      </div>
+    </div>
+
+    <label class="chk"><input type="checkbox" [(ngModel)]="allowRecording" /> Allow Recording</label>
+
+    @if (error) { <p class="err">{{ error }}</p> }
+
+    <div class="actions">
+      <button class="ghost" (click)="cancel()">Cancel</button>
+      <button (click)="submit()">{{ editingId ? 'Save Changes' : 'Schedule Class' }}</button>
+    </div>
+  </div>
+</section>

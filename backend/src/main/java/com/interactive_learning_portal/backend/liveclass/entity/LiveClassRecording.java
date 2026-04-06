@@ -14,7 +14,7 @@ public class LiveClassRecording {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "class_id", nullable = false)
+    @JoinColumn(name = "class_id")
     private LiveClass liveClass;
 
     @Column(name = "file_name", nullable = false, length = 255)
@@ -30,11 +30,18 @@ public class LiveClassRecording {
     private Integer durationSeconds;
 
     @Lob
-    @Column(columnDefinition = "LONGBLOB")
+    @Column(name = "data", nullable = false, columnDefinition = "LONGBLOB")
     private byte[] data;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    private void ensureCreatedAt() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 
     public Long getId() {
         return id;

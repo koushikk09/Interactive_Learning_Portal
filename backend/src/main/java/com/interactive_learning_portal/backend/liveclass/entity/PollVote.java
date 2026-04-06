@@ -20,9 +20,12 @@ public class PollVote {
     @JoinColumn(name = "poll_id", nullable = false)
     private Poll poll;
 
+    @Column(name = "student_id", nullable = false)
+    private Long studentId;
+
     @JsonIgnore
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "student_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "student_id", nullable = false, insertable = false, updatable = false)
     private Student student;
 
     @Column(name = "selected_option", nullable = false, length = 255)
@@ -43,27 +46,20 @@ public class PollVote {
         this.poll = poll;
     }
 
+    public Long getStudentId() {
+        return studentId;
+    }
+
+    public void setStudentId(Long studentId) {
+        this.studentId = studentId;
+    }
+
     public Student getStudent() {
         return student;
     }
 
     public void setStudent(Student student) {
         this.student = student;
-    }
-
-    public Long getStudentId() {
-        return student != null ? student.getId() : null;
-    }
-
-    public void setStudentId(Long studentId) {
-        if (studentId == null) {
-            this.student = null;
-            return;
-        }
-        if (this.student == null) {
-            this.student = new Student();
-        }
-        this.student.setId(studentId);
     }
 
     public String getSelectedOption() {
