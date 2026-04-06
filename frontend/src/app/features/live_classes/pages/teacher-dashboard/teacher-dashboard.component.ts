@@ -109,11 +109,11 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   openSchedule(): void {
-    this.router.navigate(['/teacher/schedule']);
+    this.router.navigate(['/instructor/live-sessions/schedule']);
   }
 
   editClass(item: LiveClass): void {
-    this.router.navigate(['/teacher/schedule', item.id]);
+    this.router.navigate(['/instructor/live-sessions/schedule', item.id]);
   }
 
   deleteClass(item: LiveClass): void {

@@ -1,15 +1,20 @@
 import { Routes } from '@angular/router';
 import { liveClassesGuard } from './live-classes.guard';
-import { RoleSelectComponent } from './pages/live-classes-redirect/role-select.component';
 import { StudentDashboardComponent } from './pages/student-dashboard/student-dashboard.component';
 import { TeacherDashboardComponent } from './pages/teacher-dashboard/teacher-dashboard.component';
 import { ScheduleLiveClassComponent } from './components/schedule-live-class/schedule-live-class.component';
 import { LiveRoomComponent } from './components/live-room/live-room.component';
 
 export const routes: Routes = [
-  { path: '', component: RoleSelectComponent },
+  { path: '', redirectTo: 'student', pathMatch: 'full' },
   {
     path: 'teacher',
+    component: TeacherDashboardComponent,
+    canActivate: [liveClassesGuard],
+    data: { roles: ['teacher'] },
+  },
+  {
+    path: 'instructor',
     component: TeacherDashboardComponent,
     canActivate: [liveClassesGuard],
     data: { roles: ['teacher'] },
@@ -21,7 +26,19 @@ export const routes: Routes = [
     data: { roles: ['teacher'] },
   },
   {
+    path: 'instructor/schedule',
+    component: ScheduleLiveClassComponent,
+    canActivate: [liveClassesGuard],
+    data: { roles: ['teacher'] },
+  },
+  {
     path: 'teacher/schedule/:id',
+    component: ScheduleLiveClassComponent,
+    canActivate: [liveClassesGuard],
+    data: { roles: ['teacher'] },
+  },
+  {
+    path: 'instructor/schedule/:id',
     component: ScheduleLiveClassComponent,
     canActivate: [liveClassesGuard],
     data: { roles: ['teacher'] },
