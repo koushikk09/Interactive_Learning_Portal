@@ -1,11 +1,44 @@
-<div class="p-6">
+<div class="p-6 space-y-4">
 
-  <div class="flex justify-between mb-4">
-    <h1 class="font-bold text-xl">Topics</h1>
-    <button (click)="openAdd()" class="bg-green-600 text-white px-4 py-2 rounded">Add</button>
+  <!-- 🔙 Back + Breadcrumb -->
+  <div class="flex items-center justify-between">
+
+    <div class="flex items-center gap-3">
+
+      <!-- Back Button -->
+      <button
+        (click)="goBack()"
+        class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200
+               text-sm text-gray-700 transition">
+        ← Back
+      </button>
+
+      <!-- Breadcrumb -->
+      <div class="text-sm text-gray-500 flex items-center">
+        <span>{{ examName() }}</span>
+        <span class="mx-2">›</span>
+        <span class="text-gray-800 font-medium">
+          {{ subjectName() }}
+        </span>
+      </div>
+
+    </div>
+
+    <!-- Add Button -->
+    <button
+      (click)="openAdd()"
+      class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
+      + Add
+    </button>
+
   </div>
 
-  <div *ngFor="let t of topics()" class="border p-3 mb-2 flex justify-between">
+  <!-- Title -->
+  <h1 class="font-bold text-xl">Topics</h1>
+
+  <!-- Topic List -->
+  <div *ngFor="let t of topics()"
+       class="p-3 mb-2 flex justify-between bg-white rounded-lg shadow-sm">
 
     <div>{{ t.name }}</div>
 
@@ -17,6 +50,7 @@
 
   </div>
 
+  <!-- Dialog -->
   <app-topic-dialog
     [isOpen]="showDialog()"
     [subjectId]="subjectId"

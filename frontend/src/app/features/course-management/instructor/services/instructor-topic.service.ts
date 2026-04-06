@@ -12,7 +12,9 @@ export class TopicService {
   getTopics(subjectId: number) {
     return this.http.get<Topic[]>(`${this.baseUrl}/subject/${subjectId}`);
   }
-
+getTopicById(topicId: number): Observable<Topic> {
+    return this.http.get<Topic>(`${this.baseUrl}/${topicId}`);
+  }
   createTopic(topic: Topic) {
     return this.http.post(`${this.baseUrl}`, topic);
   }

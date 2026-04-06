@@ -1,15 +1,42 @@
-<div class="p-6">
+<div class="p-6 space-y-4">
 
-  <div class="flex justify-between mb-4">
-    <h1 class="text-xl font-bold">Chapters</h1>
+  <!-- 🔙 Back + Breadcrumb -->
+  <div class="flex items-center justify-between">
 
+    <div class="flex items-center gap-3">
+
+      <!-- Back -->
+      <button
+        (click)="goBack()"
+        class="px-3 py-1.5 bg-gray-100 rounded hover:bg-gray-200 text-sm">
+        ← Back
+      </button>
+
+      <!-- Breadcrumb -->
+      <div class="text-sm text-gray-500 flex items-center">
+        <span>{{ examName() }}</span>
+        <span class="mx-2">›</span>
+
+        <span>{{ subjectName() }}</span>
+        <span class="mx-2">›</span>
+
+        <span>{{ topicName() }}</span>
+        <span class="mx-2">›</span>
+
+        <span class="font-medium text-gray-800">Chapters</span>
+      </div>
+
+    </div>
+
+    <!-- Add -->
     <button (click)="openAdd()"
       class="bg-green-600 text-white px-4 py-2 rounded">
       Add Chapter
     </button>
+
   </div>
 
-  <!-- Chapter List -->
+  <!-- List -->
   <div *ngFor="let c of chapters()" 
        class="border p-3 mb-2 rounded flex justify-between items-center">
 

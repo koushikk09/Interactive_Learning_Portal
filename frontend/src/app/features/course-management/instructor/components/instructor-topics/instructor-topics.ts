@@ -4,6 +4,7 @@ import { TopicService } from '../../services/instructor-topic.service';
 import { Topic } from '../../models/topic.model';
 import { TopicDialogComponent } from '../instructor-topic-dialog/instructor-topic-dialog';
 import { CommonModule } from '@angular/common';
+import { CourseService } from '../../services/instructor-course.service';
 
 @Component({
   standalone: true,
@@ -18,15 +19,44 @@ export class TopicsComponent implements OnInit {
   showDialog = signal(false);
   selectedTopic = signal<Topic | null>(null);
 
-  constructor(private service: TopicService, private route: ActivatedRoute, private router: Router) {}
+  // ✅ Breadcrumb
+  examName = signal<string>('...');
+  subjectName = signal<string>('...');
+
+  constructor(
+    private service: TopicService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private courseService: CourseService
+  ) {}
 
   ngOnInit() {
     this.subjectId = Number(this.route.snapshot.paramMap.get('subjectId'));
     this.load();
+    this.loadBreadcrumb(); // ✅ added
   }
 
   load() {
     this.service.getTopics(this.subjectId).subscribe(res => this.topics.set(res));
+  }
+
+  // ✅ Breadcrumb logic
+  loadBreadcrumb() {
+
+    const examId = Number(sessionStorage.getItem('examId')); // ⚠️ fallback
+
+    if (!examId) return;
+
+    // 🔹 Exam name
+    this.courseService.getExamById(examId).subscribe(exam => {
+      this.examName.set(exam.name);
+    });
+
+    // 🔹 Subject name
+    this.courseService.getSubjectsByExam(examId).subscribe(subjects => {
+      const subject = subjects.find(s => s.id === this.subjectId);
+      this.subjectName.set(subject?.name || '...');
+    });
   }
 
   openAdd() {
@@ -54,6 +84,11 @@ export class TopicsComponent implements OnInit {
   }
 
   open(t: Topic) {
-    this.router.navigate(['/instructor/chapters', t.id]);
+    this.router.navigate(['/instructor/courses/chapters', t.id]);
+  }
+
+  // 🔙 Back to Courses
+  goBack() {
+    this.router.navigate(['/instructor/courses']);
   }
 }
