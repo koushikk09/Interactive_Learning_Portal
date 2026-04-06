@@ -1,9 +1,17 @@
+/** Author name: Emireddy Roshini
+ * Service layer for managing responses to doubts/questions.
+ *
+ * Responsibilities:
+ * - Create new responses for doubts submitted by students or teachers.
+ * - Attach files to responses using a unified attachment table.
+ * - Mark responses as helpful (student feedback on teacher responses).
+ * - Retrieve all responses for a given doubt with associated attachments.
+ * - Convert `DoubtResponse` entities to `DoubtResponseDTO`s for API responses.
+ */
 package com.interactive_learning_portal.backend.doubtbot.service;
 
 import com.interactive_learning_portal.backend.authnotes.dto.TeacherDTO;
-import com.interactive_learning_portal.backend.authnotes.dto.StudentDTO;
 import com.interactive_learning_portal.backend.authnotes.service.TeacherService;
-import com.interactive_learning_portal.backend.authnotes.service.StudentService;
 import com.interactive_learning_portal.backend.doubtbot.dto.AttachmentDTO;
 import com.interactive_learning_portal.backend.doubtbot.dto.CreateDoubtResponseRequest;
 import com.interactive_learning_portal.backend.doubtbot.dto.DoubtResponseDTO;
@@ -15,7 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Base64;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -26,9 +33,9 @@ public class DoubtResponseService {
 
     private final DoubtRepository doubtRepository;
     private final DoubtResponseRepository responseRepository;
-    private final DoubtAttachmentRepository attachmentRepository;
+    private final DoubtAttachmentRepository attachmentRepository;   // single repo — no more DoubtResponseAttachmentRepository
     private final TeacherService teacherService;
-    private final StudentService studentService;
+    private final FileStorageService fileStorageService;
 
     // ═══════════════════════════════════════════════════════════
     // CREATE RESPONSE
@@ -60,7 +67,7 @@ public class DoubtResponseService {
     }
 
     // ═══════════════════════════════════════════════════════════
-    // ATTACH FILE TO RESPONSE
+    // ATTACH FILE TO RESPONSE — response_id set, same table
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
@@ -69,36 +76,28 @@ public class DoubtResponseService {
         DoubtResponse response = responseRepository.findById(responseId)
                 .orElseThrow(() -> new RuntimeException("Response not found: " + responseId));
 
-        try {
-            byte[] fileBytes = file.getBytes();
-            String base64Data = Base64.getEncoder().encodeToString(fileBytes);
+        String url = fileStorageService.storeFile(file);
 
-            DoubtAttachment attachment = new DoubtAttachment();
-            attachment.setDoubt(response.getDoubt());       // doubt_id still required (NOT NULL)
-            attachment.setResponse(response);               // response_id set → marks as response attachment
-            attachment.setFileName(file.getOriginalFilename());
-            attachment.setFileData(fileBytes);              // Store as BLOB
-            attachment.setFileType(file.getContentType());
-            attachment.setFileSizeKb(file.getSize() / 1024);
-            attachment.setBase64Data(base64Data);           // Store base64 for frontend
-            attachment.setUploadedByStudent(false);         // Uploaded by teacher
+        DoubtAttachment attachment = new DoubtAttachment();
+        attachment.setDoubt(response.getDoubt());       // doubt_id still required (NOT NULL)
+        attachment.setResponse(response);               // response_id set → marks as response attachment
+        attachment.setFileUrl(url);
+        attachment.setFileName(file.getOriginalFilename());
+        attachment.setFileType(file.getContentType());
+        attachment.setFileSizeKb(file.getSize() / 1024);
 
-            DoubtAttachment saved = attachmentRepository.save(attachment);
+        DoubtAttachment saved = attachmentRepository.save(attachment);
 
-            return AttachmentDTO.builder()
-                    .id(saved.getId())
-                    .doubtId(saved.getDoubt().getId())
-                    .responseId(saved.getResponse().getId())
-                    .fileName(saved.getFileName())
-                    .fileType(saved.getFileType())
-                    .fileSizeKb(saved.getFileSizeKb())
-                    .base64Data(saved.getBase64Data())      // Use base64Data instead of fileUrl
-                    .createdAt(saved.getCreatedAt())
-                    .build();
-        } catch (Exception e) {
-            log.error("Failed to store attachment", e);
-            throw new RuntimeException("Could not store file: " + e.getMessage());
-        }
+        return AttachmentDTO.builder()
+                .id(saved.getId())
+                .doubtId(saved.getDoubt().getId())
+                .responseId(saved.getResponse().getId())
+                .fileName(saved.getFileName())
+                .fileUrl(saved.getFileUrl())
+                .fileType(saved.getFileType())
+                .fileSizeKb(saved.getFileSizeKb())
+                .createdAt(saved.getCreatedAt())
+                .build();
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -136,10 +135,6 @@ public class DoubtResponseService {
                 TeacherDTO teacher = teacherService.getTeacherById(r.getResponderId());
                 responderName = teacher.getFullName();
                 responderImage = teacher.getProfileImageUrl();
-            } else {
-                StudentDTO student = studentService.getStudentById(r.getResponderId());
-                responderName = student.getFullName();
-                responderImage = student.getProfileImageUrl();
             }
         } catch (Exception ignored) {}
 
@@ -150,9 +145,9 @@ public class DoubtResponseService {
                         .doubtId(a.getDoubt().getId())
                         .responseId(a.getResponse().getId())
                         .fileName(a.getFileName())
+                        .fileUrl(a.getFileUrl())
                         .fileType(a.getFileType())
                         .fileSizeKb(a.getFileSizeKb())
-                        .base64Data(a.getBase64Data())  // Use base64Data instead of fileUrl
                         .createdAt(a.getCreatedAt())
                         .build()).collect(Collectors.toList());
 

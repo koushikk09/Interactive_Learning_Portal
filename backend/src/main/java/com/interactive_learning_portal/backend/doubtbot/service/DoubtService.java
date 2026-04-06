@@ -1,28 +1,38 @@
+/** Author name: Emireddy Roshini
+ * Service layer for managing doubts/questions submitted by students and
+ * their associated operations.
+ *
+ * Responsibilities:
+ * - Creating and managing doubts submitted by students.
+ * - Attaching files to doubts (question attachments) and responses.
+ * - Reading doubts for students and teachers with support for
+ *   filtering by subject, subject name, and status.
+ * - Managing access control based on student purchases/subscriptions.
+ * - Resolving doubts and marking them as resolved with timestamps.
+ * - Fetching distinct student lists and subject lists for teachers.
+ * - Counting unread teacher responses for notification badges.
+ * - Scheduled cleanup of resolved doubts older than a specified period.
+ */
 package com.interactive_learning_portal.backend.doubtbot.service;
 
 import com.interactive_learning_portal.backend.authnotes.dto.StudentDTO;
-import com.interactive_learning_portal.backend.authnotes.dto.TeacherDTO;
 import com.interactive_learning_portal.backend.authnotes.service.StudentService;
-import com.interactive_learning_portal.backend.authnotes.service.TeacherService;
-import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
-import com.interactive_learning_portal.backend.coursemanagement.repository.CourseRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import com.interactive_learning_portal.backend.doubtbot.dto.*;
 import com.interactive_learning_portal.backend.doubtbot.entity.*;
 import com.interactive_learning_portal.backend.doubtbot.repository.*;
+import com.interactive_learning_portal.backend.payment.repository.StudentPurchaseRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.data.domain.Pageable;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -34,191 +44,58 @@ public class DoubtService {
     private final DoubtRepository doubtRepository;
     private final DoubtAttachmentRepository attachmentRepository;
     private final DoubtResponseRepository responseRepository;
+    private final StudentPurchaseRepository purchaseRepository;
     private final SubjectRepository subjectRepository;
-    private final CourseRepository courseRepository;
     private final StudentService studentService;
-    private final TeacherService teacherService;
-
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
+    private final FileStorageService fileStorageService;
 
     // ═══════════════════════════════════════════════════════════
-    // STUDENT: Get Enrolled Courses
+    // PRIVATE HELPERS — purchase access
     // ═══════════════════════════════════════════════════════════
 
-    @Transactional(readOnly = true)
-    public List<CourseDropdownDTO> getStudentCourses(Long studentId) {
-        List<Course> courses = courseRepository.findActiveCoursesByStudentId(studentId);
-
-        return courses.stream().map(course -> {
-            List<Subject> subjects = getSubjectsForCourse(course);
-            List<SubjectDropdownDTO> subjectDTOs = subjects.stream()
-                    .map(subject -> SubjectDropdownDTO.builder()
-                            .subjectId(subject.getId())
-                            .subjectName(subject.getName())
-                            .subjectIds(List.of(subject.getId()))
-                            .unreadCount(0L)
-                            .build())
-                    .collect(Collectors.toList());
-
-            return CourseDropdownDTO.builder()
-                    .courseId(course.getId())
-                    .courseTitle(course.getTitle())
-                    .courseType(course.getSubject() == null ? "BUNDLE" : "DIRECT")
-                    .subjects(subjectDTOs)
-                    .build();
-        }).collect(Collectors.toList());
+    private List<Long> getAccessibleSubjectIds(Long studentId) {
+        List<Long> ids = new ArrayList<>();
+        ids.addAll(purchaseRepository.findDirectSubjectIdsByStudentId(studentId));
+        ids.addAll(purchaseRepository.findBundleSubjectIdsByStudentId(studentId));
+        return ids.stream().distinct().collect(Collectors.toList());
     }
 
-    private List<Subject> getSubjectsForCourse(Course course) {
-        if (course.getSubject() != null) {
-            // Direct course with single subject
-            return List.of(course.getSubject());
-        } else {
-            // Bundle course - get subjects from included courses
-            List<Course> childCourses = courseRepository.findBundleCoursesByChildCourse(course.getId());
-            return childCourses.stream()
-                    .map(Course::getSubject)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .collect(Collectors.toList());
+    private boolean hasAccessToSubject(Long studentId, Long subjectId) {
+        return purchaseRepository.hasDirectAccessToSubject(studentId, subjectId) > 0
+                || purchaseRepository.hasBundleAccessToSubject(studentId, subjectId) > 0;
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // OWNERSHIP CHECK
+    // Throws 403 if the doubt does not belong to the given student.
+    // Called by the controller before allowing attachment uploads.
+    // ═══════════════════════════════════════════════════════════
+
+    public void verifyDoubtOwnership(Long doubtId, Long studentId) {
+        Doubt doubt = doubtRepository.findById(doubtId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Doubt not found: " + doubtId));
+
+        if (!doubt.getStudentId().equals(studentId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "You do not own this doubt");
         }
     }
 
     // ═══════════════════════════════════════════════════════════
-    // TEACHER: Get Assigned Courses
-    // ═══════════════════════════════════════════════════════════
-
-    @Transactional(readOnly = true)
-    public List<CourseDropdownDTO> getTeacherCourses(Long teacherId) {
-        List<Course> courses = courseRepository.findActiveCoursesByTeacherId(teacherId);
-
-        return courses.stream().map(course -> {
-            List<Subject> subjects = getSubjectsForCourse(course);
-            List<SubjectDropdownDTO> subjectDTOs = subjects.stream()
-                    .map(subject -> SubjectDropdownDTO.builder()
-                            .subjectId(subject.getId())
-                            .subjectName(subject.getName())
-                            .subjectIds(List.of(subject.getId()))
-                            .unreadCount(0L)
-                            .build())
-                    .collect(Collectors.toList());
-
-            return CourseDropdownDTO.builder()
-                    .courseId(course.getId())
-                    .courseTitle(course.getTitle())
-                    .courseType(course.getSubject() == null ? "BUNDLE" : "DIRECT")
-                    .subjects(subjectDTOs)
-                    .build();
-        }).collect(Collectors.toList());
-    }
-
-    // ═══════════════════════════════════════════════════════════
-    // STUDENT: Get Doubts with Filters
-    // ═══════════════════════════════════════════════════════════
-
-    @Transactional(readOnly = true)
-    public Page<DoubtDTO> getStudentDoubts(Long studentId, DoubtSearchDTO searchDTO) {
-        Pageable pageable = PageRequest.of(
-                searchDTO.getPage() != null ? searchDTO.getPage() : 0,
-                searchDTO.getSize() != null ? searchDTO.getSize() : 10,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
-
-        LocalDateTime dateFrom = parseDate(searchDTO.getDateFrom());
-        LocalDateTime dateTo = parseDate(searchDTO.getDateTo());
-
-        Doubt.DoubtStatus status = null;
-        if (searchDTO.getStatus() != null && !searchDTO.getStatus().isEmpty()) {
-            status = Doubt.DoubtStatus.valueOf(searchDTO.getStatus().toUpperCase());
-        }
-
-        Page<Doubt> doubtPage = doubtRepository.searchDoubts(
-                studentId, null, searchDTO.getCourseId(), searchDTO.getSubjectId(),
-                status, searchDTO.getSearchTerm(), dateFrom, dateTo, pageable);
-
-        return doubtPage.map(doubt -> toDTO(doubt, false));
-    }
-
-    // ═══════════════════════════════════════════════════════════
-    // TEACHER: Get Doubts with Filters
-    // ═══════════════════════════════════════════════════════════
-
-    @Transactional(readOnly = true)
-    public Page<DoubtDTO> getTeacherDoubts(Long teacherId, DoubtSearchDTO searchDTO) {
-        Pageable pageable = PageRequest.of(
-                searchDTO.getPage() != null ? searchDTO.getPage() : 0,
-                searchDTO.getSize() != null ? searchDTO.getSize() : 10,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
-
-        LocalDateTime dateFrom = parseDate(searchDTO.getDateFrom());
-        LocalDateTime dateTo = parseDate(searchDTO.getDateTo());
-
-        Doubt.DoubtStatus status = null;
-        if (searchDTO.getStatus() != null && !searchDTO.getStatus().isEmpty()) {
-            status = Doubt.DoubtStatus.valueOf(searchDTO.getStatus().toUpperCase());
-        }
-
-        Page<Doubt> doubtPage = doubtRepository.searchDoubts(
-                null, teacherId, searchDTO.getCourseId(), searchDTO.getSubjectId(),
-                status, searchDTO.getSearchTerm(), dateFrom, dateTo, pageable);
-
-        return doubtPage.map(doubt -> toDTO(doubt, false));
-    }
-
-    // ═══════════════════════════════════════════════════════════
-    // LIVE SEARCH (Dynamic without Enter key)
-    // ═══════════════════════════════════════════════════════════
-
-    // In DoubtService.java, update the liveSearch method:
-
-    @Transactional(readOnly = true)
-    public List<DoubtSearchSuggestionDTO> liveSearch(Long userId, String role, String searchTerm) {
-        if (searchTerm == null || searchTerm.trim().isEmpty()) {
-            return List.of();
-        }
-
-        List<Object[]> results;
-        if ("TEACHER".equals(role)) {
-            TeacherDTO teacher = teacherService.getTeacherByUserId(userId);
-            // Add Pageable.ofSize(10) for the fourth parameter
-            results = doubtRepository.searchByTitle(null, teacher.getId(), searchTerm, Pageable.ofSize(10));
-        } else {
-            StudentDTO student = studentService.getStudentByUserId(userId);
-            // Add Pageable.ofSize(10) for the fourth parameter
-            results = doubtRepository.searchByTitle(student.getId(), null, searchTerm, Pageable.ofSize(10));
-        }
-
-        return results.stream()
-                .map(row -> DoubtSearchSuggestionDTO.builder()
-                        .doubtId(((Number) row[0]).longValue())
-                        .title((String) row[1])
-                        .createdAt(row[2] != null ? ((LocalDateTime) row[2]).format(DATE_FORMATTER) : "")
-                        .build())
-                .limit(5)
-                .collect(Collectors.toList());
-    }
-
-    // ═══════════════════════════════════════════════════════════
-    // CREATE DOUBT
+    // CREATE — DOUBT
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
     public DoubtDTO createDoubt(CreateDoubtRequest req) {
-        // Get course details
-        Course course = courseRepository.findById(req.getCourseId())
-                .orElseThrow(() -> new RuntimeException("Course not found: " + req.getCourseId()));
 
-        // Get teacher ID from course
-        Long teacherId = null;
-        if (course.getTeacher() != null) {
-            teacherId = course.getTeacher().getId();
+        boolean hasAccess = hasAccessToSubject(req.getStudentId(), req.getSubjectId());
+        if (!hasAccess) {
+            throw new RuntimeException("You do not have an active subscription for this subject.");
         }
 
         Doubt doubt = new Doubt();
         doubt.setStudentId(req.getStudentId());
-        doubt.setTeacherId(teacherId); // Assign to course teacher
-        doubt.setCourseId(req.getCourseId());
         doubt.setSubjectId(req.getSubjectId());
         doubt.setChapterId(req.getChapterId());
         doubt.setTopicId(req.getTopicId());
@@ -226,74 +103,175 @@ public class DoubtService {
         doubt.setQuestionText(req.getQuestionText());
 
         Doubt saved = doubtRepository.save(doubt);
-        log.info("Doubt created: id={} student={} teacher={}", saved.getId(), saved.getStudentId(), teacherId);
+        log.info("Doubt created: id={} student={}", saved.getId(), saved.getStudentId());
 
         return toDTO(saved, false);
     }
 
     // ═══════════════════════════════════════════════════════════
-    // ADD ATTACHMENT (Store as Base64)
+    // CREATE — DOUBT ATTACHMENT (question attachment, response=null)
+    // Ownership is verified in the controller BEFORE this is called.
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
     public AttachmentDTO addAttachmentToDoubt(Long doubtId, MultipartFile file) {
+
         Doubt doubt = doubtRepository.findById(doubtId)
                 .orElseThrow(() -> new RuntimeException("Doubt not found: " + doubtId));
 
-        try {
-            byte[] fileBytes = file.getBytes();
-            String base64Data = Base64.getEncoder().encodeToString(fileBytes);
+        // storeFile() now returns "/api/files/<uuid>.ext" — usable directly by frontend
+        String url = fileStorageService.storeFile(file);
 
-            DoubtAttachment attachment = new DoubtAttachment();
-            attachment.setDoubt(doubt);
-            attachment.setResponse(null);
-            attachment.setFileName(file.getOriginalFilename());
-            attachment.setFileData(fileBytes);
-            attachment.setFileType(file.getContentType());
-            attachment.setFileSizeKb(file.getSize() / 1024);
-            attachment.setBase64Data(base64Data);
-            attachment.setUploadedByStudent(true);
+        DoubtAttachment attachment = new DoubtAttachment();
+        attachment.setDoubt(doubt);
+        attachment.setResponse(null);           // null = question attachment
+        attachment.setFileUrl(url);
+        attachment.setFileName(file.getOriginalFilename());
+        attachment.setFileType(file.getContentType());
+        attachment.setFileSizeKb(file.getSize() / 1024);
 
-            DoubtAttachment saved = attachmentRepository.save(attachment);
-
-            return AttachmentDTO.builder()
-                    .id(saved.getId())
-                    .doubtId(saved.getDoubt().getId())
-                    .fileName(saved.getFileName())
-                    .fileType(saved.getFileType())
-                    .fileSizeKb(saved.getFileSizeKb())
-                    .base64Data(saved.getBase64Data())
-                    .createdAt(saved.getCreatedAt())
-                    .build();
-
-        } catch (Exception e) {
-            log.error("Failed to store attachment", e);
-            throw new RuntimeException("Could not store file: " + e.getMessage());
-        }
+        return toAttachmentDTO(attachmentRepository.save(attachment));
     }
 
     // ═══════════════════════════════════════════════════════════
-    // GET SINGLE DOUBT (with responses and attachments)
+    // READ — STUDENT
+    // ═══════════════════════════════════════════════════════════
+
+    @Transactional(readOnly = true)
+    public List<DoubtDTO> getDoubtsByStudent(Long studentId) {
+        return doubtRepository.findByStudentIdOrderByCreatedAtDesc(studentId)
+                .stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoubtDTO> getDoubtsByStudentAndSubject(Long studentId, Long subjectId) {
+        return doubtRepository.findByStudentIdAndSubjectIdOrderByCreatedAtDesc(studentId, subjectId)
+                .stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoubtDTO> getDoubtsByStudentAndSubjectName(Long studentId, String subjectName) {
+        List<Long> subjectIds = subjectRepository.findByName(subjectName)
+                .stream().map(Subject::getId).collect(Collectors.toList());
+
+        if (subjectIds.isEmpty()) return List.of();
+
+        return doubtRepository.findByStudentIdAndSubjectIdIn(studentId, subjectIds)
+                .stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
+    }
+
+    // GET /api/doubts/my/accessible-subjects
+    @Transactional(readOnly = true)
+    public List<SubjectWithUnreadDTO> getStudentAccessibleSubjectsWithUnread(Long studentId) {
+
+        List<Long> subjectIds = getAccessibleSubjectIds(studentId);
+
+        return subjectIds.stream().map(subjectId -> {
+            Subject subject = subjectRepository.findById(subjectId).orElse(null);
+            if (subject == null) return null;
+
+            Long unread = doubtRepository.countUnreadTeacherResponsesByStudentAndSubjects(
+                    studentId, List.of(subjectId));
+
+            return SubjectWithUnreadDTO.builder()
+                    .subjectId(subjectId)
+                    .subjectName(subject.getName())
+                    .unreadCount(unread != null ? unread : 0L)
+                    .build();
+        }).filter(Objects::nonNull).collect(Collectors.toList());
+    }
+
+    // GET /api/doubts/my/subject-dropdown
+    @Transactional(readOnly = true)
+    public List<SubjectDropdownDTO> getStudentSubjectDropdown(Long studentId) {
+
+        List<Long> accessibleIds = getAccessibleSubjectIds(studentId);
+        if (accessibleIds.isEmpty()) return List.of();
+
+        Map<String, List<Long>> nameToIds = new LinkedHashMap<>();
+        for (Long subjectId : accessibleIds) {
+            subjectRepository.findById(subjectId).ifPresent(subject ->
+                    nameToIds.computeIfAbsent(subject.getName(), k -> new ArrayList<>()).add(subjectId)
+            );
+        }
+
+        return nameToIds.entrySet().stream().map(entry -> {
+            String name    = entry.getKey();
+            List<Long> ids = entry.getValue();
+            Long unread    = doubtRepository.countUnreadTeacherResponsesByStudentAndSubjects(studentId, ids);
+
+            return SubjectDropdownDTO.builder()
+                    .subjectName(name)
+                    .subjectIds(ids)
+                    .unreadCount(unread != null ? unread : 0L)
+                    .build();
+        }).collect(Collectors.toList());
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // READ — TEACHER
+    // ═══════════════════════════════════════════════════════════
+
+    @Transactional(readOnly = true)
+    public List<String> getDistinctSubjectNamesForTeacher() {
+        return subjectRepository.findAll().stream()
+                .map(Subject::getName).distinct().sorted().collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoubtDTO> getDoubtsBySubjectName(String subjectName, Doubt.DoubtStatus status) {
+        List<Long> subjectIds = subjectRepository.findByName(subjectName)
+                .stream().map(Subject::getId).collect(Collectors.toList());
+
+        if (subjectIds.isEmpty()) return List.of();
+
+        List<Doubt> doubts = (status == null)
+                ? doubtRepository.findBySubjectIdInOrderByCreatedAtDesc(subjectIds)
+                : doubtRepository.findBySubjectIdInAndStatusOrderByCreatedAtDesc(subjectIds, status);
+
+        return doubts.stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoubtDTO> getDoubtsBySubjectId(Long subjectId, Doubt.DoubtStatus status) {
+        List<Doubt> doubts = (status == null)
+                ? doubtRepository.findBySubjectIdOrderByCreatedAtDesc(subjectId)
+                : doubtRepository.findBySubjectIdAndStatusOrderByCreatedAtDesc(subjectId, status);
+
+        return doubts.stream().map(d -> toDTO(d, false)).collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentDTO> getStudentsBySubjectName(String subjectName) {
+        List<Long> subjectIds = subjectRepository.findByName(subjectName)
+                .stream().map(Subject::getId).collect(Collectors.toList());
+
+        return doubtRepository.findDistinctStudentIdsBySubjectIds(subjectIds).stream()
+                .map(id -> {
+                    try { return studentService.getStudentById(id); }
+                    catch (Exception e) { return null; }
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // READ — SINGLE DOUBT
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
-    public DoubtDTO getDoubtById(Long doubtId, String role, Long userId) {
-        Doubt doubt = doubtRepository.findById(doubtId)
+    public DoubtDTO getDoubtById(Long doubtId) {
+        Doubt doubt = doubtRepository.findByIdWithAttachments(doubtId)
                 .orElseThrow(() -> new RuntimeException("Doubt not found: " + doubtId));
 
-        // Mark teacher responses as read for student
-        if ("STUDENT".equals(role)) {
-            int marked = responseRepository.markTeacherResponsesAsRead(doubtId);
-            if (marked > 0) {
-                log.debug("Marked {} teacher responses as read for doubt {}", marked, doubtId);
-            }
-        }
+        int marked = responseRepository.markTeacherResponsesAsRead(doubtId);
+        if (marked > 0) log.debug("Marked {} teacher responses as read for doubt {}", marked, doubtId);
 
         return toDTO(doubt, true);
     }
 
     // ═══════════════════════════════════════════════════════════
-    // RESOLVE DOUBT (with 7-day auto-delete)
+    // RESOLVE
     // ═══════════════════════════════════════════════════════════
 
     @Transactional
@@ -305,160 +283,116 @@ public class DoubtService {
         doubt.setResolvedAt(LocalDateTime.now());
         doubt.setStatus(Doubt.DoubtStatus.RESOLVED);
 
-        Doubt saved = doubtRepository.save(doubt);
-        log.info("Doubt resolved: id={} will be deleted after 7 days", saved.getId());
-
-        return toDTO(saved, false);
+        return toDTO(doubtRepository.save(doubt), false);
     }
 
     // ═══════════════════════════════════════════════════════════
-    // AUTO-DELETE SCHEDULER (Run daily at 2 AM)
+    // SCHEDULER
     // ═══════════════════════════════════════════════════════════
 
+    @Scheduled(cron = "0 0 2 * * *")
     @Transactional
-    public int deleteOldResolvedDoubts() {
+    public void deleteOldResolvedDoubts() {
         LocalDateTime cutoff = LocalDateTime.now().minusDays(7);
-        int deletedCount = doubtRepository.deleteResolvedBefore(cutoff);
-        if (deletedCount > 0) {
-            log.info("Auto-deleted {} resolved doubts older than 7 days", deletedCount);
-        }
-        return deletedCount;
-    }
-
-    // ═══════════════════════════════════════════════════════════
-    // HELPER METHODS
-    // ═══════════════════════════════════════════════════════════
-
-    private LocalDateTime parseDate(String dateStr) {
-        if (dateStr == null || dateStr.isEmpty()) return null;
-        try {
-            return LocalDateTime.parse(dateStr + "T00:00:00");
-        } catch (Exception e) {
-            return null;
+        List<Doubt> old = doubtRepository.findResolvedBefore(cutoff);
+        if (!old.isEmpty()) {
+            doubtRepository.deleteAll(old);
+            log.info("Auto-deleted {} resolved doubts older than 7 days", old.size());
         }
     }
 
-    private DoubtDTO toDTO(Doubt doubt, boolean includeResponses) {
-        // Get student details
-        StudentDTO student = null;
+    // ═══════════════════════════════════════════════════════════
+    // CONVERTERS
+    // ═══════════════════════════════════════════════════════════
+
+    private DoubtDTO toDTO(Doubt d, boolean includeResponses) {
+
+        String studentName = "", studentImage = "";
         try {
-            student = studentService.getStudentById(doubt.getStudentId());
-        } catch (Exception e) {
-            log.warn("Student not found: {}", doubt.getStudentId());
-        }
+            StudentDTO student = studentService.getStudentById(d.getStudentId());
+            studentName  = student.getFullName();
+            studentImage = student.getProfileImageUrl();
+        } catch (Exception ignored) {}
 
-        // Get teacher details
-        TeacherDTO teacher = null;
-        if (doubt.getTeacherId() != null) {
-            try {
-                teacher = teacherService.getTeacherById(doubt.getTeacherId());
-            } catch (Exception e) {
-                log.warn("Teacher not found: {}", doubt.getTeacherId());
-            }
-        }
+        String subjectName = subjectRepository.findById(d.getSubjectId())
+                .map(Subject::getName).orElse("");
 
-        // Get subject details
-        Subject subject = subjectRepository.findById(doubt.getSubjectId()).orElse(null);
+        List<AttachmentDTO> attachmentDTOs = attachmentRepository
+                .findByDoubtIdAndResponseIsNull(d.getId())
+                .stream().map(this::toAttachmentDTO).collect(Collectors.toList());
 
-        // Get course details
-        Course course = null;
-        if (doubt.getCourseId() != null) {
-            course = courseRepository.findById(doubt.getCourseId()).orElse(null);
-        }
-
-        // Get attachments
-        List<AttachmentDTO> attachments = attachmentRepository
-                .findByDoubtIdAndResponseIsNull(doubt.getId())
-                .stream()
-                .map(this::toAttachmentDTO)
-                .collect(Collectors.toList());
-
-        // Get responses if requested
         List<DoubtResponseDTO> responseDTOs = null;
         if (includeResponses) {
-            List<DoubtResponse> responses = responseRepository.findByDoubtIdWithAttachments(doubt.getId());
+            List<DoubtResponse> responses = responseRepository.findByDoubtIdWithAttachments(d.getId());
             responseDTOs = responses.stream().map(this::toResponseDTO).collect(Collectors.toList());
         }
 
         return DoubtDTO.builder()
-                .id(doubt.getId())
-                .studentId(doubt.getStudentId())
-                .studentName(student != null ? student.getFullName() : "")
-                .studentImageUrl(student != null ? student.getProfileImageUrl() : "")
-                .teacherId(doubt.getTeacherId())
-                .teacherName(teacher != null ? teacher.getFullName() : "")
-                .subjectId(doubt.getSubjectId())
-                .subjectName(subject != null ? subject.getName() : "")
-                .courseId(doubt.getCourseId())
-                .courseTitle(course != null ? course.getTitle() : "")
-                .chapterId(doubt.getChapterId())
-                .topicId(doubt.getTopicId())
-                .title(doubt.getTitle())
-                .questionText(doubt.getQuestionText())
-                .status(doubt.getStatus())
-                .resolved(doubt.getResolved())
-                .resolvedAt(doubt.getResolvedAt())
-                .attachments(attachments)
+                .id(d.getId())
+                .studentId(d.getStudentId())
+                .studentName(studentName)
+                .studentImageUrl(studentImage)
+                .subjectId(d.getSubjectId())
+                .subjectName(subjectName)
+                .chapterId(d.getChapterId())
+                .topicId(d.getTopicId())
+                .title(d.getTitle())
+                .questionText(d.getQuestionText())
+                .status(d.getStatus())
+                .resolved(d.getResolved())
+                .resolvedAt(d.getResolvedAt())
+                .attachments(attachmentDTOs)
                 .responses(responseDTOs)
-                .createdAt(doubt.getCreatedAt())
-                .updatedAt(doubt.getUpdatedAt())
-                .formattedCreatedDate(doubt.getCreatedAt() != null ?
-                        doubt.getCreatedAt().format(DATE_FORMATTER) : "")
+                .createdAt(d.getCreatedAt())
+                .updatedAt(d.getUpdatedAt())
                 .build();
     }
 
-    private DoubtResponseDTO toResponseDTO(DoubtResponse response) {
-        String responderName = "";
-        String responderImage = "";
+    private DoubtResponseDTO toResponseDTO(DoubtResponse r) {
 
-        if (response.getResponderRole() == DoubtResponse.ResponderRole.STUDENT) {
-            try {
-                StudentDTO student = studentService.getStudentById(response.getResponderId());
-                responderName = student.getFullName();
-                responderImage = student.getProfileImageUrl();
-            } catch (Exception ignored) {}
-        } else {
-            try {
-                TeacherDTO teacher = teacherService.getTeacherById(response.getResponderId());
-                responderName = teacher.getFullName();
-                responderImage = teacher.getProfileImageUrl();
-            } catch (Exception ignored) {}
-        }
+        String responderName = "", responderImage = "";
+        try {
+            if (r.getResponderRole() == DoubtResponse.ResponderRole.STUDENT) {
+                StudentDTO s = studentService.getStudentById(r.getResponderId());
+                responderName  = s.getFullName();
+                responderImage = s.getProfileImageUrl();
+            } else {
+                responderName = "Teacher";
+            }
+        } catch (Exception ignored) {}
 
-        List<AttachmentDTO> attachments = attachmentRepository
-                .findByResponseId(response.getId())
-                .stream()
-                .map(this::toAttachmentDTO)
-                .collect(Collectors.toList());
+        List<AttachmentDTO> attachmentDTOs = attachmentRepository
+                .findByResponseId(r.getId())
+                .stream().map(this::toAttachmentDTO).collect(Collectors.toList());
 
         return DoubtResponseDTO.builder()
-                .id(response.getId())
-                .doubtId(response.getDoubt().getId())
-                .responderId(response.getResponderId())
-                .responderRole(response.getResponderRole())
+                .id(r.getId())
+                .doubtId(r.getDoubt().getId())
+                .responderId(r.getResponderId())
+                .responderRole(r.getResponderRole())
                 .responderName(responderName)
                 .responderImageUrl(responderImage)
-                .responseText(response.getResponseText())
-                .relatedVideoId(response.getRelatedVideoId())
-                .relatedTopicId(response.getRelatedTopicId())
-                .isHelpful(response.getIsHelpful())
-                .isRead(response.getIsRead())
-                .attachments(attachments)
-                .createdAt(response.getCreatedAt())
-                .updatedAt(response.getUpdatedAt())
+                .responseText(r.getResponseText())
+                .relatedVideoId(r.getRelatedVideoId())
+                .relatedTopicId(r.getRelatedTopicId())
+                .isHelpful(r.getIsHelpful())
+                .isRead(r.getIsRead())
+                .attachments(attachmentDTOs)
+                .createdAt(r.getCreatedAt())
+                .updatedAt(r.getUpdatedAt())
                 .build();
     }
 
-    private AttachmentDTO toAttachmentDTO(DoubtAttachment attachment) {
+    private AttachmentDTO toAttachmentDTO(DoubtAttachment a) {
         return AttachmentDTO.builder()
-                .id(attachment.getId())
-                .doubtId(attachment.getDoubt() != null ? attachment.getDoubt().getId() : null)
-                .responseId(attachment.getResponse() != null ? attachment.getResponse().getId() : null)
-                .fileName(attachment.getFileName())
-                .fileType(attachment.getFileType())
-                .fileSizeKb(attachment.getFileSizeKb())
-                .base64Data(attachment.getBase64Data())
-                .createdAt(attachment.getCreatedAt())
+                .id(a.getId())
+                .doubtId(a.getDoubt() != null ? a.getDoubt().getId() : null)
+                .responseId(a.getResponse() != null ? a.getResponse().getId() : null)
+                .fileName(a.getFileName())
+                .fileUrl(a.getFileUrl())
+                .fileType(a.getFileType())
+                .fileSizeKb(a.getFileSizeKb())
+                .createdAt(a.getCreatedAt())
                 .build();
     }
 }

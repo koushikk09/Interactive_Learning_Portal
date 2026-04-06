@@ -1,3 +1,6 @@
+/** Author name: Emireddy Roshini
+ * Entity representing a doubt/question submitted by a student.
+ */
 package com.interactive_learning_portal.backend.doubtbot.entity;
 
 import jakarta.persistence.*;
@@ -18,17 +21,13 @@ public class Doubt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Plain Long FK — resolved via StudentService (no cross-module JPA)
     @Column(name = "student_id", nullable = false)
     private Long studentId;
 
-    @Column(name = "teacher_id")
-    private Long teacherId;  // Store teacher ID directly for performance
-
+    // Plain Long FK — resolved via SubjectService (no cross-module JPA)
     @Column(name = "subject_id", nullable = false)
     private Long subjectId;
-
-    @Column(name = "course_id")
-    private Long courseId;  // Store course ID for filtering
 
     @Column(name = "chapter_id")
     private Long chapterId;
@@ -36,7 +35,7 @@ public class Doubt {
     @Column(name = "topic_id")
     private Long topicId;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 300)
     private String title;
 
     @Column(name = "question_text", columnDefinition = "TEXT", nullable = false)
@@ -45,9 +44,6 @@ public class Doubt {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DoubtStatus status = DoubtStatus.OPEN;
-
-    @Column(name = "is_active")
-    private Boolean isActive = true;
 
     @Column(nullable = false)
     private Boolean resolved = false;

@@ -9,11 +9,11 @@ export const ADMIN_ROUTES: Routes = [
     component: AdminCourseListComponent
   },
   {
-    path: 'courses/create',
+    path: 'create',
     component: CreateCourseComponent
   },
   {
-    path: 'courses/combo',
+    path: 'combo',
     component: ComboCourseListComponent
   }
 ];

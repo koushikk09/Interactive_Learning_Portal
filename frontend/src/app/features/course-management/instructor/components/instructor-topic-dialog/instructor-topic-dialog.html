@@ -1,0 +1,15 @@
+<app-modal [isOpen]="isOpen" [title]="topic ? 'Edit Topic' : 'Add Topic'" (close)="close.emit()">
+
+  <form [formGroup]="form" class="space-y-3">
+
+    <input formControlName="name" class="w-full border p-2 rounded" placeholder="Topic Name" />
+    <input type="number" formControlName="displayOrder" class="w-full border p-2 rounded" />
+
+    <div class="flex justify-end gap-2">
+      <button type="button" (click)="close.emit()" class="border px-3 py-1 rounded">Cancel</button>
+      <button type="button" (click)="submit()" class="bg-blue-600 text-white px-3 py-1 rounded">Save</button>
+    </div>
+
+  </form>
+
+</app-modal>

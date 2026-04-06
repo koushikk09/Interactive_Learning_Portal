@@ -64,11 +64,11 @@
     </p>
 
     <!-- GRID -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 items-stretch">
+    <div class="max-w-screen-xl mx-auto grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
 
       <div
         *ngFor="let type of courseTypes"
-        class="relative bg-white/90 backdrop-blur rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 hover:scale-105 transition duration-300 border border-gray-200 flex flex-col justify-between group"
+        class="buy-course-card relative bg-white/90 backdrop-blur rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 hover:scale-105 transition duration-300 border border-gray-200 flex flex-col justify-between group h-[540px] min-h-[540px] max-h-[540px] overflow-hidden"
       >
 
         <!-- Glow -->
@@ -76,34 +76,39 @@
 
         <!-- Badge -->
         <div *ngIf="type.name === 'Combo Pack'"
-             class="absolute top-3 right-3 bg-blue-600 text-white text-xs px-3 py-1 rounded-full shadow animate-pulse">
-          Best Value
+             class="absolute top-3 right-3 bg-white text-blue-600 text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
+          ★ Best Value
         </div>
 
         <!-- Content -->
-        <div class="relative z-10">
+        <div class="relative z-10 flex flex-col flex-1 overflow-hidden">
 
-          <div class="w-14 h-14 flex items-center justify-center rounded-full mb-4 text-white text-2xl bg-gradient-to-r from-blue-500 to-blue-700 shadow">
-            📘
+          <!-- Icon Section -->
+          <div class="flex justify-center py-6 flex-shrink-0">
+            <div class="w-16 h-16 flex items-center justify-center rounded-full text-white text-4xl bg-gradient-to-r from-blue-500 to-blue-700 shadow-lg">
+              📘
+            </div>
           </div>
 
-          <h3 class="text-lg font-bold text-gray-800 mb-3 group-hover:text-blue-600 transition">
+          <!-- Title -->
+          <h3 class="text-xl font-bold text-gray-800 mb-4 text-center line-clamp-1 group-hover:text-blue-600 transition">
             {{ type.name }}
           </h3>
 
-          <div class="mb-5 space-y-2">
+          <!-- Features List -->
+          <div class="mb-4 space-y-2 overflow-y-auto flex-1 pr-2">
 
             <div *ngFor="let point of type.desc"
-                 class="text-sm flex items-start gap-2"
+                 class="text-xs flex items-start gap-2"
                  [ngClass]="{
-                   'bg-blue-50 border border-blue-200 p-2 rounded-lg font-medium text-blue-700': point.includes('Live classes'),
+                   'bg-blue-100 border border-blue-300 p-2 rounded-lg font-semibold text-blue-700': point.includes('Live classes'),
                    'text-gray-600': !point.includes('Live classes')
                  }">
 
-              <span *ngIf="!point.includes('Live classes')" class="text-blue-500 mt-1">✔</span>
-              <span *ngIf="point.includes('Live classes')" class="mt-1">🎓</span>
+              <span *ngIf="!point.includes('Live classes')" class="text-blue-500 font-bold mt-0.5">✔</span>
+              <span *ngIf="point.includes('Live classes')" class="mt-0.5">🎓</span>
 
-              <span>{{ point }}</span>
+              <span class="line-clamp-2">{{ point }}</span>
             </div>
 
           </div>
@@ -113,7 +118,7 @@
         <!-- Button -->
         <button
           (click)="explore(type.id)"
-          class="relative z-10 w-full py-2 rounded-lg bg-gradient-to-r from-blue-500 to-blue-700 text-white font-medium hover:opacity-90 transition mt-auto shadow"
+          class="relative z-10 w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold hover:opacity-90 transition mt-auto shadow-md"
         >
           Explore →
         </button>

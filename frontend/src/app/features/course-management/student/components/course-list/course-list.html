@@ -39,16 +39,16 @@
 
   <!-- ✅ COURSE GRID -->
   <div *ngIf="!loading() && courses().length > 0" 
-       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+       class="max-w-screen-xl mx-auto grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
 
     <div *ngFor="let course of courses()"
-         class="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-2 hover:scale-105 transition duration-300 border-l-4 border-blue-500">
+         class="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-2 hover:scale-105 transition duration-300 border-l-4 border-blue-500 flex flex-col h-[540px] min-h-[540px] max-h-[540px] overflow-hidden">
 
       <!-- Top Gradient -->
       <div class="h-2 w-full bg-gradient-to-r from-blue-500 via-sky-400 to-blue-600"></div>
 
       <!-- Thumbnail -->
-      <div class="h-44 w-full relative">
+      <div class="h-64 w-full relative flex-shrink-0">
 
         <img *ngIf="course.thumbnailUrl; else fallbackHeader"
              [src]="course.thumbnailUrl"
@@ -57,47 +57,52 @@
 
         <!-- Fallback -->
         <ng-template #fallbackHeader>
-          <div class="w-full h-full flex items-center justify-center text-white text-lg font-bold"
+          <div class="w-full h-full flex items-center justify-center text-white text-xl font-bold"
                [ngClass]="[
                  'bg-gradient-to-r from-blue-500 to-blue-700',
                  'bg-gradient-to-r from-sky-500 to-blue-600',
                  'bg-gradient-to-r from-blue-400 to-indigo-600',
                  'bg-gradient-to-r from-cyan-500 to-blue-700'
                ][course.id % 4]">
-            {{ course.title }}
+            <div class="flex flex-col items-center gap-2">
+              <svg class="w-8 h-8 text-white opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              <span class="text-sm">{{ course.title | slice:0:20 }}</span>
+            </div>
           </div>
         </ng-template>
 
         <!-- Price Badge -->
-        <div class="absolute top-3 right-3 bg-blue-600 text-white text-xs px-3 py-1 rounded-full shadow">
+        <div class="absolute top-3 right-3 bg-white text-blue-600 text-sm font-bold px-4 py-1.5 rounded-full shadow-lg">
           ₹{{ course.price }}
         </div>
 
       </div>
 
       <!-- Content -->
-      <div class="p-5 bg-blue-50/30">
+      <div class="course-item-content p-5 bg-white flex flex-col flex-1">
 
-        <h3 class="text-lg font-bold text-blue-800 mb-2">
+        <h3 class="text-lg font-bold text-gray-800 mb-2 line-clamp-2">
           {{ course.title }}
         </h3>
 
-        <p class="text-gray-600 text-sm mb-3">
+        <p class="text-gray-600 text-sm mb-3 line-clamp-1">
           {{ course.subject?.description }}
         </p>
 
         <!-- Info -->
-        <div class="text-sm text-gray-700 space-y-1 mb-4">
-          <p>🎯 Exam: {{ course.exam?.name }}</p>
-          <p>📘 Subject: {{ course.subject?.name || 'All' }}</p>
-          <p>📊 Enrolled: {{ course.enrollmentCount }}</p>
-          <p>⏳ Validity: {{ course.validityDays }} days</p>
+        <div class="text-xs text-gray-700 space-y-1.5 mb-4 overflow-y-auto overflow-x-hidden flex-1">
+          <p class="line-clamp-1">🎯 <span class="font-medium">{{ course.exam?.name }}</span></p>
+          <p class="line-clamp-1">📘 <span class="font-medium">{{ course.subject?.name || 'All' }}</span></p>
+          <p class="line-clamp-1">👥 <span class="font-medium">{{ course.enrollmentCount }} enrolled</span></p>
+          <p class="line-clamp-1">⏳ <span class="font-medium">{{ course.validityDays }} days</span></p>
         </div>
 
         <!-- ✅ Single Correct Button -->
         <button 
           (click)="buyCourse(course)"
-          class="w-full py-2 rounded-lg bg-gradient-to-r from-green-500 to-green-700 text-white font-medium hover:opacity-90 transition">
+          class="w-full py-2.5 rounded-lg bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold hover:opacity-90 transition shadow-md">
           Buy Now →
         </button>
 

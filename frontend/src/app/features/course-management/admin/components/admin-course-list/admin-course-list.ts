@@ -1,4 +1,4 @@
-import {   Component,   OnInit,  signal,  ElementRef,  ViewChild,  HostListener } from '@angular/core';
+import { Component, OnInit, signal, ElementRef, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AdminCourseService } from '../../services/admin-course-service';
 import { Course } from '../../models/admin-course';
@@ -27,13 +27,6 @@ export class AdminCourseListComponent implements OnInit {
   teachers: any[] = [];
   subjectMap: { [key: number]: string } = {};
 
-  courseTypes = [
-    { id: 1, name: 'Video Lectures' },
-    { id: 2, name: 'Worksheets' },
-    { id: 3, name: 'Test Series' },
-    { id: 4, name: 'Combo Plans' }
-  ];
-
   showCreateDropdown = false;
   showCreateDialog = false;
   showComboPage = false;
@@ -43,21 +36,24 @@ export class AdminCourseListComponent implements OnInit {
 
   @ViewChild('dropdownContainer') dropdownContainer!: ElementRef;
 
+  courseTypes = [
+    { id: 1, name: 'Video Lectures' },
+    { id: 2, name: 'Worksheets' },
+    { id: 3, name: 'Test Series' },
+    { id: 4, name: 'Combo Plans' }
+  ];
+
   constructor(private courseService: AdminCourseService) {}
 
   ngOnInit() {
     this.fetchCourses();
 
-    this.courseService.getExams().subscribe((res: any[]) => {
-      this.exams = res;
-    });
-
-    this.courseService.getTeachers().subscribe((res: any[]) => {
-      this.teachers = res;
-    });
+    // preload data (important for fast UI)
+    this.courseService.getExams().subscribe(res => this.exams = res);
+    this.courseService.getTeachers().subscribe(res => this.teachers = res);
   }
 
-  // ================= FETCH COURSES =================
+  // FETCH COURSES
   fetchCourses() {
     const type = this.selectedType();
     this.loading.set(true);
@@ -88,32 +84,40 @@ export class AdminCourseListComponent implements OnInit {
                 this.subjectMap[s.id] = s.name;
               });
             },
-            error: (err) => console.error('Subject API error:', err)
+            error: err => console.error('Subject API error:', err)
           });
         });
 
         this.loading.set(false);
       },
-      error: (err) => {
+      error: err => {
         console.error('API ERROR:', err);
         this.loading.set(false);
       }
     });
   }
 
-  // ================= FILTER =================
+  // FILTER
   onTypeChange(event: any) {
     this.selectedType.set(+event.target.value);
     this.fetchCourses();
   }
 
-  // ================= EDIT =================
+  // EDIT
   editCourse(course: Course) {
+    this.selectedCourse = {
+      ...course,
+      examName: 'Loading...',
+      subjectName: 'Loading...',
+      teacherName: 'Loading...'
+    };
+
+    this.showEditDialog = true;
+
     const exam = this.exams.find(e => e.id === course.examId);
 
-    this.courseService.getSubjectsByExam(course.examId)
-      .subscribe((subjects: any[]) => {
-
+    this.courseService.getSubjectsByExam(course.examId).subscribe({
+      next: (subjects: any[]) => {
         const subject = subjects.find(s => s.id === course.subjectId);
         const teacher = this.teachers.find(t => t.id === course.teacherId);
 
@@ -123,9 +127,16 @@ export class AdminCourseListComponent implements OnInit {
           subjectName: subject?.name || 'N/A',
           teacherName: teacher?.fullName || 'N/A'
         };
-
-        this.showEditDialog = true;
-      });
+      },
+      error: () => {
+        this.selectedCourse = {
+          ...course,
+          examName: exam?.name || 'N/A',
+          subjectName: 'Error',
+          teacherName: 'Error'
+        };
+      }
+    });
   }
 
   closeEdit() {
@@ -136,70 +147,53 @@ export class AdminCourseListComponent implements OnInit {
     this.fetchCourses();
   }
 
-  // ================= CREATE / COMBO =================
+  // CREATE
   toggleCreateDropdown() {
     this.showCreateDropdown = !this.showCreateDropdown;
   }
 
-  // ✅ FIXED METHOD
   selectCreateOption(type: string) {
     this.showCreateDropdown = false;
-
-    // 🔥 Reset everything first
-    this.showCreateDialog = false;
-    this.showComboPage = false;
 
     if (type === 'combo') {
       this.showComboPage = true;
     } else {
-      this.showCreateDialog = true;
+      this.showCreateDialog = true; // instant open
     }
   }
 
   closeDialog() {
     this.showCreateDialog = false;
     this.showComboPage = false;
-
-    setTimeout(() => {
-      this.fetchCourses();
-    }, 2000);
+    this.fetchCourses(); // no delay
   }
 
   closeCombo() {
     this.showComboPage = false;
-
-    setTimeout(() => {
-      this.fetchCourses();
-    }, 2000);
+    this.fetchCourses();
   }
 
-  // ================= TRACK =================
-  trackByCourseId(index: number, course: Course): number {
+  // PUBLISH TOGGLE
+  togglePublish(course: Course) {
+    const updated = { ...course, isActive: !course.isActive };
+
+    this.courseService.updateCourse(updated).subscribe({
+      next: () => {
+        this.courses.update(list =>
+          list.map(c =>
+            c.id === course.id ? { ...c, isActive: !c.isActive } : c
+          )
+        );
+      },
+      error: err => console.error('Publish toggle failed', err)
+    });
+  }
+
+  trackByCourseId(index: number, course: Course) {
     return course.id;
   }
 
-  togglePublish(course: Course) {
-  const updatedCourse = {
-    ...course,
-    isActive: !course.isActive
-  };
-
-  this.courseService.updateCourse(updatedCourse).subscribe({
-    next: () => {
-      // ✅ Optimistic UI update (no reload needed)
-      this.courses.update(list =>
-        list.map(c =>
-          c.id === course.id ? { ...c, isActive: !c.isActive } : c
-        )
-      );
-    },
-    error: (err) => {
-      console.error('Publish toggle failed', err);
-    }
-  });
-}
-
-  // ================= OUTSIDE CLICK =================
+  // OUTSIDE CLICK
   @HostListener('document:click', ['$event'])
   handleOutsideClick(event: MouseEvent) {
     if (
