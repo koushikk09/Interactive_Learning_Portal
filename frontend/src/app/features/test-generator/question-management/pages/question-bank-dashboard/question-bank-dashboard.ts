@@ -1,7 +1,18 @@
-import { ChangeDetectionStrategy, Component, signal, computed, effect } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { QuestionService } from '../../services/question.service';
+
+interface QuestionBankApiRow {
+  subjectName?: string | null;
+  subjectId?: number | null;
+  topicId?: number | null;
+  chapterId?: number | null;
+  topicName?: string | null;
+  chapterName?: string | null;
+  questionCount?: number | null;
+  difficulty?: string | null;
+}
 
 interface QuestionBank {
   subject: string;
@@ -21,113 +32,82 @@ interface QuestionBank {
   templateUrl: './question-bank-dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class QuestionBankDashboard {
-
+export class QuestionBankDashboard implements OnInit {
   constructor(
     private router: Router,
     private questionService: QuestionService
   ) {}
 
-  // ✅ Store full summary response
-  summary = signal<any>(null);
+  banks = signal<QuestionBank[]>([]);
   searchText = signal('');
-
-  // ✅ Topic filter
   topics = signal<string[]>([]);
   selectedTopic = signal<string>('');
-
-  // ✅ Filtered banks (NEW)
   filteredBanks = signal<QuestionBank[]>([]);
 
   ngOnInit() {
-    this.questionService.getQuestionSummary().subscribe({
+    this.questionService.getQuestionBanks().subscribe({
       next: (res) => {
-        console.log('Question summary loaded:', res);
-        this.summary.set(res);
+        const banks = (res ?? []).map((row: QuestionBankApiRow) => ({
+          subject: row.subjectName ?? 'Unknown Subject',
+          topic: row.topicName ?? 'General',
+          chapter: row.chapterName ?? 'General',
+          subjectId: row.subjectId ?? 0,
+          topicId: row.topicId ?? 0,
+          chapterId: row.chapterId ?? 0,
+          questions: row.questionCount ?? 0,
+          difficulty: this.mapDifficulty(row.difficulty ?? 'MEDIUM')
+        }));
+        this.banks.set(banks);
       },
       error: (err) => {
-        console.error('Failed to load question summary:', err);
+        console.error('Failed to load question banks:', err);
       }
     });
   }
 
-  // ✅ Convert backend → UI model
-  questionBanks = computed<QuestionBank[]>(() => {
-    const data = this.summary();
-    if (!data) return [];
+  questionBanks = computed<QuestionBank[]>(() => this.banks());
 
-    return data.banks.map((b: any) => ({
-      subject: b.subjectName,
-      topic: b.topicName,
-      chapter: b.chapterName,
-      subjectId: b.subjectId,
-      topicId: b.topicId,
-      chapterId: b.chapterId,
-      questions: b.questionCount,
-      difficulty: this.mapDifficulty(b.difficulty)
-    }));
+  filterEffect = effect(() => {
+    const banks = this.questionBanks();
+    const selected = this.selectedTopic();
+    const search = this.searchText().toLowerCase().trim();
+
+    const uniqueTopics = new Set(banks.map(b => b.topic));
+    this.topics.set(Array.from(uniqueTopics));
+
+    let filtered = banks;
+
+    if (selected) {
+      filtered = filtered.filter(b =>
+        b.topic.toLowerCase() === selected.toLowerCase()
+      );
+    }
+
+    if (search) {
+      filtered = filtered.filter(b =>
+        b.topic.toLowerCase().includes(search) ||
+        b.subject.toLowerCase().includes(search) ||
+        b.chapter.toLowerCase().includes(search)
+      );
+    }
+
+    this.filteredBanks.set(filtered);
   });
 
-  // ✅ AUTO RUN when data OR filter changes
-  filterEffect = effect(() => {
-
-  const banks = this.questionBanks();
-  const selected = this.selectedTopic();
-  const search = this.searchText().toLowerCase().trim();
-
-  // ✅ topics generation
-  const uniqueTopics = new Set(banks.map(b => b.topic));
-  this.topics.set(Array.from(uniqueTopics));
-
-  // ✅ filtering logic (topic + search)
-  let filtered = banks;
-
-  if (selected) {
-    filtered = filtered.filter(b =>
-      b.topic.toLowerCase() === selected.toLowerCase()
-    );
-  }
-
-  if (search) {
-    filtered = filtered.filter(b =>
-      b.topic.toLowerCase().includes(search) ||
-      b.subject.toLowerCase().includes(search) ||
-      b.chapter.toLowerCase().includes(search)
-    );
-  }
-
-  this.filteredBanks.set(filtered);
-
-});
-
-  // ✅ Stats
-  totalQuestions = computed(() => this.summary()?.totalQuestions ?? 0);
- 
- 
+  totalQuestions = computed(() =>
+    this.questionBanks().reduce((total, bank) => total + (Number(bank.questions) || 0), 0)
+  );
 
   topicsCount = computed(() => {
-  const data = this.summary();
-  if (!data?.banks) return 0;
+    const uniqueTopics = new Set(this.questionBanks().map((b: QuestionBank) => b.topicId));
+    return uniqueTopics.size;
+  });
 
-  const uniqueTopics = new Set(
-    data.banks.map((b: any) => b.topicId)
-  );
+  chaptersCount = computed(() => {
+    const uniqueChapters = new Set(this.questionBanks().map((b: QuestionBank) => b.chapterId));
+    return uniqueChapters.size;
+  });
 
-  return uniqueTopics.size;
-});
-
-chaptersCount = computed(() => {
-  const data = this.summary();
-  if (!data?.banks) return 0;
-
-  const uniqueChapters = new Set(
-    data.banks.map((b: any) => b.chapterId)
-  );
-
-  return uniqueChapters.size;
-});
-
-  // ✅ Difficulty Mapping
   mapDifficulty(level: string): 'Easy' | 'Medium' | 'Hard' {
     switch (level) {
       case 'EASY': return 'Easy';
@@ -137,7 +117,6 @@ chaptersCount = computed(() => {
     }
   }
 
-  // ✅ Difficulty Badge
   getDifficultyClass(level: string): string {
     switch (level) {
       case 'Easy': return 'bg-green-100 text-green-600';
@@ -147,7 +126,6 @@ chaptersCount = computed(() => {
     }
   }
 
-  // ✅ Navigation (UNCHANGED)
   viewQuestions(bank: QuestionBank) {
     console.log('Clicked bank:', bank);
 
@@ -163,7 +141,6 @@ chaptersCount = computed(() => {
     );
   }
 
-  // ✅ Topic change handler (for UI)
   onTopicChange(event: any) {
     this.selectedTopic.set(event.target.value);
   }
@@ -179,5 +156,4 @@ chaptersCount = computed(() => {
       '/instructor/test-generator/question-management/upload-bulk'
     ]);
   }
-
 }
