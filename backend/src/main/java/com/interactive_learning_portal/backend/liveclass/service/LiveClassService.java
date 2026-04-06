@@ -31,6 +31,7 @@ public class LiveClassService {
 
     public LiveClass createInstantMeeting(LiveClass liveClass) {
         validateCreatePayload(liveClass, true);
+        ensureCourseAndSubject(liveClass);
         ensureRoomId(liveClass);
         liveClass.setScheduledTime(LocalDateTime.now());
         liveClass.setStatus(LiveClassStatus.ONGOING);
@@ -59,6 +60,7 @@ public class LiveClassService {
                     "Scheduled time must be future");
         }
 
+        ensureCourseAndSubject(liveClass);
         ensureRoomId(liveClass);
         if (liveClass.getDurationMinutes() == null || liveClass.getDurationMinutes() < 1) {
             liveClass.setDurationMinutes(60);
@@ -131,6 +133,17 @@ public class LiveClassService {
                     HttpStatus.BAD_REQUEST,
                     "Completed or cancelled class cannot be started");
         }
+
+        if (liveClass.getScheduledTime() == null) {
+            liveClass.setScheduledTime(LocalDateTime.now());
+        }
+        if (liveClass.getDurationMinutes() == null || liveClass.getDurationMinutes() < 1) {
+            liveClass.setDurationMinutes(60);
+        }
+        if (liveClass.getAllowRecording() == null) {
+            liveClass.setAllowRecording(Boolean.FALSE);
+        }
+        ensureRoomId(liveClass);
 
         liveClass.setStatus(LiveClassStatus.ONGOING);
         LiveClass saved = liveRepo.save(liveClass);
@@ -244,6 +257,12 @@ public class LiveClassService {
         if (liveClass.getTeacherId() == null || liveClass.getTeacherId() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Teacher ID is required");
         }
+        if (liveClass.getCourseId() != null && liveClass.getCourseId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Course ID must be a positive number");
+        }
+        if (liveClass.getSubjectId() != null && liveClass.getSubjectId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Subject ID must be a positive number");
+        }
         if (!instant && liveClass.getScheduledTime() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Scheduled time required");
         }
@@ -252,6 +271,38 @@ public class LiveClassService {
         }
         if (liveClass.getTitle() == null || liveClass.getTitle().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
+        }
+    }
+
+    private void ensureCourseAndSubject(LiveClass liveClass) {
+        if (liveClass.getCourseId() != null && liveClass.getSubjectId() != null) {
+            return;
+        }
+
+        Long teacherId = liveClass.getTeacherId();
+        if (teacherId == null || teacherId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Teacher ID is required");
+        }
+
+        LiveClass fallback = liveRepo.findTopByTeacherIdOrderByScheduledTimeDesc(teacherId)
+                .orElse(null);
+
+        if (liveClass.getCourseId() == null) {
+            if (fallback == null || fallback.getCourseId() == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Course ID is required");
+            }
+            liveClass.setCourseId(fallback.getCourseId());
+        }
+
+        if (liveClass.getSubjectId() == null) {
+            if (fallback == null || fallback.getSubjectId() == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Subject ID is required");
+            }
+            liveClass.setSubjectId(fallback.getSubjectId());
         }
     }
 }

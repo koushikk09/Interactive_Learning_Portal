@@ -4,11 +4,9 @@ import { StudentDashboardComponent } from './pages/student-dashboard/student-das
 import { TeacherDashboardComponent } from './pages/teacher-dashboard/teacher-dashboard.component';
 import { ScheduleLiveClassComponent } from './components/schedule-live-class/schedule-live-class.component';
 import { LiveRoomComponent } from './components/live-room/live-room.component';
-import { RoleSelectComponent } from './pages/live-classes-redirect/role-select.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'student', pathMatch: 'full' },
-  { path: 'role-select', component: RoleSelectComponent },
   {
     path: 'teacher',
     component: TeacherDashboardComponent,

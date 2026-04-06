@@ -28,7 +28,7 @@ public class LiveClassController {
     }
 
     @GetMapping("/{id}")
-    public LiveClass getById(@PathVariable Long id) {
+    public LiveClass getById(@PathVariable("id") Long id) {
         return service.getById(id);
     }
 
@@ -48,12 +48,12 @@ public class LiveClassController {
     }
 
     @GetMapping("/{id}/attendance-report")
-    public AttendanceReportResponse getAttendanceReport(@PathVariable Long id) {
+    public AttendanceReportResponse getAttendanceReport(@PathVariable("id") Long id) {
         return service.getAttendanceReport(id);
     }
 
     @GetMapping("/course/{courseId}/attendance-report")
-    public AttendanceReportResponse getCourseAttendanceReport(@PathVariable Long courseId) {
+    public AttendanceReportResponse getCourseAttendanceReport(@PathVariable("courseId") Long courseId) {
         return service.getAttendanceReportByCourse(courseId);
     }
 }
