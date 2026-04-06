@@ -392,20 +392,27 @@ public class AuthService {
 
     //LOGIN
     public LoginResponse login(LoginRequest request){
+        long totalStart=System.currentTimeMillis();
+        long authStart=System.currentTimeMillis();
         try {
 
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            request.getEmail(),
-                            request.getPassword()
-                    )
-            );
+            User user = userRepo.findByEmail(request.getEmail())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+
+            if (!encoder.matches(request.getPassword(), user.getPasswordHash())) {
+                throw new RuntimeException("Incorrect password");
+            }
 
         } catch (BadCredentialsException e) {
 
             throw new RuntimeException("Incorrect password, please try again");
 
         }
+
+        System.out.println("Auth Time: " + (System.currentTimeMillis() - authStart));
+
+
+        long dbStart = System.currentTimeMillis();
         User user = userRepo.findByEmail(request.getEmail())
                 .orElseThrow();
 
@@ -424,6 +431,7 @@ public class AuthService {
 //        String sessionId =
 //                sessionFromHeader!=null ? sessionFromHeader : UUID.randomUUID().toString();
 
+        long restStart=System.currentTimeMillis();
         String sessionId=UUID.randomUUID().toString();
         user.setActiveSessionId(sessionId);
         user.setLastActivityTime(LocalDateTime.now());
@@ -434,6 +442,9 @@ public class AuthService {
 
         String token =
                 jwtUtil.generateToken(user.getId(), role,sessionId);
+
+        System.out.println("Rest Time: " + (System.currentTimeMillis() - restStart));
+        System.out.println("TOTAL Time: " + (System.currentTimeMillis() - totalStart));
 
         String redirectUrl;
         switch (role) {
