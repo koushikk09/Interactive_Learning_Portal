@@ -68,6 +68,18 @@ export const routes: Routes = [
         .then(m => m.ScheduledTestsInstructions)
   },
   {
+    path: 'exam/scheduled-tests/:scheduledTestId/attempt/:runnerTestId',
+    loadComponent: () =>
+      import('./features/test-generator/scheduled-tests/pages/student/scheduled-test-attempt/scheduled-test-attempt')
+        .then(m => m.ScheduledTestAttemptPage)
+  },
+  {
+    path: 'exam/scheduled-tests/:scheduledTestId/results/:attemptId',
+    loadComponent: () =>
+      import('./features/test-generator/scheduled-tests/pages/student/scheduled-test-results/scheduled-test-results')
+        .then(m => m.ScheduledTestResultsPage)
+  },
+  {
     path: 'exam/custom-test/:testId',
     loadComponent: () =>
       import('./features/test-generator/custom-tests/pages/custom-tests-attempt/custom-tests-attempt/custom-tests-attempt')

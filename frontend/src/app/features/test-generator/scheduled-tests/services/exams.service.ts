@@ -105,3 +105,4 @@ export class ExamsService {
     return this.http.get<StudentAttemptSummary[]>(`http://localhost:8080/api/student/attempts/scheduled`);
   }
 }
+  

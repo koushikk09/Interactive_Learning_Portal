@@ -42,6 +42,7 @@ export class QuestionBankDashboard {
   ngOnInit() {
     this.questionService.getQuestionSummary().subscribe({
       next: (res) => {
+        console.log('Question summary loaded:', res);
         this.summary.set(res);
       },
       error: (err) => {
