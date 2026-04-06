@@ -1,0 +1,93 @@
+<section class="page">
+  <header class="top">
+    <div>
+      <h1>Live Sessions</h1>
+      <p>{{ teacherName }}</p>
+    </div>
+    <div class="actions">
+      <button class="ghost" (click)="logout()">Logout</button>
+      <button (click)="openInstantModal()">Instant Live Class</button>
+      <button (click)="openSchedule()">Schedule New Session</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input placeholder="Search session title" [(ngModel)]="searchText" />
+    <select [(ngModel)]="statusFilter">
+      <option value="">All Status</option>
+      <option value="UPCOMING">Upcoming</option>
+      <option value="ONGOING">Ongoing</option>
+      <option value="COMPLETED">Completed</option>
+    </select>
+    <button class="ghost" (click)="refresh()">Refresh</button>
+  </div>
+
+  @if (loading) { <p>Loading sessions...</p> }
+
+  <h2>Upcoming Sessions</h2>
+  <div class="upcoming-list">
+    @for (item of upcoming(); track item.id) {
+      <article class="card wide">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <p>Room: {{ item.meetingLink }}</p>
+        <div class="row-btns">
+          <button (click)="startClass(item)">Start Session</button>
+          <button class="ghost" (click)="joinClass(item)">Open</button>
+          <button class="ghost" (click)="editClass(item)">Edit</button>
+          <button class="danger" (click)="deleteClass(item)">Delete</button>
+        </div>
+      </article>
+    }
+  </div>
+
+  <h2>Ongoing Sessions</h2>
+  <div class="grid">
+    @for (item of ongoing(); track item.id) {
+      <article class="card">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <p>Room: {{ item.meetingLink }}</p>
+        <div class="row-btns">
+          <button (click)="joinClass(item)">Join Class</button>
+          <button class="danger" (click)="endClass(item)">End</button>
+        </div>
+      </article>
+    }
+  </div>
+
+  <h2>Past Sessions</h2>
+  <div class="grid past">
+    @for (item of completed(); track item.id) {
+      <article class="card muted">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.scheduledTime | date:'medium' }}</p>
+        <p>Status: Completed</p>
+      </article>
+    }
+  </div>
+
+  @if (instantModalOpen) {
+    <div class="modal-backdrop">
+      <div class="modal">
+        <h3>Create Instant Live Class</h3>
+        <label>Session Title</label>
+        <input [(ngModel)]="instantTitle" placeholder="e.g., Calculus: Integration" />
+        <label>Sub Topic</label>
+        <textarea [(ngModel)]="instantSubTopic" rows="3" placeholder="e.g., Chapter 12"></textarea>
+        <label>Duration (minutes)</label>
+        <select [(ngModel)]="instantDurationMinutes">
+          <option [ngValue]="30">30</option>
+          <option [ngValue]="45">45</option>
+          <option [ngValue]="60">60</option>
+          <option [ngValue]="90">90</option>
+        </select>
+        <label class="chk"><input type="checkbox" [(ngModel)]="instantAllowRecording" /> Allow Recording</label>
+        <div class="row-btns">
+          <button class="ghost" (click)="closeInstantModal()">Cancel</button>
+          <button (click)="submitInstantClass()">Start Now</button>
+        </div>
+      </div>
+    </div>
+  }
+</section>
