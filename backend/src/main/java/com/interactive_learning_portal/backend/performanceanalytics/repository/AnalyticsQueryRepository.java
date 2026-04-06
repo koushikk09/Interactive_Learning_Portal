@@ -87,14 +87,12 @@ public class AnalyticsQueryRepository {
                 .toList();
     }
 
-    public List<Long> getCompletedTestIdsPendingAnalytics() {
+    public List<Long> getExamTestIdsPendingAnalytics() {
         String sql = "SELECT DISTINCT ta.test_id " +
                 "FROM TEST_ATTEMPTS ta " +
                 "JOIN TESTS t ON ta.test_id = t.id " +
                 "WHERE t.test_type_id = :examTestTypeId " +
                 "AND t.status = 'PUBLISHED' " +
-                "AND t.ends_at IS NOT NULL " +
-                "AND t.ends_at <= CURRENT_TIMESTAMP " +
                 "AND ta.status IN ('SUBMITTED', 'EVALUATED') " +
                 "AND NOT EXISTS (" +
                 "    SELECT 1 FROM test_reports tr " +

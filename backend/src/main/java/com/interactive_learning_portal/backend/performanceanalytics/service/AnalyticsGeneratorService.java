@@ -397,20 +397,26 @@ public class AnalyticsGeneratorService {
 
             String difficulty = row[5] == null ? "" : row[5].toString().toUpperCase(Locale.ROOT);
             switch (difficulty) {
-                case "EASY" -> {
+                case "EASY":
                     easyTotal++;
-                    if (Boolean.TRUE.equals(isCorrect)) easyCorrect++;
-                }
-                case "MEDIUM" -> {
+                    if (Boolean.TRUE.equals(isCorrect)) {
+                        easyCorrect++;
+                    }
+                    break;
+                case "MEDIUM":
                     mediumTotal++;
-                    if (Boolean.TRUE.equals(isCorrect)) mediumCorrect++;
-                }
-                case "HARD" -> {
+                    if (Boolean.TRUE.equals(isCorrect)) {
+                        mediumCorrect++;
+                    }
+                    break;
+                case "HARD":
                     hardTotal++;
-                    if (Boolean.TRUE.equals(isCorrect)) hardCorrect++;
-                }
-                default -> {
-                }
+                    if (Boolean.TRUE.equals(isCorrect)) {
+                        hardCorrect++;
+                    }
+                    break;
+                default:
+                    break;
             }
         }
     }
@@ -455,20 +461,26 @@ public class AnalyticsGeneratorService {
 
             String difficulty = row[5] == null ? "" : row[5].toString().toUpperCase(Locale.ROOT);
             switch (difficulty) {
-                case "EASY" -> {
+                case "EASY":
                     easyTotal++;
-                    if (Boolean.TRUE.equals(isCorrect)) easyCorrect++;
-                }
-                case "MEDIUM" -> {
+                    if (Boolean.TRUE.equals(isCorrect)) {
+                        easyCorrect++;
+                    }
+                    break;
+                case "MEDIUM":
                     mediumTotal++;
-                    if (Boolean.TRUE.equals(isCorrect)) mediumCorrect++;
-                }
-                case "HARD" -> {
+                    if (Boolean.TRUE.equals(isCorrect)) {
+                        mediumCorrect++;
+                    }
+                    break;
+                case "HARD":
                     hardTotal++;
-                    if (Boolean.TRUE.equals(isCorrect)) hardCorrect++;
-                }
-                default -> {
-                }
+                    if (Boolean.TRUE.equals(isCorrect)) {
+                        hardCorrect++;
+                    }
+                    break;
+                default:
+                    break;
             }
         }
     }
