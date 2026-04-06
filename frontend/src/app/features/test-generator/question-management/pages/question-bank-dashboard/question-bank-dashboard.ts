@@ -1,7 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, effect, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { QuestionService } from '../../services/question.service';
+
+interface QuestionBankApiRow {
+  subjectName?: string | null;
+  subjectId?: number | null;
+  topicId?: number | null;
+  chapterId?: number | null;
+  topicName?: string | null;
+  chapterName?: string | null;
+  questionCount?: number | null;
+  difficulty?: string | null;
+}
 
 interface QuestionBank {
   subject: string;
@@ -21,7 +32,7 @@ interface QuestionBank {
   templateUrl: './question-bank-dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class QuestionBankDashboard {
+export class QuestionBankDashboard implements OnInit {
   constructor(
     private router: Router,
     private questionService: QuestionService
@@ -36,22 +47,17 @@ export class QuestionBankDashboard {
   ngOnInit() {
     this.questionService.getQuestionBanks().subscribe({
       next: (res) => {
-<<<<<<< HEAD
-        const banks = (res ?? []).map((b: any) => ({
-          subject: b.subjectName,
-          topic: b.topicName,
-          chapter: b.chapterName,
-          subjectId: b.subjectId,
-          topicId: b.topicId,
-          chapterId: b.chapterId,
-          questions: b.questionCount,
-          difficulty: this.mapDifficulty(b.difficulty)
+        const banks = (res ?? []).map((row: QuestionBankApiRow) => ({
+          subject: row.subjectName ?? 'Unknown Subject',
+          topic: row.topicName ?? 'General',
+          chapter: row.chapterName ?? 'General',
+          subjectId: row.subjectId ?? 0,
+          topicId: row.topicId ?? 0,
+          chapterId: row.chapterId ?? 0,
+          questions: row.questionCount ?? 0,
+          difficulty: this.mapDifficulty(row.difficulty ?? 'MEDIUM')
         }));
         this.banks.set(banks);
-=======
-        console.log('Question summary loaded:', res);
-        this.summary.set(res);
->>>>>>> db15498b7f29b99a2fe6668f100e77701e4ec508
       },
       error: (err) => {
         console.error('Failed to load question banks:', err);
