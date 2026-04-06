@@ -86,13 +86,13 @@ export class ScheduleLiveClassComponent implements OnInit {
       : this.api.scheduleClass(payload);
 
     request$.subscribe({
-      next: () => this.router.navigate(['/teacher']),
+      next: () => this.router.navigate(['/instructor/live-sessions']),
       error: (err) => (this.error = this.extractErrorMessage(err, this.editingId ? 'Unable to update class.' : 'Unable to schedule class.')),
     });
   }
 
   cancel(): void {
-    this.router.navigate(['/teacher']);
+    this.router.navigate(['/instructor/live-sessions']);
   }
 
   private applyExistingClass(existing: LiveClass): void {
