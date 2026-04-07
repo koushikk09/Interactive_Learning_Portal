@@ -54,43 +54,43 @@ public class TeacherLiveClassController {
     }
 
     @PutMapping("/{id}")
-    public LiveClass update(@PathVariable("id") Long id, @RequestBody LiveClass liveClass) {
+    public LiveClass update(@PathVariable Long id, @RequestBody LiveClass liveClass) {
         return service.updateMeeting(id, liveClass);
     }
 
     @PostMapping("/{id}/join")
-    public LiveClass join(@PathVariable("id") Long id) {
+    public LiveClass join(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping("/{id}/leave")
-    public LiveClass leave(@PathVariable("id") Long id) {
+    public LiveClass leave(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PutMapping("/{id}/start")
-    public LiveClass start(@PathVariable("id") Long id) {
+    public LiveClass start(@PathVariable Long id) {
         return service.startMeeting(id);
     }
 
     @PutMapping("/{id}/end")
-    public LiveClass end(@PathVariable("id") Long id) {
+    public LiveClass end(@PathVariable Long id) {
         return service.endMeeting(id);
     }
 
     @DeleteMapping("/{id}")
-    public String delete(@PathVariable("id") Long id) {
+    public String delete(@PathVariable Long id) {
         service.deleteScheduledLiveClass(id);
         return "Live class deleted successfully";
     }
 
     @PostMapping("/{id}/attendance/finalize")
-    public AttendanceReportResponse finalizeAttendance(@PathVariable("id") Long id) {
+    public AttendanceReportResponse finalizeAttendance(@PathVariable Long id) {
         return attendanceService.finalizeAttendanceForClass(id);
     }
 
     @GetMapping("/{id}/attendance/{studentId}")
-    public Attendance getStudentAttendance(@PathVariable("id") Long id, @PathVariable("studentId") Long studentId) {
+    public Attendance getStudentAttendance(@PathVariable Long id, @PathVariable Long studentId) {
         return attendanceService.getStudentAttendance(id, studentId);
     }
 
@@ -102,12 +102,12 @@ public class TeacherLiveClassController {
     }
 
     @GetMapping("/{id}/recordings")
-    public java.util.List<LiveClassRecordingResponse> listRecordings(@PathVariable("id") Long id) {
+    public java.util.List<LiveClassRecordingResponse> listRecordings(@PathVariable Long id) {
         return recordingService.listByClass(id);
     }
 
     @GetMapping("/recordings/{recordingId}/stream")
-    public ResponseEntity<byte[]> streamRecording(@PathVariable("recordingId") Long recordingId) {
+    public ResponseEntity<byte[]> streamRecording(@PathVariable Long recordingId) {
         LiveClassRecording recording = recordingService.getRecordingEntity(recordingId);
         String contentType = recording.getContentType() != null ? recording.getContentType() : MediaType.APPLICATION_OCTET_STREAM_VALUE;
 

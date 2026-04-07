@@ -2,6 +2,8 @@ package com.interactive_learning_portal.backend.authnotes.dto;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class TeacherRegisterRequest {
     private String fullName;
@@ -9,7 +11,7 @@ public class TeacherRegisterRequest {
     private String password;
 
     private String qualification;
-    private String subject;
+    private List<Long> subjectIds;
     private Integer experienceYears;
     private String bio;
 }

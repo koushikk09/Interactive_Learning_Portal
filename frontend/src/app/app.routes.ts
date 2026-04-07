@@ -2,12 +2,12 @@ import { Routes } from '@angular/router';
 import { roleGuard } from './core/guards/role.guard';
 import { authGuard } from './core/guards/auth.guards';
 import { liveClassesGuard } from './features/live_classes/live-classes.guard';
-
+ 
 export const routes: Routes = [
-
+ 
   // ───────── DEFAULT ─────────
-  { path: '', redirectTo: 'student/live_classes', pathMatch: 'full' },
-  { path: 'student-dashboard', redirectTo: 'student/live_classes', pathMatch: 'full' },
+  { path: '', redirectTo: 'student/live-classes', pathMatch: 'full' },
+  { path: 'student-dashboard', redirectTo: 'student/live-classes', pathMatch: 'full' },
 
   // ───────── LANDING ─────────
   {
@@ -16,7 +16,7 @@ export const routes: Routes = [
       import('./features/authentication/pages/landing/landing.component')
         .then(m => m.LandingComponent)
   },
-
+ 
   // ───────── AUTH ─────────
   {
     path: 'login',
@@ -60,7 +60,7 @@ export const routes: Routes = [
       import('./features/authentication/pages/verify-success/verify-success.component')
         .then(m => m.VerifySuccessComponent)
   },
-
+ 
   // ───────── EXAM (full-screen, no layout) ─────────
   {
     path: 'exam/scheduled-tests/instructions/:testId',
@@ -104,11 +104,11 @@ export const routes: Routes = [
       import('./features/test-generator/practice-tests/pages/practice-test-results/practice-test-results')
         .then(m => m.PracticeTestResults)
   },
-
+ 
   // ───────── LIVE SESSIONS (outside layout, full-screen) ─────────
 
-  { path: 'live-classes', redirectTo: 'student/live_classes', pathMatch: 'full' },
-  { path: 'live-sessions', redirectTo: 'student/live_classes', pathMatch: 'full' },
+  { path: 'live-classes', redirectTo: 'student/live-classes', pathMatch: 'full' },
+  { path: 'live-sessions', redirectTo: 'student/live-classes', pathMatch: 'full' },
 
   {
     path: 'live/:id/:role',
@@ -117,7 +117,7 @@ export const routes: Routes = [
       import('./features/live_classes/components/live-room/live-room.component')
         .then(m => m.LiveRoomComponent)
   },
-
+ 
   // ───────── STUDENT ─────────
   {
     path: 'student',
@@ -132,7 +132,8 @@ export const routes: Routes = [
       { path: 'notes', loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCourses) },
-      //{ path: 'live-sessions', canActivate: [liveClassesSessionGuard], data: { roles: ['student'] }, loadComponent: () => import('./features/live_classes/pages/student-dashboard/student-dashboard.component').then(m => m.StudentDashboardComponent) },
+      { path: 'live-classes', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
+      { path: 'live-sessions', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
       { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
       { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
       // Note: notifications removed - dropdown only in headers
@@ -141,7 +142,7 @@ export const routes: Routes = [
       { path: 'feedback', loadChildren: () => import('./features/feedback/feedback.routes').then(m => m.feedbackRoutes) },
     ]
   },
-
+ 
   // ───────── PARENT ─────────
   {
     path: 'parent',
@@ -151,7 +152,7 @@ export const routes: Routes = [
       import('./features/dashboards/dashboard-parent/parent-layout.component')
         .then(m => m.ParentLayoutComponent),
     children: [
-
+ 
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
@@ -165,7 +166,7 @@ export const routes: Routes = [
 
     ]
   },
-
+ 
   // ───────── INSTRUCTOR ─────────
   {
     path: 'instructor',
@@ -178,18 +179,14 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
       { path: 'courses', loadChildren: () => import('./features/course-management/instructor/instructor.routes').then(m => m.routes) },
-      { path: 'live-sessions', canActivate: [liveClassesGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/pages/teacher-dashboard/teacher-dashboard.component').then(m => m.TeacherDashboardComponent) },
-      { path: 'live-sessions/schedule', canActivate: [liveClassesGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/components/schedule-live-class/schedule-live-class.component').then(m => m.ScheduleLiveClassComponent) },
-      { path: 'live-sessions/schedule/:id', canActivate: [liveClassesGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/components/schedule-live-class/schedule-live-class.component').then(m => m.ScheduleLiveClassComponent) },
-      { path: 'live-classes', canActivate: [liveClassesGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/pages/teacher-dashboard/teacher-dashboard.component').then(m => m.TeacherDashboardComponent) },
-      { path: 'live-classes/schedule', canActivate: [liveClassesGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/components/schedule-live-class/schedule-live-class.component').then(m => m.ScheduleLiveClassComponent) },
-      { path: 'live-classes/schedule/:id', canActivate: [liveClassesGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/components/schedule-live-class/schedule-live-class.component').then(m => m.ScheduleLiveClassComponent) },
+      { path: 'live-sessions', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.TEACHER_LIVE_CLASSES_ROUTES) },
+      { path: 'live-classes', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.TEACHER_LIVE_CLASSES_ROUTES) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
       { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.INSTRUCTOR_TEST_GENERATOR_ROUTES) },
     ]
   },
-
+ 
   // ───────── ADMIN ─────────
   {
     path: 'admin',
@@ -207,7 +204,7 @@ export const routes: Routes = [
       { path: 'courses', loadChildren: () => import('./features/course-management/admin/admin.routes').then(m => m.ADMIN_ROUTES) },
     ]
   },
-
+ 
   // ───────── GLOBAL FEATURES ─────────
   { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
   { path: 'live', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.LIVE_CLASSES_ROUTES) },
@@ -216,5 +213,6 @@ export const routes: Routes = [
 
   // ───────── FALLBACK ─────────
   { path: '**', redirectTo: 'home' }
-
+ 
 ];
+ 

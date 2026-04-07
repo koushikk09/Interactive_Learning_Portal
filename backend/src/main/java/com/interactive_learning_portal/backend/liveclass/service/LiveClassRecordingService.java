@@ -74,7 +74,7 @@ public class LiveClassRecordingService {
     private LiveClassRecordingResponse toResponse(LiveClassRecording recording) {
         LiveClassRecordingResponse response = new LiveClassRecordingResponse();
         response.setId(recording.getId());
-        response.setClassId(recording.getLiveClass().getId());
+        response.setClassId(recording.getLiveClassId());
         response.setFileName(recording.getFileName());
         response.setContentType(recording.getContentType());
         response.setSizeBytes(recording.getSizeBytes());

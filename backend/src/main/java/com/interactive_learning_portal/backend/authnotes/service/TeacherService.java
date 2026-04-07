@@ -49,7 +49,11 @@ public class TeacherService {
                 .fullName(teacher.getUser().getFullName())
                 .email(teacher.getUser().getEmail())
                 .qualification(teacher.getQualification())
-                .subject(teacher.getSubject())
+                .subjects(
+                        teacher.getSubjects().stream()
+                                .map(subject -> subject.getName())
+                                .toList()
+                )
                 .experienceYears(teacher.getExperienceYears())
                 .profileImageUrl(teacher.getUser().getProfileImageUrl())
                 .build();

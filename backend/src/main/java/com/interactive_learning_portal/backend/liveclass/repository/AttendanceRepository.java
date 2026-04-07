@@ -13,7 +13,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
     long countByLiveClass_IdAndStatus(Long liveClassId, AttendanceStatus status);
 
-    Optional<Attendance> findByLiveClass_IdAndStudentId(Long liveClassId, Long studentId);
+    Optional<Attendance> findByLiveClass_IdAndStudent_Id(Long liveClassId, Long studentId);
 
     List<Attendance> findByLiveClass_Id(Long liveClassId);
 }

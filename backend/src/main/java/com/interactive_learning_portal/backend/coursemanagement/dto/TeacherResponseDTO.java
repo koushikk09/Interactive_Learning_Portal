@@ -2,6 +2,8 @@ package com.interactive_learning_portal.backend.coursemanagement.dto;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class TeacherResponseDTO {
 
@@ -10,7 +12,8 @@ public class TeacherResponseDTO {
     private String email;
     private String qualification;
     private String fullName;
-    private String subject;
+
+    private List<String> subjects;
     private Integer experienceYears;
     private String verificationStatus;
 }

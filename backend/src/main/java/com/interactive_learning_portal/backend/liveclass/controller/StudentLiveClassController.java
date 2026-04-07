@@ -25,7 +25,7 @@ public class StudentLiveClassController {
     }
 
     @PostMapping("/{id}/join")
-    public Attendance join(@PathVariable("id") Long id, @RequestBody AttendanceRequest request) {
+    public Attendance join(@PathVariable Long id, @RequestBody AttendanceRequest request) {
         Long studentId = request.getStudentId();
         if (studentId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
@@ -34,7 +34,7 @@ public class StudentLiveClassController {
     }
 
     @PostMapping("/{id}/leave")
-    public Attendance leave(@PathVariable("id") Long id, @RequestBody AttendanceRequest request) {
+    public Attendance leave(@PathVariable Long id, @RequestBody AttendanceRequest request) {
         Long studentId = request.getStudentId();
         if (studentId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");

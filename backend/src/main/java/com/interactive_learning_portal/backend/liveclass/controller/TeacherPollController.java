@@ -28,7 +28,7 @@ public class TeacherPollController {
     }
 
     @PutMapping("/{pollId}/close")
-    public PollResponse close(@PathVariable("pollId") Long pollId) {
+    public PollResponse close(@PathVariable Long pollId) {
         return pollService.closePoll(pollId);
     }
 }

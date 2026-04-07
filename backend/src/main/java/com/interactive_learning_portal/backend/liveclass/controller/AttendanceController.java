@@ -31,9 +31,9 @@ public class AttendanceController {
 
     @PutMapping("/update")
     public Attendance updateAttendance(
-            @RequestParam("liveClassId") Long liveClassId,
-            @RequestParam("studentId") Long studentId,
-            @RequestParam("status") AttendanceStatus status) {
+            @RequestParam Long liveClassId,
+            @RequestParam Long studentId,
+            @RequestParam AttendanceStatus status) {
 
         return service.updateAttendance(liveClassId, studentId, status);
     }
@@ -41,8 +41,8 @@ public class AttendanceController {
     // GET Student
     @GetMapping("/student")
     public Attendance getStudentAttendance(
-            @RequestParam("liveClassId") Long liveClassId,
-            @RequestParam("studentId") Long studentId) {
+            @RequestParam Long liveClassId,
+            @RequestParam Long studentId) {
 
         return service.getStudentAttendance(liveClassId, studentId);
     }
@@ -50,13 +50,13 @@ public class AttendanceController {
     // REPORT
     @GetMapping("/report/{liveClassId}")
     public Map<String, Object> getAttendanceReport(
-            @PathVariable("liveClassId") Long liveClassId) {
+            @PathVariable Long liveClassId) {
 
         return service.getAttendanceReport(liveClassId);
     }
 
     @PostMapping("/finalize/{liveClassId}")
-    public AttendanceReportResponse finalizeAttendance(@PathVariable("liveClassId") Long liveClassId) {
+    public AttendanceReportResponse finalizeAttendance(@PathVariable Long liveClassId) {
         return service.finalizeAttendanceForClass(liveClassId);
     }
 }

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PollVoteRepository extends JpaRepository<PollVote, Long> {
-    Optional<PollVote> findByPoll_IdAndStudentId(Long pollId, Long studentId);
+    Optional<PollVote> findByPoll_IdAndStudent_Id(Long pollId, Long studentId);
 
     List<PollVote> findByPoll_Id(Long pollId);
 }
