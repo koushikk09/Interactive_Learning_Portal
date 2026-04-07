@@ -18,15 +18,10 @@ import { PerformanceOverviewComponent } from '../../components/performance-overv
     CommonModule,
     ScoreSummaryComponent,
     PerformanceOverviewComponent,
-
- 
-    
-    
     SubjectFilter,
     AnalyticsChartCard,
     BarChart,
     DonutChart
-
   ],
   templateUrl: './test-report.html'
 })
@@ -48,22 +43,31 @@ export class TestReport implements OnInit {
   });
 
   ngOnInit() {
+    // Get attemptId from route params (path variable)
+    // Get subjectId from query params (optional filter)
+    const attemptId = this.route.snapshot.paramMap.get('attemptId') || 
+                      this.route.snapshot.queryParams['attemptId'];
+
+    if (!attemptId) {
+      console.error('No attemptId provided in route');
+      return;
+    }
 
     this.route.queryParams.subscribe((params: Params) => {
+      const subjectId = params['subjectId'] || undefined;
+      const subject = params['subject'] || 'ALL';
 
-      const testId = params['testId'] || '520'
-      const subject = params['subject'] || 'ALL'
+      // Load test report with attemptId and optional subjectId
+      this.store.loadTestReport(attemptId, subjectId);
+      
+      // Sync subject for UI state
+      this.store.syncSubject(subject);
 
-      this.store.loadTestReport(testId)
-      this.store.syncSubject(subject)
-
-      // Load subject-specific data if a subject is selected
+      // Load subject-specific analysis if subject is selected
       if (subject !== 'ALL') {
-        this.store.loadSubjectAnalysis(subject)
+        this.store.loadSubjectAnalysis(subject);
       }
-
-    })
-
+    });
   }
 
 }

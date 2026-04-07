@@ -99,21 +99,21 @@
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-4">
 
-    @if (store.isOverallView()) {
+    @if (store.studentDashboardMetrics(); as metrics) {
 
-    <app-metric-card title="Overall Rank" [value]="store.overallRank()" subtitle="Leaderboard position"
+    <app-metric-card title="Overall Rank" [value]="metrics.rank + ' / ' + metrics.totalStudents" subtitle="Leaderboard position"
       iconName="award" iconColor="text-indigo-600">
     </app-metric-card>
 
-    <app-metric-card title="Average Score" [value]="store.avgScore()" subtitle="Average test performance"
+    <app-metric-card title="Average Score" [value]="metrics.avgScore + ' / ' + metrics.totalMarks" subtitle="Average test performance"
       iconName="bar-chart-2" iconColor="text-blue-600">
     </app-metric-card>
 
-    <app-metric-card title="Overall Accuracy" [value]="store.overallAccuracy()" subtitle="Answer accuracy rate"
+    <app-metric-card title="Overall Accuracy" [value]="metrics.accuracy + '%'" subtitle="Answer accuracy rate"
       iconName="target" iconColor="text-emerald-600">
     </app-metric-card>
 
-    <app-metric-card title="Streak" [value]="store.streakDisplay()" subtitle="Consecutive login days"
+    <app-metric-card title="Streak" [value]="metrics.streak + ' Days'" subtitle="Consecutive login days"
       iconName="zap" iconColor="text-orange-500">
     </app-metric-card>
 
@@ -150,7 +150,7 @@
 
   <div class="mt-8">
 
-    @if (store.isOverallView()) {
+    @if (store.studentDashboardScoreTrend(); as scoreTrend) {
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
 
@@ -158,22 +158,22 @@
       <app-analytics-chart-card title="Score Trend" class="flex flex-col h-full">
         <div class="flex-1 w-full min-h-[260px]">
           <app-line-chart class="h-full w-full block"
-            [labels]="store.scoreTrendLabels()"
-            [data]="store.scoreTrendValues()">
+            [labels]="scoreTrend.trend.map(t => t.testName)"
+            [data]="scoreTrend.trend.map(t => t.score)">
           </app-line-chart>
         </div>
         <div class="mt-auto pt-4 border-t border-gray-100 flex flex-wrap gap-3">
           <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
             <span class="text-gray-700 font-medium">Average Score</span>
-            <span class="text-indigo-600 font-semibold">{{ store.scoreTrendAverage() }}</span>
+            <span class="text-indigo-600 font-semibold">{{ scoreTrend.averageScore }}</span>
           </div>
           <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
             <span class="text-gray-700 font-medium">Highest Score</span>
-            <span class="text-green-600 font-semibold">{{ store.scoreTrendHighest() }}</span>
+            <span class="text-green-600 font-semibold">{{ getMaxScore(scoreTrend.trend) }}</span>
           </div>
           <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
             <span class="text-gray-700 font-medium">Lowest Score</span>
-            <span class="text-red-500 font-semibold">{{ store.scoreTrendLowest() }}</span>
+            <span class="text-red-500 font-semibold">{{ getMinScore(scoreTrend.trend) }}</span>
           </div>
         </div>
       </app-analytics-chart-card>

@@ -41,18 +41,20 @@ export class StudentDashboard implements OnInit {
   constructor(public store: AnalyticsSignalStore) { }
 
   ngOnInit() {
+    // Load student enrollments (course dropdown + default course)
+    this.store.loadStudentEnrollments()
+
+    // Load overall analytics with default course (5) and last 5 tests
+    this.store.loadStudentOverallAnalytics(5, 5)
+
+    // Legacy: Keep test report for backward compatibility
     this.store.loadTestReport('mock-test')
     this.store.initStateFromRoute()
 
-    // Profile & Streak
+    // Legacy APIs (will be replaced by new API data)
     this.store.loadStudentProfile()
     this.store.loadLoginStreak()
-
-    // Load courses will auto-select the first course and trigger all analytics loads (leaderboard, trends, subjects, etc.)
-    // Only fetch courses if they aren't already loaded by the parent component handling course selection
-    if (!this.childId) {
-      this.store.loadCourses()
-    }
+    this.store.loadCourses()
   }
 
   toggleCourseDropdown() {
@@ -62,6 +64,17 @@ export class StudentDashboard implements OnInit {
   selectCourse(id: string) {
     this.store.selectCourse(id)
     this.showCourseDropdown.set(false)
+  }
+
+  // Helper methods for template
+  getMaxScore(trend: { score: number }[]): number {
+    if (!trend?.length) return 0
+    return Math.max(...trend.map(t => t.score))
+  }
+
+  getMinScore(trend: { score: number }[]): number {
+    if (!trend?.length) return 0
+    return Math.min(...trend.map(t => t.score))
   }
 
 }

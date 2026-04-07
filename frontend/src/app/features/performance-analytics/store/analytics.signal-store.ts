@@ -9,6 +9,8 @@ import { LeaderboardApiService } from '../services/api/leaderboard-api'
 import { LeaderboardResponse, LeaderboardEntry } from '../models/ui/leaderboard.model'
 import { RawTestReport, SubjectPerformance, RawSubjectData } from '../models/ui/subject-performance.model'
 import { SubjectAnalysis } from '../models/ui/subject-analysis.model'
+import { TestReportResponse } from '../models/api/test-report.response.model'
+import { StudentOverallAnalyticsResponse } from '../models/api/student-overall-analytics.response.model'
 import { Router, ActivatedRoute } from '@angular/router';
 import {
   OverallDifficulty,
@@ -35,7 +37,7 @@ export class AnalyticsSignalStore {
   ) { }
   /* MAIN STATE */
 
-  private reportSignal = signal<RawTestReport | null>(null)
+  private reportSignal = signal<TestReportResponse | null>(null)
   private subjectAnalysisSignal = signal<SubjectAnalysis | null>(null)
 
   loading = signal(false)
@@ -131,7 +133,7 @@ export class AnalyticsSignalStore {
     return rawSubjects.map(s => ({
       subject: s.subjectName,
       correct: s.correct,
-      wrong: s.incorrect,
+      wrong: s.wrong,  // Backend sends 'wrong', not 'incorrect'
       unattempted: s.unattempted,
       accuracy: s.accuracy,
       timeTaken: Math.round(s.timeTakenSeconds / 60),
@@ -146,7 +148,7 @@ export class AnalyticsSignalStore {
 
   subjectList = computed(() => {
 
-    // ✅ Prefer overall analytics subjects
+    // Prefer overall analytics subjects
     const overallSubjects = this.overallSubjects().map(s => s.subject)
 
     if (overallSubjects.length) {
@@ -155,7 +157,7 @@ export class AnalyticsSignalStore {
         : ['ALL', ...overallSubjects]
     }
 
-    // 🔁 fallback (only if overall not loaded yet)
+    // fallback (only if overall not loaded yet)
     const reportSubjects = this.subjects().map(s => s.subject)
 
     if (reportSubjects.length === 1) return reportSubjects
@@ -634,6 +636,23 @@ export class AnalyticsSignalStore {
 
   })
   /* ================================
+     STUDENT DASHBOARD STATE (New API)
+  ================================= */
+  private studentOverallAnalyticsSignal = signal<StudentOverallAnalyticsResponse | null>(null)
+
+  // Computed signals for student dashboard
+  studentDashboardMetrics = computed(() => this.studentOverallAnalyticsSignal()?.metrics)
+  studentDashboardScoreTrend = computed(() => this.studentOverallAnalyticsSignal()?.scoreTrend)
+  studentDashboardLeaderboard = computed(() => this.studentOverallAnalyticsSignal()?.leaderboard)
+  studentDashboardSubjects = computed(() => this.studentOverallAnalyticsSignal()?.subjectPerformance)
+  studentDashboardSubjectAccuracy = computed(() => this.studentOverallAnalyticsSignal()?.subjectAccuracy)
+  studentDashboardDifficulty = computed(() => this.studentOverallAnalyticsSignal()?.difficultyDistribution)
+  studentDashboardStrongChapters = computed(() => this.studentOverallAnalyticsSignal()?.strongChapters)
+  studentDashboardWeakChapters = computed(() => this.studentOverallAnalyticsSignal()?.weakChapters)
+  studentDashboardTestTracking = computed(() => this.studentOverallAnalyticsSignal()?.testTracking)
+  studentDashboardDataContext = computed(() => this.studentOverallAnalyticsSignal()?.dataContext)
+
+  /* ================================
      ACTIONS
   ================================= */
 
@@ -662,37 +681,28 @@ export class AnalyticsSignalStore {
 
 
 
-  loadTestReport(testId: string) {
-
+  loadTestReport(attemptId: string | number, subjectId?: string | number) {
     this.loading.set(true)
+    this.error.set(null)
 
-    this.api.getTestReport(testId).subscribe({
-
+    this.api.getTestReport(attemptId, subjectId).subscribe({
       next: (data) => {
-
         this.reportSignal.set(data)
-
         this.loading.set(false)
-
       },
-
-      error: () => {
-
-        this.error.set('Failed to load analytics')
-
+      error: (err) => {
+        this.error.set(err.message || 'Failed to load test report')
         this.loading.set(false)
-
+        console.error('Test report load failed:', err)
       }
-
     })
-
   }
   //score trend
   loadScoreTrend() {
 
     this.api.getScoreTrend(this.selectedCourseId()).subscribe({
 
-      next: (data) => {
+      next: (data: ScoreTrendResponse) => {
         this.scoreTrendSignal.set(data)
       },
 
@@ -727,7 +737,7 @@ export class AnalyticsSignalStore {
 
     this.api.getOverallSubjectPerformance(this.selectedCourseId()).subscribe({
 
-      next: (data) => {
+      next: (data: OverallAnalyticsResponse) => {
         this.overallSubjectSignal.set(data)
       },
 
@@ -756,7 +766,7 @@ export class AnalyticsSignalStore {
 
     this.api.getSubjectAnalysis(subject).subscribe({
 
-      next: (data) => {
+      next: (data: SubjectAnalysis) => {
 
         this.subjectAnalysisSignal.set(data)
 
@@ -862,4 +872,61 @@ export class AnalyticsSignalStore {
     })
   }
 
+  /* ================================
+     STUDENT DASHBOARD ACTIONS (New API)
+  ================================= */
+
+  /**
+   * Load student enrollments for course dropdown
+   * GET /api/analytics/student/enrollments
+   */
+  loadStudentEnrollments() {
+    this.loading.set(true)
+    this.api.getStudentEnrollments().subscribe({
+      next: (data) => {
+        this.studentName.set(data.studentName)
+        const courseItems: CourseItem[] = data.courses.map(c => ({
+          id: c.courseId.toString(),
+          name: c.courseName
+        }))
+        this.courses.set(courseItems)
+        // Auto-select default course
+        const defaultCourse = courseItems.find(c => c.id === data.defaultCourseId.toString())
+        if (defaultCourse) {
+          this.selectedCourseId.set(defaultCourse.id)
+        }
+        this.loading.set(false)
+      },
+      error: (err) => {
+        this.error.set('Failed to load enrollments')
+        this.loading.set(false)
+        console.error('Enrollments load failed:', err)
+      }
+    })
+  }
+
+  /**
+   * Load student overall analytics
+   * GET /api/analytics/student/overall?courseId={courseId}&last={last}&subjectId={subjectId}
+   */
+  loadStudentOverallAnalytics(
+    courseId: string | number,
+    last: number = 5,
+    subjectId?: string | number
+  ) {
+    this.loading.set(true)
+    this.api.getStudentOverallAnalytics(courseId, last, subjectId).subscribe({
+      next: (data) => {
+        this.studentOverallAnalyticsSignal.set(data)
+        this.studentName.set(data.studentName)
+        this.streak.set(data.metrics.streak)
+        this.loading.set(false)
+      },
+      error: (err) => {
+        this.error.set('Failed to load student analytics')
+        this.loading.set(false)
+        console.error('Student analytics load failed:', err)
+      }
+    })
+  }
 }

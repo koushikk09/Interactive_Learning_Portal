@@ -13,7 +13,7 @@ import { AnalyticsSignalStore } from './store/analytics.signal-store';
 export const PERFORMANCE_ANALYTICS_ROUTES: Routes = [
 
   {
-    path: 'test-report',
+    path: 'test-report/:attemptId',
     loadComponent: () =>
       import('./features/test-report/pages/test-report/test-report')
         .then(m => m.TestReport),
