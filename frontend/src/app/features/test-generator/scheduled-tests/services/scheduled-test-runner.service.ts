@@ -29,8 +29,7 @@ export interface ScheduledTestRunnerQuestion {
   numericalMin?: number | null;
   numericalMax?: number | null;
   options: ScheduledTestRunnerOption[];
-  correctOptionId?: number | null;
-  correctOptionIds?: number[] | null;
+  correctAnswerText?: string | null;
 }
 
 export interface ScheduledTestAttemptQuestion {

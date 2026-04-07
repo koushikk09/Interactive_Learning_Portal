@@ -12,6 +12,8 @@ export interface ProfileResponse {
   parentEmail?: string;
   gradeLevel?: string;
   qualification?: string;
+  subjects?: string[];
+  subject?: string;
   Subject?: string;
   experienceYears?: number;
   bio?: string;

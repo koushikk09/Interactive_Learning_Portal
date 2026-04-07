@@ -16,4 +16,38 @@ export class TeacherTestDashboardPage {
 
   service = inject(TeacherTestDashboardService)
 
+  get tests() {
+    return this.service.tests();
+  }
+
+  get totalTests(): number {
+    return this.tests.length;
+  }
+
+  get upcomingCount(): number {
+    return this.tests.filter(test => test.status === 'Upcoming').length;
+  }
+
+  get scheduledCount(): number {
+    return this.tests.filter(test => test.status === 'Scheduled').length;
+  }
+
+  get totalQuestions(): number {
+    return this.tests.reduce((sum, test) => sum + test.questions, 0);
+  }
+
+  get totalEnrolled(): number {
+    return this.tests.reduce((sum, test) => sum + test.enrolled, 0);
+  }
+
+  get averageDuration(): number {
+    if (!this.tests.length) {
+      return 0;
+    }
+
+    return Math.round(
+      this.tests.reduce((sum, test) => sum + test.duration, 0) / this.tests.length
+    );
+  }
+
 }

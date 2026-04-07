@@ -34,6 +34,15 @@ public interface TeacherRepository
            """)
     Optional<Teacher> findByUserId(@Param("userId")Long userId);
 
+    @Query("""
+           SELECT DISTINCT t
+           FROM Teacher t
+           LEFT JOIN FETCH t.subjects
+           JOIN FETCH t.user
+           WHERE t.user.id = :userId
+           """)
+    Optional<Teacher> findByUserIdWithSubjects(@Param("userId") Long userId);
+
     // Find Teacher using User email
     @Query("""
            SELECT t

@@ -1,11 +1,11 @@
 <article
   *ngIf="question"
-  class="group rounded-[26px] border bg-white p-5 shadow-[0_18px_55px_-45px_rgba(15,23,42,0.6)] transition hover:-translate-y-0.5"
+  class="group overflow-hidden rounded-[28px] border bg-white shadow-[0_18px_55px_-45px_rgba(15,23,42,0.6)] transition hover:-translate-y-0.5"
   [class.border-sky-300]="selected"
   [class.border-slate-200]="!selected"
   [class.bg-sky-50/60]="selected"
 >
-  <div class="flex flex-wrap items-start justify-between gap-3">
+  <div class="flex flex-col gap-4 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2">
         <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">#{{ question.questionId }}</span>
@@ -28,70 +28,71 @@
     </div>
   </div>
 
-  <div class="mt-4 flex flex-wrap gap-2 text-xs text-slate-500">
-    <span *ngIf="question.subjectName" class="rounded-full bg-slate-100 px-2.5 py-1">{{ question.subjectName }}</span>
-    <span *ngIf="question.topicName" class="rounded-full bg-slate-100 px-2.5 py-1">{{ question.topicName }}</span>
-    <span *ngIf="question.chapterName" class="rounded-full bg-slate-100 px-2.5 py-1">{{ question.chapterName }}</span>
-    <span *ngIf="question.contentFormat" class="rounded-full bg-slate-100 px-2.5 py-1">{{ question.contentFormat }}</span>
-  </div>
+  <div class="px-5 py-4">
+    <div class="flex flex-wrap gap-2 text-xs text-slate-500">
+      <span *ngIf="question.subjectName" class="rounded-full bg-slate-100 px-2.5 py-1">{{ question.subjectName }}</span>
+      <span *ngIf="question.topicName" class="rounded-full bg-slate-100 px-2.5 py-1">{{ question.topicName }}</span>
+      <span *ngIf="question.chapterName" class="rounded-full bg-slate-100 px-2.5 py-1">{{ question.chapterName }}</span>
+      <span *ngIf="question.contentFormat" class="rounded-full bg-slate-100 px-2.5 py-1">{{ question.contentFormat }}</span>
+    </div>
 
-  <div *ngIf="mode === 'preview' && question.options?.length" class="mt-5 space-y-2">
-    <div
-      *ngFor="let option of question.options"
-      class="rounded-2xl border px-4 py-3 text-sm"
-      [class.border-emerald-300]="option.correct"
-      [class.bg-emerald-50]="option.correct"
-      [class.border-slate-200]="!option.correct"
-      [class.bg-white]="!option.correct"
-    >
-      <div class="flex items-start gap-3">
-        <span
-          class="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold"
-          [class.bg-emerald-500]="option.correct"
-          [class.text-white]="option.correct"
-          [class.bg-slate-100]="!option.correct"
-          [class.text-slate-600]="!option.correct"
-        >
-          {{ option.correct ? '✓' : '•' }}
-        </span>
-        <div class="min-w-0 flex-1">
-          <p class="text-slate-700">{{ option.optionText || 'Option content available in media.' }}</p>
-          <a *ngIf="option.optionImageUrl" [href]="option.optionImageUrl" target="_blank" class="mt-1 inline-block text-xs font-medium text-sky-600">
-            Open option asset
-          </a>
+    <div *ngIf="mode === 'preview' && question.options?.length" class="mt-5 space-y-2">
+      <div
+        *ngFor="let option of question.options"
+        class="rounded-2xl border px-4 py-3 text-sm"
+        [class.border-emerald-300]="option.correct"
+        [class.bg-emerald-50]="option.correct"
+        [class.border-slate-200]="!option.correct"
+        [class.bg-white]="!option.correct"
+      >
+        <div class="flex items-start gap-3">
+          <span
+            class="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold"
+            [class.bg-emerald-500]="option.correct"
+            [class.text-white]="option.correct"
+            [class.bg-slate-100]="!option.correct"
+            [class.text-slate-600]="!option.correct"
+          >
+            {{ option.correct ? '✓' : '•' }}
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-slate-700">{{ option.optionText || 'Option content available in media.' }}</p>
+            <a *ngIf="option.optionImageUrl" [href]="option.optionImageUrl" target="_blank" class="mt-1 inline-block text-xs font-medium text-sky-600">
+              Open option asset
+            </a>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <div *ngIf="mode === 'preview' && (question.solution || question.correctAnswer)" class="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50 px-4 py-4">
-    <p class="text-xs font-semibold uppercase tracking-[0.24em] text-indigo-600">Evaluation aid</p>
-    <p *ngIf="question.correctAnswer" class="mt-2 text-sm text-slate-700"><span class="font-semibold">Correct answer:</span> {{ question.correctAnswer }}</p>
-    <p *ngIf="question.solution" class="mt-2 text-sm text-slate-700"><span class="font-semibold">Solution:</span> {{ question.solution }}</p>
-  </div>
+    <div *ngIf="mode === 'preview' && (question.solution || question.correctAnswer)" class="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50 px-4 py-4">
+      <p class="text-xs font-semibold uppercase tracking-[0.24em] text-indigo-600">Evaluation aid</p>
+      <p *ngIf="question.correctAnswer" class="mt-2 text-sm text-slate-700"><span class="font-semibold">Correct answer:</span> {{ question.correctAnswer }}</p>
+      <p *ngIf="question.solution" class="mt-2 text-sm text-slate-700"><span class="font-semibold">Solution:</span> {{ question.solution }}</p>
+    </div>
 
-  <div class="mt-5 flex flex-wrap gap-3">
-    <button
-      type="button"
-      class="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
-      (click)="previewQuestion()"
-    >
-      Preview
-    </button>
+    <div class="mt-5 flex flex-wrap gap-3">
+      <button
+        type="button"
+        class="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+        (click)="previewQuestion()"
+      >
+        Preview
+      </button>
 
-    <button
-      *ngIf="mode !== 'preview'"
-      type="button"
-      class="rounded-2xl px-4 py-2 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
-      [class.bg-slate-900]="!selected"
-      [class.hover:bg-slate-800]="!selected"
-      [class.bg-sky-600]="selected"
-      [class.hover:bg-sky-500]="selected"
-      [disabled]="actionDisabled"
-      (click)="emitAction()"
-    >
-      {{ actionLabel }}
-    </button>
+      <button
+        *ngIf="mode !== 'preview'"
+        type="button"
+        class="rounded-2xl px-4 py-2 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
+        [class.bg-slate-950]="!selected"
+        [class.hover:bg-slate-800]="!selected"
+        [class.bg-sky-600]="selected"
+        [class.hover:bg-sky-500]="selected"
+        [disabled]="actionDisabled"
+        (click)="emitAction()"
+      >
+        {{ actionLabel }}
+      </button>
+    </div>
   </div>
 </article>
-

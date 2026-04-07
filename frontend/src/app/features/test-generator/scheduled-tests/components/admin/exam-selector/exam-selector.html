@@ -55,7 +55,7 @@
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.28em] text-sky-200">Active pattern</p>
           <h4 class="mt-2 text-2xl font-semibold">{{ pattern.examName || friendlyExamCode(pattern.examCode) }}</h4>
-          <p class="mt-1 text-sm text-slate-300">Version {{ pattern.version }} • {{ pattern.durationMinutes }} mins</p>
+          <p class="mt-1 text-sm text-slate-300">Version {{ pattern.version }} | {{ pattern.durationMinutes }} mins</p>
         </div>
         <div class="rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-right backdrop-blur">
           <div class="text-xs uppercase tracking-[0.28em] text-sky-100">Coverage</div>
@@ -104,4 +104,3 @@
     Loading exam pattern...
   </div>
 </section>
-

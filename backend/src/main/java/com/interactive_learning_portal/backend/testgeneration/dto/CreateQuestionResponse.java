@@ -5,6 +5,8 @@
 
 package com.interactive_learning_portal.backend.testgeneration.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.util.List;
 
 public class CreateQuestionResponse {
@@ -90,6 +92,7 @@ public class CreateQuestionResponse {
         this.marks = marks;
     }
 
+    @JsonIgnore
     public Double getNumericalMin() {
         return numericalMin;
     }
@@ -98,6 +101,7 @@ public class CreateQuestionResponse {
         this.numericalMin = numericalMin;
     }
 
+    @JsonIgnore
     public Double getNumericalMax() {
         return numericalMax;
     }

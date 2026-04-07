@@ -52,7 +52,6 @@ export class ScheduledTestsInstructions implements OnInit {
 
     this.examsService.getStudentTest(id).subscribe({
       next: test => {
-        console.log('Loaded test details:', test);
         this.test.set(test);
         this.loading.set(false);
       },

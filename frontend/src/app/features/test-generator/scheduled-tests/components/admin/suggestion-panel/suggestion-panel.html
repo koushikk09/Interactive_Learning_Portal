@@ -68,7 +68,7 @@
         type="number"
         min="1"
         max="10"
-        class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+        class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
         [(ngModel)]="request.maxPerSection"
       />
     </label>
@@ -76,7 +76,7 @@
     <div class="flex flex-wrap gap-3">
       <button
         type="button"
-        class="rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        class="rounded-2xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50 hover:bg-slate-800"
         [disabled]="busy"
         (click)="requestSuggestions()"
       >
@@ -85,7 +85,7 @@
 
       <button
         type="button"
-        class="rounded-2xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+        class="rounded-2xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition disabled:cursor-not-allowed disabled:opacity-50 hover:bg-amber-400"
         [disabled]="applyBusy"
         (click)="requestAutoFill()"
       >
@@ -95,7 +95,7 @@
       <button
         *ngIf="sections.length"
         type="button"
-        class="rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700"
+        class="rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
         [disabled]="applyBusy"
         (click)="applyAll.emit(sections)"
       >
@@ -109,16 +109,16 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p class="text-sm font-semibold text-slate-900">
-            {{ section.subjectName }} • {{ formatSectionLabel(section.sectionName, section.questionType) }}
+            {{ section.subjectName }} | {{ formatSectionLabel(section.sectionName, section.questionType) }}
           </p>
           <p class="mt-1 text-xs text-slate-500">
-            {{ section.addedCount }}/{{ section.requiredCount }} in place • {{ section.suggestedCount }} suggested
+            {{ section.addedCount }}/{{ section.requiredCount }} in place | {{ section.suggestedCount }} suggested
           </p>
         </div>
 
         <button
           type="button"
-          class="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           [disabled]="applyBusy || !section.questionIds.length"
           (click)="applySection.emit(section)"
         >

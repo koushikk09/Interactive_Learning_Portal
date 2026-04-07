@@ -33,7 +33,7 @@
         <div *ngFor="let section of subject.sections">
           <div class="mb-1 flex items-center justify-between gap-3 text-sm">
             <span class="font-medium text-slate-700">
-              {{ section.sectionName || 'General' }} • {{ section.questionType }}
+              {{ section.sectionName || 'General' }} | {{ section.questionType }}
             </span>
             <span class="text-slate-500">{{ section.addedCount }}/{{ section.requiredCount }}</span>
           </div>
