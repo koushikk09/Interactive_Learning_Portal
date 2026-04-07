@@ -14,26 +14,6 @@ import { AnalyticsSignalStore } from '../../../../store/analytics.signal-store';
 export class ScoreSummaryComponent {
   constructor(public store: AnalyticsSignalStore) { }
   summary = computed(() => {
-
-    if (this.store.isSubjectView()) {
-
-      const subject = this.store.subjectAnalysis()
-
-      if (!subject) return null
-
-      return {
-        score: subject.score,
-        total: subject.total,
-        rank: subject.rank,
-        totalStudents: subject.totalStudents,
-        accuracy: subject.accuracy,
-        timeTaken: subject.timeSpent,
-        maxTime: subject.maxTime
-      }
-
-    }
-
-    return this.store.summary()
-
+    return this.store.scoreSummaryData()
   })
 }

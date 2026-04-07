@@ -202,6 +202,18 @@ export const routes: Routes = [
       { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.ADMIN_TEST_GENERATOR_ROUTES) },
       { path: 'feedback', loadChildren: () => import('./features/feedback/feedback.routes').then(m => m.feedbackRoutes) },
       { path: 'courses', loadChildren: () => import('./features/course-management/admin/admin.routes').then(m => m.ADMIN_ROUTES) },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/user-management/pages/user-management/user-management.component')
+            .then(m => m.UserManagementComponent)
+      },
+      {
+        path: 'revenue-analytics',
+        loadComponent: () =>
+          import('./features/performance-analytics/features/revenue-analytics/pages/revenue-analytics/revenue-analytics')
+            .then(m => m.RevenueAnalytics)
+      },
     ]
   },
  
