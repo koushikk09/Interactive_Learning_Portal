@@ -1,8 +1,12 @@
 package com.interactive_learning_portal.backend.authnotes.entity;
 
 import com.interactive_learning_portal.backend.authnotes.enums.VerificationStatus;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 import jakarta.persistence.*;
 import lombok.Data;
+
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "teachers")
@@ -25,11 +29,18 @@ public class Teacher {
 
     private String qualification;
 
-    @Column(columnDefinition="TEXT")
-    private String subject;
 
     private Integer experienceYears;
 
     @Column(columnDefinition="TEXT")
     private String bio;
+
+    @ManyToMany
+    @JoinTable(
+            name = "teacher_subjects",
+            joinColumns = @JoinColumn(name = "teacher_id"),
+            inverseJoinColumns = @JoinColumn(name = "subject_id")
+    )
+    private Set<Subject> subjects;
+
 }

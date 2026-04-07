@@ -2,6 +2,8 @@ package com.interactive_learning_portal.backend.authnotes.dto;
 import lombok.Builder;
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 @Builder
 public class TeacherDTO {
@@ -13,7 +15,7 @@ public class TeacherDTO {
     private String email;
 
     private String qualification;
-    private String subject;
+    private List<String> subjects;
     private Integer experienceYears;
 
     private String profileImageUrl;
