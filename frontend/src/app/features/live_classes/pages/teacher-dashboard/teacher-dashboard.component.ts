@@ -59,6 +59,7 @@ export class TeacherDashboardComponent implements OnInit {
 
   normalizedStatus(item: LiveClass): LiveClassStatus {
     if (item.status === 'ONGOING' || item.isLive) return 'ONGOING';
+    if (item.status === 'SCHEDULED') return 'UPCOMING';
     return item.status;
   }
 
@@ -100,7 +101,7 @@ export class TeacherDashboardComponent implements OnInit {
     this.api.createInstantClass(payload).subscribe({
       next: (created) => {
         this.instantModalOpen = false;
-        this.router.navigate(['/live', created.id, 'teacher']);
+        this.router.navigate(['/instructor/live-sessions/live-room', created.id]);
       },
       error: (err) => {
         alert(this.extractErrorMessage(err, 'Unable to create instant class.'));
@@ -109,11 +110,11 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   openSchedule(): void {
-    this.router.navigate(['/instructor/live-classes/schedule']);
+    this.router.navigate(['/instructor/live-sessions/schedule']);
   }
 
   editClass(item: LiveClass): void {
-    this.router.navigate(['/instructor/live-classes/schedule', item.id]);
+    this.router.navigate(['/instructor/live-sessions/schedule', item.id]);
   }
 
   deleteClass(item: LiveClass): void {
@@ -127,14 +128,14 @@ export class TeacherDashboardComponent implements OnInit {
   startClass(item: LiveClass): void {
     this.api.startClass(item.id).subscribe({
       next: (updated) => {
-        this.router.navigate(['/live', updated.id, 'teacher']);
+        this.router.navigate(['/instructor/live-sessions/live-room', updated.id]);
       },
       error: (err) => alert(err?.error?.message || 'Unable to start class.'),
     });
   }
 
   joinClass(item: LiveClass): void {
-    this.router.navigate(['/live', item.id, 'teacher']);
+    this.router.navigate(['/instructor/live-sessions/live-room', item.id]);
   }
 
   endClass(item: LiveClass): void {
@@ -146,7 +147,7 @@ export class TeacherDashboardComponent implements OnInit {
 
   logout(): void {
     this.session.clear();
-    this.router.navigate(['/']);
+    this.router.navigate(['/home']);
   }
 
   private buildTitle(title: string, subTopic: string): string {

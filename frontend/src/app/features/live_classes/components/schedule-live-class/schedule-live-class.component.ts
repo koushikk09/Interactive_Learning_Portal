@@ -52,6 +52,14 @@ export class ScheduleLiveClassComponent implements OnInit {
 
   submit(): void {
     this.error = '';
+    const courseId = this.normalizeRequiredId(this.courseId);
+    const subjectId = this.normalizeRequiredId(this.subjectId);
+
+    if (courseId === null || subjectId === null) {
+      this.error = 'Please enter Course ID and Subject ID.';
+      return;
+    }
+
     if (!this.title.trim() || !this.date || !this.time) {
       this.error = 'Please fill title, date and time.';
       return;
@@ -60,21 +68,14 @@ export class ScheduleLiveClassComponent implements OnInit {
     const scheduledTime = `${this.date}T${this.time}:00`;
 
     const payload: Partial<LiveClass> = {
+      courseId,
+      subjectId,
       teacherId: this.teacherId,
       title: this.buildTitle(this.title, this.subTopic),
       durationMinutes: Number(this.durationMinutes),
       scheduledTime,
       allowRecording: this.allowRecording,
     };
-
-    const courseId = this.normalizeOptionalId(this.courseId);
-    const subjectId = this.normalizeOptionalId(this.subjectId);
-    if (courseId !== null) {
-      payload.courseId = courseId;
-    }
-    if (subjectId !== null) {
-      payload.subjectId = subjectId;
-    }
 
     if (!payload.title) {
       this.error = 'Please enter a session title.';
@@ -144,7 +145,7 @@ export class ScheduleLiveClassComponent implements OnInit {
     };
   }
 
-  private normalizeOptionalId(value: number | string | null | undefined): number | null {
+  private normalizeRequiredId(value: number | string | null | undefined): number | null {
     if (value === null || value === undefined || value === '') {
       return null;
     }

@@ -22,7 +22,7 @@ public class StudentPollController {
     }
 
     @PostMapping("/{pollId}/vote")
-    public PollResponse vote(@PathVariable("pollId") Long pollId,
+    public PollResponse vote(@PathVariable Long pollId,
                              @RequestBody PollVoteRequest request) {
         return pollService.vote(pollId, request);
     }

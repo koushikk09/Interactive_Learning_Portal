@@ -105,15 +105,9 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         String teacherId = trim(text(payload, "teacherId"));
         String role = "teacher".equalsIgnoreCase(text(payload, "role")) ? "teacher" : "student";
 
-        if (roomId == null || roomId.isBlank()) {
+        if (roomId == null || roomId.isBlank() || userId == null || userId.isBlank() || userName == null || userName.isBlank()) {
             emitToSession(session, "room-error", mapOf("message", "Invalid room join payload."));
             return;
-        }
-        if (userId == null || userId.isBlank()) {
-            userId = UUID.randomUUID().toString();
-        }
-        if (userName == null || userName.isBlank()) {
-            userName = "User";
         }
 
         RoomState room = rooms.computeIfAbsent(roomId, key -> new RoomState());

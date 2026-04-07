@@ -76,14 +76,16 @@ public class PollService {
         if (!Boolean.TRUE.equals(poll.getActive())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Poll is closed");
         }
-        ensureLiveClassIsOngoing(poll.getLiveClass());
+        LiveClass liveClass = liveClassRepository.findById(poll.getLiveClassId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Live class not found"));
+        ensureLiveClassIsOngoing(liveClass);
 
         List<String> options = readOptions(poll);
         if (!options.contains(request.getOption())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid option selected");
         }
 
-        PollVote vote = voteRepository.findByPoll_IdAndStudentId(pollId, request.getStudentId())
+        PollVote vote = voteRepository.findByPoll_IdAndStudent_Id(pollId, request.getStudentId())
                 .orElseGet(PollVote::new);
         vote.setPoll(poll);
         vote.setStudentId(request.getStudentId());
@@ -152,7 +154,7 @@ public class PollService {
 
         PollResponse response = new PollResponse();
         response.setId(poll.getId());
-        response.setLiveClassId(poll.getLiveClass().getId());
+        response.setLiveClassId(poll.getLiveClassId());
         response.setQuestion(poll.getQuestion());
         response.setOptions(options);
         response.setVotes(voteCount);

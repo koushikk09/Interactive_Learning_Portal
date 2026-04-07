@@ -18,12 +18,12 @@ public class PollController {
     }
 
     @GetMapping("/{pollId}")
-    public PollResponse getById(@PathVariable("pollId") Long pollId) {
+    public PollResponse getById(@PathVariable Long pollId) {
         return pollService.getById(pollId);
     }
 
     @GetMapping("/live-class/{liveClassId}")
-    public List<PollResponse> getByLiveClass(@PathVariable("liveClassId") Long liveClassId) {
+    public List<PollResponse> getByLiveClass(@PathVariable Long liveClassId) {
         return pollService.getByLiveClass(liveClassId);
     }
 }

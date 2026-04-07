@@ -1,6 +1,6 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.interactive_learning_portal.backend.authnotes.entity.Student;
 import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
 import jakarta.persistence.*;
@@ -14,18 +14,17 @@ public class Attendance {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
     private Long id;
 
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "live_class_id", nullable = false)
     private LiveClass liveClass;
 
-    @Column(name = "student_id", nullable = false)
-    private Long studentId;
-
-    @JsonIgnore
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "student_id", nullable = false, insertable = false, updatable = false)
+    @JoinColumn(name = "student_id", nullable = false)
     private Student student;
 
     @Enumerated(EnumType.STRING)
@@ -36,7 +35,7 @@ public class Attendance {
 
     public Attendance(LiveClass liveClass, Long studentId, AttendanceStatus status) {
         this.liveClass = liveClass;
-        this.studentId = studentId;
+        setStudentId(studentId);
         this.status = status;
     }
 
@@ -52,12 +51,32 @@ public class Attendance {
         this.liveClass = liveClass;
     }
 
+    public Long getLiveClassId() {
+        return liveClass != null ? liveClass.getId() : null;
+    }
+
+    public void setLiveClassId(Long liveClassId) {
+        if (liveClassId == null) {
+            this.liveClass = null;
+            return;
+        }
+        LiveClass ref = new LiveClass();
+        ref.setId(liveClassId);
+        this.liveClass = ref;
+    }
+
     public Long getStudentId() {
-        return studentId;
+        return student != null ? student.getId() : null;
     }
 
     public void setStudentId(Long studentId) {
-        this.studentId = studentId;
+        if (studentId == null) {
+            this.student = null;
+            return;
+        }
+        Student ref = new Student();
+        ref.setId(studentId);
+        this.student = ref;
     }
 
     public Student getStudent() {
