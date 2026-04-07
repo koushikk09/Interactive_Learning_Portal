@@ -55,11 +55,11 @@ public class AnalyticsQueryRepository {
     // Fetch all answers with question metadata for one attempt
     // Column order: answerId, questionId, subjectId, chapterId, topicId,
     //               difficulty, questionType, isCorrect, marksObtained,
-    //               maxMarks, timeSpentSeconds
+    //               maxMarks, timeSpentSeconds, selectedOptionId
     public List<Object[]> getAnswersWithQuestions(Long attemptId, Long subjectId) {
         String sql = "SELECT ta.id, ta.question_id, q.subject_id, q.chapter_id, q.topic_id, " +
                 "q.difficulty, q.question_type, ta.is_correct, ta.marks_obtained, " +
-                "ta.max_marks, COALESCE(ta.time_spent_seconds, 0) " +
+                "ta.max_marks, COALESCE(ta.time_spent_seconds, 0), ta.selected_option_id " +
                 "FROM TEST_ANSWERS ta " +
                 "JOIN QUESTIONS q ON ta.question_id = q.id " +
                 "WHERE ta.attempt_id = :attemptId" +
