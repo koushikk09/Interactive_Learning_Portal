@@ -1,4 +1,4 @@
-﻿package com.interactive_learning_portal.backend.liveclass.repository;
+package com.interactive_learning_portal.backend.liveclass.repository;
 
 import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
