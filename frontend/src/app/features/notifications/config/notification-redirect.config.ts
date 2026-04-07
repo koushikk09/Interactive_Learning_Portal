@@ -28,49 +28,49 @@ export const NOTIFICATION_REDIRECT_MAP: Partial<Record<
 
   LIVE_CLASS_SCHEDULED: {
     role: 'STUDENT',
-    path: '/notifications/dummy/student/live-class',
+    path: '/student/live-sessions',
     actionLabel: 'Join Class'
   },
 
   TEACHER_REPLIED_TO_DOUBT: {
     role: 'STUDENT',
-    path: '/notifications/dummy/student/doubt-response',
+    path: '/student/doubts',
     actionLabel: 'View Reply'
   },
 
   STUDENT_INACTIVE: {
     role: 'STUDENT',
-    path: '/notifications/dummy/student/activity',
+    path: '/student/dashboard',
     actionLabel: 'Resume Learning'
   },
 
   EXAM_SCHEDULED: {
     role: 'STUDENT',
-    path: '/notifications/dummy/student/exams',
+    path: '/student/test-generator',
     actionLabel: 'View Exam'
   },
 
   NEW_COURSE_AVAILABLE: {
     role: 'STUDENT',
-    path: '/notifications/dummy/student/courses',
+    path: '/student/buy-courses',
     actionLabel: 'Explore Course'
   },
 
   TEST_RESULTS_PUBLISHED: {
     role: 'STUDENT',
-    path: '/notifications/dummy/student/results',
+    path: '/student/analytics/test-report/',
     actionLabel: 'View Results'
   },
 
   PAYMENT_SUCCESSFUL: {
     role: 'STUDENT',
-    path: '/notifications/dummy/student/payments',
+    path: '/student/dashboard',
     actionLabel: 'View Receipt'
   },
 
   MISSED_LIVE_CLASS: {
     role: 'STUDENT',
-    path: '/notifications/dummy/student/live-class',
+    path: '/student/live-sessions',
     actionLabel: 'Watch Recording'
   },
 
@@ -78,13 +78,13 @@ export const NOTIFICATION_REDIRECT_MAP: Partial<Record<
 
   LATEST_TEST_RESULT_AVAILABLE: {
     role: 'PARENT',
-    path: '/notifications/dummy/parent/results',
+    path: '/parent/analytics/test-report/',
     actionLabel: 'View Result'
   },
 
   STUDENT_INACTIVITY_ALERT: {
     role: 'PARENT',
-    path: '/notifications/dummy/parent/activity',
+    path: '/parent/dashboard',
     actionLabel: 'View Activity'
   },
 
@@ -92,19 +92,19 @@ export const NOTIFICATION_REDIRECT_MAP: Partial<Record<
 
   STUDENT_RAISED_DOUBT: {
     role: 'TEACHER',
-    path: '/notifications/dummy/teacher/doubts',
+    path: '/instructor/doubts',
     actionLabel: 'Answer Doubt'
   },
 
   TEST_RESULTS_PUBLISHED_ALL: {
     role: 'TEACHER',
-    path: '/notifications/dummy/teacher/results',
+    path: '/instructor/dashboard',
     actionLabel: 'View Results'
   },
 
   STUDENT_REPORT_AVAILABLE: {
     role: 'TEACHER',
-    path: '/notifications/dummy/teacher/report',
+    path: '/instructor/dashboard',
     actionLabel: 'View Report'
   },
 
@@ -112,39 +112,39 @@ export const NOTIFICATION_REDIRECT_MAP: Partial<Record<
 
   EXAM_RESULTS_PUBLISHED: {
     role: 'ADMIN',
-    path: '/notifications/dummy/admin/results',
+    path: '/admin/dashboard',
     actionLabel: 'Review Results'
   },
 
   TEACHER_PERFORMANCE_REPORT: {
     role: 'ADMIN',
-    path: '/notifications/dummy/admin/performance',
+    path: '/admin/dashboard',
     actionLabel: 'View Report'
   },
 
   FEE_PAYMENT_RECEIVED: {
     role: 'ADMIN',
-    path: '/notifications/dummy/admin/payments',
+    path: '/admin/dashboard',
     actionLabel: 'View Payment'
   },
 
   NEW_USER_REGISTRATION: {
     role: 'ADMIN',
-    path: '/notifications/dummy/admin/users',
+    path: '/admin/dashboard',
     actionLabel: 'Review User'
   },
 
   // -------------------- COMMON --------------------
 
   PASSWORD_CHANGED: {
-    role: 'STUDENT', // Default role (can be extended for multi-role support)
-    path: '/notifications/dummy/common/security',
+    role: 'STUDENT',
+    path: '/student/profile',
     actionLabel: 'View Security'
   },
 
   FEEDBACK_SUBMITTED: {
     role: 'STUDENT',
-    path: '/notifications/dummy/common/feedback',
+    path: '/student/feedback',
     actionLabel: 'View Feedback'
   }
-};
+};

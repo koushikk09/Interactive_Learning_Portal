@@ -38,34 +38,36 @@ export class NotificationBadge {
   // Purpose: Inject router for navigation between pages
   private router = inject(Router);
 
-  // Purpose: Tracks whether dropdown is visible (hover state)
-  isHovering = signal(false);
+  // Purpose: Tracks whether dropdown is visible
+  isDropdownOpen = signal(false);
 
   // Purpose: Stores timeout reference to prevent UI flickering
   private closeTimeout: any = null;
 
   /**
    * Purpose: Opens dropdown when mouse enters component
-   * Logic:
-   * - Cancels any pending close timeout
-   * - Sets hover state to true
    */
   openDropdown() {
     if (this.closeTimeout) {
       clearTimeout(this.closeTimeout);
     }
-    this.isHovering.set(true);
+    this.isDropdownOpen.set(true);
   }
 
   /**
    * Purpose: Closes dropdown with slight delay
-   * Logic:
-   * - Adds delay to avoid flickering when cursor moves between elements
    */
   closeDropdown() {
     this.closeTimeout = setTimeout(() => {
-      this.isHovering.set(false);
+      this.isDropdownOpen.set(false);
     }, 150);
+  }
+
+  /**
+   * Purpose: Toggles dropdown visibility on click
+   */
+  toggleDropdown() {
+    this.isDropdownOpen.update(v => !v);
   }
 
   /**
@@ -117,11 +119,13 @@ export class NotificationBadge {
       .slice(0, 5)
   );
 
+
   /**
-   * Purpose: Navigate to full notifications dashboard
+   * Purpose: Handle redirection from notification click
    */
-  goToDashboard() {
-    this.router.navigate(['/student/notifications']);
+  handleRedirect(url: string) {
+    this.isDropdownOpen.set(false);
+    this.router.navigateByUrl(url);
   }
 
   /**

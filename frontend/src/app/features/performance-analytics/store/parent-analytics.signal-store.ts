@@ -3,8 +3,10 @@
  * @purpose Signal store for parent analytics state management
  * This file contains the parent-specific signal store managing children list and selected child
  */
-import { Injectable, signal, computed, effect } from '@angular/core'
+import { Injectable, signal, computed, effect, inject } from '@angular/core'
 import { Router, ActivatedRoute } from '@angular/router'
+import { AnalyticsApiService } from '../services/api/analytics-api.service'
+import { ParentChildOverallAnalyticsResponse } from '../models/api/parent-child-overall-analytics.response.model'
 
 export interface Child {
   id: string
@@ -46,32 +48,33 @@ export class ParentAnalyticsSignalStore {
 
   /* MAIN STATE */
 
-  /**
-     *    * @purpose State for children
-     *    * @description Maintains the reactive state or data for children.
-     *    
-     */
-    children = signal<Child[]>([])
-  /**
-     *    * @purpose State for selected child id
-     *    * @description Maintains the reactive state or data for selected child id.
-     *    
-     */
-    selectedChildId = signal<string>('')
-  /**
-     *    * @purpose State for loading
-     *    * @description Maintains the reactive state or data for loading.
-     *    
-     */
-    loading = signal(false)
-  /**
-     *    * @purpose State for error
-     *    * @description Maintains the reactive state or data for error.
-     *    
-     */
-    error = signal<string | null>(null)
+  // API service injection
+  private api = inject(AnalyticsApiService)
 
-  /* COMPUTED */
+  /**
+   * State for children list
+   */
+  children = signal<Child[]>([])
+
+  /**
+   * State for selected child id
+   */
+  selectedChildId = signal<string>('')
+
+  /**
+   * State for child's overall analytics data
+   */
+  childOverallAnalytics = signal<ParentChildOverallAnalyticsResponse | null>(null)
+
+  /**
+   * State for loading
+   */
+  loading = signal(false)
+
+  /**
+   * State for error
+   */
+  error = signal<string | null>(null)
 
   /**
      *    * @purpose State for selected child
@@ -180,6 +183,32 @@ export class ParentAnalyticsSignalStore {
 
     const children = this.children()
     return children.length > 0 ? children[0].id : ''
+  }
+
+  /**
+   * Load overall analytics for the selected child
+   * Calls the parent API endpoint to get child's academic performance
+   */
+  loadChildOverallAnalytics(
+    childId: string | number,
+    courseId: string | number,
+    last: number = 5,
+    subjectId?: string | number
+  ) {
+    this.loading.set(true)
+    this.error.set(null)
+
+    this.api.getParentChildOverallAnalytics(childId, courseId, last, subjectId).subscribe({
+      next: (data) => {
+        this.childOverallAnalytics.set(data)
+        this.loading.set(false)
+      },
+      error: (err) => {
+        this.error.set('Failed to load child analytics')
+        this.loading.set(false)
+        console.error('Child analytics load failed:', err)
+      }
+    })
   }
 
 }

@@ -143,7 +143,7 @@ export class PerformanceOverviewComponent {
  * Only returns topic names (no progress/ratio)
  */
 weakTopics = computed(() =>
-  this.store.weakTopicsReport()?.map(t => t.topic) || []
+  this.store.weakTopicsReport()?.map(t => t.name) || []
 );
 
 /**
@@ -152,7 +152,7 @@ weakTopics = computed(() =>
  * Only returns topic names (no progress/ratio)
  */
 strongTopics = computed(() =>
-  this.store.strongTopicsReport()?.map(t => t.topic) || []
+  this.store.strongTopicsReport()?.map(t => t.name) || []
 );
 
 }
