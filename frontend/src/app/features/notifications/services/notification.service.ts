@@ -21,6 +21,7 @@ import { HttpClient } from '@angular/common/http';
 import type { Notification, NotificationPage } from '../models/notification.model';
 import { catchError, of, tap } from 'rxjs';
 import { MockAuthService } from './mock-auth.service';
+import { NOTIFICATION_REDIRECT_MAP } from '../config/notification-redirect.config';
 
 @Injectable({
   providedIn: 'root'
@@ -319,7 +320,21 @@ export class NotificationService {
       }
     ];
 
-    this._notifications.set(mockNotifications);
+    // Assign redirect URLs based on type
+    const notificationsWithRedirects = mockNotifications.map(n => {
+      const config = NOTIFICATION_REDIRECT_MAP[n.type];
+      if (config) {
+        let path = config.path;
+        // Mock attempt ID for test reports
+        if (path.endsWith('/')) {
+          path += '101';
+        }
+        return { ...n, redirectUrl: path };
+      }
+      return n;
+    });
+
+    this._notifications.set(notificationsWithRedirects);
   }
 
   // -------------------- API Calls --------------------
@@ -408,6 +423,23 @@ export class NotificationService {
     if (this.useMockData) return;
 
     this.http.delete(`${this.apiUrl}/${id}`).pipe(
+      catchError(() => {
+        this._notifications.set(previous);
+        return of(null);
+      })
+    ).subscribe();
+  }
+
+  /**
+   * Purpose: Delete all notifications (Optimistic Update)
+   */
+  deleteAll(): void {
+    const previous = [...this._notifications()];
+    this._notifications.set([]);
+
+    if (this.useMockData) return;
+
+    this.http.delete(`${this.apiUrl}/all`).pipe(
       catchError(() => {
         this._notifications.set(previous);
         return of(null);

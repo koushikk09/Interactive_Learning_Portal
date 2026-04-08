@@ -239,6 +239,7 @@ export class ScheduledTestResultsPage implements OnInit {
       .filter((value): value is string => !!value?.trim());
 
     return correctTexts.length ? correctTexts.join(', ') : 'Not available';
+
   }
 
   private hasSubmittedResponse(question: ScheduledTestAttemptQuestion): boolean {

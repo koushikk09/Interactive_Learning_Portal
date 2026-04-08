@@ -1,6 +1,6 @@
 import { Component, OnInit, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ScheduledTestsComponent } from '../../../scheduled-tests/components/student/scheduled-tests.component/scheduled-tests.component';
 import { CustomTestsComponent } from '../../../custom-tests/components/custom-tests.component/custom-tests.component';
 import { PracticeTestsComponent } from '../../../practice-tests/components/practice-tests.component/practice-tests.component';
@@ -29,7 +29,7 @@ interface RecentTestCard {
 @Component({
   selector: 'app-test-generator-page',
   standalone: true,
-  imports: [CommonModule, ScheduledTestsComponent, CustomTestsComponent, PracticeTestsComponent],
+  imports: [CommonModule, ScheduledTestsComponent, CustomTestsComponent, PracticeTestsComponent, RouterLink],
   templateUrl: './test-generator-page.component.html',
 })
 export class TestGeneratorPageComponent implements OnInit {

@@ -1,11 +1,33 @@
-<h2 class="text-lg font-semibold mb-4">
-Scheduled Tests
-</h2>
+<section class="mt-8">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">
+        Test queue
+      </p>
+      <h2 class="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
+        Scheduled Tests
+      </h2>
+      <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+        One list, cleaner hierarchy. Each card now shows only the details needed to scan and act quickly.
+      </p>
+    </div>
 
-@for(test of tests; track test.id){
+    <div class="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 shadow-sm">
+      {{ tests.length }} total
+    </div>
+  </div>
 
-  <app-test-card
-    [test]="test"
-  />
-
-}
+  @if (tests.length === 0) {
+    <div class="mt-5 rounded-[28px] border border-dashed border-slate-300 bg-white/80 p-10 text-center text-sm text-slate-500 shadow-sm">
+      No scheduled tests yet. Create the first one to start building the workspace.
+    </div>
+  } @else {
+    <div class="mt-5 grid gap-4">
+      @for(test of tests; track test.id){
+        <app-test-card
+          [test]="test"
+        />
+      }
+    </div>
+  }
+</section>

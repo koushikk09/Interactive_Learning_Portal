@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 
 @Component({
   selector: 'app-dashboard-header',
@@ -7,5 +7,17 @@ import { Component } from '@angular/core';
   styleUrl: './dashboard-header.css',
 })
 export class DashboardHeader {
+
+  @Input({ required: true })
+  totalTests!: number;
+
+  @Input({ required: true })
+  upcomingCount!: number;
+
+  @Input({ required: true })
+  scheduledCount!: number;
+
+  @Input({ required: true })
+  totalQuestions!: number;
 
 }

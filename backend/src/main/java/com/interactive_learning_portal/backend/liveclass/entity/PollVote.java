@@ -1,6 +1,6 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.interactive_learning_portal.backend.authnotes.entity.Student;
 import jakarta.persistence.*;
 
@@ -14,14 +14,16 @@ public class PollVote {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
     private Long id;
 
-    @ManyToOne
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "poll_id", nullable = false)
     private Poll poll;
 
-    @JsonIgnore
-    @ManyToOne(optional = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)
     private Student student;
 
@@ -30,6 +32,13 @@ public class PollVote {
 
     @Column(name = "voted_at", nullable = false)
     private LocalDateTime votedAt = LocalDateTime.now();
+
+    @PrePersist
+    private void ensureVotedAt() {
+        if (votedAt == null) {
+            votedAt = LocalDateTime.now();
+        }
+    }
 
     public Long getId() {
         return id;
@@ -43,12 +52,18 @@ public class PollVote {
         this.poll = poll;
     }
 
-    public Student getStudent() {
-        return student;
+    public Long getPollId() {
+        return poll != null ? poll.getId() : null;
     }
 
-    public void setStudent(Student student) {
-        this.student = student;
+    public void setPollId(Long pollId) {
+        if (pollId == null) {
+            this.poll = null;
+            return;
+        }
+        Poll ref = new Poll();
+        ref.setId(pollId);
+        this.poll = ref;
     }
 
     public Long getStudentId() {
@@ -60,10 +75,17 @@ public class PollVote {
             this.student = null;
             return;
         }
-        if (this.student == null) {
-            this.student = new Student();
-        }
-        this.student.setId(studentId);
+        Student ref = new Student();
+        ref.setId(studentId);
+        this.student = ref;
+    }
+
+    public Student getStudent() {
+        return student;
+    }
+
+    public void setStudent(Student student) {
+        this.student = student;
     }
 
     public String getSelectedOption() {

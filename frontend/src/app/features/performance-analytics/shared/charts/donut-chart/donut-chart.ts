@@ -13,6 +13,7 @@ export class DonutChart {
 
   labels = input<string[]>([]);
   values = input<number[]>([]);
+  colors = input<string[]>(['#3b82f6', '#8b5cf6', '#f59e0b', '#22c55e', '#10b981', '#84cc16']);
 
   chartType: ChartConfiguration<'doughnut'>['type'] = 'doughnut';
 
@@ -27,7 +28,7 @@ export class DonutChart {
   cutout: '65%', // donut shape
   plugins: {
     legend: {
-      position: 'bottom'
+      display: false
     }
   }
 }
@@ -39,13 +40,7 @@ export class DonutChart {
         datasets: [
           {
             data: this.values(),
-            backgroundColor: [
-              '#22c55e',
-              '#f59e0b',
-              '#ef4444',
-              '#6366f1',
-              '#06b6d4'
-            ],
+            backgroundColor: this.colors(),
             borderWidth: 0
           }
         ]

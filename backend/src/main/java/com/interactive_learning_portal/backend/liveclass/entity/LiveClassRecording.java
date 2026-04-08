@@ -1,5 +1,6 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -13,6 +14,7 @@ public class LiveClassRecording {
     @Column(name = "recording_id")
     private Long id;
 
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "class_id", nullable = false)
     private LiveClass liveClass;
@@ -30,11 +32,18 @@ public class LiveClassRecording {
     private Integer durationSeconds;
 
     @Lob
-    @Column(columnDefinition = "LONGBLOB")
+    @Column(name = "data", nullable = false, columnDefinition = "LONGBLOB")
     private byte[] data;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    private void ensureCreatedAt() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 
     public Long getId() {
         return id;
@@ -42,6 +51,20 @@ public class LiveClassRecording {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getLiveClassId() {
+        return liveClass != null ? liveClass.getId() : null;
+    }
+
+    public void setLiveClassId(Long liveClassId) {
+        if (liveClassId == null) {
+            this.liveClass = null;
+            return;
+        }
+        LiveClass ref = new LiveClass();
+        ref.setId(liveClassId);
+        this.liveClass = ref;
     }
 
     public LiveClass getLiveClass() {

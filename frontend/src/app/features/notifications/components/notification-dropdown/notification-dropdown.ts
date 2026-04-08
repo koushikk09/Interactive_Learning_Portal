@@ -1,3 +1,14 @@
+import {
+  Component,
+  inject,
+  computed,
+  Output,
+  EventEmitter
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { NotificationService } from '../../services/notification.service';
+import { NotificationList } from '../notification-list/notification-list';
+
 /**
  * Author: Srujana
  *
@@ -5,18 +16,8 @@
  * Description:
  * - Displays a dropdown list of notifications
  * - Shows latest 5 notifications
- * - Provides actions like mark as read, delete, mark all as read
- * - Handles navigation to full notifications dashboard
- * - Emits close event to parent component
+ * - Provides actions like mark as read, delete, mark all as read, and clear all
  */
-
-import { Component, inject, computed, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
-import { NotificationService } from '../../services/notification.service';
-import { MockAuthService } from '../../services/mock-auth.service';
-import { NotificationList } from '../notification-list/notification-list';
-
 @Component({
   selector: 'app-notification-dropdown',
   standalone: true,
@@ -25,14 +26,8 @@ import { NotificationList } from '../notification-list/notification-list';
 })
 export class NotificationDropdownComponent {
 
-  // Purpose: Inject router for navigation
-  private router = inject(Router);
-
   // Purpose: Inject notification service to access data and actions
   public notificationService = inject(NotificationService);
-
-  // Purpose: Inject mock auth service to access user role
-  private authService = inject(MockAuthService);
 
   /**
    * Purpose: Emit event to parent component to close dropdown
@@ -84,20 +79,17 @@ export class NotificationDropdownComponent {
   }
 
   /**
+   * Purpose: Delete all notifications
+   */
+  clearAll() {
+    this.notificationService.deleteAll();
+  }
+
+  /**
    * Purpose: Delete a notification
    */
   deleteNotification(id: string) {
     this.notificationService.deleteNotification(id);
   }
 
-  /**
-   * Purpose: Navigate to full notifications dashboard
-   * Additional:
-   * - Emits close event to hide dropdown
-   */
-  goToDashboard() {
-    const rolePrefix = this.authService.role().toLowerCase();
-    this.router.navigate([`/${rolePrefix}/notifications`]);
-    this.close.emit();
-  }
 }

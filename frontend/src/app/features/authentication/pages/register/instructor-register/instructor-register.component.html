@@ -74,11 +74,21 @@
           </div>
         </div>
 
-        <div class="input-group">
-          <label>Subject</label>
+        <div class="input-group full">
+          <label>Subjects</label>
           <div class="input-wrap">
-            <input type="text" placeholder="e.g. Data Science" [(ngModel)]="Subject" />
+            <select
+              multiple
+              [(ngModel)]="selectedSubjectIds"
+              class="min-h-[140px] w-full rounded-xl border border-slate-200 bg-white p-3 text-sm">
+              <option *ngFor="let subject of subjects" [ngValue]="subject.id">
+                {{ subject.name }}
+              </option>
+            </select>
           </div>
+          <p class="mt-2 text-xs text-slate-500">
+            Hold Ctrl or Cmd to select multiple subjects.
+          </p>
         </div>
 
         <div class="input-group full">

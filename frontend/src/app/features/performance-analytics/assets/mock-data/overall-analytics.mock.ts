@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core'
 import { Observable, of } from 'rxjs'
+import { SubjectAnalysis } from '../../models/ui/subject-analysis.model'
 
 /* ===============================
    STUDENT PROFILE
@@ -436,6 +437,42 @@ export class OverallAnalyticsMock {
 
     })
 
+  }
+
+  /* ===== Subject Analysis ===== */
+  getSubjectAnalysis(subject: string): Observable<SubjectAnalysis> {
+    return of({
+      subject: subject,
+      score: 68,
+      total: 100,
+      rank: 42,
+      totalStudents: 150,
+      accuracy: 82,
+      timeSpent: 120,
+      maxTime: 180,
+      performance: {
+        correct: 18,
+        wrong: 4,
+        unattempted: 3
+      },
+      difficultyBreakdown: {
+        easy: 8,
+        medium: 10,
+        hard: 7
+      },
+      difficultyAccuracy: {
+        easy: 90,
+        medium: 70,
+        hard: 50
+      },
+      strongTopics: [
+        { name: 'Kinematics' },
+        { name: 'Dynamics' }
+      ],
+      weakTopics: [
+        { name: 'Electromagnetism' }
+      ]
+    })
   }
 
   /* ===== Student Profile ===== */

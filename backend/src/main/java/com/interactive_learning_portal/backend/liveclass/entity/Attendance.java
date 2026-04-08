@@ -1,6 +1,6 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.interactive_learning_portal.backend.authnotes.entity.Student;
 import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
 import jakarta.persistence.*;
@@ -14,15 +14,16 @@ public class Attendance {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
     private Long id;
 
-    // ðŸ”¹ Many students can belong to one live class
-    @ManyToOne
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "live_class_id", nullable = false)
     private LiveClass liveClass;
 
-    @JsonIgnore
-    @ManyToOne(optional = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)
     private Student student;
 
@@ -30,17 +31,14 @@ public class Attendance {
     @Column(name = "attendance_status", nullable = false)
     private AttendanceStatus status;
 
-    // ðŸ”¹ Constructors
-    public Attendance() {
-    }
+    public Attendance() {}
 
-    public Attendance(LiveClass liveClass, Student student, AttendanceStatus status) {
+    public Attendance(LiveClass liveClass, Long studentId, AttendanceStatus status) {
         this.liveClass = liveClass;
-        this.student = student;
+        setStudentId(studentId);
         this.status = status;
     }
 
-    // ðŸ”¹ Getters and Setters
     public Long getId() {
         return id;
     }
@@ -53,12 +51,18 @@ public class Attendance {
         this.liveClass = liveClass;
     }
 
-    public Student getStudent() {
-        return student;
+    public Long getLiveClassId() {
+        return liveClass != null ? liveClass.getId() : null;
     }
 
-    public void setStudent(Student student) {
-        this.student = student;
+    public void setLiveClassId(Long liveClassId) {
+        if (liveClassId == null) {
+            this.liveClass = null;
+            return;
+        }
+        LiveClass ref = new LiveClass();
+        ref.setId(liveClassId);
+        this.liveClass = ref;
     }
 
     public Long getStudentId() {
@@ -70,10 +74,17 @@ public class Attendance {
             this.student = null;
             return;
         }
-        if (this.student == null) {
-            this.student = new Student();
-        }
-        this.student.setId(studentId);
+        Student ref = new Student();
+        ref.setId(studentId);
+        this.student = ref;
+    }
+
+    public Student getStudent() {
+        return student;
+    }
+
+    public void setStudent(Student student) {
+        this.student = student;
     }
 
     public AttendanceStatus getStatus() {

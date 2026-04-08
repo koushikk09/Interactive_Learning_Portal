@@ -8,11 +8,11 @@ public class AttendanceReportResponse {
     private long left;
     private long absent;
 
-    // ðŸ”¹ Default constructor (Required for JSON serialization)
+    // 🔹 Default constructor (Required for JSON serialization)
     public AttendanceReportResponse() {
     }
 
-    // ðŸ”¹ All-args constructor
+    // 🔹 All-args constructor
     public AttendanceReportResponse(Long liveClassId,
                                     long totalStudents,
                                     long present,
@@ -25,7 +25,7 @@ public class AttendanceReportResponse {
         this.absent = absent;
     }
 
-    // ðŸ”¹ Getters and Setters
+    // 🔹 Getters and Setters
     public Long getLiveClassId() {
         return liveClassId;
     }

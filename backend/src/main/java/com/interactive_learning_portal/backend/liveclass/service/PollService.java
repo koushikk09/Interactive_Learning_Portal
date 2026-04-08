@@ -7,7 +7,6 @@ import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.entity.Poll;
 import com.interactive_learning_portal.backend.liveclass.entity.PollVote;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
-import com.interactive_learning_portal.backend.liveclass.repository.AttendanceRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.PollRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.PollVoteRepository;
@@ -29,18 +28,15 @@ public class PollService {
     private final PollRepository pollRepository;
     private final PollVoteRepository voteRepository;
     private final LiveClassRepository liveClassRepository;
-    private final AttendanceRepository attendanceRepository;
     private final ObjectMapper objectMapper;
 
     public PollService(PollRepository pollRepository,
                        PollVoteRepository voteRepository,
                        LiveClassRepository liveClassRepository,
-                       AttendanceRepository attendanceRepository,
                        ObjectMapper objectMapper) {
         this.pollRepository = pollRepository;
         this.voteRepository = voteRepository;
         this.liveClassRepository = liveClassRepository;
-        this.attendanceRepository = attendanceRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -72,7 +68,7 @@ public class PollService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
         }
 
-        if (request.getOption() == null || request.getOption().trim().isEmpty()) {
+        if (request.getOption() == null || request.getOption().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "option is required");
         }
 
@@ -80,8 +76,9 @@ public class PollService {
         if (!Boolean.TRUE.equals(poll.getActive())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Poll is closed");
         }
-        ensureLiveClassIsOngoing(poll.getLiveClass());
-        ensureStudentJoined(poll.getLiveClass().getId(), request.getStudentId());
+        LiveClass liveClass = liveClassRepository.findById(poll.getLiveClassId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Live class not found"));
+        ensureLiveClassIsOngoing(liveClass);
 
         List<String> options = readOptions(poll);
         if (!options.contains(request.getOption())) {
@@ -125,7 +122,7 @@ public class PollService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "liveClassId is required");
         }
 
-        if (request.getQuestion() == null || request.getQuestion().trim().isEmpty()) {
+        if (request.getQuestion() == null || request.getQuestion().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "question is required");
         }
 
@@ -133,24 +130,15 @@ public class PollService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least 2 options are required");
         }
 
-        boolean hasBlank = request.getOptions().stream().anyMatch(option -> option == null || option.trim().isEmpty());
+        boolean hasBlank = request.getOptions().stream().anyMatch(option -> option == null || option.isBlank());
         if (hasBlank) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Poll options cannot be blank");
         }
     }
 
     private void ensureLiveClassIsOngoing(LiveClass liveClass) {
-        if (liveClass.getStatus() != LiveClassStatus.ONGOING || !Boolean.TRUE.equals(liveClass.getIsLive())) {
+        if (liveClass.getStatus() != LiveClassStatus.ONGOING) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Polls are available only during live broadcast");
-        }
-    }
-
-    private void ensureStudentJoined(Long liveClassId, Long studentId) {
-        boolean joined = attendanceRepository
-                .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
-                .isPresent();
-        if (!joined) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Join the class before voting in polls");
         }
     }
 
@@ -166,7 +154,7 @@ public class PollService {
 
         PollResponse response = new PollResponse();
         response.setId(poll.getId());
-        response.setLiveClassId(poll.getLiveClass().getId());
+        response.setLiveClassId(poll.getLiveClassId());
         response.setQuestion(poll.getQuestion());
         response.setOptions(options);
         response.setVotes(voteCount);
@@ -177,7 +165,7 @@ public class PollService {
 
     private List<String> readOptions(Poll poll) {
         String json = poll.getOptionsJson();
-        if (json == null || json.trim().isEmpty()) {
+        if (json == null || json.isBlank()) {
             return fromLegacyColumns(poll);
         }
 
@@ -195,7 +183,7 @@ public class PollService {
 
     private List<String> fromLegacyColumns(Poll poll) {
         return java.util.stream.Stream.of(poll.getOption1(), poll.getOption2(), poll.getOption3())
-                .filter(option -> option != null && !option.trim().isEmpty())
+                .filter(option -> option != null && !option.isBlank())
                 .collect(Collectors.toList());
     }
 

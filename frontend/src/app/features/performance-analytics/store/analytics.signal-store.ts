@@ -9,6 +9,8 @@ import { LeaderboardApiService } from '../services/api/leaderboard-api'
 import { LeaderboardResponse, LeaderboardEntry } from '../models/ui/leaderboard.model'
 import { RawTestReport, SubjectPerformance, RawSubjectData } from '../models/ui/subject-performance.model'
 import { SubjectAnalysis } from '../models/ui/subject-analysis.model'
+import { TestReportResponse } from '../models/api/test-report.response.model'
+import { StudentOverallAnalyticsResponse } from '../models/api/student-overall-analytics.response.model'
 import { Router, ActivatedRoute } from '@angular/router';
 import {
   OverallDifficulty,
@@ -35,11 +37,13 @@ export class AnalyticsSignalStore {
   ) { }
   /* MAIN STATE */
 
-  private reportSignal = signal<RawTestReport | null>(null)
+  private reportSignal = signal<TestReportResponse | null>(null)
   private subjectAnalysisSignal = signal<SubjectAnalysis | null>(null)
 
   loading = signal(false)
   error = signal<string | null>(null)
+
+  private subjectIdMap: Record<string, number> = {}
 
   selectedSubject = signal<string>('ALL')
 
@@ -120,6 +124,39 @@ export class AnalyticsSignalStore {
 
   summary = computed(() => this.reportSignal()?.summary)
 
+  scoreSummaryData = computed(() => {
+    if (this.isSubjectView()) {
+      const rep = this.reportSignal()
+      const selected = this.selectedSubject()
+      const rawSubject = rep?.subjects.find(s => s.subjectName === selected)
+      if (rawSubject) {
+        let acc = rawSubject.accuracy || 0
+        if (acc <= 1 && acc > 0) acc = acc * 100
+        return {
+          score: rawSubject.score,
+          total: rawSubject.maxScore,
+          rank: undefined,
+          totalStudents: undefined,
+          timeTaken: Math.round(rawSubject.timeTakenSeconds / 60),
+          accuracy: Math.round(acc),
+          maxTime: rep?.summary.maxTime || 0
+        }
+      }
+    }
+
+    const summ = this.summary()
+    if (summ) {
+      let acc = summ.accuracy || 0
+      if (acc <= 1 && acc > 0) acc = acc * 100
+      return {
+        ...summ,
+        accuracy: Math.round(acc),
+        maxTime: summ.maxTime
+      }
+    }
+    return null
+  })
+
 
 
   /* ================================
@@ -131,7 +168,7 @@ export class AnalyticsSignalStore {
     return rawSubjects.map(s => ({
       subject: s.subjectName,
       correct: s.correct,
-      wrong: s.incorrect,
+      wrong: s.wrong,  // Backend sends 'wrong', not 'incorrect'
       unattempted: s.unattempted,
       accuracy: s.accuracy,
       timeTaken: Math.round(s.timeTakenSeconds / 60),
@@ -146,7 +183,18 @@ export class AnalyticsSignalStore {
 
   subjectList = computed(() => {
 
-    // ✅ Prefer overall analytics subjects
+    const report = this.reportSignal()
+    if (report) {
+      if (report.availableSubjects && report.availableSubjects.length > 0) {
+        return report.availableSubjects
+      }
+      const mapKeys = Object.keys(this.subjectIdMap)
+      if (mapKeys.length > 0) {
+        return ['ALL', ...mapKeys]
+      }
+    }
+
+    // Prefer overall analytics subjects
     const overallSubjects = this.overallSubjects().map(s => s.subject)
 
     if (overallSubjects.length) {
@@ -155,10 +203,15 @@ export class AnalyticsSignalStore {
         : ['ALL', ...overallSubjects]
     }
 
-    // 🔁 fallback (only if overall not loaded yet)
+    // fallback (only if overall not loaded yet)
     const reportSubjects = this.subjects().map(s => s.subject)
 
-    if (reportSubjects.length === 1) return reportSubjects
+    if (reportSubjects.length === 1 && this.selectedSubject() !== 'ALL') {
+       // if we are filtered to 1 subject but ALL is not selected, we still want ALL.
+       return ['ALL', ...reportSubjects]
+    } else if (reportSubjects.length === 1) {
+       return reportSubjects
+    }
 
     return ['ALL', ...reportSubjects]
 
@@ -276,23 +329,37 @@ export class AnalyticsSignalStore {
   ================================ */
 
   weakTopicsReport = computed(() => {
+    const report = this.reportSignal()
+    if (report) {
+      let topics = report.weakTopics ?? []
+      const selected = this.selectedSubject()
+      if (selected !== 'ALL') {
+        topics = topics.filter(t => t.subjectName === selected)
+      }
+      return topics
+    }
     const selected = this.selectedSubject()
     if (selected !== 'ALL') {
       return this.subjectAnalysis()?.weakTopics ?? []
     }
-
-    const report = this.reportSignal()
-    return report?.weakTopics ?? []
+    return []
   })
 
   strongTopicsReport = computed(() => {
+    const report = this.reportSignal()
+    if (report) {
+      let topics = report.strongTopics ?? []
+      const selected = this.selectedSubject()
+      if (selected !== 'ALL') {
+        topics = topics.filter(t => t.subjectName === selected)
+      }
+      return topics
+    }
     const selected = this.selectedSubject()
     if (selected !== 'ALL') {
       return this.subjectAnalysis()?.strongTopics ?? []
     }
-
-    const report = this.reportSignal()
-    return report?.strongTopics ?? []
+    return []
   })
 
 
@@ -345,6 +412,16 @@ export class AnalyticsSignalStore {
 
 
   subjectPerformance = computed(() => {
+    if (this.reportSignal()) {
+      const subs = this.filteredSubjects()
+      if (subs.length === 1) {
+        return [subs[0].correct, subs[0].wrong, subs[0].unattempted]
+      }
+      const summary = this.summary()
+      if (summary) {
+        return [summary.correct, summary.incorrect, summary.unattempted]
+      }
+    }
 
     const data = this.subjectAnalysis()
 
@@ -361,6 +438,10 @@ export class AnalyticsSignalStore {
 
 
   difficultyBreakdown = computed(() => {
+    if (this.reportSignal()) {
+      const diff = this.difficulty()
+      if (diff) return [diff.easy, diff.medium, diff.hard]
+    }
 
     const data = this.subjectAnalysis()
 
@@ -377,6 +458,15 @@ export class AnalyticsSignalStore {
 
 
   difficultyAccuracy = computed(() => {
+    if (this.reportSignal()) {
+      const diffAcc = this.difficultyAccuracyData()
+      if (diffAcc && diffAcc.length > 0) {
+        const easy = diffAcc.find(d => d.difficulty.toUpperCase() === 'EASY')?.accuracy || 0
+        const medium = diffAcc.find(d => d.difficulty.toUpperCase() === 'MEDIUM')?.accuracy || 0
+        const hard = diffAcc.find(d => d.difficulty.toUpperCase() === 'HARD')?.accuracy || 0
+        return [Math.round(easy * 100), Math.round(medium * 100), Math.round(hard * 100)]
+      }
+    }
 
     const data = this.subjectAnalysis()
 
@@ -392,7 +482,23 @@ export class AnalyticsSignalStore {
 
 
 
+  selectedSubjectTimeSpent = computed(() => {
+    if (this.reportSignal()) {
+      const subs = this.filteredSubjects()
+      if (subs.length === 1) return subs[0].timeTaken
+    }
+    return this.subjectAnalysis()?.timeSpent ?? 0
+  })
+
   subjectAvgTime = computed(() => {
+
+    if (this.reportSignal()) {
+      const subs = this.filteredSubjects()
+      if (subs.length === 1) {
+         const totalQuestions = subs[0].correct + subs[0].wrong + subs[0].unattempted
+         return totalQuestions > 0 ? Number((subs[0].timeTaken / totalQuestions).toFixed(2)) : 0
+      }
+    }
 
     const subject = this.subjectAnalysis()
 
@@ -634,13 +740,48 @@ export class AnalyticsSignalStore {
 
   })
   /* ================================
+     STUDENT DASHBOARD STATE (New API)
+  ================================= */
+  private studentOverallAnalyticsSignal = signal<StudentOverallAnalyticsResponse | null>(null)
+
+  // Computed signals for student dashboard
+  studentDashboardMetrics = computed(() => this.studentOverallAnalyticsSignal()?.metrics)
+  studentDashboardScoreTrend = computed(() => this.studentOverallAnalyticsSignal()?.scoreTrend)
+  studentDashboardLeaderboard = computed(() => this.studentOverallAnalyticsSignal()?.leaderboard)
+  studentDashboardSubjects = computed(() => this.studentOverallAnalyticsSignal()?.subjectPerformance)
+  studentDashboardSubjectAccuracy = computed(() => this.studentOverallAnalyticsSignal()?.subjectAccuracy)
+  studentDashboardDifficulty = computed(() => this.studentOverallAnalyticsSignal()?.difficultyDistribution)
+  studentDashboardStrongChapters = computed(() => this.studentOverallAnalyticsSignal()?.strongChapters)
+  studentDashboardWeakChapters = computed(() => this.studentOverallAnalyticsSignal()?.weakChapters)
+  studentDashboardTestTracking = computed(() => this.studentOverallAnalyticsSignal()?.testTracking)
+  studentDashboardDataContext = computed(() => this.studentOverallAnalyticsSignal()?.dataContext)
+
+  /* ================================
      ACTIONS
   ================================= */
 
   selectSubject(subject: string) {
+    let subjectId: number | null = null;
+    if (subject !== 'ALL') {
+      subjectId = this.subjectIdMap[subject];
+      if (!subjectId) {
+        const rep = this.reportSignal();
+        if (rep) {
+          const subData = rep.subjects.find(s => s.subjectName === subject);
+          if (subData) subjectId = subData.subjectId;
+        }
+      }
+      if (!subjectId) {
+        // Fallback removed because OverallSubjectPerformance doesn't have subjectId
+      }
+    }
+
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { subject: subject === 'ALL' ? null : subject },
+      queryParams: { 
+        subject: subject === 'ALL' ? null : subject,
+        subjectId: subjectId
+      },
       queryParamsHandling: 'merge'
     })
   }
@@ -662,37 +803,35 @@ export class AnalyticsSignalStore {
 
 
 
-  loadTestReport(testId: string) {
-
+  loadTestReport(attemptId: string | number, subjectId?: string | number) {
     this.loading.set(true)
+    this.error.set(null)
 
-    this.api.getTestReport(testId).subscribe({
-
+    this.api.getTestReport(attemptId, subjectId).subscribe({
       next: (data) => {
-
+        if (data.subjects) {
+          data.subjects.forEach(s => {
+            if (s.subjectName && s.subjectId) {
+              this.subjectIdMap[s.subjectName] = s.subjectId;
+            }
+          });
+        }
         this.reportSignal.set(data)
-
         this.loading.set(false)
-
       },
-
-      error: () => {
-
-        this.error.set('Failed to load analytics')
-
+      error: (err) => {
+        this.error.set(err.message || 'Failed to load test report')
         this.loading.set(false)
-
+        console.error('Test report load failed:', err)
       }
-
     })
-
   }
   //score trend
   loadScoreTrend() {
 
     this.api.getScoreTrend(this.selectedCourseId()).subscribe({
 
-      next: (data) => {
+      next: (data: ScoreTrendResponse) => {
         this.scoreTrendSignal.set(data)
       },
 
@@ -727,7 +866,7 @@ export class AnalyticsSignalStore {
 
     this.api.getOverallSubjectPerformance(this.selectedCourseId()).subscribe({
 
-      next: (data) => {
+      next: (data: OverallAnalyticsResponse) => {
         this.overallSubjectSignal.set(data)
       },
 
@@ -756,7 +895,7 @@ export class AnalyticsSignalStore {
 
     this.api.getSubjectAnalysis(subject).subscribe({
 
-      next: (data) => {
+      next: (data: SubjectAnalysis) => {
 
         this.subjectAnalysisSignal.set(data)
 
@@ -862,4 +1001,61 @@ export class AnalyticsSignalStore {
     })
   }
 
+  /* ================================
+     STUDENT DASHBOARD ACTIONS (New API)
+  ================================= */
+
+  /**
+   * Load student enrollments for course dropdown
+   * GET /api/analytics/student/enrollments
+   */
+  loadStudentEnrollments() {
+    this.loading.set(true)
+    this.api.getStudentEnrollments().subscribe({
+      next: (data) => {
+        this.studentName.set(data.studentName)
+        const courseItems: CourseItem[] = data.courses.map(c => ({
+          id: c.courseId.toString(),
+          name: c.courseName
+        }))
+        this.courses.set(courseItems)
+        // Auto-select default course
+        const defaultCourse = courseItems.find(c => c.id === data.defaultCourseId.toString())
+        if (defaultCourse) {
+          this.selectedCourseId.set(defaultCourse.id)
+        }
+        this.loading.set(false)
+      },
+      error: (err) => {
+        this.error.set('Failed to load enrollments')
+        this.loading.set(false)
+        console.error('Enrollments load failed:', err)
+      }
+    })
+  }
+
+  /**
+   * Load student overall analytics
+   * GET /api/analytics/student/overall?courseId={courseId}&last={last}&subjectId={subjectId}
+   */
+  loadStudentOverallAnalytics(
+    courseId: string | number,
+    last: number = 5,
+    subjectId?: string | number
+  ) {
+    this.loading.set(true)
+    this.api.getStudentOverallAnalytics(courseId, last, subjectId).subscribe({
+      next: (data) => {
+        this.studentOverallAnalyticsSignal.set(data)
+        this.studentName.set(data.studentName)
+        this.streak.set(data.metrics.streak)
+        this.loading.set(false)
+      },
+      error: (err) => {
+        this.error.set('Failed to load student analytics')
+        this.loading.set(false)
+        console.error('Student analytics load failed:', err)
+      }
+    })
+  }
 }

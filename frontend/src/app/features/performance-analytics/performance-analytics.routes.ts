@@ -13,7 +13,7 @@ import { AnalyticsSignalStore } from './store/analytics.signal-store';
 export const PERFORMANCE_ANALYTICS_ROUTES: Routes = [
 
   {
-    path: 'test-report',
+    path: 'test-report/:attemptId',
     loadComponent: () =>
       import('./features/test-report/pages/test-report/test-report')
         .then(m => m.TestReport),
@@ -45,6 +45,13 @@ export const PERFORMANCE_ANALYTICS_ROUTES: Routes = [
     loadComponent: () =>
       import('./features/admin-dashboard/pages/admin-dashboard/admin-dashboard')
         .then(m => m.AdminDashboard),
+    providers: []
+  },
+  {
+    path: 'revenue-analytics',
+    loadComponent: () =>
+      import('./features/revenue-analytics/pages/revenue-analytics/revenue-analytics')
+        .then(m => m.RevenueAnalytics),
     providers: []
   },
   

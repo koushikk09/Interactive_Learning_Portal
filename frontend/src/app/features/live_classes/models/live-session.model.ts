@@ -1,4 +1,4 @@
-export type LiveClassStatus = 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
+export type LiveClassStatus = 'SCHEDULED' | 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
 
 export interface LiveClass {
   id: number;

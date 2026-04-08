@@ -4,6 +4,7 @@ import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
 import com.interactive_learning_portal.backend.authnotes.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import com.interactive_learning_portal.backend.authnotes.enums.VerificationStatus;
@@ -31,7 +32,16 @@ public interface TeacherRepository
            JOIN FETCH t.user
            WHERE t.user.id = :userId
            """)
-    Optional<Teacher> findByUserId(Long userId);
+    Optional<Teacher> findByUserId(@Param("userId")Long userId);
+
+    @Query("""
+           SELECT DISTINCT t
+           FROM Teacher t
+           LEFT JOIN FETCH t.subjects
+           JOIN FETCH t.user
+           WHERE t.user.id = :userId
+           """)
+    Optional<Teacher> findByUserIdWithSubjects(@Param("userId") Long userId);
 
     // Find Teacher using User email
     @Query("""

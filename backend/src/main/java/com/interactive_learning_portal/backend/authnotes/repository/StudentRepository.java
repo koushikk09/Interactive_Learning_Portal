@@ -5,6 +5,7 @@ import com.interactive_learning_portal.backend.authnotes.entity.Student;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -29,5 +30,5 @@ public interface StudentRepository
            JOIN FETCH s.user
            WHERE s.user.id = :userId
            """)
-    Optional<Student> findByUserId(Long userId);
+    Optional<Student> findByUserId(@Param("userId")Long userId);
 }

@@ -1,27 +1,52 @@
-<div class="flex justify-between items-center mb-6">
+<section class="overflow-hidden rounded-[32px] border border-slate-200/80 bg-slate-950 text-white shadow-[0_30px_80px_rgba(15,23,42,0.16)]">
+  <div class="grid gap-0 lg:grid-cols-[1.3fr_0.9fr]">
+    <div class="p-6 sm:p-8 lg:p-10">
+      <p class="text-xs font-semibold uppercase tracking-[0.32em] text-sky-300">
+        Home / Teacher / Test Dashboard
+      </p>
+      <h1 class="mt-4 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+        A calmer workspace for building and scheduling tests
+      </h1>
+      <p class="mt-4 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
+        Keep the whole test lifecycle in one place. The clutter is reduced to the essential actions and the most useful numbers.
+      </p>
 
-  <div>
-
-    <div class="text-sm text-gray-500 mb-1">
-      Home > Teacher > Test Dashboard
+      <div class="mt-8 flex flex-wrap gap-3">
+        <span class="dashboard-chip">Total tests: {{ totalTests }}</span>
+        <span class="dashboard-chip">Upcoming: {{ upcomingCount }}</span>
+        <span class="dashboard-chip">Scheduled: {{ scheduledCount }}</span>
+        <span class="dashboard-chip">Questions: {{ totalQuestions }}</span>
+      </div>
     </div>
 
-    <h1 class="text-2xl font-bold">
-      Test Dashboard
-    </h1>
+    <div class="border-t border-white/10 bg-white/5 p-6 sm:p-8 lg:border-l lg:border-t-0 lg:p-10">
+      <div class="rounded-[28px] border border-white/10 bg-white/10 p-6 backdrop-blur">
+        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-sky-200">
+          Workspace snapshot
+        </p>
 
-    <p class="text-gray-500">
-      Create and manage scheduled tests and quizzes
-    </p>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+          <div class="rounded-2xl border border-white/10 bg-slate-900/50 p-4">
+            <p class="text-sm text-slate-300">Total tests</p>
+            <p class="mt-2 text-3xl font-semibold">{{ totalTests }}</p>
+          </div>
 
+          <div class="rounded-2xl border border-white/10 bg-slate-900/50 p-4">
+            <p class="text-sm text-slate-300">Question volume</p>
+            <p class="mt-2 text-3xl font-semibold">{{ totalQuestions }}</p>
+          </div>
+
+          <div class="rounded-2xl border border-white/10 bg-slate-900/50 p-4">
+            <p class="text-sm text-slate-300">Upcoming</p>
+            <p class="mt-2 text-3xl font-semibold text-sky-300">{{ upcomingCount }}</p>
+          </div>
+
+          <div class="rounded-2xl border border-white/10 bg-slate-900/50 p-4">
+            <p class="text-sm text-slate-300">Scheduled</p>
+            <p class="mt-2 text-3xl font-semibold text-emerald-300">{{ scheduledCount }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-
-  <button
-  type="button"
-  class="bg-blue-600 text-white px-4 py-2 rounded-lg">
-
-  + Create Scheduled Test
-
-  </button>
-
-</div>
+</section>

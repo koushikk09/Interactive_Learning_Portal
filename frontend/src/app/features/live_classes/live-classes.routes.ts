@@ -1,43 +1,51 @@
 import { Routes } from '@angular/router';
 import { liveClassesGuard } from './live-classes.guard';
-import { RoleSelectComponent } from './pages/live-classes-redirect/role-select.component';
-import { StudentDashboardComponent } from './pages/student-dashboard/student-dashboard.component';
-import { TeacherDashboardComponent } from './pages/teacher-dashboard/teacher-dashboard.component';
-import { ScheduleLiveClassComponent } from './components/schedule-live-class/schedule-live-class.component';
-import { LiveRoomComponent } from './components/live-room/live-room.component';
 
-export const routes: Routes = [
-  { path: '', component: RoleSelectComponent },
+export const STUDENT_LIVE_CLASSES_ROUTES: Routes = [
   {
-    path: 'teacher',
-    component: TeacherDashboardComponent,
-    canActivate: [liveClassesGuard],
-    data: { roles: ['teacher'] },
+    path: '',
+    loadComponent: () =>
+      import('./pages/student-dashboard/student-dashboard.component')
+        .then(m => m.StudentDashboardComponent),
   },
-  {
-    path: 'teacher/schedule',
-    component: ScheduleLiveClassComponent,
-    canActivate: [liveClassesGuard],
-    data: { roles: ['teacher'] },
-  },
-  {
-    path: 'teacher/schedule/:id',
-    component: ScheduleLiveClassComponent,
-    canActivate: [liveClassesGuard],
-    data: { roles: ['teacher'] },
-  },
-  {
-    path: 'student',
-    component: StudentDashboardComponent,
-    canActivate: [liveClassesGuard],
-    data: { roles: ['student'] },
-  },
-  {
-    path: 'live/:id/:role',
-    component: LiveRoomComponent,
-    canActivate: [liveClassesGuard],
-  },
-  { path: '**', redirectTo: '' },
 ];
 
-export const LIVE_CLASSES_ROUTES = routes;
+export const TEACHER_LIVE_CLASSES_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./pages/teacher-dashboard/teacher-dashboard.component')
+        .then(m => m.TeacherDashboardComponent),
+  },
+  {
+    path: 'schedule',
+    loadComponent: () =>
+      import('./components/schedule-live-class/schedule-live-class.component')
+        .then(m => m.ScheduleLiveClassComponent),
+  },
+  {
+    path: 'schedule/:id',
+    loadComponent: () =>
+      import('./components/schedule-live-class/schedule-live-class.component')
+        .then(m => m.ScheduleLiveClassComponent),
+  },
+];
+
+export const LIVE_CLASSES_ROUTES: Routes = [
+  {
+    path: 'student/live-sessions/live-room/:id',
+    canActivate: [liveClassesGuard],
+    data: { roles: ['student'] },
+    loadComponent: () =>
+      import('./components/live-room/live-room.component')
+        .then(m => m.LiveRoomComponent),
+  },
+  {
+    path: 'instructor/live-sessions/live-room/:id',
+    canActivate: [liveClassesGuard],
+    data: { roles: ['teacher'] },
+    loadComponent: () =>
+      import('./components/live-room/live-room.component')
+        .then(m => m.LiveRoomComponent),
+  },
+];

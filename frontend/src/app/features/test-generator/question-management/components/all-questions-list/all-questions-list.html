@@ -121,14 +121,6 @@
                   </div>
                 }
 
-                @if (q.questionType === 'NUMERICAL') {
-                  <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-                    <div class="flex justify-between gap-4">
-                      <span><strong>Min Answer:</strong> {{ q.numericalMin }}</span>
-                      <span><strong>Max Answer:</strong> {{ q.numericalMax }}</span>
-                    </div>
-                  </div>
-                }
               </div>
 
             </div>
@@ -141,19 +133,25 @@
                 </span>
               </div>
 
-              <div class="flex gap-3">
-                <button
-                  type="button"
-                  (click)="editQuestion(q.questionId)"
-                  class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  (click)="deleteQuestion(q.questionId)"
-                  class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-100">
-                  Delete
-                </button>
+              <div class="flex items-center gap-3">
+                @if (canEditQuestion(q)) {
+                  <button
+                    type="button"
+                    (click)="editQuestion(q.questionId)"
+                    class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    (click)="deleteQuestion(q.questionId)"
+                    class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-100">
+                    Delete
+                  </button>
+                } @else {
+                  <span class="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-500">
+                    Shared question
+                  </span>
+                }
               </div>
             </div>
           </article>

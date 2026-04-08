@@ -1,17 +1,109 @@
-<app-modal [isOpen]="isOpen" title="Chapter" (close)="close.emit()">
+<div *ngIf="isOpen"
+     class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 backdrop-blur-sm">
 
-  <form [formGroup]="form" class="space-y-3">
+  <!-- Modal -->
+  <form [formGroup]="form"
+        (ngSubmit)="submit()"
+        class="w-full max-w-xl bg-white rounded-2xl shadow-2xl
+               p-6 space-y-6
+               transform transition-all duration-300
+               opacity-0 scale-95"
+        [ngClass]="isOpen ? 'opacity-100 scale-100' : ''">
 
-    <input formControlName="name" class="w-full border p-2 rounded" />
-    <input formControlName="displayOrder" type="number" class="w-full border p-2 rounded" />
-    <input formControlName="videoUrl" class="w-full border p-2 rounded" placeholder="Video URL" />
-    <input formControlName="studyMaterialUrl" class="w-full border p-2 rounded" placeholder="Material URL" />
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl font-semibold text-gray-800">
+        {{ chapter ? 'Edit Chapter' : 'Add Chapter' }}
+      </h2>
 
-    <div class="flex justify-end gap-2">
-      <button type="button" (click)="close.emit()">Cancel</button>
-      <button type="button" (click)="submit()" class="bg-blue-600 text-white px-3 py-1 rounded">Save</button>
+      <button type="button"
+              (click)="close.emit()"
+              class="text-gray-400 hover:text-gray-600 text-xl">
+        ✕
+      </button>
+    </div>
+
+    <!-- Chapter Fields -->
+    <div class="grid grid-cols-2 gap-4">
+
+      <div>
+        <label class="text-sm text-gray-500">Chapter Name</label>
+        <input type="text"
+               formControlName="name"
+               class="w-full mt-1 px-3 py-2 rounded-lg text-sm bg-gray-100
+                      focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition" />
+      </div>
+
+      <div>
+        <label class="text-sm text-gray-500">Order</label>
+        <input type="number"
+               formControlName="displayOrder"
+               class="w-full mt-1 px-3 py-2 rounded-lg text-sm bg-gray-100
+                      focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition" />
+      </div>
+
+    </div>
+
+    <!-- Videos -->
+    <div>
+
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="text-sm font-semibold text-gray-700">Videos</h3>
+
+        <button type="button"
+                (click)="addVideo()"
+                class="text-blue-600 text-sm hover:underline">
+          + Add Video
+        </button>
+      </div>
+
+      <div formArrayName="videos" class="space-y-3 max-h-60 overflow-y-auto">
+
+        <div *ngFor="let v of videos.controls; let i = index"
+             [formGroupName]="i"
+             class="p-3 rounded-xl bg-gray-50 shadow-sm">
+
+          <input type="text"
+                 placeholder="Video URL"
+                 formControlName="videoUrl"
+                 class="w-full px-3 py-2 mb-2 rounded-md text-sm bg-white
+                        focus:ring-2 focus:ring-blue-500 outline-none transition" />
+
+          <input type="text"
+                 placeholder="Study Material URL"
+                 formControlName="studyMaterialUrl"
+                 class="w-full px-3 py-2 mb-2 rounded-md text-sm bg-white
+                        focus:ring-2 focus:ring-blue-500 outline-none transition" />
+
+          <div class="text-right">
+            <button type="button"
+                    (click)="removeVideo(i)"
+                    class="text-red-500 text-xs hover:underline">
+              Remove
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-3 pt-2">
+
+      <button type="button"
+              (click)="close.emit()"
+              class="px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100 transition">
+        Cancel
+      </button>
+
+      <button type="submit"
+              class="px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition shadow-md">
+        Save
+      </button>
+
     </div>
 
   </form>
-
-</app-modal>
+</div>

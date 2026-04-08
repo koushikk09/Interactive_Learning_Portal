@@ -197,6 +197,10 @@ export class NotificationItem {
   handleRedirect(event: Event) {
     event.stopPropagation();
     if (this.notification.redirectUrl) {
+      // Auto-mark as read on redirect
+      if (!this.notification.read) {
+        this.read.emit(this.notification.id);
+      }
       this.redirect.emit(this.notification.redirectUrl);
     }
   }

@@ -1,0 +1,45 @@
+package com.interactive_learning_portal.backend.liveclass.controller;
+
+import com.interactive_learning_portal.backend.liveclass.dto.AttendanceRequest;
+import com.interactive_learning_portal.backend.liveclass.entity.Attendance;
+import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
+import com.interactive_learning_portal.backend.liveclass.service.AttendanceService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/student/live-classes")
+@CrossOrigin
+public class StudentLiveClassController {
+
+    private final AttendanceService attendanceService;
+
+    public StudentLiveClassController(AttendanceService attendanceService) {
+        this.attendanceService = attendanceService;
+    }
+
+    @PostMapping("/{id}/join")
+    public Attendance join(@PathVariable Long id, @RequestBody AttendanceRequest request) {
+        Long studentId = request.getStudentId();
+        if (studentId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
+        }
+        return attendanceService.markAttendance(id, studentId, AttendanceStatus.PRESENT);
+    }
+
+    @PostMapping("/{id}/leave")
+    public Attendance leave(@PathVariable Long id, @RequestBody AttendanceRequest request) {
+        Long studentId = request.getStudentId();
+        if (studentId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
+        }
+        return attendanceService.markAttendance(id, studentId, AttendanceStatus.LEFT);
+    }
+}
+

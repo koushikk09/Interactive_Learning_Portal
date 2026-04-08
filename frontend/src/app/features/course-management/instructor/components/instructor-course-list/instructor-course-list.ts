@@ -1,6 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { CourseService } from '../../services/instructor-course.service';
 import { Course } from '../../models/course.model';
 
@@ -12,21 +12,44 @@ import { Course } from '../../models/course.model';
 export class CourseListComponent implements OnInit {
 
   courses = signal<Course[]>([]);
+  loading = signal(true);
 
-  constructor(private service: CourseService, private router: Router) {}
+  constructor(
+    private service: CourseService,
+    private router: Router,
+    private route: ActivatedRoute
+  ) {}
 
   ngOnInit() {
-    this.service.getCoursesByTeacher().subscribe(res => {
-      this.courses.set(res as unknown as Course[]);
+    this.fetchCourses();
+  }
+
+  fetchCourses() {
+    this.loading.set(true);
+
+    this.service.getCoursesByTeacher().subscribe({
+      next: (res) => {
+        this.courses.set(res as Course[]);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        console.error('Error fetching courses', err);
+        this.loading.set(false);
+      }
     });
   }
 
   open(course: Course) {
-    this.router.navigate(['/instructor/topics', course.subjectId], {
-      state: {
-        subjectName: 'Subject',
-        examName: 'Exam'
-      }
+
+    if (!course.subjectId) {
+      console.warn('No subjectId for course:', course);
+      alert('This course has no subject assigned');
+      return;
+    }
+
+    // ✅ Relative navigation (BEST)
+    this.router.navigate(['topics', course.subjectId], {
+      relativeTo: this.route
     });
   }
 }
