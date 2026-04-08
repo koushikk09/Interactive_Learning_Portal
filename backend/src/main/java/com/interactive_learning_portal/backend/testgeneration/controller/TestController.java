@@ -125,8 +125,14 @@ public class TestController {
     public ResponseEntity<?> startTest(
             @PathVariable Long testId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-       System.out.println("Starting test with ID: " + testId + " for user: " + userDetails.getUsername());
-        TestAttempt attempt = testAttemptService.startTestAttempt(testId, userDetails);
-        return ResponseEntity.ok(testAttemptService.toStudentAttemptResponse(attempt));
+       System.out.println("Starting test with ID: " + testId + " for user: " + (userDetails != null ? userDetails.getUsername() : "anonymous"));
+        try {
+            TestAttempt attempt = testAttemptService.startTestAttempt(testId, userDetails);
+            return ResponseEntity.ok(testAttemptService.toStudentAttemptResponse(attempt));
+        } catch (Exception e) {
+            System.err.println("Error starting test attempt: " + e.getMessage());
+            e.printStackTrace();
+            throw e; // Re-throw to let Spring handle the response
+        }
     }
 }

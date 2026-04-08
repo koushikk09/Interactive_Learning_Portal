@@ -8,7 +8,7 @@ import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "subjects")
+@Table(name = "subject")
 public class Subject {
 
     @Id
