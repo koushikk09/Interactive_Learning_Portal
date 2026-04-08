@@ -6,6 +6,11 @@ import com.interactive_learning_portal.backend.liveclass.realtime.LiveClassEvent
 import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
 import com.interactive_learning_portal.backend.liveclass.util.RoomIdGenerator;
 import com.interactive_learning_portal.backend.liveclass.dto.AttendanceReportResponse;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
+import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,6 +25,8 @@ public class LiveClassService {
     private final LiveClassRepository liveRepo;
     private final LiveClassEventPublisher eventPublisher;
     private final AttendanceService attendanceService;
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public LiveClassService(LiveClassRepository liveRepo,
                             LiveClassEventPublisher eventPublisher,
@@ -31,6 +38,7 @@ public class LiveClassService {
 
     public LiveClass createInstantMeeting(LiveClass liveClass) {
         validateCreatePayload(liveClass, true);
+        resolveReferences(liveClass);
         ensureRoomId(liveClass);
         liveClass.setScheduledTime(LocalDateTime.now());
         liveClass.setStatus(LiveClassStatus.ONGOING);
@@ -47,6 +55,7 @@ public class LiveClassService {
 
     public LiveClass scheduleMeeting(LiveClass liveClass) {
         validateCreatePayload(liveClass, false);
+        resolveReferences(liveClass);
         if (liveClass.getScheduledTime() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -75,29 +84,29 @@ public class LiveClassService {
     public LiveClass updateMeeting(Long id, LiveClass updates) {
         LiveClass liveClass = getById(id);
 
-        if (liveClass.getStatus() != LiveClassStatus.UPCOMING) {
+        if (!isScheduled(liveClass.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Only non-live UPCOMING class can be updated");
+                    "Only scheduled class can be updated");
         }
 
         if (updates.getCourseId() != null) {
             if (updates.getCourseId() <= 0) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Course ID must be a positive number");
             }
-            liveClass.setCourseId(updates.getCourseId());
+            liveClass.setCourse(resolveCourse(updates.getCourseId()));
         }
         if (updates.getSubjectId() != null) {
             if (updates.getSubjectId() <= 0) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Subject ID must be a positive number");
             }
-            liveClass.setSubjectId(updates.getSubjectId());
+            liveClass.setSubject(resolveSubject(updates.getSubjectId()));
         }
         if (updates.getTeacherId() != null) {
             if (updates.getTeacherId() <= 0) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Teacher ID must be a positive number");
             }
-            liveClass.setTeacherId(updates.getTeacherId());
+            liveClass.setTeacher(resolveTeacher(resolveTeacherId(updates.getTeacherId())));
         }
         if (updates.getTitle() != null && !updates.getTitle().isBlank()) {
             liveClass.setTitle(updates.getTitle().trim());
@@ -164,10 +173,10 @@ public class LiveClassService {
     public void deleteScheduledLiveClass(Long id) {
         LiveClass liveClass = getById(id);
 
-        if (liveClass.getStatus() != LiveClassStatus.UPCOMING) {
+        if (!isScheduled(liveClass.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Only non-live UPCOMING class can be deleted");
+                    "Only scheduled class can be deleted");
         }
 
         liveRepo.delete(liveClass);
@@ -180,7 +189,7 @@ public class LiveClassService {
     }
 
     public AttendanceReportResponse getAttendanceReportByCourse(Long courseId) {
-        List<LiveClass> classes = liveRepo.findByCourseId(courseId);
+        List<LiveClass> classes = liveRepo.findByCourse_Id(courseId);
 
         if (classes.isEmpty()) {
             throw new ResponseStatusException(
@@ -223,7 +232,8 @@ public class LiveClassService {
     }
 
     public List<LiveClass> getUpcoming() {
-        return liveRepo.findByStatus(LiveClassStatus.UPCOMING);
+        List<LiveClass> upcoming = liveRepo.findByStatus(LiveClassStatus.UPCOMING);
+        return upcoming;
     }
 
     public List<LiveClass> getOngoing() {
@@ -244,6 +254,23 @@ public class LiveClassService {
         if (liveClass.getTeacherId() == null || liveClass.getTeacherId() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Teacher ID is required");
         }
+        if (instant) {
+            boolean hasSubjectId = liveClass.getSubjectId() != null && liveClass.getSubjectId() > 0;
+            boolean hasSubjectName = liveClass.getSubjectName() != null && !liveClass.getSubjectName().isBlank();
+            if (!hasSubjectId && !hasSubjectName) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Subject is required");
+            }
+            if (liveClass.getTopic() == null || liveClass.getTopic().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Topic is required");
+            }
+        } else {
+            if (liveClass.getCourseId() == null || liveClass.getCourseId() <= 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Course ID is required");
+            }
+            if (liveClass.getSubjectId() == null || liveClass.getSubjectId() <= 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Subject ID is required");
+            }
+        }
         if (!instant && liveClass.getScheduledTime() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Scheduled time required");
         }
@@ -253,6 +280,118 @@ public class LiveClassService {
         if (liveClass.getTitle() == null || liveClass.getTitle().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
         }
+    }
+
+    private boolean isScheduled(LiveClassStatus status) {
+        return status == LiveClassStatus.SCHEDULED || status == LiveClassStatus.UPCOMING;
+    }
+
+    private void resolveReferences(LiveClass liveClass) {
+        if (liveClass.getSubjectId() == null || liveClass.getSubjectId() <= 0) {
+            Long subjectId = resolveSubjectIdByName(liveClass.getSubjectName());
+            liveClass.setSubjectId(subjectId);
+        }
+
+        if (liveClass.getCourseId() == null || liveClass.getCourseId() <= 0) {
+            Long courseId = resolveCourseIdBySubjectId(liveClass.getSubjectId());
+            liveClass.setCourseId(courseId);
+        }
+
+        assertCourseExists(liveClass.getCourseId());
+        assertSubjectExists(liveClass.getSubjectId());
+        Long teacherId = resolveTeacherId(liveClass.getTeacherId());
+        liveClass.setCourse(resolveCourse(liveClass.getCourseId()));
+        liveClass.setSubject(resolveSubject(liveClass.getSubjectId()));
+        liveClass.setTeacher(resolveTeacher(teacherId));
+    }
+
+    private Course resolveCourse(Long courseId) {
+        try {
+            return entityManager.getReference(Course.class, courseId);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found", ex);
+        }
+    }
+
+    private Subject resolveSubject(Long subjectId) {
+        try {
+            return entityManager.getReference(Subject.class, subjectId);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found", ex);
+        }
+    }
+
+    private Teacher resolveTeacher(Long teacherId) {
+        try {
+            return entityManager.getReference(Teacher.class, teacherId);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Teacher not found", ex);
+        }
+    }
+
+    private void assertCourseExists(Long courseId) {
+        Long count = ((Number) entityManager.createNativeQuery(
+                        "select count(*) from courses c where c.id = ?1 and (c.is_deleted = 0 or c.is_deleted is null)")
+                .setParameter(1, courseId)
+                .getSingleResult()).longValue();
+        if (count == 0L) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found");
+        }
+    }
+
+    private void assertSubjectExists(Long subjectId) {
+        Long count = ((Number) entityManager.createNativeQuery(
+                        "select count(*) from subjects s where s.id = ?1")
+                .setParameter(1, subjectId)
+                .getSingleResult()).longValue();
+        if (count == 0L) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found");
+        }
+    }
+
+    private Long resolveSubjectIdByName(String subjectName) {
+        if (subjectName == null || subjectName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Subject is required");
+        }
+        List<?> rows = entityManager.createNativeQuery(
+                        "select s.id from subjects s where lower(s.name) = lower(?1) order by s.id limit 1")
+                .setParameter(1, subjectName.trim())
+                .getResultList();
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found");
+        }
+        return ((Number) rows.get(0)).longValue();
+    }
+
+    private Long resolveCourseIdBySubjectId(Long subjectId) {
+        List<?> rows = entityManager.createNativeQuery(
+                        "select c.id from courses c where c.subject_id = ?1 and (c.is_deleted = 0 or c.is_deleted is null) order by c.id limit 1")
+                .setParameter(1, subjectId)
+                .getResultList();
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found for subject");
+        }
+        return ((Number) rows.get(0)).longValue();
+    }
+
+    private Long resolveTeacherId(Long inputId) {
+        List<?> rows = entityManager.createNativeQuery(
+                        "select t.id from teachers t where t.id = ?1")
+                .setParameter(1, inputId)
+                .getResultList();
+        if (!rows.isEmpty()) {
+            return ((Number) rows.get(0)).longValue();
+        }
+
+        rows = entityManager.createNativeQuery(
+                        "select t.id from teachers t where t.user_id = ?1")
+                .setParameter(1, inputId)
+                .getResultList();
+        if (!rows.isEmpty()) {
+            return ((Number) rows.get(0)).longValue();
+        }
+
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Teacher not found");
     }
 }
 

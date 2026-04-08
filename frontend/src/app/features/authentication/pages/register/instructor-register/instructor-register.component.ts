@@ -1,7 +1,8 @@
-import { Component, AfterViewInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { GravityCanvasService } from '../../../../../services/gravity-canvas.service';
 import { AuthService } from '../../../auth.service';
 import { ChangeDetectorRef } from '@angular/core';
@@ -13,7 +14,7 @@ import { ChangeDetectorRef } from '@angular/core';
   templateUrl: './instructor-register.component.html',
   styleUrls: ['./instructor-register.component.css']
 })
-export class InstructorRegisterComponent implements AfterViewInit, OnDestroy {
+export class InstructorRegisterComponent implements OnInit, AfterViewInit, OnDestroy {
 
   @ViewChild('gravityCanvas') canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('rightPanel') panelRef!: ElementRef<HTMLDivElement>;
@@ -21,7 +22,8 @@ export class InstructorRegisterComponent implements AfterViewInit, OnDestroy {
   name = '';
   email = '';
   qualification = '';
-  Subject = '';
+  subjects: any[] = [];
+  selectedSubjectIds: number[] = [];
   experience = '';
   bio = '';
   registerError='';
@@ -33,8 +35,13 @@ export class InstructorRegisterComponent implements AfterViewInit, OnDestroy {
     private router: Router,
     private gravity: GravityCanvasService,
     private authService: AuthService,
-    private cd:ChangeDetectorRef
+    private cd:ChangeDetectorRef,
+    private http: HttpClient
   ) {}
+
+  ngOnInit(): void {
+    this.loadSubjects();
+  }
 
   ngAfterViewInit() {
     this.gravity.init(this.canvasRef.nativeElement, this.panelRef.nativeElement);
@@ -50,6 +57,17 @@ export class InstructorRegisterComponent implements AfterViewInit, OnDestroy {
 
   get emailError() {
     return this.emailTouched && this.email.length > 0 && !this.emailValid;
+  }
+
+  loadSubjects() {
+    this.http.get<any[]>('http://localhost:8080/api/subjects').subscribe({
+      next: (res) => {
+        this.subjects = res ?? [];
+      },
+      error: (err) => {
+        console.error('Failed to load subjects', err);
+      }
+    });
   }
 
   isSubmitting = false;
@@ -80,8 +98,8 @@ onRegister() {
     return;
   }
 
-  if (!this.Subject.trim()) {
-    alert('Please enter your Subject');
+  if (!this.selectedSubjectIds.length) {
+    alert('Please select at least one subject');
     this.isSubmitting = false;
     return;
   }
@@ -96,7 +114,7 @@ onRegister() {
     fullName: this.name,
     email: this.email,
     qualification: this.qualification,
-    Subject: this.Subject,
+    subjectIds: this.selectedSubjectIds,
     experienceYears: this.experience,
     bio: this.bio
   };
@@ -130,7 +148,7 @@ onRegister() {
       this.name='';
       this.email='';
       this.qualification='';
-      this.Subject='';
+      this.selectedSubjectIds=[];
       this.experience='';
       this.bio='';
       this.emailTouched=false;

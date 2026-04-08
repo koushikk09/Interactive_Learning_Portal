@@ -6,11 +6,14 @@ import com.interactive_learning_portal.backend.authnotes.enums.*;
 import com.interactive_learning_portal.backend.authnotes.repository.*;
 import com.interactive_learning_portal.backend.config.JwtUtil;
 
+import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
+import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import jakarta.mail.Session;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -21,6 +24,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -40,6 +45,7 @@ public class AuthService {
     private final EmailService emailService;
     private final ParentRepository parentRepo;
     private final ParentStudentMappingRepository mappingRepo;
+    private SubjectRepository subjectRepo;
 
     private String generatePassword() {
 
@@ -213,12 +219,17 @@ public class AuthService {
         teacher.setUser(user);
         teacher.setVerificationStatus(VerificationStatus.PENDING);
         teacher.setQualification(req.getQualification());
-        teacher.setSubject(req.getSubject());
         teacher.setExperienceYears(req.getExperienceYears());
         teacher.setBio(req.getBio());
 
-        teacherRepo.save(teacher);
+        List<Subject> subjects= subjectRepo.findAllById(req.getSubjectIds());
 
+        if(subjects.isEmpty()){
+            throw new RuntimeException("Invalid subjects selected");
+        }
+
+        teacher.setSubjects(new HashSet<>(subjects));
+        teacherRepo.save(teacher);
         String token = createToken(user);
         sendVerificationMail(user.getEmail(), token);
         return "Verification link sent to mail, please verify !";
@@ -624,13 +635,13 @@ public class AuthService {
             });
         }
 
-        else if(role.equals("TEACHER")){
-            teacherRepo.findByUser(user).ifPresent(t -> {
-                res.setTeacherId(t.getId());
-                res.setQualification(t.getQualification());
-                res.setSubject(t.getSubject());
-                res.setExperienceYears(t.getExperienceYears());
-                res.setBio(t.getBio());
+          else if(role.equals("TEACHER")){
+              teacherRepo.findByUserIdWithSubjects(userId).ifPresent(t -> {
+                  res.setTeacherId(t.getId());
+                  res.setQualification(t.getQualification());
+                  res.setSubjects(t.getSubjects().stream().map(subject->subject.getName()).toList());
+                  res.setExperienceYears(t.getExperienceYears());
+                  res.setBio(t.getBio());
             });
         }
 

@@ -1,18 +1,19 @@
 package com.interactive_learning_portal.backend.liveclass.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.interactive_learning_portal.backend.liveclass.converter.LiveClassStatusConverter;
+import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
 import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
-import com.interactive_learning_portal.backend.liveclass.converter.LiveClassStatusConverter;
-import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "LIVE_CLASSES")
+@Table(name = "live_classes")
 public class LiveClass {
 
     @Id
@@ -20,28 +21,22 @@ public class LiveClass {
     @Column(name = "id")
     private Long id;
 
-    @Column(name = "course_id", nullable = false)
-    private Long courseId;
-
     @JsonIgnore
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "course_id", nullable = false, insertable = false, updatable = false)
+    @JoinColumn(name = "course_id", nullable = false)
     private Course course;
 
-    @Column(name = "subject_id", nullable = false)
-    private Long subjectId;
-
     @JsonIgnore
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "subject_id", nullable = false, insertable = false, updatable = false)
+    @JoinColumn(name = "subject_id", nullable = false)
     private Subject subject;
 
-    @Column(name = "teacher_id", nullable = false)
-    private Long teacherId;
-
     @JsonIgnore
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "teacher_id", nullable = false, insertable = false, updatable = false)
+    @JoinColumn(name = "teacher_id", nullable = false)
     private Teacher teacher;
 
     @Column(name = "title", nullable = false)
@@ -61,7 +56,7 @@ public class LiveClass {
 
     @Convert(converter = LiveClassStatusConverter.class)
     @Column(name = "status", nullable = false)
-    private LiveClassStatus status;
+    private LiveClassStatus status = LiveClassStatus.SCHEDULED;
 
     @Column(name = "recording_url", length = 500)
     private String recordingUrl;
@@ -75,23 +70,79 @@ public class LiveClass {
     @Column(name = "attendance_percentage", precision = 5, scale = 2)
     private BigDecimal attendancePercentage = BigDecimal.ZERO;
 
+    @Transient
+    private LocalDateTime createdAt;
+
+    @Transient
+    private LocalDateTime updatedAt;
+
+    @Transient
+    private String subjectName;
+
+    @Transient
+    private String topic;
+
+    @PrePersist
+    private void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = now;
+        }
+        updatedAt = now;
+        if (allowRecording == null) {
+            allowRecording = Boolean.FALSE;
+        }
+        if (status == null) {
+            status = LiveClassStatus.UPCOMING;
+        }
+    }
+
+    @PreUpdate
+    private void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
-    public Long getCourseId() { return courseId; }
-    public void setCourseId(Long courseId) { this.courseId = courseId; }
+    public Long getCourseId() { return course != null ? course.getId() : null; }
+    public void setCourseId(Long courseId) {
+        if (courseId == null) {
+            this.course = null;
+            return;
+        }
+        Course ref = new Course();
+        ref.setId(courseId);
+        this.course = ref;
+    }
 
     public Course getCourse() { return course; }
     public void setCourse(Course course) { this.course = course; }
 
-    public Long getSubjectId() { return subjectId; }
-    public void setSubjectId(Long subjectId) { this.subjectId = subjectId; }
+    public Long getSubjectId() { return subject != null ? subject.getId() : null; }
+    public void setSubjectId(Long subjectId) {
+        if (subjectId == null) {
+            this.subject = null;
+            return;
+        }
+        Subject ref = new Subject();
+        ref.setId(subjectId);
+        this.subject = ref;
+    }
 
     public Subject getSubject() { return subject; }
     public void setSubject(Subject subject) { this.subject = subject; }
 
-    public Long getTeacherId() { return teacherId; }
-    public void setTeacherId(Long teacherId) { this.teacherId = teacherId; }
+    public Long getTeacherId() { return teacher != null ? teacher.getId() : null; }
+    public void setTeacherId(Long teacherId) {
+        if (teacherId == null) {
+            this.teacher = null;
+            return;
+        }
+        Teacher ref = new Teacher();
+        ref.setId(teacherId);
+        this.teacher = ref;
+    }
 
     public Teacher getTeacher() { return teacher; }
     public void setTeacher(Teacher teacher) { this.teacher = teacher; }
@@ -131,6 +182,38 @@ public class LiveClass {
     public BigDecimal getAttendancePercentage() { return attendancePercentage; }
     public void setAttendancePercentage(BigDecimal attendancePercentage) {
         this.attendancePercentage = attendancePercentage;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public String getSubjectName() {
+        return subjectName;
+    }
+
+    public void setSubjectName(String subjectName) {
+        this.subjectName = subjectName;
+    }
+
+    public String getTopic() {
+        return topic;
+    }
+
+    public void setTopic(String topic) {
+        this.topic = topic;
     }
 }
 

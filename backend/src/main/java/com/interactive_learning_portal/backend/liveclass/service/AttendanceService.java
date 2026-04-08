@@ -6,7 +6,10 @@ import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
 import com.interactive_learning_portal.backend.liveclass.dto.AttendanceReportResponse;
 import com.interactive_learning_portal.backend.liveclass.repository.AttendanceRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
+import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -18,19 +21,28 @@ public class AttendanceService {
 
     private final AttendanceRepository attendanceRepo;
     private final LiveClassRepository liveClassRepo;
+    private final StudentRepository studentRepository;
 
     public AttendanceService(AttendanceRepository attendanceRepo,
-                             LiveClassRepository liveClassRepo) {
+                             LiveClassRepository liveClassRepo,
+                             StudentRepository studentRepository) {
         this.attendanceRepo = attendanceRepo;
         this.liveClassRepo = liveClassRepo;
+        this.studentRepository = studentRepository;
     }
 
     public Attendance markAttendance(Long liveClassId,
                                      Long studentId,
                                      AttendanceStatus status) {
+        if (studentId == null || studentId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Student ID is required");
+        }
+        if (!studentRepository.existsById(studentId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found");
+        }
         LiveClass liveClass = getLiveClass(liveClassId);
         Attendance attendance = attendanceRepo
-                .findByLiveClass_IdAndStudentId(liveClassId, studentId)
+                .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
                 .orElse(new Attendance());
         attendance.setLiveClass(liveClass);
         attendance.setStudentId(studentId);
@@ -63,7 +75,7 @@ public class AttendanceService {
                                            Long studentId) {
 
         return attendanceRepo
-                .findByLiveClass_IdAndStudentId(liveClassId, studentId)
+                .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
                 .orElseThrow(() -> new RuntimeException("Attendance not found"));
     }
 
@@ -108,7 +120,7 @@ public class AttendanceService {
 
     public Attendance finalizeStudentAttendance(Long liveClassId, Long studentId) {
         LiveClass liveClass = getLiveClass(liveClassId);
-        Attendance attendance = attendanceRepo.findByLiveClass_IdAndStudentId(liveClassId, studentId)
+        Attendance attendance = attendanceRepo.findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
                 .orElseGet(() -> new Attendance(liveClass, studentId, AttendanceStatus.ABSENT));
         if (attendance.getLiveClass() == null) {
             attendance.setLiveClass(liveClass);

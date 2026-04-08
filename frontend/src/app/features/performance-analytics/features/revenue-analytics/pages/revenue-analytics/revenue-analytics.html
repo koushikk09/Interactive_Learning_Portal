@@ -1,0 +1,257 @@
+<div class="px-8 py-8 w-full bg-slate-50 min-h-screen" #exportContainer>
+
+  <!-- Loading State -->
+  <div *ngIf="store.loading()" class="flex justify-center items-center h-64">
+    <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+  </div>
+
+  <!-- Content -->
+  <div *ngIf="!store.loading() && store.metrics()">
+
+    <!-- HEADER -->
+    <div class="flex justify-between items-center mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-800">Revenue Analytics</h1>
+        <p class="text-sm text-slate-500 mt-1">Financial metrics and subscription intelligence</p>
+      </div>
+      <div>
+        <button (click)="exportReport()" 
+          class="flex items-center gap-2.5 bg-white border border-slate-200 text-slate-700 px-5 py-2.5 rounded-xl font-bold hover:bg-slate-50 hover:border-indigo-200 hover:text-indigo-600 shadow-sm transition-all active:scale-95 group">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 text-slate-400 group-hover:text-indigo-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Export Report
+        </button>
+      </div>
+    </div>
+
+    <!-- METRICS GRID -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      
+      <!-- MRR -->
+      <app-revenue-metric-card
+        title="MRR"
+        [value]="'$' + (store.metrics()?.mrr?.value || 0) / 1000 + 'K'"
+        [trend]="store.metrics()?.mrr?.trend || 0"
+        trendType="percentage"
+        iconBgColor="bg-green-100"
+        iconColor="text-green-600"
+        icon="dollar-sign">
+      </app-revenue-metric-card>
+
+      <app-revenue-metric-card
+        title="Active Subs"
+        [value]="((store.metrics()?.activeSubscriptions?.value || 0) | number) || '0'"
+        [trend]="store.metrics()?.activeSubscriptions?.trend || 0"
+        trendType="number"
+        iconBgColor="bg-purple-100"
+        iconColor="text-purple-600"
+        icon="users">
+      </app-revenue-metric-card>
+
+      <!-- ARR -->
+      <app-revenue-metric-card
+        title="ARR"
+        [value]="'$ ' + (store.metrics()?.arr?.value || 0) / 1000 + ' K'"
+        [trend]="store.metrics()?.arr?.trend || 0"
+        trendType="percentage"
+        iconBgColor="bg-emerald-100"
+        iconColor="text-emerald-600"
+        icon="file-text">
+      </app-revenue-metric-card>
+
+      <!-- Enrollment Rate -->
+      <app-revenue-metric-card
+        title="Enrollment Rate"
+        [value]="(store.metrics()?.enrollmentRate?.value || 0) + '%'"
+        [trend]="store.metrics()?.enrollmentRate?.trend || 0"
+        trendType="percentage"
+        iconBgColor="bg-orange-100"
+        iconColor="text-orange-500"
+        icon="graduation-cap">
+      </app-revenue-metric-card>
+
+    </div>
+
+    <!-- MAIN CHARTS -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+      
+      <!-- MRR Line Chart -->
+      <app-analytics-chart-card title="Monthly Recurring Revenue">
+        
+        <div class="h-64 mt-4 w-full">
+          <app-line-chart
+            [labels]="store.mrrChartLabels()"
+            [data]="store.mrrChartData()"
+            color="#22c55e"
+            [fill]="true">
+          </app-line-chart>
+        </div>
+
+        <!-- Summary Pills for MRR -->
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+          <div class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+             <i data-feather="trending-up" class="w-3 h-3"></i>
+             Avg MRR: ${{ store.mrrAverage() / 1000 | number:'1.1-1' }}K
+          </div>
+          <div class="bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+             <i data-feather="arrow-up-right" class="w-3 h-3"></i>
+             Peak: ${{ store.mrrPeak() / 1000 | number:'1.1-1' }}K
+          </div>
+          <div class="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+             <i data-feather="bar-chart" class="w-3 h-3"></i>
+             Growth: +{{ store.mrrGrowthRate() }}%
+          </div>
+        </div>
+      </app-analytics-chart-card>
+
+      <!-- Enrollment Trend Line Chart -->
+      <app-analytics-chart-card title="Enrollment Trend">
+        <div class="h-64 mt-4 w-full">
+          <app-line-chart
+            [labels]="store.enrollmentChartLabels()"
+            [data]="store.enrollmentChartData()"
+            color="#f59e0b"
+            [fill]="true">
+          </app-line-chart>
+        </div>
+
+        <!-- Summary Pills for Enrollment -->
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+          <div class="bg-orange-50 text-orange-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+             <i data-feather="users" class="w-3 h-3"></i>
+             Total: {{ store.enrollmentTotal() / 1000 | number:'1.0-0' }}K
+          </div>
+          <div class="bg-purple-50 text-purple-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+             <i data-feather="calendar" class="w-3 h-3"></i>
+             Peak: {{ store.enrollmentPeakMonth() }}
+          </div>
+          <div class="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+             <i data-feather="activity" class="w-3 h-3"></i>
+             Avg: {{ store.enrollmentAverage() / 1000 | number:'1.1-1' }}K/mo
+          </div>
+        </div>
+      </app-analytics-chart-card>
+
+    </div>
+
+    <!-- EXAM DISTRIBUTION SECTION (Premium Redesign Finalized) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
+      
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+         <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-orange-50 rounded-xl">
+               <!-- Robust SVG instead of feather for reliability -->
+               <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+               </svg>
+            </div>
+            <div>
+               <h2 class="text-xl font-bold text-slate-800">Exam Distribution</h2>
+               <p class="text-sm text-slate-400">Competitive exam volume & analytics across India</p>
+            </div>
+         </div>
+         <div class="flex items-center gap-4">
+            <div class="text-right hidden sm:block">
+               <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1">Total volume</p>
+               <p class="text-lg font-black text-slate-800">{{ store.examDistribution()?.totalExams | number }} Exams</p>
+            </div>
+            <div class="h-10 w-px bg-slate-100 hidden sm:block"></div>
+            <div class="bg-indigo-50 text-indigo-700 px-4 py-2 rounded-xl text-sm font-bold border border-indigo-100">
+               Live Analytics
+            </div>
+         </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        
+        <!-- Left Analysis: Volume Trend -->
+        <div class="lg:col-span-5 flex flex-col">
+           <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-600 uppercase tracking-tight">Trend Analysis</h3>
+              <span class="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded font-bold uppercase">Last 6 Months</span>
+           </div>
+           
+           <div class="h-60 w-full">
+              <app-line-chart
+                [labels]="store.enrollmentChartLabels()"
+                [data]="[2500, 3300, 3800, 4200, 4500, 5000]"
+                color="#f59e0b"
+                [fill]="true">
+              </app-line-chart>
+           </div>
+           
+           <div class="mt-6 bg-slate-50 rounded-2xl p-5 border border-slate-100">
+              <p class="text-xs text-slate-500 leading-relaxed font-semibold">
+                Comprehensive tracking of competitive exam patterns. High volume observed in 
+                <span class="text-slate-800 underline decoration-indigo-200 underline-offset-4">{{ store.summaries()?.exams?.topExams?.[0] }}</span> and 
+                <span class="text-slate-800 underline decoration-indigo-200 underline-offset-4">{{ store.summaries()?.exams?.topExams?.[1] }}</span> sectors with a significant growth in regional entrance test participations.
+              </p>
+           </div>
+
+           <!-- Summary Pills -->
+           <div class="mt-6 flex flex-wrap gap-2">
+              <div class="bg-amber-50 text-amber-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-amber-100">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                 </svg>
+                 Avg Volume: {{ store.examAverageVolume() }}
+              </div>
+              <div class="bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-emerald-100">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                 </svg>
+                 Max: {{ store.examPeakVolume() }}
+              </div>
+           </div>
+        </div>
+
+        <!-- Right Analysis: Share Breakdown -->
+        <div class="lg:col-span-7 flex flex-col md:flex-row items-center gap-12">
+           
+           <!-- Donut Wrapper -->
+           <div class="w-64 h-64 relative shrink-0">
+              <app-donut-chart
+                [labels]="store.examDonutLabels()"
+                [values]="store.examDonutData()"
+                [colors]="['#3b82f6', '#8b5cf6', '#f59e0b', '#22c55e', '#10b981', '#84cc16']">
+              </app-donut-chart>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-2">
+                 <span class="text-[12px] font-bold text-slate-400 uppercase tracking-widest mb-1">Global</span>
+                 <span class="text-3xl font-black text-slate-800">Share</span>
+              </div>
+           </div>
+
+           <!-- Optimized Legend for many exams -->
+           <div class="flex-1 w-full flex flex-col">
+              <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-6 flex items-center gap-2">
+                 <i data-feather="grid" class="w-3.5 h-3.5"></i>
+                 Market Breakdown
+              </h3>
+
+              <div class="space-y-1 max-h-72 overflow-y-auto custom-scrollbar pr-3">
+                 @for (item of store.examDistribution()?.distributions; track item.exam) {
+                    <div class="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
+                       <div class="flex items-center gap-3">
+                          <div class="w-2.5 h-2.5 rounded-full shadow-sm" 
+                               [style.backgroundColor]="['#3b82f6', '#8b5cf6', '#f59e0b', '#22c55e', '#10b981', '#84cc16'][$index % 6]"></div>
+                          <span class="text-sm font-bold text-slate-700">{{ item.exam }}</span>
+                       </div>
+                       <div class="text-right">
+                          <span class="text-sm font-black text-slate-900">{{ item.count | number }}</span>
+                          <span class="text-[10px] font-bold text-slate-400 uppercase ml-1.5 tracking-tighter">Exams</span>
+                       </div>
+                    </div>
+                 }
+              </div>
+           </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</div>

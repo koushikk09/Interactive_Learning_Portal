@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.CascadeType;
@@ -278,7 +279,7 @@ public class Question {
         this.options = options;
     }
 
-    @JsonProperty("correctOptionId")
+    @JsonIgnore
     public Long getCorrectOptionId() {
         if (options == null) {
             return null;
@@ -293,7 +294,7 @@ public class Question {
                 .orElse(null);
     }
 
-    @JsonProperty("correctOptionIds")
+    @JsonIgnore
     public List<Long> getCorrectOptionIds() {
         if (options == null) {
             return List.of();
@@ -304,5 +305,25 @@ public class Question {
                 .map(QuestionOption::getId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
+    }
+
+    @JsonProperty("correctAnswerText")
+    public String getCorrectAnswerText() {
+        if (options == null) {
+            return null;
+        }
+
+        List<String> correctAnswers = options.stream()
+                .filter(Objects::nonNull)
+                .filter(QuestionOption::isCorrect)
+                .map(QuestionOption::getOptionText)
+                .filter(text -> text != null && !text.isBlank())
+                .collect(Collectors.toList());
+
+        if (correctAnswers.isEmpty()) {
+            return null;
+        }
+
+        return String.join(", ", correctAnswers);
     }
 }

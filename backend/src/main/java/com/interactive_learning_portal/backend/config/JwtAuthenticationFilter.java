@@ -149,7 +149,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return false; // let Spring Security handle everything
+        return isPublicPath(request.getRequestURI());
     }
 
     private boolean isPublicPath(String path) {
@@ -202,13 +202,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.startsWith("/api/videos/chapter/")
                 || path.startsWith("/api/worksheets/chapter/")
                 || path.startsWith("/api/teacher/question/symbols/")
-                || path.startsWith("/api/live-classes/")
-                || path.startsWith("/api/teacher/live-classes/")
-                || path.startsWith("/api/student/live-classes/")
-                || path.startsWith("/api/livekit/")
-                || path.startsWith("/api/teacher/livekit/")
-                || path.startsWith("/api/student/livekit/")
-                || path.startsWith("/api/polls/")
+                || path.equals("/api/live-classes") || path.startsWith("/api/live-classes/")
+                || path.equals("/api/teacher/live-classes") || path.startsWith("/api/teacher/live-classes/")
+                || path.equals("/api/student/live-classes") || path.startsWith("/api/student/live-classes/")
+                || path.equals("/api/polls") || path.startsWith("/api/polls/")
+                || path.equals("/api/teacher/polls") || path.startsWith("/api/teacher/polls/")
+                || path.equals("/api/student/polls") || path.startsWith("/api/student/polls/")
+                || path.startsWith("/api/v1/attendance/")
                 || path.startsWith("/api/student/attendance/")
                 || path.startsWith("/api/teacher/attendance/")
                 || path.startsWith("/api/teacher/quizzes/")

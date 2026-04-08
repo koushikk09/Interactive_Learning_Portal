@@ -118,6 +118,21 @@
 .topbar-left  { flex: 1; }
 .topbar-right { display: flex; align-items: center; gap: 6px; }
 
+.notif-dropdown-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.header-notif-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 380px;
+  z-index: 500;
+  display: block;
+}
+
 .icon-btn {
   width: 36px; height: 36px; border-radius: 8px;
   border: 1px solid var(--border); background: var(--surface);

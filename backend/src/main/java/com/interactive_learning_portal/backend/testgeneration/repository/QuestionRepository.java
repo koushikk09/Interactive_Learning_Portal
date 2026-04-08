@@ -7,6 +7,7 @@ package com.interactive_learning_portal.backend.testgeneration.repository;
  
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -24,7 +25,13 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     List<Question> findByCreatedBy(Long createdBy);
 
+    List<Question> findBySubjectIdIn(Collection<Long> subjectIds);
+
+    List<Question> findByCreatedByAndSubjectIdIn(Long createdBy, Collection<Long> subjectIds);
+
     List<Question> findByCreatedByAndSubjectIdAndTopicId(Long createdBy, Long subjectId, Long topicId);
+
+    List<Question> findByCreatedByAndSubjectIdInAndTopicId(Long createdBy, Collection<Long> subjectIds, Long topicId);
 
     List<Question> findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
             Long createdBy,
@@ -32,9 +39,28 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
             Long topicId,
             Integer chapterId);
 
+    List<Question> findByCreatedByAndSubjectIdInAndTopicIdAndChapterId(
+            Long createdBy,
+            Collection<Long> subjectIds,
+            Long topicId,
+            Integer chapterId);
+
     org.springframework.data.domain.Page<Question> findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
             Long createdBy,
             Long subjectId,
+            Long topicId,
+            Integer chapterId,
+            org.springframework.data.domain.Pageable pageable);
+
+    org.springframework.data.domain.Page<Question> findBySubjectIdAndTopicIdAndChapterId(
+            Long subjectId,
+            Long topicId,
+            Integer chapterId,
+            org.springframework.data.domain.Pageable pageable);
+
+    org.springframework.data.domain.Page<Question> findByCreatedByAndSubjectIdInAndTopicIdAndChapterId(
+            Long createdBy,
+            Collection<Long> subjectIds,
             Long topicId,
             Integer chapterId,
             org.springframework.data.domain.Pageable pageable);
@@ -72,6 +98,8 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     Optional<Question> findByCreatedByAndQuestionTextIgnoreCase(Long createdBy, String questionText);
 
     Optional<Question> findByIdAndCreatedBy(Long id, Long createdBy);
+
+    Optional<Question> findByIdAndCreatedByAndSubjectIdIn(Long id, Long createdBy, Collection<Long> subjectIds);
 
     List<Question> findByIdIn(List<Long> ids);
 

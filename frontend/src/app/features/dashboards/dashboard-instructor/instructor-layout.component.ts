@@ -9,6 +9,7 @@ import { BreadcrumbComponent } from '../../../layouts/components/breadcrumb.comp
 import { NotificationDropdownComponent } from '../../notifications/components/notification-dropdown/notification-dropdown';
 import { NotificationService } from '../../notifications/services/notification.service';
 import { MockAuthService } from '../../notifications/services/mock-auth.service';
+import { SessionService } from '../../live_classes/services/session.service';
 
 @Component({
   selector: 'app-instructor-layout',
@@ -31,11 +32,13 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
     private router: Router,
     public themeService: ThemeService,
     public profileService: ProfileService,
-    private http: HttpClient 
+    private http: HttpClient,
+    private liveSession: SessionService
   ) {}
 
   ngOnInit() {
     this.authService.setRole('TEACHER');
+    this.ensureLiveClassSession();
     this.restoreProfile();
   }
 
@@ -45,7 +48,10 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
     if (token) {
       this.http.get<any>('http://localhost:8080/api/auth/me', {
         headers: { Authorization: `Bearer ${token}` }
-      }).subscribe(profile => this.profileService.setProfile(profile));
+      }).subscribe(profile => {
+        this.profileService.setProfile(profile);
+        this.ensureLiveClassSession(profile);
+      });
     }
   }
 }
@@ -97,4 +103,17 @@ export class InstructorLayoutComponent implements OnInit, OnDestroy {
 }
   
   ngOnDestroy(){}
+
+  private ensureLiveClassSession(profile?: { fullName?: string; id?: number; teacherId?: number }) {
+    const teacherIdRaw = sessionStorage.getItem('teacherId');
+    const userIdRaw = sessionStorage.getItem('userId');
+    const teacherId = teacherIdRaw ? Number(teacherIdRaw) : (userIdRaw ? Number(userIdRaw) : 0);
+    const userName = profile?.fullName || this.profileService.getProfile()?.fullName || 'Teacher';
+
+    this.liveSession.setSession({
+      role: 'teacher',
+      userId: Number.isFinite(teacherId) && teacherId > 0 ? teacherId : 0,
+      userName,
+    });
+  }
 }

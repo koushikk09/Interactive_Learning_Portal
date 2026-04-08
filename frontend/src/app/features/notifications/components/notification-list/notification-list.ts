@@ -25,6 +25,7 @@ export class NotificationList {
 
   @Output() read = new EventEmitter<string>();
   @Output() deleteNotification = new EventEmitter<string>();
+  @Output() redirect = new EventEmitter<string>();
 
   trackById(index: number, item: Notification) {
     return item.id;
@@ -36,5 +37,9 @@ export class NotificationList {
 
   delete(id: string) {
     this.deleteNotification.emit(id);
+  }
+
+  handleRedirect(url: string) {
+    this.redirect.emit(url);
   }
 }

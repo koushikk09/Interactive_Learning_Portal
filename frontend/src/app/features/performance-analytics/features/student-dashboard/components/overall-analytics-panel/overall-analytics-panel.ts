@@ -13,6 +13,9 @@ import { BarChart } from '../../../../shared/charts/bar-chart/bar-chart'
 import { DonutChart } from '../../../../shared/charts/donut-chart/donut-chart'
 import { OverallTimeAnalysis } from '../../../../assets/mock-data/overall-analytics.mock'
 
+// Helper for template
+const Math = window.Math;
+
 @Component({
   selector: 'app-overall-analytics-panel',
   standalone: true,
@@ -23,27 +26,15 @@ export class OverallAnalyticsPanelComponent {
 
   constructor(public store: AnalyticsSignalStore, private router: Router) {}
 
-  /* ─── Subject Breakdown ─── */
+  /* ─── Subject Breakdown (NEW API) ─── */
   subjectLabels = computed(() => {
-    if (this.store.isSubjectView()) {
-      const subject = this.store.subjectOverall()?.subject
-      return subject ? [subject] : []
-    }
-    return this.store.overallSubjects().map(s => s.subject)
+    const subjects = this.store.studentDashboardSubjects()
+    return subjects?.map(s => s.subject) ?? []
   })
 
   subjectDatasets = computed(() => {
-    if (this.store.isSubjectView()) {
-      const data = this.store.subjectOverall()
-      if (!data) return []
-      return [
-        { label: 'Correct', data: [data.performance.correct], backgroundColor: '#22c55e', borderRadius: 6 },
-        { label: 'Wrong', data: [data.performance.wrong], backgroundColor: '#ef4444', borderRadius: 6 },
-        { label: 'Unattempted', data: [data.performance.unattempted], backgroundColor: '#94a3b8', borderRadius: 6 }
-      ]
-    }
-    const subjects = this.store.overallSubjects()
-    if (!subjects.length) return []
+    const subjects = this.store.studentDashboardSubjects()
+    if (!subjects?.length) return []
     return [
       { label: 'Correct', data: subjects.map(s => s.avgCorrect), backgroundColor: '#22c55e', borderRadius: 6 },
       { label: 'Wrong', data: subjects.map(s => s.avgWrong), backgroundColor: '#ef4444', borderRadius: 6 },
@@ -51,82 +42,51 @@ export class OverallAnalyticsPanelComponent {
     ]
   })
 
-  /* ─── Difficulty ─── */
-  difficultyLabels = computed(() => this.store.overallDifficultyLabels())
+  /* ─── Difficulty (NEW API) ─── */
+  difficultyLabels = computed(() => ['Easy', 'Medium', 'Hard'])
   difficultyValues = computed(() => {
-    if (this.store.isSubjectView()) {
-      const data = this.store.subjectOverall()?.difficulty
-      if (!data) return []
-      return [data.easy, data.medium, data.hard]
-    }
-    return this.store.overallDifficultyValues()
+    const dist = this.store.studentDashboardDifficulty()
+    if (!dist) return []
+    return [dist.easy.total, dist.medium.total, dist.hard.total]
   })
 
-  /* ─── Accuracy ─── */
+  /* ─── Accuracy (NEW API) ─── */
   accSubjectLabels = computed(() => {
-    if (this.store.isSubjectView()) {
-      const subject = this.store.subjectOverall()?.subject
-      return subject ? [subject] : []
-    }
-    return this.store.overallSubjectAccuracy().map(s => s.subject)
+    const acc = this.store.studentDashboardSubjectAccuracy()
+    return acc?.map(s => s.subject) ?? []
   })
   accSubjectDataset = computed(() => {
-    if (this.store.isSubjectView()) {
-      const accuracy = this.store.subjectOverall()?.accuracyAnalysis.subjectAccuracy
-      return accuracy ? [{ label: 'Accuracy %', data: [accuracy], backgroundColor: '#6366f1' }] : []
-    }
+    const subjects = this.store.studentDashboardSubjectAccuracy()
+    if (!subjects?.length) return []
     return [{
       label: 'Accuracy %',
-      data: this.store.overallSubjectAccuracy().map(s => s.accuracy),
+      data: subjects.map(s => s.accuracy),
       backgroundColor: '#6366f1'
     }]
   })
 
-  accDifficultyLabels = computed(() =>
-    this.store.overallDifficultyAccuracy().map(d => d.level)
-  )
+  accDifficultyLabels = computed(() => ['Easy', 'Medium', 'Hard'])
   accDifficultyDataset = computed(() => {
-    if (this.store.isSubjectView()) {
-      const data = this.store.subjectOverall()?.accuracyAnalysis.difficultyAccuracy
-      if (!data) return []
-      return [{
-        label: 'Accuracy %',
-        data: data.map(d => d.accuracy),
-        backgroundColor: '#22c55e'
-      }]
-    }
+    const dist = this.store.studentDashboardDifficulty()
+    if (!dist) return []
     return [{
       label: 'Accuracy %',
-      data: this.store.overallDifficultyAccuracy().map(d => d.accuracy),
+      data: [dist.easy.accuracy, dist.medium.accuracy, dist.hard.accuracy],
       backgroundColor: '#22c55e'
     }]
   })
 
-  /* ─── Time ─── */
+  /* ─── Time (NEW API) ─── */
   timeLabels = computed(() => {
-    if (this.store.isSubjectView()) {
-      const subject = this.store.subjectOverall()?.subject
-      return subject ? [subject] : []
-    }
-    return this.store.overallSubjectTime().map((s: OverallTimeAnalysis['subjectTime'][0]) => s.subject)
+    const subjects = this.store.studentDashboardSubjects()
+    return subjects?.map(s => s.subject) ?? []
   })
   timeDataset = computed(() => {
-    if (this.store.isSubjectView()) {
-      const data = this.store.subjectOverall()?.timeAnalysis.avgTimePerQuestion
-      return data ? [{
-        label: 'Time (min)',
-        data: [data],
-        backgroundColor: '#6366f1',
-        borderRadius: 6,
-        barPercentage: 0.5,
-        categoryPercentage: 0.5
-      }] : []
-    }
-    const data = this.store.overallSubjectTime()
-    if (!data.length) return []
+    const subjects = this.store.studentDashboardSubjects()
+    if (!subjects?.length) return []
     return [{
       label: 'Time (min)',
-      data: data.map(s => s.avgTime),
+      data: subjects.map(s => s.avgTime),
       backgroundColor: ['#6366f1', '#10b981', '#f59e0b'],
       borderRadius: 6,
       barPercentage: 0.5,
@@ -134,15 +94,12 @@ export class OverallAnalyticsPanelComponent {
     }]
   })
 
-  /* ─── Test Tracking ─── */
+  /* ─── Test Tracking (NEW API) ─── */
   filterStatus = signal<'ALL' | 'ATTEMPTED' | 'MISSED'>('ALL')
 
   filteredTests = computed(() => {
     const status = this.filterStatus()
-    let tests = this.store.testTracking()
-    if (this.store.isSubjectView()) {
-      tests = this.store.subjectOverall()?.testTracking ?? []
-    }
+    const tests = this.store.studentDashboardTestTracking()?.tests ?? []
     if (status === 'ALL') return tests
     return tests.filter(t => t.status === status)
   })
@@ -153,5 +110,16 @@ export class OverallAnalyticsPanelComponent {
 
   goToReport(testId: number) {
     this.router.navigate(['/analytics/test-report'], { queryParams: { testId } })
+  }
+
+  // Helper methods for template
+  getMaxScore(trend: { score: number }[]): number {
+    if (!trend?.length) return 0
+    return Math.max(...trend.map(t => t.score))
+  }
+
+  getMinScore(trend: { score: number }[]): number {
+    if (!trend?.length) return 0
+    return Math.min(...trend.map(t => t.score))
   }
 }

@@ -149,8 +149,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
 
     this.classId = Number(this.route.snapshot.paramMap.get('id') || 0);
-    const role = this.route.snapshot.paramMap.get('role') || 'student';
-    this.isTeacher = role === 'teacher';
+    this.isTeacher = user?.role === 'teacher';
     this.displayName = user.userName;
     this.currentUserId = user.userId;
 
@@ -552,7 +551,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
 
   copyStudentLink(): void {
     if (!this.liveClass) return;
-    const link = `${window.location.origin}/live/${this.liveClass.id}/student`;
+    const link = `${window.location.origin}/student/live-sessions/live-room/${this.liveClass.id}`;
     navigator.clipboard?.writeText(link);
   }
 
@@ -627,7 +626,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
 
   goBack(): void {
     this.leaveRoom(false);
-    this.router.navigate([this.isTeacher ? '/teacher' : '/student']);
+    this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
   }
 
   leaveRoom(navigate = true): void {
@@ -657,7 +656,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
 
     if (navigate) {
-      this.router.navigate([this.isTeacher ? '/teacher' : '/student']);
+      this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
     }
   }
 

@@ -17,8 +17,8 @@ public class AnalyticsSchedulingService {
     private final AnalyticsGeneratorService analyticsGeneratorService;
 
     @Scheduled(fixedDelay = 300000)
-    public void generateAnalyticsForCompletedTests() {
-        List<Long> testIds = analyticsQueryRepository.getCompletedTestIdsPendingAnalytics();
+    public void generateAnalyticsForSubmittedTests() {
+        List<Long> testIds = analyticsQueryRepository.getExamTestIdsPendingAnalytics();
         if (testIds.isEmpty()) {
             return;
         }
@@ -26,9 +26,9 @@ public class AnalyticsSchedulingService {
         for (Long testId : testIds) {
             try {
                 int processedAttempts = analyticsGeneratorService.generateForTest(testId);
-                log.info("Generated analytics for test {} across {} attempts", testId, processedAttempts);
+                log.info("Generated analytics for submitted attempts of test {} across {} attempts", testId, processedAttempts);
             } catch (Exception ex) {
-                log.error("Failed to generate analytics for completed test {}", testId, ex);
+                log.error("Failed to generate analytics for submitted attempts of test {}", testId, ex);
             }
         }
     }

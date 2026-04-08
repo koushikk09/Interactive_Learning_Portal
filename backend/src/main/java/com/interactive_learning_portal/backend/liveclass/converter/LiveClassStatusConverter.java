@@ -14,6 +14,7 @@ public class LiveClassStatusConverter implements AttributeConverter<LiveClassSta
         }
 
         return switch (status) {
+            case SCHEDULED -> "UPCOMING";
             case UPCOMING -> "UPCOMING";
             case ONGOING -> "ONGOING";
             case COMPLETED -> "COMPLETED";
@@ -29,7 +30,8 @@ public class LiveClassStatusConverter implements AttributeConverter<LiveClassSta
 
         String value = dbValue.trim().toUpperCase();
         return switch (value) {
-            case "UPCOMING", "SCHEDULED" -> LiveClassStatus.UPCOMING;
+            case "SCHEDULED" -> LiveClassStatus.UPCOMING;
+            case "UPCOMING" -> LiveClassStatus.UPCOMING;
             case "ONGOING", "LIVE" -> LiveClassStatus.ONGOING;
             case "COMPLETED" -> LiveClassStatus.COMPLETED;
             case "CANCELLED" -> LiveClassStatus.CANCELLED;

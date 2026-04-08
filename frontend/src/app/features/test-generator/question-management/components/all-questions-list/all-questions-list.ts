@@ -17,6 +17,7 @@ export class AllQuestionsList implements OnInit {
 
   questions = signal<QuestionResponse[]>([]);
   allQuestions = signal<QuestionResponse[]>([]);
+  currentUserId = Number(sessionStorage.getItem('userId') || 0);
 
   subjectId?: number;
   topicId?: number;
@@ -29,6 +30,7 @@ export class AllQuestionsList implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.currentUserId = Number(sessionStorage.getItem('userId') || 0);
 
     this.route.queryParams.subscribe(params => {
 
@@ -90,6 +92,10 @@ export class AllQuestionsList implements OnInit {
 
   clearFilter(): void {
     this.questions.set(this.allQuestions());
+  }
+
+  canEditQuestion(question: QuestionResponse): boolean {
+    return !!this.currentUserId && !!question?.createdBy && Number(question.createdBy) === this.currentUserId;
   }
 
   getOptions(question: QuestionResponse): OptionResponse[] {

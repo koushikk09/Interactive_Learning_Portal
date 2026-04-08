@@ -5,11 +5,14 @@
 
 package com.interactive_learning_portal.backend.testgeneration.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.util.List;
 
 public class TeacherQuestionView {
 
     private Long questionId;
+    private Long createdBy;
     private Integer courseId;
     private Integer examId;
     private Integer subjectId;
@@ -37,6 +40,14 @@ public class TeacherQuestionView {
 
     public void setQuestionId(Long questionId) {
         this.questionId = questionId;
+    }
+
+    public Long getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Long createdBy) {
+        this.createdBy = createdBy;
     }
 
     public Integer getCourseId() {
@@ -143,6 +154,7 @@ public class TeacherQuestionView {
         this.marks = marks;
     }
 
+    @JsonIgnore
     public Double getNumericalMin() {
         return numericalMin;
     }
@@ -151,6 +163,7 @@ public class TeacherQuestionView {
         this.numericalMin = numericalMin;
     }
 
+    @JsonIgnore
     public Double getNumericalMax() {
         return numericalMax;
     }

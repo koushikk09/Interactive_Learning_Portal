@@ -30,7 +30,7 @@ public interface ParentRepository extends JpaRepository<Parent, Long> {
            JOIN FETCH p.user
            WHERE p.user.id = :userId
            """)
-    Optional<Parent> findByUserId(Long userId);
+    Optional<Parent> findByUserId(@Param("userId")Long userId);
 
 
 }

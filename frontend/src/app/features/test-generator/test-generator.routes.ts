@@ -1,10 +1,18 @@
 import { Routes } from '@angular/router';
 import { TestGeneratorPageComponent } from './dashboard/pages/test-generator-page.component/test-generator-page.component';
+import { AnalyticsSignalStore } from '../performance-analytics/store/analytics.signal-store';
 
 export const STUDENT_TEST_GENERATOR_ROUTES: Routes = [
   {
     path: '',
     component: TestGeneratorPageComponent
+  },
+  {
+    path: 'test-report/:attemptId',
+    loadComponent: () =>
+      import('../performance-analytics/features/test-report/pages/test-report/test-report')
+        .then(m => m.TestReport),
+    providers: [AnalyticsSignalStore]
   }
 ];
 

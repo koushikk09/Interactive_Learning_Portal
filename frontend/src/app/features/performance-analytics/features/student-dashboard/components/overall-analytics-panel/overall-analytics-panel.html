@@ -22,7 +22,7 @@
         </div>
         }
       } @else {
-        @for (s of store.overallSubjects(); track s.subject) {
+        @for (s of store.studentDashboardSubjects(); track s.subject) {
         <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(s.subject)">
           <span class="font-semibold text-gray-700">{{ s.subject }}</span>
           <span class="text-green-600 font-medium">{{ s.avgCorrect }}✓</span>
@@ -41,6 +41,25 @@
     </div>
     <div class="mt-auto pt-4 border-t border-gray-100">
       <div class="flex flex-wrap gap-3 justify-center">
+        @if (store.studentDashboardScoreTrend(); as scoreTrend) {
+        <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
+          <span class="text-gray-700 font-medium">Highest Score</span>
+          <span class="text-green-600 font-semibold">{{ getMaxScore(scoreTrend.trend) }}</span>
+        </div>
+        <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
+          <span class="text-gray-700 font-medium">Lowest Score</span>
+          <span class="text-red-500 font-semibold">{{ getMinScore(scoreTrend.trend) }}</span>
+        </div>
+        } @else {
+        <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
+          <span class="text-gray-700 font-medium">Highest Score</span>
+          <span class="text-green-600 font-semibold">--</span>
+        </div>
+        <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
+          <span class="text-gray-700 font-medium">Lowest Score</span>
+          <span class="text-red-500 font-semibold">--</span>
+        </div>
+        }
         <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs flex items-center gap-2">
           <span class="text-gray-700 font-medium">Easy</span>
           <span class="text-indigo-600">{{ difficultyValues()[0] }} Qs</span>
@@ -88,10 +107,10 @@
           </div>
           }
         } @else {
-          @for (s of store.overallSubjectAccuracy(); track s.subject) {
+          @for (s of store.studentDashboardSubjectAccuracy(); track s.subject) {
           <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(s.subject)">
             <span class="font-semibold text-gray-700">{{s.subject}}</span>
-            <span class="text-indigo-600 ml-1">{{s.accuracy}}%</span>
+            <span class="text-indigo-600 ml-1">{{ s.accuracy.toFixed(1) }}%</span>
           </div>
           }
         }
@@ -114,7 +133,7 @@
           </div>
           }
         } @else {
-          @for (s of store.overallSubjectTime(); track s.subject) {
+          @for (s of store.studentDashboardSubjects(); track s.subject) {
           <div class="bg-gray-50 px-3 py-2 rounded-lg text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(s.subject)">
             <span class="font-semibold text-gray-700">{{s.subject}}</span>
             <span class="text-orange-500 ml-1">{{s.avgTime}} min</span>
@@ -151,7 +170,7 @@
           </div>
           }
         } @else {
-          @for (chapter of store.overallStrongChapters(); track chapter.chapter) {
+          @for (chapter of store.studentDashboardStrongChapters(); track chapter.chapter) {
           <div class="flex items-center justify-between bg-emerald-50 rounded-xl px-4 py-3">
             <div class="flex items-center gap-3">
               <span class="flex items-center justify-center w-7 h-7 rounded-full bg-white shadow-sm text-sm">🔥</span>
@@ -183,7 +202,7 @@
           </div>
           }
         } @else {
-          @for (chapter of store.overallWeakChapters(); track chapter.chapter) {
+          @for (chapter of store.studentDashboardWeakChapters(); track chapter.chapter) {
           <div class="flex items-center justify-between bg-red-50 rounded-xl px-4 py-3">
             <div class="flex items-center gap-3">
               <span class="flex items-center justify-center w-7 h-7 rounded-full bg-white shadow-sm text-sm">⚠️</span>
@@ -219,12 +238,12 @@
       <button (click)="setFilter('ATTEMPTED')"
         [class]="filterStatus() === 'ATTEMPTED' ? 'bg-white text-green-600 shadow-sm border-gray-200' : 'text-gray-500 border-transparent hover:text-gray-700'"
         class="text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200 border">
-        Attempted ({{store.testsAttempted()}})
+        Attempted ({{store.studentDashboardTestTracking()?.attempted ?? 0}})
       </button>
       <button (click)="setFilter('MISSED')"
         [class]="filterStatus() === 'MISSED' ? 'bg-white text-red-600 shadow-sm border-gray-200' : 'text-gray-500 border-transparent hover:text-gray-700'"
         class="text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200 border">
-        Missed ({{store.testsMissed()}})
+        Missed ({{store.studentDashboardTestTracking()?.missed ?? 0}})
       </button>
     </div>
   </div>
@@ -254,7 +273,7 @@
             </div>
           </td>
           <td class="py-4 text-center">
-            <span class="font-bold text-gray-900">{{test.score ?? test.subjectScore}} / {{test.total}}</span>
+            <span class="font-bold text-gray-900">{{test.score}} / {{test.total}}</span>
           </td>
           <td class="py-4 text-center">
             <span class="inline-flex items-center px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"

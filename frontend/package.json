@@ -35,6 +35,8 @@
     "@types/feather-icons": "^4.29.4",
     "chart.js": "^4.5.1",
     "feather-icons": "^4.29.2",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
     "katex": "^0.16.37",
     "livekit-client": "^2.18.0",
     "lucide": "^0.577.0",
@@ -42,6 +44,7 @@
     "ng2-charts": "^10.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
+    "xlsx": "^0.18.5",
     "zego-express-engine-webrtc": "^3.12.0"
   },
   "devDependencies": {

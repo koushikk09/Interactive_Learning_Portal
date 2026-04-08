@@ -10,4 +10,12 @@ import { TestModel } from '../../models/test.model';
 export class TestCard {
   @Input({required:true})
   test!: TestModel
+
+  statusClass(): string {
+    if (this.test.status === 'Scheduled') {
+      return 'inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700';
+    }
+
+    return 'inline-flex items-center rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-700';
+  }
 }

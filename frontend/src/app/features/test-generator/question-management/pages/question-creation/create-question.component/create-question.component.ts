@@ -13,6 +13,7 @@ import { ActivatedRoute } from '@angular/router';
 
 import { QuestionService } from '../../../services/question.service';
 import { CourseService } from '../../../services/course.service';
+import { TeacherSubjectAccessService } from '../../../services/teacher-subject-access.service';
 import { forkJoin, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { LatexComponent } from '../../../../shared/components/latex.component/latex.component';
@@ -28,6 +29,7 @@ export class CreateQuestionComponent implements OnInit {
   private fb = inject(FormBuilder);
   private questionService = inject(QuestionService);
   private courseService = inject(CourseService);
+  private teacherSubjectAccess = inject(TeacherSubjectAccessService);
   public route = inject(ActivatedRoute);
 
   form: FormGroup = this.fb.group({
@@ -62,6 +64,7 @@ export class CreateQuestionComponent implements OnInit {
   subjects = signal<any[]>([]);
   topics = signal<any[]>([]);
   chapters = signal<any[]>([]);
+  assignedSubjectNames = signal<string[]>([]);
   questionPreview: string | null = null;
 solutionPreview: string | null = null;
 optionPreviews: { [key: number]: string | null } = {};
@@ -70,6 +73,7 @@ optionPreviews: { [key: number]: string | null } = {};
 
     this.initializeOptions();
     this.handleQuestionTypeChanges();
+    this.loadAssignedSubject();
     this.loadCourses();
     this.handleCourseChanges();
     this.handleSubjectChanges();
@@ -270,7 +274,9 @@ optionPreviews: { [key: number]: string | null } = {};
 
       this.courseService.getSubjectsByExam(courseId).subscribe({
         next: (data) => {
-          this.subjects.set(data);
+          const filtered = this.filterSubjectsForTeacher(data);
+          this.subjects.set(filtered);
+          this.syncAssignedSubjectSelection(filtered);
         }
       });
 
@@ -295,6 +301,52 @@ optionPreviews: { [key: number]: string | null } = {};
 
     });
 
+  }
+
+  private loadAssignedSubject(): void {
+    this.teacherSubjectAccess.getAssignedSubjectNames().subscribe({
+      next: (subjectNames) => {
+        this.assignedSubjectNames.set(subjectNames);
+        const currentSubjects = this.subjects();
+        if (currentSubjects.length) {
+          const filtered = this.filterSubjectsForTeacher(currentSubjects);
+          this.subjects.set(filtered);
+          this.syncAssignedSubjectSelection(filtered);
+        }
+      },
+      error: () => {
+        this.assignedSubjectNames.set([]);
+      }
+    });
+  }
+
+  private filterSubjectsForTeacher(subjects: any[]): any[] {
+    const assigned = this.assignedSubjectNames();
+    if (!assigned.length) {
+      return subjects;
+    }
+
+    const normalizedAssigned = assigned.map(subject => this.normalizeText(subject));
+    return (subjects ?? []).filter(subject => normalizedAssigned.includes(this.normalizeText(subject?.name)));
+  }
+
+  private syncAssignedSubjectSelection(subjects: any[]): void {
+    const assigned = this.assignedSubjectNames();
+    if (!assigned.length) {
+      return;
+    }
+
+    const match = (subjects ?? []).find(subject => assigned.some(name => this.normalizeText(subject?.name) === this.normalizeText(name)));
+    if (match) {
+      this.form.patchValue({ subjectName: match.id });
+      return;
+    }
+
+    this.form.patchValue({ subjectName: '' });
+  }
+
+  private normalizeText(value: string | null | undefined): string {
+    return String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
   }
 
   handleTopicChanges() {
@@ -365,6 +417,10 @@ optionPreviews: { [key: number]: string | null } = {};
 
     const course = this.courses().find(c => c.id == this.form.value.courseName);
     const subject = this.subjects().find(s => s.id == this.form.value.subjectName);
+    if (this.assignedSubjectNames().length && !subject) {
+      alert('You can only create questions for your assigned subject.');
+      return;
+    }
     const topic = this.topics().find(t => t.id == this.form.value.topicName);
     const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
 
