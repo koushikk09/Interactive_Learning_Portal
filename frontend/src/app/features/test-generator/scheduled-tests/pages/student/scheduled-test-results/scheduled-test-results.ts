@@ -226,11 +226,11 @@ export class ScheduledTestResultsPage implements OnInit {
     }
 
     const correctIds = new Set(
-      question.question.correctOptionIds?.length
-        ? question.question.correctOptionIds
-        : question.question.correctOptionId != null
-          ? [question.question.correctOptionId]
-          : [],
+    //question.question.correctOptionIds?.length
+      //  ? question.question.correctOptionIds
+      //  : question.question.correctOptionId != null
+       //   ? [question.question.correctOptionId]
+        //  : [],*\
     );
 
     const correctTexts = (question.question.options ?? [])
