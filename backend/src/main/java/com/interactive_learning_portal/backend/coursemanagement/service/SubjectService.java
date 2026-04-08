@@ -11,6 +11,7 @@ import com.interactive_learning_portal.backend.coursemanagement.repository.Cours
 import com.interactive_learning_portal.backend.coursemanagement.repository.ExamRepository;
 import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -24,6 +25,8 @@ public class SubjectService {
     private final SubjectRepository subjectRepository;
     private final ExamRepository examRepository;
     private final CourseRepository courseRepository;
+    @Autowired
+    private ExamSubjectRepository examSubjectRepository;
 
     public SubjectService(SubjectRepository subjectRepository,
                           ExamRepository examRepository,
@@ -40,9 +43,15 @@ public class SubjectService {
         Subject subject = new Subject();
         subject.setName(request.getName());
         subject.setDescription(request.getDescription());
-        subject.setExam(exam);
 
         subjectRepository.save(subject);
+
+// mapping
+        ExamSubjects examSubject = new ExamSubjects();
+        examSubject.setExam(exam);
+        examSubject.setSubject(subject);
+
+        examSubjectRepository.save(examSubject);
 
         return new SubjectResponseDTO(
                 subject.getId(),
@@ -56,7 +65,10 @@ public class SubjectService {
                 .orElseThrow(() -> new RuntimeException("Subject not found with id: " + subjectId));
     }
     public List<SubjectResponseDTO> getSubjectsByExam(Long examId) {
-        List<Subject> subjects = subjectRepository.findByExamId(examId);
+        List<Subject> subjects = examSubjectRepository.findByExamId(examId)
+                .stream()
+                .map(ExamSubjects::getSubject)
+                .toList();
         Exam exam = examRepository.findById(examId).orElse(null);
         Map<Long, Long> courseCountsBySubject = courseRepository.findByExamId(examId).stream()
                 .filter(course -> course.getSubject() != null && course.getSubject().getId() != null)
