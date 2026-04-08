@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
 import com.interactive_learning_portal.backend.testgeneration.enums.Status;
 import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
 
@@ -21,6 +23,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
@@ -38,6 +42,11 @@ public class Test {
 
     @Column(name = "exam_id")
     private Long examId;
+
+    @ManyToOne
+    @JoinColumn(name = "exam_subject_mapping_id")
+    @JsonIgnore
+    private ExamSubjects examSubjectMapping;
 
     @Column(name = "test_type_id")
     private Long testTypeId;
@@ -74,6 +83,9 @@ public class Test {
     private String chapterName;
 
     @Transient
+    private Long subjectId;
+
+    @Transient
     private TestType testType;
 
     @OneToMany(mappedBy = "test", cascade = CascadeType.ALL)
@@ -87,6 +99,28 @@ public class Test {
 
     public Long getExamId() { return examId; }
     public void setExamId(Long examId) { this.examId = examId; }
+
+    public ExamSubjects getExamSubjectMapping() { return examSubjectMapping; }
+    public void setExamSubjectMapping(ExamSubjects examSubjectMapping) {
+        this.examSubjectMapping = examSubjectMapping;
+        if (examSubjectMapping != null
+                && examSubjectMapping.getSubject() != null
+                && examSubjectMapping.getSubject().getId() != null) {
+            this.subjectId = examSubjectMapping.getSubject().getId();
+        }
+    }
+
+    public Long getSubjectId() {
+        if (subjectId != null) {
+            return subjectId;
+        }
+        if (examSubjectMapping == null || examSubjectMapping.getSubject() == null) {
+            return null;
+        }
+        return examSubjectMapping.getSubject().getId();
+    }
+
+    public void setSubjectId(Long subjectId) { this.subjectId = subjectId; }
 
     public Long getTestTypeId() { return testTypeId; }
     public void setTestTypeId(Long testTypeId) { this.testTypeId = testTypeId; }

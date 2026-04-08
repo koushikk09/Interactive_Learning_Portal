@@ -63,10 +63,12 @@ export class ScheduledTestQuestionPanelComponent {
   get maxMarks(): number {
     return this.question.maxMarks ?? this.question.question.marks ?? 1;
   }
- isNumerical(question: ScheduledTestAttemptQuestion): boolean {
-  const type = (question.question.questionType ?? '').trim().toUpperCase();
-  return type === 'NAT' || type === 'NUMERICAL';
-}
+
+  isNumerical(question: ScheduledTestAttemptQuestion): boolean {
+    const type = (question.question.questionType ?? '').trim().toUpperCase();
+    return type === 'NAT' || type === 'NUMERICAL';
+  }
+
   get isMultiSelect(): boolean {
     const type = (this.question.question.questionType ?? '').trim().toUpperCase();
     return type === 'MSQ' || type === 'MULTI_SELECT' || type === 'MULTI_CORRECT';
@@ -86,13 +88,13 @@ export class ScheduledTestQuestionPanelComponent {
 
   getOptionClasses(option: ScheduledTestRunnerOption): string {
     const base =
-      'flex w-full items-start gap-3 rounded-2xl border px-3.5 py-3 text-left transition sm:px-4';
+      'flex w-full items-start gap-3 border bg-white px-3 py-3 text-left transition';
 
     if (this.isSelected(option.id)) {
-      return `${base} border-sky-500 bg-sky-50 text-sky-800 shadow-sm`;
+      return `${base} border-sky-500 bg-sky-50 text-sky-800`;
     }
 
-    return `${base} border-slate-200 bg-white text-slate-700 hover:border-sky-200 hover:bg-sky-50/50`;
+    return `${base} border-slate-200 text-slate-700 hover:border-sky-300 hover:bg-sky-50/60`;
   }
 
   getQuestionText(questionText: string | null | undefined): string {

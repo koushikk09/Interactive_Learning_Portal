@@ -1,70 +1,47 @@
-<aside class="palette-shell rounded-[28px] border border-slate-200 bg-white p-3.5 shadow-sm">
-  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-1 pb-3">
-    <div>
-      <p class="text-[11px] font-semibold uppercase tracking-[0.28em] text-sky-600">
-        Question Palette
-      </p>
-      <h2 class="mt-1 text-lg font-semibold text-slate-950">
-        Choose a Question
-      </h2>
-    </div>
-
-    <div class="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-      {{ totalQuestions }} questions
-    </div>
+<aside class="palette-shell">
+  <div class="palette-header">
+    <p class="palette-title">Choose a Question</p>
   </div>
 
-  <div class="legend-grid mt-4">
+  <div class="legend-grid">
     <div class="legend-row">
-      <span class="legend-pill bg-slate-100 text-slate-500">NV</span>
+      <span class="legend-pill legend-pill-gray">NV</span>
       <span class="legend-label">Not Visited</span>
       <span class="legend-count">{{ notVisitedCount }}</span>
     </div>
 
     <div class="legend-row">
-      <span class="legend-pill bg-orange-50 text-orange-700">NA</span>
+      <span class="legend-pill legend-pill-red">NA</span>
       <span class="legend-label">Not Answered</span>
       <span class="legend-count">{{ notAnsweredCount }}</span>
     </div>
 
     <div class="legend-row">
-      <span class="legend-pill bg-emerald-100 text-emerald-700">A</span>
+      <span class="legend-pill legend-pill-green">A</span>
       <span class="legend-label">Answered</span>
       <span class="legend-count">{{ answeredCount }}</span>
     </div>
 
     <div class="legend-row">
-      <span class="legend-pill bg-violet-100 text-violet-700">MR</span>
+      <span class="legend-pill legend-pill-purple">MR</span>
       <span class="legend-label">Marked for Review</span>
       <span class="legend-count">{{ markedReviewCount }}</span>
     </div>
 
-    <div class="legend-row">
-      <span class="legend-pill bg-sky-100 text-sky-700">AM</span>
-      <span class="legend-label">Answered & Review</span>
-      <span class="legend-count">{{ answeredMarkedCount }}</span>
+    <div class="legend-row legend-row-wide">
+      <span class="legend-pill legend-pill-violet">AM</span>
+      <span class="legend-label">Answered & Marked for Review will be considered for evaluation</span>
     </div>
   </div>
 
-  <div class="palette-scroll mt-4 space-y-4">
-    @for (group of groups; track group.subjectId ?? group.subjectLabel) {
-      <section class="subject-block" [class.subject-block-active]="group.active">
-        <div class="subject-row">
-          <p class="subject-title">{{ group.subjectLabel }}</p>
-          <span class="subject-count">{{ group.items.length }}</span>
-        </div>
-
-        <div class="question-grid">
-          @for (item of group.items; track item.index) {
-            <button
-              type="button"
-              (click)="selectQuestion(item.index)"
-              [class]="buttonClasses(item)">
-              {{ item.label }}
-            </button>
-          }
-        </div>
-      </section>
+  <div class="question-grid">
+    @for (item of items; track item.index) {
+      <button
+        type="button"
+        (click)="selectQuestion(item.index)"
+        [class]="buttonClasses(item)">
+        {{ item.label }}
+      </button>
     }
   </div>
 </aside>

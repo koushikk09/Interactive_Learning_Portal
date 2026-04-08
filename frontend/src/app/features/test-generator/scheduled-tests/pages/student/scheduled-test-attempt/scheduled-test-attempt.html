@@ -70,19 +70,21 @@
         </main>
 
         <aside class="sidebar-column">
-          <app-scheduled-test-attempt-summary
-            [candidateName]="candidateName()"
-            [testName]="title() || examCode()"
-            [remainingTime]="formattedRemainingTime()"
-            [answeredCount]="answeredCount()"
-            [pendingCount]="pendingCount()"
-            [reviewCount]="reviewCount()">
-          </app-scheduled-test-attempt-summary>
+          <div class="sidebar-card">
+            <app-scheduled-test-attempt-summary
+              [candidateName]="candidateName()"
+              [testName]="title() || examCode()"
+              [remainingTime]="formattedRemainingTime()"
+              [answeredCount]="answeredCount()"
+              [pendingCount]="pendingCount()"
+              [reviewCount]="reviewCount()">
+            </app-scheduled-test-attempt-summary>
 
-          <app-scheduled-test-palette
-            [groups]="visiblePaletteGroups()"
-            (questionSelected)="goToQuestion($event)">
-          </app-scheduled-test-palette>
+            <app-scheduled-test-palette
+              [groups]="visiblePaletteGroups()"
+              (questionSelected)="goToQuestion($event)">
+            </app-scheduled-test-palette>
+          </div>
         </aside>
       </div>
     }

@@ -16,6 +16,8 @@ import com.interactive_learning_portal.backend.testgeneration.enums.SmeTestStatu
 import com.interactive_learning_portal.backend.testgeneration.enums.Status;
 import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
+import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
+import com.interactive_learning_portal.backend.coursemanagement.repository.ExamSubjectRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionOptionRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.SmeTestAuditLogRepository;
@@ -54,6 +56,7 @@ public class SmeTestService {
     private final SmeTestAuditLogRepository auditLogRepository;
     private final SmeExamPatternService patternService;
     private final TestRepository genericTestRepository;
+    private final ExamSubjectRepository examSubjectRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public SmeTestService(SmeTestRepository testRepository,
@@ -62,6 +65,7 @@ public class SmeTestService {
                           SmeTestAuditLogRepository auditLogRepository,
                           SmeExamPatternService patternService,
                           TestRepository genericTestRepository,
+                          ExamSubjectRepository examSubjectRepository,
                           JdbcTemplate jdbcTemplate) {
         this.testRepository = testRepository;
         this.questionRepository = questionRepository;
@@ -69,6 +73,7 @@ public class SmeTestService {
         this.auditLogRepository = auditLogRepository;
         this.patternService = patternService;
         this.genericTestRepository = genericTestRepository;
+        this.examSubjectRepository = examSubjectRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -766,6 +771,7 @@ public class SmeTestService {
         genericTest.setCreatedRole("STUDENT");
         genericTest.setCourseId(resolveGenericCourseId(test));
         genericTest.setExamId(test.getExamId());
+        attachGenericTestSubjectMapping(genericTest, test);
         genericTest.setDurationMinutes(test.getDurationMinutes());
 
         List<TestQuestion> copiedQuestions = new ArrayList<>();
@@ -794,6 +800,29 @@ public class SmeTestService {
         genericTest.setTotalMarks(totalMarks);
 
         return genericTestRepository.saveAndFlush(genericTest);
+    }
+
+    // Purpose: Attaches the test subject mapping when the scheduled test belongs to one subject.
+    // Inputs: Test genericTest, SmeTest sourceTest
+    // Output: void
+    private void attachGenericTestSubjectMapping(Test genericTest, SmeTest sourceTest) {
+        if (genericTest == null || sourceTest == null || sourceTest.getExamId() == null || sourceTest.getTestQuestions() == null) {
+            return;
+        }
+
+        Set<Long> subjectIds = sourceTest.getTestQuestions().stream()
+                .map(SmeTestQuestion::getSubjectId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (subjectIds.size() != 1) {
+            return;
+        }
+
+        Long subjectId = subjectIds.iterator().next();
+        ExamSubjects mapping = examSubjectRepository.findByExamIdAndSubjectId(sourceTest.getExamId(), subjectId).orElse(null);
+        if (mapping != null) {
+            genericTest.setExamSubjectMapping(mapping);
+        }
     }
 
     // Purpose: Resolves a valid course id for the generated student-facing generic test.

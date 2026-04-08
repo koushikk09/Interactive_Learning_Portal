@@ -57,13 +57,14 @@ public class AnalyticsQueryRepository {
     //               difficulty, questionType, isCorrect, marksObtained,
     //               maxMarks, timeSpentSeconds, selectedOptionId
     public List<Object[]> getAnswersWithQuestions(Long attemptId, Long subjectId) {
-        String sql = "SELECT ta.id, ta.question_id, q.subject_id, q.chapter_id, q.topic_id, " +
+        String sql = "SELECT ta.id, ta.question_id, esm.subject_id, q.chapter_id, q.topic_id, " +
                 "q.difficulty, q.question_type, ta.is_correct, ta.marks_obtained, " +
                 "ta.max_marks, COALESCE(ta.time_spent_seconds, 0), ta.selected_option_id " +
                 "FROM TEST_ANSWERS ta " +
                 "JOIN QUESTIONS q ON ta.question_id = q.id " +
+                "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
                 "WHERE ta.attempt_id = :attemptId" +
-                (subjectId != null ? " AND q.subject_id = :subjectId" : "");
+                (subjectId != null ? " AND esm.subject_id = :subjectId" : "");
 
         Query query = entityManager.createNativeQuery(sql);
         query.setParameter("attemptId", attemptId);
