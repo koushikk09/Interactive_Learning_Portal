@@ -200,6 +200,10 @@ export class ScheduledTestResultsPage implements OnInit {
   }
 
   getSelectedOptionText(question: ScheduledTestAttemptQuestion): string {
+    if (this.isNumericalQuestion(question)) {
+      return this.hasSubmittedResponse(question) ? 'Numerical response submitted' : 'Not answered';
+    }
+
     const selectedIds = new Set(this.getSelectedOptionIds(question));
     const selectedTexts = (question.question.options ?? [])
       .filter(option => selectedIds.has(option.id))
@@ -210,6 +214,17 @@ export class ScheduledTestResultsPage implements OnInit {
   }
 
   getCorrectOptionText(question: ScheduledTestAttemptQuestion): string {
+    if (this.isNumericalQuestion(question)) {
+      const min = question.question.numericalMin;
+      const max = question.question.numericalMax;
+
+      if (min == null || max == null) {
+        return 'Not available';
+      }
+
+      return min === max ? `${min}` : `${min} to ${max}`;
+    }
+
     const correctIds = new Set(
       question.question.correctOptionIds?.length
         ? question.question.correctOptionIds
@@ -224,6 +239,15 @@ export class ScheduledTestResultsPage implements OnInit {
       .filter((value): value is string => !!value?.trim());
 
     return correctTexts.length ? correctTexts.join(', ') : 'Not available';
+  }
+
+  private hasSubmittedResponse(question: ScheduledTestAttemptQuestion): boolean {
+    return question.selectedOptionId != null || (question.selectedOptionIds?.length ?? 0) > 0;
+  }
+
+  private isNumericalQuestion(question: ScheduledTestAttemptQuestion): boolean {
+    const type = (question.question.questionType ?? '').trim().toUpperCase();
+    return type === 'NAT' || type === 'NUMERICAL';
   }
 
   private resolveAssetUrl(value: string | null | undefined): string | null {

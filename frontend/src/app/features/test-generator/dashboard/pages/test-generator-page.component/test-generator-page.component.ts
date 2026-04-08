@@ -6,9 +6,10 @@ import { CustomTestsComponent } from '../../../custom-tests/components/custom-te
 import { PracticeTestsComponent } from '../../../practice-tests/components/practice-tests.component/practice-tests.component';
 import {
   ExamsService,
+  StudentAttemptSummary,
   StudentRecentAttemptSummary,
 } from '../../../scheduled-tests/services/exams.service';
-import { finalize } from 'rxjs';
+import { catchError, finalize, map } from 'rxjs';
 
 type TabType = 'scheduled' | 'custom' | 'practice';
 
@@ -108,8 +109,32 @@ export class TestGeneratorPageComponent implements OnInit {
       case 'practice':
         return this.examsService.getRecentPracticeAttempts();
       default:
-        return this.examsService.getRecentScheduledAttempts();
+        return this.examsService.getRecentScheduledAttempts().pipe(
+          catchError(error => {
+            console.error('Failed to load recent scheduled attempts:', error);
+            return this.examsService.getScheduledAttempts().pipe(
+              map(attempts => this.toRecentScheduledAttemptFallback(attempts)),
+            );
+          }),
+        );
     }
+  }
+
+  private toRecentScheduledAttemptFallback(
+    attempts: StudentAttemptSummary[],
+  ): StudentRecentAttemptSummary[] {
+    return attempts
+      .filter(attempt => (attempt.status ?? '').toUpperCase() === 'SUBMITTED')
+      .map(attempt => ({
+        attemptId: attempt.id,
+        testId: attempt.testId,
+        testName: `Scheduled Test #${attempt.testId}`,
+        totalQuestions: attempt.totalQuestions,
+        totalMarks: null,
+        score: attempt.score,
+        completedAt: attempt.completedAt,
+        attemptNumber: attempt.attemptNumber,
+      }));
   }
 
   private buildRecentTestCards(

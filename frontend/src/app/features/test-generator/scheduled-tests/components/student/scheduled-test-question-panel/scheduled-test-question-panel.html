@@ -80,12 +80,21 @@
       </div>
     }
     @else if(isNumerical(question)){
-        <div class="mt-4">
-    <input
-      type="number"
-      class="w-full rounded-lg border border-slate-300 p-3"
-      placeholder="Enter your answer">
-  </div>
+      <div class="space-y-3 rounded-[24px] border border-slate-200 bg-slate-50/70 p-4">
+        <p class="text-sm text-slate-600">
+          Enter a numerical response.
+        
+        </p>
+
+        <input
+          type="number"
+          step="any"
+          inputmode="decimal"
+          class="w-full rounded-lg border border-slate-300 p-3"
+          placeholder="Enter your answer"
+          [value]="numericalAnswer"
+          (input)="onNumericalAnswerInput($event)">
+      </div>
     } 
     @else {
       <div class="rounded-[24px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
@@ -129,6 +138,8 @@
       <div class="text-sm text-slate-500">
         @if (hasSelection) {
           <span>Your response is ready for submission.</span>
+        } @else if (isNumerical(question)) {
+          <span>No numerical response entered for this question yet.</span>
         } @else {
           <span>No option selected for this question yet.</span>
         }

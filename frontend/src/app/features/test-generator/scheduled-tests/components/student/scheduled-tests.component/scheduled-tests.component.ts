@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { ExamsService, StudentAttemptSummary } from '../../../services/exams.service';
+import { catchError, forkJoin, of } from 'rxjs';
+import { ExamsService, StudentRecentAttemptSummary } from '../../../services/exams.service';
 import { StudentSmeTestSummary, formatDateTime, friendlyStatus } from '../../../models/sme-test.models';
 
 @Component({
@@ -30,14 +30,19 @@ export class ScheduledTestsComponent implements OnInit {
 
     forkJoin({
       exams: this.examsService.getStudentExams(),
-      attempts: this.examsService.getScheduledAttempts(),
+      attempts: this.examsService.getRecentScheduledAttempts().pipe(
+        catchError(error => {
+          console.error('Failed to load recent scheduled attempts:', error);
+          return of([] as StudentRecentAttemptSummary[]);
+        }),
+      ),
     }).subscribe({
       next: ({ exams, attempts }) => {
         this.exams = exams;
         this.attemptedTestIds = new Set(
           attempts
-            .filter((attempt: StudentAttemptSummary) => attempt.testId != null)
-            .map((attempt: StudentAttemptSummary) => attempt.testId),
+            .map((attempt: StudentRecentAttemptSummary) => this.parseSubmittedSmeTestId(attempt))
+            .filter((testId): testId is number => testId != null),
         );
         this.visibleExams = this.sortVisibleExams(
           this.exams.filter(test => this.shouldShowAtTop(test)),
@@ -135,5 +140,20 @@ export class ScheduledTestsComponent implements OnInit {
 
     const parsed = new Date(value).getTime();
     return Number.isNaN(parsed) ? null : parsed;
+  }
+
+  private parseSubmittedSmeTestId(attempt: StudentRecentAttemptSummary): number | null {
+    const title = attempt.testName?.trim();
+    if (!title) {
+      return null;
+    }
+
+    const match = title.match(/^SME_SCHEDULED_(\d+)_/i);
+    if (!match) {
+      return null;
+    }
+
+    const parsed = Number(match[1]);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   }
 }

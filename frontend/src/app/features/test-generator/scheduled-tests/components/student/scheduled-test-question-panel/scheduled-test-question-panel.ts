@@ -47,12 +47,14 @@ export class ScheduledTestQuestionPanelComponent {
   @Input() questionType = 'Question';
   @Input() isMarkedForReview = false;
   @Input() selectedOptionIds: number[] = [];
+  @Input() numericalAnswer = '';
   @Input() isFirstQuestion = false;
   @Input() isLastQuestion = false;
   @Input() submitting = false;
   @Input() hasSelection = false;
 
   @Output() optionSelected = new EventEmitter<number>();
+  @Output() numericalAnswerChanged = new EventEmitter<string>();
   @Output() saveAndNext = new EventEmitter<void>();
   @Output() toggleReview = new EventEmitter<void>();
   @Output() markForReviewAndNext = new EventEmitter<void>();
@@ -83,6 +85,11 @@ export class ScheduledTestQuestionPanelComponent {
 
   isSelected(optionId: number): boolean {
     return this.selectedOptionIds.includes(optionId);
+  }
+
+  onNumericalAnswerInput(event: Event): void {
+    const target = event.target as HTMLInputElement | null;
+    this.numericalAnswerChanged.emit(target?.value ?? '');
   }
 
   getOptionClasses(option: ScheduledTestRunnerOption): string {
