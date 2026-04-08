@@ -1,0 +1,9 @@
+<video *ngIf="video" controls class="w-full">
+  <source [src]="video.videoUrl" type="video/mp4">
+</video>
+
+<div class="mt-4 flex gap-3">
+  <button (click)="bookmark()">Bookmark</button>
+  <button (click)="openNotes()">Notes</button>
+  <button (click)="download(video?.studyMaterialUrl!)">Resources</button>
+</div>

@@ -1,0 +1,20 @@
+<div *ngIf="data">
+  <select [(ngModel)]="selectedSubjectId" class="border p-2 mb-4">
+    <option [ngValue]="null" disabled>Select a subject</option>
+    <option *ngFor="let s of data.subjects" [ngValue]="s.id">
+      {{ s.name }}
+    </option>
+  </select>
+
+  <div class="flex gap-4">
+    <button [disabled]="!data.hasVideos" (click)="goToVideos()">Videos</button>
+
+    <button [disabled]="!data.hasTests">
+      Tests
+    </button>
+
+    <button [disabled]="!data.hasWorksheets">
+      Worksheets
+    </button>
+  </div>
+</div>

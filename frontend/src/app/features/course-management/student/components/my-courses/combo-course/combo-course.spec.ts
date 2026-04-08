@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { TopicList } from './topic-list';
+import { ComboCourse } from './combo-course';
 
-describe('TopicList', () => {
-  let component: TopicList;
-  let fixture: ComponentFixture<TopicList>;
+describe('ComboCourse', () => {
+  let component: ComboCourse;
+  let fixture: ComponentFixture<ComboCourse>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TopicList]
+      imports: [ComboCourse]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(TopicList);
+    fixture = TestBed.createComponent(ComboCourse);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

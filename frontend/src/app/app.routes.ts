@@ -131,7 +131,7 @@ export const routes: Routes = [
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-student/student-dashboard.component').then(m => m.StudentDashboardComponent) },
       { path: 'notes', loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
-      { path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCourses) },
+      { path: 'my-courses', loadChildren: () => import('./features/course-management/student/my-courses.routes').then(m => m.MY_COURSES_ROUTES) },
       { path: 'live-sessions', canActivate: [liveClassesSessionGuard], data: { roles: ['student'] }, loadChildren: () => import('./features/live_classes/pages/student-dashboard/student-live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
       { path: 'live-classes', canActivate: [liveClassesSessionGuard], data: { roles: ['student'] }, loadChildren: () => import('./features/live_classes/pages/student-dashboard/student-live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
       { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },

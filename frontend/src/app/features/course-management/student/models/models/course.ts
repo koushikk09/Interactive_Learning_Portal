@@ -1,8 +1,6 @@
 import { Exam } from "./exam";
 import { Subject } from "./subject";
 import { CourseType } from "./course-type";
-import { Chapter } from "./chapter";
-import { Topic } from "./topic";
 
 export interface Course {
   id: number;

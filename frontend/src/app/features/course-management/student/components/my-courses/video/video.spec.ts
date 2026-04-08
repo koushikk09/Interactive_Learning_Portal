@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { SubjectList } from './subject-list';
+import { Video } from './video';
 
-describe('SubjectList', () => {
-  let component: SubjectList;
-  let fixture: ComponentFixture<SubjectList>;
+describe('Video', () => {
+  let component: Video;
+  let fixture: ComponentFixture<Video>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SubjectList]
+      imports: [Video]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(SubjectList);
+    fixture = TestBed.createComponent(Video);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
