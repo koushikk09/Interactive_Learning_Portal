@@ -188,10 +188,11 @@ public class AnalyticsQueryRepository {
         String sql = "SELECT sr.attempt_id, ta.test_id, t.title, " +
                 "sr.marks_obtained, sr.max_marks, ta.end_time " +
                 "FROM subject_reports sr " +
+                "JOIN exam_subject_mapping esm ON sr.subject_id = esm.id " +
                 "JOIN TEST_ATTEMPTS ta ON sr.attempt_id = ta.id " +
                 "JOIN TESTS t ON ta.test_id = t.id " +
                 "WHERE sr.student_id = :studentId " +
-                "AND sr.subject_id = :subjectId " +
+                "AND esm.subject_id = :subjectId " +
                 "AND t.course_id = :courseId " +
                 "AND sr.question_type = 'NONE' " +
                 "ORDER BY ta.end_time ASC";
