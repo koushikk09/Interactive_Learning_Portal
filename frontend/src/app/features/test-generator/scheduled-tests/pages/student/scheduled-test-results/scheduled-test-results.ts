@@ -210,20 +210,7 @@ export class ScheduledTestResultsPage implements OnInit {
   }
 
   getCorrectOptionText(question: ScheduledTestAttemptQuestion): string {
-    const correctIds = new Set(
-      question.question.correctOptionIds?.length
-        ? question.question.correctOptionIds
-        : question.question.correctOptionId != null
-          ? [question.question.correctOptionId]
-          : [],
-    );
-
-    const correctTexts = (question.question.options ?? [])
-      .filter(option => correctIds.has(option.id))
-      .map(option => option.optionText)
-      .filter((value): value is string => !!value?.trim());
-
-    return correctTexts.length ? correctTexts.join(', ') : 'Not available';
+    return question.question.correctAnswerText?.trim() || 'Not available';
   }
 
   private resolveAssetUrl(value: string | null | undefined): string | null {

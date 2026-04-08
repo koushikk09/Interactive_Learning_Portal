@@ -18,7 +18,7 @@
     <article
       *ngFor="let question of viewQuestions; let index = index; trackBy: trackByQuestion"
       cdkDrag
-      class="rounded-[24px] border border-slate-200 bg-slate-50/70 p-4"
+      class="rounded-[24px] border border-slate-200 bg-slate-50/70 p-4 transition hover:border-sky-200 hover:bg-sky-50/40"
     >
       <div class="flex items-start gap-3">
         <button
@@ -35,7 +35,7 @@
 
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded-full bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white">#{{ question.questionId }}</span>
+            <span class="rounded-full bg-slate-950 px-2.5 py-1 text-xs font-semibold text-white">#{{ question.questionId }}</span>
             <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">Order {{ index + 1 }}</span>
             <span *ngIf="question.questionType" class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">
               {{ question.questionType }}
@@ -56,7 +56,7 @@
       <div class="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
-          class="rounded-2xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700"
+          class="rounded-2xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           (click)="previewQuestion(question.questionId)"
         >
           Preview
@@ -65,7 +65,7 @@
         <button
           *ngIf="!readOnly"
           type="button"
-          class="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
           [disabled]="isBusy(question.questionId)"
           (click)="removeQuestion(question.questionId)"
         >

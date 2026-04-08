@@ -43,6 +43,8 @@ import com.interactive_learning_portal.backend.testgeneration.dto.TeacherQuestio
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
 import com.interactive_learning_portal.backend.testgeneration.enums.ContentFormat;
+import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
 import com.interactive_learning_portal.backend.testgeneration.util.ContentFormatUtil;
  
@@ -52,6 +54,7 @@ public class QuestionService {
     private final QuestionRepository questionRepository;
     private final CatalogService catalogService;
     private final JdbcTemplate jdbcTemplate;
+    private final TeacherRepository teacherRepository;
     private final ConcurrentMap<Long, String> courseNameCache = new ConcurrentHashMap<>();
     private final ConcurrentMap<Long, String> examNameCache = new ConcurrentHashMap<>();
     private final ConcurrentMap<Long, String> subjectNameCache = new ConcurrentHashMap<>();
@@ -60,10 +63,12 @@ public class QuestionService {
  
     public QuestionService(QuestionRepository questionRepository,
                            CatalogService catalogService,
-                           JdbcTemplate jdbcTemplate) {
+                           JdbcTemplate jdbcTemplate,
+                           TeacherRepository teacherRepository) {
         this.questionRepository = questionRepository;
         this.catalogService = catalogService;
         this.jdbcTemplate = jdbcTemplate;
+        this.teacherRepository = teacherRepository;
     }
 
     public CatalogService getCatalogService() {
@@ -76,6 +81,7 @@ public class QuestionService {
     public Question saveQuestion(Question question) {
         applyDefaults(question);
         validateQuestionCatalog(question);
+        validateTeacherSubjectAccess(question.getCreatedBy(), question.getSubjectId() == null ? null : question.getSubjectId().longValue());
         attachQuestionToOptions(question);
         Question saved = questionRepository.save(question);
         enrichNames(saved);
@@ -92,6 +98,10 @@ public class QuestionService {
         }
         questions.forEach(this::applyDefaults);
         questions.forEach(this::validateQuestionCatalog);
+        questions.forEach(question -> validateTeacherSubjectAccess(
+                question.getCreatedBy(),
+                question.getSubjectId() == null ? null : question.getSubjectId().longValue()
+        ));
         questions.forEach(this::attachQuestionToOptions);
         List<Question> saved = questionRepository.saveAll(questions);
         saved.forEach(this::enrichNames);
@@ -122,7 +132,8 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        List<Question> questions = questionRepository.findByCreatedBy(teacherId);
+        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
+        List<Question> questions = questionRepository.findBySubjectIdIn(allowedSubjectIds);
         questions.forEach(this::enrichNames);
         return toTeacherViews(questions);
     }
@@ -134,7 +145,8 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        List<Question> questions = questionRepository.findByCreatedBy(teacherId);
+        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
+        List<Question> questions = questionRepository.findBySubjectIdIn(allowedSubjectIds);
         questions.forEach(this::enrichNames);
 
         Map<Long, List<Question>> grouped = questions.stream()
@@ -186,28 +198,32 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
+        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
         Long totalQuestions = jdbcTemplate.query(
-                "SELECT COUNT(*) AS cnt FROM questions q WHERE q.created_by = ?",
+                "SELECT COUNT(*) AS cnt FROM questions q WHERE 1 = 1 " +
+                        buildInClause("q.subject_id", allowedSubjectIds),
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                teacherId
+                buildParams(allowedSubjectIds)
         );
 
         Long questionBanks = jdbcTemplate.query(
                 "SELECT COUNT(*) AS cnt FROM (" +
-                        "SELECT 1 FROM questions q WHERE q.created_by = ? " +
+                        "SELECT 1 FROM questions q WHERE 1 = 1 " +
+                        buildInClause("q.subject_id", allowedSubjectIds) +
                         "GROUP BY q.subject_id, q.topic_id, q.chapter_id" +
                         ") grouped_questions",
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                teacherId
+                buildParams(allowedSubjectIds)
         );
 
         Long subjects = jdbcTemplate.query(
-                "SELECT COUNT(DISTINCT subject_id) AS cnt FROM questions q WHERE q.created_by = ?",
+                "SELECT COUNT(DISTINCT subject_id) AS cnt FROM questions q WHERE 1 = 1 " +
+                        buildInClause("q.subject_id", allowedSubjectIds),
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                teacherId
+                buildParams(allowedSubjectIds)
         );
 
-        List<QuestionBankCardView> banks = fetchQuestionBankCards(teacherId, Set.of());
+        List<QuestionBankCardView> banks = fetchQuestionBankCards(teacherId, allowedSubjectIds);
 
         QuestionBankSummaryResponse response = new QuestionBankSummaryResponse();
         response.setTotalQuestions(totalQuestions);
@@ -224,7 +240,7 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        return fetchQuestionBankCards(teacherId, Set.of());
+        return fetchQuestionBankCards(teacherId, requireAllowedSubjectIds(teacherId));
     }
 
     // Purpose: Handles the getTeacherQuestionById operation for this feature.
@@ -237,7 +253,8 @@ public class QuestionService {
         if (questionId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
         }
-        Question question = resolveTeacherQuestionById(teacherId, questionId);
+        requireAllowedSubjectIds(teacherId);
+        Question question = resolveAccessibleQuestionById(teacherId, questionId);
         enrichNames(question);
         return toTeacherView(question, true);
     }
@@ -252,7 +269,8 @@ public class QuestionService {
         if (questionId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
         }
-        Question question = resolveTeacherQuestionById(teacherId, questionId);
+        requireAllowedSubjectIds(teacherId);
+        Question question = resolveAccessibleQuestionById(teacherId, questionId);
         List<QuestionOption> options = question.getOptions();
         if (options == null || options.isEmpty()) {
             return Collections.emptyList();
@@ -302,16 +320,11 @@ public class QuestionService {
         response.setQuestionType(question.getQuestionType());
         response.setDifficulty(question.getDifficulty());
         response.setMarks(question.getMarks());
-        response.setNumericalMin(question.getNumericalMin());
-        response.setNumericalMax(question.getNumericalMax());
+        response.setNumericalMin(null);
+        response.setNumericalMax(null);
         response.setHint(question.getHint());
-        if (request != null) {
-            response.setStatus(request.getStatus());
-            response.setSolution(request.getSolution());
-        } else {
-            response.setStatus(null);
-            response.setSolution(null);
-        }
+        response.setStatus(request == null ? null : request.getStatus());
+        response.setSolution(null);
         response.setOptions(
                 question.getOptions() == null ? Collections.emptyList() : question.getOptions().stream()
                         .map(this::toOptionResponse)
@@ -368,11 +381,9 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
+        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectAndTopic(subjectId, topicId);
-        List<Question> questions = questionRepository.findByCreatedByAndSubjectIdAndTopicId(
-                teacherId, subjectId, topicId);
-        questions.forEach(this::enrichNames);
-        return toTeacherViews(questions);
+        return toTeacherViews(getQuestionsBySubjectAndTopic(subjectId, topicId));
     }
 
     // Purpose: Handles the getTeacherQuestionsBySubjectTopicAndChapter operation for this feature.
@@ -396,15 +407,12 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
+        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
-        List<Question> questions = questionRepository.findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
-                teacherId,
-                subjectId,
-                topicId,
-                Math.toIntExact(chapterId)
+        return toTeacherViews(
+                getQuestionsBySubjectTopicAndChapter(subjectId, topicId, chapterId),
+                includeOptions
         );
-        questions.forEach(this::enrichNames);
-        return toTeacherViews(questions, includeOptions);
     }
 
     // Purpose: Handles the getTeacherQuestionsBySubjectTopicAndChapterPaged operation for this feature.
@@ -420,6 +428,7 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
+        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
         org.springframework.data.domain.Pageable pageable =
                 org.springframework.data.domain.PageRequest.of(
@@ -428,8 +437,7 @@ public class QuestionService {
                         org.springframework.data.domain.Sort.by("id").ascending()
                 );
         org.springframework.data.domain.Page<Question> result =
-                questionRepository.findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
-                        teacherId,
+                questionRepository.findBySubjectIdAndTopicIdAndChapterId(
                         subjectId,
                         topicId,
                         Math.toIntExact(chapterId),
@@ -458,10 +466,12 @@ public class QuestionService {
         if (questionId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
         }
+        requireAllowedSubjectIds(teacherId);
         Question existing = resolveTeacherQuestionById(teacherId, questionId);
 
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
+        validateTeacherSubjectAccess(teacherId, catalogIds.getSubjectId());
 
         existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
         if (request.getExamId() != null) {
@@ -950,6 +960,7 @@ public class QuestionService {
     private TeacherQuestionView toTeacherView(Question question, boolean includeOptions) {
         TeacherQuestionView view = new TeacherQuestionView();
         view.setQuestionId(question == null ? null : question.getId());
+        view.setCreatedBy(question == null ? null : question.getCreatedBy());
         view.setCourseId(question.getCourseId());
         view.setExamId(question.getExamId());
         view.setSubjectId(question.getSubjectId());
@@ -987,8 +998,23 @@ public class QuestionService {
     // Inputs: Long teacherId, Long questionId
     // Output: Question
     private Question resolveTeacherQuestionById(Long teacherId, Long questionId) {
-        return questionRepository.findByIdAndCreatedBy(questionId, teacherId)
+        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
+        return questionRepository.findByIdAndCreatedByAndSubjectIdIn(questionId, teacherId, allowedSubjectIds)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
+    }
+
+    // Purpose: Handles the resolveAccessibleQuestionById operation for this feature.
+    // Inputs: Long teacherId, Long questionId
+    // Output: Question
+    private Question resolveAccessibleQuestionById(Long teacherId, Long questionId) {
+        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
+        Long subjectId = question.getSubjectId() == null ? null : question.getSubjectId().longValue();
+        if (subjectId == null || !allowedSubjectIds.contains(subjectId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
+        }
+        return question;
     }
 
     // Purpose: Handles the isBlank operation for this feature.
@@ -1093,7 +1119,7 @@ public class QuestionService {
                 "JOIN subjects s ON s.id = q.subject_id " +
                 "JOIN topics t ON t.id = q.topic_id " +
                 "JOIN chapters c ON c.id = q.chapter_id " +
-                "WHERE q.created_by = ? " +
+                "WHERE 1 = 1 " +
                 buildInClause("q.subject_id", allowedSubjectIds) +
                 "GROUP BY q.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
                 "ORDER BY last_updated DESC, q.chapter_id";
@@ -1106,7 +1132,7 @@ public class QuestionService {
                 "JOIN subjects s ON s.id = q.subject_id " +
                 "JOIN topics t ON t.id = q.topic_id " +
                 "JOIN chapters c ON c.id = q.chapter_id " +
-                "WHERE q.created_by = ? " +
+                "WHERE 1 = 1 " +
                 buildInClause("q.subject_id", allowedSubjectIds) +
                 "GROUP BY q.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
                 "ORDER BY question_count DESC, q.chapter_id";
@@ -1124,7 +1150,7 @@ public class QuestionService {
                 view.setLastUpdated(formatLastUpdated(rs.getObject("last_updated")));
                 view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view));
                 return view;
-            }, buildParams(teacherId, allowedSubjectIds));
+            }, buildParams(allowedSubjectIds));
         } catch (BadSqlGrammarException ex) {
             return jdbcTemplate.query(sqlWithoutDates, (rs, rowNum) -> {
                 QuestionBankCardView view = new QuestionBankCardView();
@@ -1138,7 +1164,7 @@ public class QuestionService {
                 view.setLastUpdated(null);
                 view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view));
                 return view;
-            }, buildParams(teacherId, allowedSubjectIds));
+            }, buildParams(allowedSubjectIds));
         }
     }
 
@@ -1147,11 +1173,11 @@ public class QuestionService {
     // Output: Map<GroupKey, Map<String, Long>>
     private Map<GroupKey, Map<String, Long>> fetchDifficultyCounts(Long teacherId, Set<Long> allowedSubjectIds) {
         String sql = "SELECT subject_id, topic_id, chapter_id, difficulty, COUNT(*) AS cnt " +
-                "FROM questions WHERE created_by = ? " +
+                "FROM questions WHERE 1 = 1 " +
                 buildInClause("subject_id", allowedSubjectIds) +
                 "GROUP BY subject_id, topic_id, chapter_id, difficulty";
 
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, buildParams(teacherId, allowedSubjectIds));
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, buildParams(allowedSubjectIds));
         Map<GroupKey, Map<String, Long>> result = new HashMap<>();
         for (Map<String, Object> row : rows) {
             Long subjectId = ((Number) row.get("subject_id")).longValue();
@@ -1241,9 +1267,7 @@ public class QuestionService {
     // Inputs: Long teacherId, Long subjectId
     // Output: void
     private void validateSubjectAllowed(Long teacherId, Long subjectId) {
-        // Teacher questions are scoped by ownership (`createdBy`).
-        // Keep this method as a no-op to avoid hiding questions when teacher subject
-        // metadata is incomplete or normalized differently from catalog subjects.
+        validateTeacherSubjectAccess(teacherId, subjectId);
     }
 
     // Purpose: Handles the resolveAllowedSubjectIds operation for this feature.
@@ -1253,40 +1277,63 @@ public class QuestionService {
         if (teacherId == null) {
             return Set.of();
         }
-        String subject;
+        List<Long> subjectIds;
         try {
-            subject = jdbcTemplate.query(
-                    "SELECT subject FROM teachers WHERE user_id = ?",
-                    rs -> rs.next() ? rs.getString("subject") : null,
+            subjectIds = jdbcTemplate.query(
+                    "SELECT ts.subject_id " +
+                            "FROM teacher_subjects ts " +
+                            "JOIN teachers t ON t.id = ts.teacher_id " +
+                            "WHERE t.user_id = ?",
+                    (rs, rowNum) -> rs.getLong("subject_id"),
                     teacherId
             );
         } catch (DataAccessException ex) {
             return Set.of();
         }
-        if (subject == null || subject.isBlank()) {
-            return Set.of();
-        }
-        String normalized = subject.toLowerCase();
-        List<SubjectRow> subjects;
-        try {
-            subjects = jdbcTemplate.query(
-                    "SELECT id, name FROM subjects",
-                    (rs, rowNum) -> new SubjectRow(rs.getLong("id"), rs.getString("name"))
-            );
-        } catch (DataAccessException ex) {
-            return Set.of();
-        }
         Set<Long> allowed = new LinkedHashSet<>();
-        for (SubjectRow row : subjects) {
-            if (row.name() == null || row.name().isBlank()) {
-                continue;
-            }
-            String subjectName = row.name().toLowerCase();
-            if (normalized.contains(subjectName)) {
-                allowed.add(row.id());
+        for (Long subjectId : subjectIds) {
+            if (subjectId != null) {
+                allowed.add(subjectId);
             }
         }
         return allowed;
+    }
+
+    // Purpose: Handles the requireAllowedSubjectIds operation for this feature.
+    // Inputs: Long teacherId
+    // Output: Set<Long>
+    private Set<Long> requireAllowedSubjectIds(Long teacherId) {
+        Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
+        if (allowedSubjectIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Teacher is not assigned to a subject");
+        }
+        return allowedSubjectIds;
+    }
+
+    // Purpose: Handles the validateTeacherSubjectAccess operation for this feature.
+    // Inputs: Long teacherId, Long subjectId
+    // Output: void
+    private void validateTeacherSubjectAccess(Long teacherId, Long subjectId) {
+        if (teacherId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
+        }
+        if (subjectId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectId is required");
+        }
+        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
+        if (!allowedSubjectIds.contains(subjectId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Teachers can only manage questions for their assigned subject");
+        }
+    }
+
+    // Purpose: Handles the normalizeSubjectText operation for this feature.
+    // Inputs: String value
+    // Output: String
+    private String normalizeSubjectText(String value) {
+        return Optional.ofNullable(value)
+                .map(String::trim)
+                .map(text -> text.replaceAll("\\s+", " ").toLowerCase())
+                .orElse("");
     }
 
     // Purpose: Handles the buildSubjectFilter operation for this feature.
@@ -1319,6 +1366,17 @@ public class QuestionService {
     private Object[] buildParams(Long teacherId, Set<Long> values) {
         List<Object> params = new ArrayList<>();
         params.add(teacherId);
+        if (values != null && !values.isEmpty()) {
+            params.addAll(values);
+        }
+        return params.toArray();
+    }
+
+    // Purpose: Handles the buildParams operation for this feature.
+    // Inputs: Set<Long> values
+    // Output: Object[]
+    private Object[] buildParams(Set<Long> values) {
+        List<Object> params = new ArrayList<>();
         if (values != null && !values.isEmpty()) {
             params.addAll(values);
         }

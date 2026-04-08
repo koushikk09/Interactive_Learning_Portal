@@ -13,6 +13,8 @@ export class LineChart {
 
   @Input() labels: string[] = []
   @Input() data: number[] = []
+  @Input() color: string = '#4f46e5'
+  @Input() fill: boolean = false
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective
   ngAfterViewInit() {
 
@@ -50,7 +52,9 @@ ngOnChanges() {
         label: 'Score',
         tension: 0.4,
         borderWidth: 2,
-        fill: true
+        borderColor: this.color,
+        backgroundColor: this.fill ? `${this.color}1A` : 'transparent', // 1A is ~10% opacity
+        fill: this.fill
       }
     ]
   }

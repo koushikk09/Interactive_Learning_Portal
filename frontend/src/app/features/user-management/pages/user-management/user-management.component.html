@@ -1,0 +1,215 @@
+<div class="h-full overflow-y-auto p-6 bg-slate-50/50">
+  
+  <!-- BREADCRUMB -->
+  <div class="flex items-center gap-2 text-xs text-slate-400 mb-4">
+    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      <polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+    <span class="hover:text-indigo-500 cursor-pointer transition-colors">Admin</span>
+    <span class="text-slate-300">/</span>
+    <span class="text-slate-600 font-medium">Admin Users</span>
+  </div>
+
+  <!-- HEADER -->
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-800">User Management</h1>
+    <p class="text-sm text-slate-500 mt-1">Manage all platform users and their activity status</p>
+  </div>
+
+  <!-- METRIC CARDS -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <!-- Total -->
+    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4 hover:shadow-md transition-shadow">
+      <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Total Users</p>
+        <h3 class="text-2xl font-bold text-slate-800">{{ userService.metrics().total | number }}</h3>
+      </div>
+    </div>
+
+    <!-- Active -->
+    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4 hover:shadow-md transition-shadow">
+      <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Active</p>
+        <h3 class="text-2xl font-bold text-slate-800">{{ userService.metrics().active | number }}</h3>
+      </div>
+    </div>
+
+    <!-- Pending -->
+    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4 hover:shadow-md transition-shadow">
+      <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Pending</p>
+        <h3 class="text-2xl font-bold text-slate-800">{{ userService.metrics().pending | number }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE SECTION -->
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+
+    <!-- Enhanced Filter Bar -->
+    <div class="p-4 border-b border-slate-200 bg-slate-50/50">
+      <div class="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
+
+        <!-- Search with icon -->
+        <div class="relative w-full lg:w-80">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg class="h-5 w-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.35-4.35"/>
+            </svg>
+          </div>
+          <input
+            type="text"
+            placeholder="Search users..."
+            (input)="updateSearch($event)"
+            [value]="userService.searchTerm()"
+            class="block w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-lg leading-5 bg-white placeholder-slate-400 focus:outline-none focus:placeholder-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all">
+        </div>
+
+        <!-- Role and Status Filters Grouped -->
+        <div class="flex flex-wrap items-center gap-4">
+          <!-- Role Filter Dropdown -->
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-slate-500 font-medium">Role:</span>
+            <div class="relative">
+              <select
+                (change)="updateRoleFilter($event)"
+                [value]="userService.roleFilter()"
+                class="appearance-none bg-white border border-slate-300 text-slate-700 py-2 pl-3 pr-8 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer hover:border-slate-400 transition-colors">
+                <option value="ALL">All Users</option>
+                <option value="STUDENT">Students</option>
+                <option value="TEACHER">Teachers</option>
+                <option value="PARENT">Parents</option>
+              </select>
+              <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Filter Dropdown -->
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-slate-500 font-medium">Status:</span>
+            <div class="relative">
+              <select
+                (change)="updateStatusFilter($event)"
+                [value]="userService.statusFilter()"
+                class="appearance-none bg-white border border-slate-300 text-slate-700 py-2 pl-3 pr-8 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer hover:border-slate-400 transition-colors">
+                <option value="ALL">All Status</option>
+                <option value="ACTIVE">Active</option>
+                <option value="PENDING">Pending</option>
+              </select>
+              <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">User</th>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Role</th>
+            <th scope="col" class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Joined</th>
+            <th scope="col" class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Courses</th>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Last Active</th>
+          </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-slate-200">
+          @for (user of userService.filteredUsers(); track user.id) {
+            <tr class="hover:bg-slate-50 transition-colors">
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                  <div class="flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-sm font-semibold text-white"
+                       [style.background-color]="user.avatarColor">
+                    {{ getInitials(user.name) }}
+                  </div>
+                  <div class="ml-4">
+                    <div class="text-sm font-medium text-slate-900">{{ user.name }}</div>
+                    <div class="text-sm text-slate-500">{{ user.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                      [ngClass]="{
+                        'bg-blue-100 text-blue-800': user.role === 'STUDENT',
+                        'bg-emerald-100 text-emerald-800': user.role === 'TEACHER',
+                        'bg-purple-100 text-purple-800': user.role === 'PARENT'
+                      }">
+                  {{ user.role | titlecase }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-center">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                      [ngClass]="{
+                        'bg-green-100 text-green-800': user.status === 'ACTIVE',
+                        'bg-yellow-100 text-yellow-800': user.status === 'PENDING'
+                      }">
+                  <span class="w-1.5 h-1.5 rounded-full mr-1.5"
+                        [ngClass]="{
+                          'bg-green-600': user.status === 'ACTIVE',
+                          'bg-yellow-600': user.status === 'PENDING'
+                        }"></span>
+                  {{ user.status | titlecase }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">{{ user.joinedDate }}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-slate-900 font-medium">{{ user.coursesCount }}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">{{ user.lastActive }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="px-6 py-12 text-center">
+                <div class="flex flex-col items-center">
+                  <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
+                    <svg class="w-8 h-8 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                      <circle cx="9" cy="7" r="4"/>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                  </div>
+                  <p class="text-lg font-medium text-slate-900 mb-1">No users found</p>
+                  <p class="text-sm text-slate-500">Try adjusting your search or filters</p>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

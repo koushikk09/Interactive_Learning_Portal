@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -36,14 +37,8 @@ public class AnalyticsGeneratorService {
         Long examId = ((Number) meta[3]).longValue();
         Long studentId = ((Number) meta[19]).longValue();
         BigDecimal score = decimal(meta[11]);
-        BigDecimal maxScore = decimal(meta[12]);
         BigDecimal percentage = decimal(meta[13]);
-        int attempted = integer(meta[14]);
-        int correct = integer(meta[15]);
-        int incorrect = integer(meta[16]);
-        int skipped = integer(meta[17]);
         LocalDateTime submittedAt = meta[8] != null ? LocalDateTime.parse(meta[8].toString().replace(" ", "T")) : LocalDateTime.now();
-        int timeTakenSeconds = integer(meta[9]);
         String attemptStatus = stringVal(meta[20]);
 
         if (!"SUBMITTED".equalsIgnoreCase(attemptStatus) && !"EVALUATED".equalsIgnoreCase(attemptStatus)) {
@@ -54,13 +49,35 @@ public class AnalyticsGeneratorService {
         }
 
         List<Object[]> answers = analyticsQueryRepository.getAnswersWithQuestions(attemptId, null);
-
-        deleteExistingAttemptAnalytics(attemptId);
+        BigDecimal maxScore = answers.stream()
+                .map(row -> row[9] != null ? new BigDecimal(row[9].toString()) : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        int correct = 0;
+        int incorrect = 0;
+        int skipped = 0;
+        for (Object[] row : answers) {
+            Boolean isCorrect = boolVal(row[7]);
+            if (isCorrect == null && row[11] == null) {
+                skipped++;
+            } else if (Boolean.TRUE.equals(isCorrect)) {
+                correct++;
+            } else {
+                incorrect++;
+            }
+        }
+        int timeTakenSeconds = deriveTimeTakenSeconds(meta);
 
         TestReport testReport = buildTestReport(
                 attemptId, studentId, testId, score, maxScore, percentage,
                 correct, incorrect, skipped, timeTakenSeconds, answers);
+        testReportRepository.findByAttemptId(attemptId)
+                .ifPresent(existing -> testReport.setId(existing.getId()));
         testReportRepository.save(testReport);
+
+        subjectReportRepository.deleteByAttemptId(attemptId);
+        chapterReportRepository.deleteByAttemptId(attemptId);
+        subjectReportRepository.flush();
+        chapterReportRepository.flush();
 
         subjectReportRepository.saveAll(buildSubjectReports(attemptId, studentId, testId, answers));
         chapterReportRepository.saveAll(buildChapterReports(attemptId, studentId, testId, answers));
@@ -85,12 +102,6 @@ public class AnalyticsGeneratorService {
 
         recomputeRankingsForTest(testId);
         return attemptIds.size();
-    }
-
-    private void deleteExistingAttemptAnalytics(Long attemptId) {
-        testReportRepository.deleteByAttemptId(attemptId);
-        subjectReportRepository.deleteByAttemptId(attemptId);
-        chapterReportRepository.deleteByAttemptId(attemptId);
     }
 
     private TestReport buildTestReport(
@@ -377,14 +388,14 @@ public class AnalyticsGeneratorService {
 
         void consume(Object[] row) {
             total++;
-            Boolean isCorrect = row[7] != null ? (Boolean) row[7] : null;
+            Boolean isCorrect = boolVal(row[7]);
             BigDecimal marks = row[8] == null ? BigDecimal.ZERO : new BigDecimal(row[8].toString());
             BigDecimal max = row[9] == null ? BigDecimal.ZERO : new BigDecimal(row[9].toString());
             totalTimeSeconds += row[10] == null ? 0 : ((Number) row[10]).intValue();
             marksObtained = marksObtained.add(marks);
             maxMarks = maxMarks.add(max);
 
-            if (isCorrect == null) {
+            if (isCorrect == null && row[11] == null) {
                 skipped++;
             } else if (isCorrect) {
                 correct++;
@@ -446,12 +457,12 @@ public class AnalyticsGeneratorService {
 
         void consume(Object[] row) {
             total++;
-            Boolean isCorrect = row[7] != null ? (Boolean) row[7] : null;
+            Boolean isCorrect = boolVal(row[7]);
             BigDecimal marks = row[8] == null ? BigDecimal.ZERO : new BigDecimal(row[8].toString());
             totalTimeSeconds += row[10] == null ? 0 : ((Number) row[10]).intValue();
             marksObtained = marksObtained.add(marks);
 
-            if (isCorrect == null) {
+            if (isCorrect == null && row[11] == null) {
                 skipped++;
             } else if (isCorrect) {
                 correct++;
@@ -483,5 +494,30 @@ public class AnalyticsGeneratorService {
                     break;
             }
         }
+    }
+
+    private int deriveTimeTakenSeconds(Object[] meta) {
+        if (meta[9] != null) {
+            return ((Number) meta[9]).intValue();
+        }
+        if (meta[7] != null && meta[8] != null) {
+            LocalDateTime start = LocalDateTime.parse(meta[7].toString().replace(" ", "T"));
+            LocalDateTime end = LocalDateTime.parse(meta[8].toString().replace(" ", "T"));
+            return (int) Duration.between(start, end).getSeconds();
+        }
+        return 0;
+    }
+
+    private static Boolean boolVal(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Boolean bool) {
+            return bool;
+        }
+        if (value instanceof Number number) {
+            return number.intValue() != 0;
+        }
+        return Boolean.parseBoolean(value.toString());
     }
 }

@@ -635,13 +635,13 @@ public class AuthService {
             });
         }
 
-        else if(role.equals("TEACHER")){
-            teacherRepo.findByUser(user).ifPresent(t -> {
-                res.setTeacherId(t.getId());
-                res.setQualification(t.getQualification());
-                res.setSubjects(t.getSubjects().stream().map(subject->subject.getName()).toList());
-                res.setExperienceYears(t.getExperienceYears());
-                res.setBio(t.getBio());
+          else if(role.equals("TEACHER")){
+              teacherRepo.findByUserIdWithSubjects(userId).ifPresent(t -> {
+                  res.setTeacherId(t.getId());
+                  res.setQualification(t.getQualification());
+                  res.setSubjects(t.getSubjects().stream().map(subject->subject.getName()).toList());
+                  res.setExperienceYears(t.getExperienceYears());
+                  res.setBio(t.getBio());
             });
         }
 

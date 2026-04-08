@@ -16,6 +16,8 @@ interface ProfileResponse {
   gradeLevel?: string;
 
   qualification?: string;
+  subjects?: string[];
+  subject?: string;
   Subject?: string;
   experienceYears?: number;
   bio?: string;
@@ -110,6 +112,16 @@ export class ProfileComponent implements OnInit {
 
   get roleColor(): string {
     return '#2563eb';
+  }
+
+  get teacherSubjectsLabel(): string {
+    const subjects = this.profile?.subjects?.map(subject => subject?.trim()).filter(Boolean) ?? [];
+    if (subjects.length > 0) {
+      return subjects.join(', ');
+    }
+
+    const legacySubject = this.profile?.Subject?.trim();
+    return legacySubject || this.profile?.subject?.trim() || 'Not assigned';
   }
 
   // ================= AVATAR =================

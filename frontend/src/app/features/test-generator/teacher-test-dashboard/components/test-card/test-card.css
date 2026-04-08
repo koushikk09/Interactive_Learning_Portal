@@ -1,0 +1,38 @@
+:host {
+  display: block;
+}
+
+.card-chip {
+  border-radius: 9999px;
+  background: #f8fafc;
+  padding: 0.45rem 0.7rem;
+}
+
+.card-action {
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background: white;
+  padding: 0.7rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #334155;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.card-action:hover {
+  border-color: #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+}
+
+.card-action-primary {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: white;
+}
+
+.card-action-primary:hover {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: white;
+}

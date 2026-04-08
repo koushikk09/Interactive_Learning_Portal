@@ -1,31 +1,25 @@
-<div class="grid grid-cols-4 gap-6 mb-8">
+<section class="dashboard-stats-grid mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <article class="dashboard-stat-card dashboard-stat-card-primary">
+    <p class="dashboard-stat-label">Total tests</p>
+    <h2 class="dashboard-stat-value">{{ totalTests }}</h2>
+    <p class="dashboard-stat-support">Everything currently in the workspace.</p>
+  </article>
 
-  <div class="bg-white shadow rounded-xl p-5">
-    <p class="text-gray-500">Scheduled Tests</p>
-    <h2 class="text-2xl font-bold">
-      {{ tests.length }}
-    </h2>
-  </div>
+  <article class="dashboard-stat-card dashboard-stat-card-sky">
+    <p class="dashboard-stat-label">Upcoming</p>
+    <h2 class="dashboard-stat-value">{{ upcomingCount }}</h2>
+    <p class="dashboard-stat-support">Ready to be scheduled or edited.</p>
+  </article>
 
-  <div class="bg-white shadow rounded-xl p-5">
-    <p class="text-gray-500">Active Quizzes</p>
-    <h2 class="text-2xl font-bold">
-      {{ tests.length }}
-    </h2>
-  </div>
+  <article class="dashboard-stat-card dashboard-stat-card-emerald">
+    <p class="dashboard-stat-label">Scheduled</p>
+    <h2 class="dashboard-stat-value">{{ scheduledCount }}</h2>
+    <p class="dashboard-stat-support">Tests already locked into a time window.</p>
+  </article>
 
-  <div class="bg-white shadow rounded-xl p-5">
-    <p class="text-gray-500">Total Students</p>
-    <h2 class="text-2xl font-bold">
-      120
-    </h2>
-  </div>
-
-  <div class="bg-white shadow rounded-xl p-5">
-    <p class="text-gray-500">Average Score</p>
-    <h2 class="text-2xl font-bold">
-      78%
-    </h2>
-  </div>
-
-</div>
+  <article class="dashboard-stat-card dashboard-stat-card-slate">
+    <p class="dashboard-stat-label">Average load</p>
+    <h2 class="dashboard-stat-value">{{ averageDuration }}m</h2>
+    <p class="dashboard-stat-support">{{ totalQuestions }} questions across all tests · {{ totalEnrolled }} enrolled</p>
+  </article>
+</section>

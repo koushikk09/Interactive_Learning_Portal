@@ -1,13 +1,23 @@
-<div class="p-6">
+<div class="dashboard-shell min-h-screen">
+  <div class="dashboard-orb dashboard-orb-left"></div>
+  <div class="dashboard-orb dashboard-orb-right"></div>
 
-      <app-dashboard-header/>
+  <div class="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <app-dashboard-header
+      [totalTests]="totalTests"
+      [upcomingCount]="upcomingCount"
+      [scheduledCount]="scheduledCount"
+      [totalQuestions]="totalQuestions"
+    />
 
-      <app-dashboard-stats
-        [tests]="service.tests()"
-      />
+    <app-dashboard-stats
+      [tests]="tests"
+      [totalEnrolled]="totalEnrolled"
+      [averageDuration]="averageDuration"
+    />
 
-      <app-scheduled-tests
-        [tests]="service.tests()"
-      />
-
+    <app-scheduled-tests
+      [tests]="tests"
+    />
+  </div>
 </div>

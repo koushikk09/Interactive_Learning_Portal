@@ -1,6 +1,14 @@
 package com.interactive_learning_portal.backend.performanceanalytics.service;
 
-import com.interactive_learning_portal.backend.performanceanalytics.dto.response.*;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.AccuracyAnalysisDTO;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.ChapterBreakdownDTO;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.DifficultyBreakdownDTO;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.DifficultyDistributionDTO;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.SubjectBreakdownDTO;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.SubjectTimeDTO;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.SummaryDTO;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.TestInfoDTO;
+import com.interactive_learning_portal.backend.performanceanalytics.dto.response.TestReportResponse;
 import com.interactive_learning_portal.backend.performanceanalytics.entity.TestReport;
 import com.interactive_learning_portal.backend.performanceanalytics.repository.AnalyticsQueryRepository;
 import com.interactive_learning_portal.backend.performanceanalytics.repository.TestReportRepository;
@@ -9,7 +17,16 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.*;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class TestReportService {
@@ -21,12 +38,15 @@ public class TestReportService {
     private AnalyticsQueryRepository analyticsQueryRepository;
 
     public TestReportResponse getTestReport(Long attemptId, Long subjectId) {
-
-        // ── STEP 1: Fetch test metadata ──────────────────────────────
         Object[] meta = analyticsQueryRepository.getTestMetadata(attemptId);
         if (meta == null) {
             throw new RuntimeException("Attempt not found: " + attemptId);
         }
+
+        List<Object[]> answers = analyticsQueryRepository.getAnswersWithQuestions(attemptId, subjectId);
+        List<Object[]> allAnswers = subjectId != null
+                ? analyticsQueryRepository.getAnswersWithQuestions(attemptId, null)
+                : answers;
 
         TestInfoDTO testInfo = new TestInfoDTO();
         testInfo.setAttemptId(((Number) meta[0]).longValue());
@@ -39,59 +59,53 @@ public class TestReportService {
         testInfo.setSubmittedAt(meta[8] != null ? meta[8].toString() : null);
         testInfo.setDurationMinutes(meta[10] != null ? ((Number) meta[10]).intValue() : null);
 
-        // ── STEP 2: Build summary ────────────────────────────────────
         Optional<TestReport> testReportOpt = testReportRepository.findByAttemptId(attemptId);
+        BigDecimal maxScore = allAnswers.stream()
+                .map(row -> row[9] != null ? new BigDecimal(row[9].toString()) : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        int correctCount = 0;
+        int incorrectCount = 0;
+        int unattemptedCount = 0;
+        for (Object[] row : allAnswers) {
+            Boolean isCorrect = boolVal(row[7]);
+            if (isCorrect == null && row[11] == null) {
+                unattemptedCount++;
+            } else if (Boolean.TRUE.equals(isCorrect)) {
+                correctCount++;
+            } else {
+                incorrectCount++;
+            }
+        }
+        int attemptedCount = correctCount + incorrectCount;
 
         SummaryDTO summary = new SummaryDTO();
         summary.setScore(meta[11] != null ? new BigDecimal(meta[11].toString()) : BigDecimal.ZERO);
-
-        // renamed: maxScore → total
-        summary.setTotal(meta[12] != null ? new BigDecimal(meta[12].toString()) : BigDecimal.ZERO);
-
+        summary.setTotal(maxScore);
         summary.setPercentage(meta[13] != null ? new BigDecimal(meta[13].toString()) : BigDecimal.ZERO);
-        summary.setAttempted(meta[14] != null ? ((Number) meta[14]).intValue() : 0);
-        summary.setCorrect(meta[15] != null ? ((Number) meta[15]).intValue() : 0);
-        summary.setIncorrect(meta[16] != null ? ((Number) meta[16]).intValue() : 0);
-        summary.setUnattempted(meta[17] != null ? ((Number) meta[17]).intValue() : 0);
+        summary.setAttempted(attemptedCount);
+        summary.setCorrect(correctCount);
+        summary.setIncorrect(incorrectCount);
+        summary.setUnattempted(unattemptedCount);
         summary.setTotalQuestions(meta[18] != null ? ((Number) meta[18]).intValue() : 0);
-
-        // timeTaken in minutes (converted from seconds)
-        int timeTakenSecs = meta[9] != null ? ((Number) meta[9]).intValue() : 0;
-        summary.setTimeTaken(timeTakenSecs / 60);
-
-        // maxTime = test duration in minutes
+        summary.setTimeTaken(deriveTimeTakenSeconds(meta) / 60);
         summary.setMaxTime(meta[10] != null ? ((Number) meta[10]).intValue() : null);
 
-        // Rank fields — null until rank job runs after test window closes
         if (testReportOpt.isPresent()) {
             TestReport tr = testReportOpt.get();
             summary.setRank(tr.getRankPosition());
             summary.setPercentile(tr.getPercentile());
-            // renamed: totalStudentsAppeared → totalStudents
             summary.setTotalStudents(tr.getTotalStudents());
         }
 
-        // Accuracy = correct / attempted (avoid divide by zero)
-        int attempted = summary.getAttempted() != null ? summary.getAttempted() : 0;
-        int correct = summary.getCorrect() != null ? summary.getCorrect() : 0;
-        if (attempted > 0) {
-            BigDecimal accuracy = BigDecimal.valueOf(correct)
-                    .divide(BigDecimal.valueOf(attempted), 3, RoundingMode.HALF_UP)
+        if (attemptedCount > 0) {
+            BigDecimal accuracy = BigDecimal.valueOf(correctCount)
+                    .divide(BigDecimal.valueOf(attemptedCount), 3, RoundingMode.HALF_UP)
                     .multiply(BigDecimal.valueOf(100))
                     .setScale(1, RoundingMode.HALF_UP);
             summary.setAccuracy(accuracy);
         } else {
             summary.setAccuracy(BigDecimal.ZERO);
         }
-
-        // ── STEP 3: Fetch all answers with question metadata ─────────
-        List<Object[]> answers = analyticsQueryRepository.getAnswersWithQuestions(attemptId, subjectId);
-
-        // Fetch ALL subjects for this attempt regardless of subjectId filter
-        // Used for availableSubjects dropdown — always show all
-        List<Object[]> allAnswers = subjectId != null
-                ? analyticsQueryRepository.getAnswersWithQuestions(attemptId, null)
-                : answers;
 
         Set<Long> allSubjectIds = new LinkedHashSet<>();
         for (Object[] row : allAnswers) {
@@ -105,26 +119,23 @@ public class TestReportService {
             availableSubjects.add((String) sn[1]);
         }
 
-        // ── STEP 4: Build subject breakdown ──────────────────────────
         Map<Long, SubjectBreakdownDTO> subjectMap = new LinkedHashMap<>();
-
         for (Object[] row : answers) {
-            Long subjId    = ((Number) row[2]).longValue();
-            Long chapId    = ((Number) row[3]).longValue();
-            Boolean isCorr = row[7] != null && (Boolean) row[7];
+            Long subjId = ((Number) row[2]).longValue();
+            Boolean isCorr = boolVal(row[7]);
             BigDecimal marks = row[8] != null ? new BigDecimal(row[8].toString()) : BigDecimal.ZERO;
-            BigDecimal maxM  = row[9] != null ? new BigDecimal(row[9].toString()) : BigDecimal.ZERO;
-            int timeSpent  = row[10] != null ? ((Number) row[10]).intValue() : 0;
+            BigDecimal maxM = row[9] != null ? new BigDecimal(row[9].toString()) : BigDecimal.ZERO;
+            int timeSpent = row[10] != null ? ((Number) row[10]).intValue() : 0;
 
             SubjectBreakdownDTO subj = subjectMap.getOrDefault(subjId, new SubjectBreakdownDTO());
             subj.setSubjectId(subjId);
             subj.setQuestions((subj.getQuestions() == null ? 0 : subj.getQuestions()) + 1);
             subj.setTimeTakenSeconds((subj.getTimeTakenSeconds() == null ? 0 : subj.getTimeTakenSeconds()) + timeSpent);
 
-            if (isCorr) {
+            if (Boolean.TRUE.equals(isCorr)) {
                 subj.setCorrect((subj.getCorrect() == null ? 0 : subj.getCorrect()) + 1);
                 subj.setScore((subj.getScore() == null ? BigDecimal.ZERO : subj.getScore()).add(marks));
-            } else if (row[7] == null) {
+            } else if (row[11] == null) {
                 subj.setUnattempted((subj.getUnattempted() == null ? 0 : subj.getUnattempted()) + 1);
             } else {
                 subj.setIncorrect((subj.getIncorrect() == null ? 0 : subj.getIncorrect()) + 1);
@@ -134,7 +145,6 @@ public class TestReportService {
             subjectMap.put(subjId, subj);
         }
 
-        // Fetch subject names, set accuracy and avgTimePerQuestion per subject
         List<Long> subjectIds = new ArrayList<>(subjectMap.keySet());
         if (!subjectIds.isEmpty()) {
             List<Object[]> subjectNames = analyticsQueryRepository.getSubjectNames(subjectIds);
@@ -152,35 +162,33 @@ public class TestReportService {
                 if (subAttempted > 0) {
                     s.setAccuracy(BigDecimal.valueOf(s.getCorrect() == null ? 0 : s.getCorrect())
                             .divide(BigDecimal.valueOf(subAttempted), 3, RoundingMode.HALF_UP));
+                    if (s.getTimeTakenSeconds() != null) {
+                        s.setAvgTimePerQuestionSeconds(
+                                BigDecimal.valueOf(s.getTimeTakenSeconds())
+                                        .divide(BigDecimal.valueOf(subAttempted), 1, RoundingMode.HALF_UP));
+                    }
                 } else {
                     s.setAccuracy(BigDecimal.ZERO);
-                }
-
-                // avgTimePerQuestionSeconds per subject
-                if (subAttempted > 0 && s.getTimeTakenSeconds() != null) {
-                    s.setAvgTimePerQuestionSeconds(
-                            BigDecimal.valueOf(s.getTimeTakenSeconds())
-                                    .divide(BigDecimal.valueOf(subAttempted), 1, RoundingMode.HALF_UP));
                 }
             }
         }
 
         List<SubjectBreakdownDTO> subjectList = new ArrayList<>(subjectMap.values());
 
-        // ── STEP 5: Build difficulty distribution ────────────────────
         Map<String, DifficultyBreakdownDTO> diffMap = new LinkedHashMap<>();
-
         for (Object[] row : answers) {
-            String diff    = (String) row[5];
-            Boolean isCorr = row[7] != null && (Boolean) row[7];
+            if (row[11] == null) {
+                continue;
+            }
+
+            String diff = (String) row[5];
+            Boolean isCorr = boolVal(row[7]);
 
             DifficultyBreakdownDTO d = diffMap.getOrDefault(diff, new DifficultyBreakdownDTO());
             d.setDifficulty(diff);
             d.setQuestions((d.getQuestions() == null ? 0 : d.getQuestions()) + 1);
 
-            if (row[7] == null) {
-                d.setUnattempted((d.getUnattempted() == null ? 0 : d.getUnattempted()) + 1);
-            } else if (isCorr) {
+            if (Boolean.TRUE.equals(isCorr)) {
                 d.setCorrect((d.getCorrect() == null ? 0 : d.getCorrect()) + 1);
             } else {
                 d.setIncorrect((d.getIncorrect() == null ? 0 : d.getIncorrect()) + 1);
@@ -200,21 +208,24 @@ public class TestReportService {
             }
         }
 
-        // Build flat difficultyDistribution object {easy, medium, hard}
-        // Always send all 3 keys — send 0 if no questions of that difficulty
         DifficultyDistributionDTO diffDist = new DifficultyDistributionDTO();
         diffDist.setEasy(0);
         diffDist.setMedium(0);
         diffDist.setHard(0);
         for (DifficultyBreakdownDTO d : diffMap.values()) {
-            if ("EASY".equals(d.getDifficulty()))   diffDist.setEasy(d.getQuestions());
-            if ("MEDIUM".equals(d.getDifficulty())) diffDist.setMedium(d.getQuestions());
-            if ("HARD".equals(d.getDifficulty()))   diffDist.setHard(d.getQuestions());
+            if ("EASY".equals(d.getDifficulty())) {
+                diffDist.setEasy(d.getQuestions());
+            }
+            if ("MEDIUM".equals(d.getDifficulty())) {
+                diffDist.setMedium(d.getQuestions());
+            }
+            if ("HARD".equals(d.getDifficulty())) {
+                diffDist.setHard(d.getQuestions());
+            }
         }
 
         List<DifficultyBreakdownDTO> diffList = new ArrayList<>(diffMap.values());
 
-        // ── STEP 6: Build subject time analysis ──────────────────────
         List<SubjectTimeDTO> subjectTimeList = new ArrayList<>();
         for (SubjectBreakdownDTO s : subjectList) {
             SubjectTimeDTO st = new SubjectTimeDTO();
@@ -223,32 +234,29 @@ public class TestReportService {
             subjectTimeList.add(st);
         }
 
-        // ── STEP 7: Build accuracy analysis ──────────────────────────
         AccuracyAnalysisDTO accuracyAnalysis = new AccuracyAnalysisDTO();
         accuracyAnalysis.setSubjectAccuracy(new ArrayList<>(subjectList));
         accuracyAnalysis.setDifficultyAccuracy(new ArrayList<>(diffList));
 
-        // ── STEP 8: Build chapter breakdown ──────────────────────────
         Map<Long, ChapterBreakdownDTO> chapterMap = new LinkedHashMap<>();
-
         Map<Long, String> subjectNameLookup = new HashMap<>();
         for (SubjectBreakdownDTO s : subjectList) {
             subjectNameLookup.put(s.getSubjectId(), s.getSubjectName());
         }
 
         for (Object[] row : answers) {
-            Long subjId    = ((Number) row[2]).longValue();
-            Long chapId    = ((Number) row[3]).longValue();
-            Boolean isCorr = row[7] != null && (Boolean) row[7];
+            Long subjId = ((Number) row[2]).longValue();
+            Long chapId = ((Number) row[3]).longValue();
+            Boolean isCorr = boolVal(row[7]);
 
             ChapterBreakdownDTO ch = chapterMap.getOrDefault(chapId, new ChapterBreakdownDTO());
             ch.setChapterId(chapId);
             ch.setSubjectName(subjectNameLookup.getOrDefault(subjId, "Unknown"));
             ch.setTotal((ch.getTotal() == null ? 0 : ch.getTotal()) + 1);
 
-            if (row[7] == null) {
+            if (row[11] == null) {
                 ch.setUnattempted((ch.getUnattempted() == null ? 0 : ch.getUnattempted()) + 1);
-            } else if (isCorr) {
+            } else if (Boolean.TRUE.equals(isCorr)) {
                 ch.setCorrect((ch.getCorrect() == null ? 0 : ch.getCorrect()) + 1);
                 ch.setAttempted((ch.getAttempted() == null ? 0 : ch.getAttempted()) + 1);
             } else {
@@ -258,7 +266,6 @@ public class TestReportService {
             chapterMap.put(chapId, ch);
         }
 
-        // Fetch chapter names and build combined name: "SubjectName: ChapterName"
         List<Long> chapterIds = new ArrayList<>(chapterMap.keySet());
         if (!chapterIds.isEmpty()) {
             List<Object[]> chapterNames = analyticsQueryRepository.getChapterNames(chapterIds);
@@ -268,13 +275,11 @@ public class TestReportService {
                     String chapterName = (String) cn[1];
                     ChapterBreakdownDTO ch = chapterMap.get(chapId);
                     ch.setChapterName(chapterName);
-                    // combined name for frontend: "Physics: Kinematics"
                     ch.setName(ch.getSubjectName() + ": " + chapterName);
                 }
             }
         }
 
-        // Calculate accuracy per chapter
         for (ChapterBreakdownDTO ch : chapterMap.values()) {
             int chAttempted = ch.getAttempted() == null ? 0 : ch.getAttempted();
             if (chAttempted > 0) {
@@ -285,7 +290,6 @@ public class TestReportService {
             }
         }
 
-        // ── STEP 9: Compute weak topics ───────────────────────────────
         List<ChapterBreakdownDTO> eligibleChapters = new ArrayList<>();
         for (ChapterBreakdownDTO ch : chapterMap.values()) {
             if (ch.getTotal() != null && ch.getTotal() >= 2) {
@@ -309,7 +313,6 @@ public class TestReportService {
                 ? new ArrayList<>(weakSorted.subList(0, 2))
                 : new ArrayList<>(weakSorted);
 
-        // ── STEP 10: Compute strong topics ───────────────────────────
         List<ChapterBreakdownDTO> strongSorted = new ArrayList<>(eligibleChapters);
         strongSorted.sort((a, b) -> {
             double accA = a.getAccuracy() != null ? a.getAccuracy().doubleValue() : 0;
@@ -326,10 +329,6 @@ public class TestReportService {
                 ? new ArrayList<>(strongSorted.subList(0, 2))
                 : new ArrayList<>(strongSorted);
 
-        // ── STEP 11: Build availableSubjects ─────────────────────────
-        // availableSubjects already built after STEP 3
-
-        // ── STEP 12: Assemble final response ─────────────────────────
         TestReportResponse response = new TestReportResponse();
         response.setTest(testInfo);
         response.setSummary(summary);
@@ -340,7 +339,31 @@ public class TestReportService {
         response.setWeakTopics(weakTopics);
         response.setStrongTopics(strongTopics);
         response.setAvailableSubjects(availableSubjects);
-
         return response;
+    }
+
+    private int deriveTimeTakenSeconds(Object[] meta) {
+        if (meta[9] != null) {
+            return ((Number) meta[9]).intValue();
+        }
+        if (meta[7] != null && meta[8] != null) {
+            LocalDateTime start = LocalDateTime.parse(meta[7].toString().replace(" ", "T"));
+            LocalDateTime end = LocalDateTime.parse(meta[8].toString().replace(" ", "T"));
+            return (int) Duration.between(start, end).getSeconds();
+        }
+        return 0;
+    }
+
+    private Boolean boolVal(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Boolean bool) {
+            return bool;
+        }
+        if (value instanceof Number number) {
+            return number.intValue() != 0;
+        }
+        return Boolean.parseBoolean(value.toString());
     }
 }

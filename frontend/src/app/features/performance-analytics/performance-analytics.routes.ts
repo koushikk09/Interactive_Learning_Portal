@@ -47,6 +47,13 @@ export const PERFORMANCE_ANALYTICS_ROUTES: Routes = [
         .then(m => m.AdminDashboard),
     providers: []
   },
+  {
+    path: 'revenue-analytics',
+    loadComponent: () =>
+      import('./features/revenue-analytics/pages/revenue-analytics/revenue-analytics')
+        .then(m => m.RevenueAnalytics),
+    providers: []
+  },
   
   {
     path: '',

@@ -1,0 +1,34 @@
+<div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative">
+  
+  <!-- Icon Container at Top Right (approximate based on screenshot) -->
+  <div class="absolute right-5 top-5">
+    <div [class]="'p-2.5 rounded-xl ' + iconBgColor + ' ' + iconColor">
+      <div *ngIf="iconSvg" [innerHTML]="iconSvg"></div>
+    </div>
+  </div>
+
+  <!-- Content Section -->
+  <div class="flex flex-col">
+    <!-- Title -->
+    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{{title}}</span>
+    
+    <!-- Value -->
+    <span class="text-2xl font-bold text-slate-800 tracking-tight">{{value}}</span>
+    
+    <!-- Trend Indicator -->
+    <div class="flex items-center gap-1 mt-2">
+      <div [class]="isPositive ? 'text-green-500' : 'text-red-500'" class="flex items-center gap-0.5">
+        <!-- Up/Down Trend Arrow -->
+        <svg *ngIf="isPositive" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="7 7 17 7 17 17"></polyline>
+          <line x1="7" y1="17" x2="17" y2="7"></line>
+        </svg>
+        <svg *ngIf="!isPositive" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="17 7 17 17 7 17"></polyline>
+          <line x1="7" y1="7" x2="17" y2="17"></line>
+        </svg>
+        <span class="text-xs font-bold">{{ isPositive ? '+' : '' }}{{trend}}{{ trendType === 'percentage' ? '%' : '' }}</span>
+      </div>
+    </div>
+  </div>
+</div>
