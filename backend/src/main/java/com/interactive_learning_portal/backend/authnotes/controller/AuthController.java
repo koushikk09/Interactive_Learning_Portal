@@ -3,6 +3,8 @@ package com.interactive_learning_portal.backend.authnotes.controller;
 import com.interactive_learning_portal.backend.authnotes.dto.*;
 import com.interactive_learning_portal.backend.authnotes.service.AuthService;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
+import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
+import com.interactive_learning_portal.backend.coursemanagement.repository.SubjectRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseCookie;
@@ -11,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -20,6 +23,7 @@ public class AuthController {
 
     private final AuthService authService;
 
+    private final SubjectRepository subjectRepo;
     // STUDENT REGISTER
     @PostMapping("/register/student")
     public ResponseEntity<String> registerStudent(
@@ -38,6 +42,10 @@ public class AuthController {
 
         authService.registerTeacher(request);
         return ResponseEntity.ok(new TeacherRegisterResponse("VERIFICATION_SENT","Verification email sent. Please check your email."));
+    }
+    @GetMapping("/subjects")
+    public List<Subject> getAllSubjects() {
+        return subjectRepo.findAll();
     }
 
     // ADMIN REGISTER
