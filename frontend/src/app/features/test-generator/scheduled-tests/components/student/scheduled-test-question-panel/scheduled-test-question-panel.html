@@ -107,14 +107,7 @@
         type="button"
         (click)="toggleReview.emit()"
         class="action-button bg-amber-400 text-slate-950 hover:bg-amber-300">
-        {{ isMarkedForReview ? 'Unmark Review' : 'Mark for Review' }}
-      </button>
-
-      <button
-        type="button"
-        (click)="markForReviewAndNext.emit()"
-        class="action-button bg-sky-600 text-white hover:bg-sky-700">
-        Review & Next
+        {{ isMarkedForReview ? 'Unmark Review' : 'Save & Mark for Review' }}
       </button>
 
       <button
@@ -122,6 +115,13 @@
         (click)="clearResponse.emit()"
         class="action-button border border-slate-300 bg-white text-slate-700 hover:border-rose-200 hover:text-rose-600">
         Clear Response
+      </button>
+
+      <button
+        type="button"
+        (click)="markForReviewAndNext.emit()"
+        class="action-button bg-sky-600 text-white hover:bg-sky-700">
+        Mark for Review & Next
       </button>
     </div>
 

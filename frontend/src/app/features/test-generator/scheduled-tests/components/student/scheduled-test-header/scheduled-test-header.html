@@ -1,73 +1,88 @@
 <div class="border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
-  <div class="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-4 lg:px-6">
-    <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-      <div class="flex min-w-0 items-center gap-3">
-        <div class="brand-mark flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-bold text-white shadow-lg">
-          {{ brandMark }}
-        </div>
-
-        <div class="min-w-0">
-          <p class="text-[11px] font-semibold uppercase tracking-[0.32em] text-emerald-600">
-            {{ subtitle }}
-          </p>
-          <h1 class="truncate text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
-            {{ title || brandText }}
-          </h1>
-        </div>
-      </div>
-
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:justify-end">
-        <div class="candidate-card flex min-w-[220px] items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-sm font-semibold text-white">
-            {{ candidateInitials }}
+  <div class="mx-auto max-w-[1600px] px-4 py-3 lg:px-6">
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="brand-mark flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold text-white shadow-lg">
+            {{ brandMark }}
           </div>
 
           <div class="min-w-0">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-              Candidate Name
+            <p class="text-[10px] font-semibold uppercase tracking-[0.34em] text-sky-600">
+              {{ subtitle }}
             </p>
-            <p class="truncate text-sm font-semibold text-slate-900">
-              {{ candidateName || 'Candidate' }}
-            </p>
+            <h1 class="truncate text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">
+              {{ title || brandText }}
+            </h1>
           </div>
         </div>
 
-        <div class="candidate-card flex min-w-[220px] items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-              Remaining Time
-            </p>
-            <p class="text-sm font-semibold text-slate-900">
-              Scheduled Exam
-            </p>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+          <div class="candidate-card flex min-w-[220px] items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-sm font-semibold text-white">
+              {{ candidateInitials }}
+            </div>
+
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
+                Candidate Name
+              </p>
+              <p class="truncate text-sm font-semibold text-slate-900">
+                {{ candidateName || 'Candidate' }}
+              </p>
+            </div>
           </div>
 
-          <div class="rounded-xl bg-sky-600 px-3 py-2 text-sm font-semibold tracking-[0.08em] text-white shadow-sm">
-            {{ remainingTime }}
+          <div class="candidate-card flex min-w-[220px] items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
+                Remaining Time
+              </p>
+              <p class="text-sm font-semibold text-slate-900">
+                Scheduled Exam
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-sky-600 px-3 py-2 text-sm font-semibold tracking-[0.08em] text-white shadow-sm">
+              {{ remainingTime }}
+            </div>
           </div>
         </div>
       </div>
+
+      @if (subjects.length) {
+        <div class="subject-strip flex gap-2 overflow-x-auto rounded-[18px] bg-[#0b7be3] px-2 py-2">
+          @for (subject of subjects; track subject.id ?? subject.label) {
+            <button
+              type="button"
+              (click)="onSubjectSelect(subject.id)"
+              class="subject-tab shrink-0 rounded-lg px-4 py-2 text-sm font-semibold transition"
+              [class.subject-tab-active]="activeSubjectId === subject.id">
+              {{ subject.label }}
+              <span class="ml-2 rounded-full bg-white/20 px-2 py-0.5 text-xs text-white">
+                {{ subject.count }}
+              </span>
+            </button>
+          }
+        </div>
+      }
+
+      @if (sections.length) {
+        <div class="section-strip flex flex-wrap gap-2">
+          @for (section of sections; track section.id) {
+            <button
+              type="button"
+              [disabled]="section.disabled"
+              (click)="onSectionSelect(section.id)"
+              class="section-tab shrink-0 rounded-lg border px-4 py-2 text-sm font-semibold transition"
+              [class.section-tab-active]="activeSectionId === section.id"
+              [class.opacity-45]="section.disabled"
+              [class.cursor-not-allowed]="section.disabled">
+              {{ section.label }}
+            </button>
+          }
+        </div>
+      }
     </div>
-
-    @if (subjects.length) {
-      <div class="subject-strip flex gap-2 overflow-x-auto rounded-[22px] bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 px-2 py-2">
-        @for (subject of subjects; track subject.id ?? subject.label) {
-          <button
-            type="button"
-            (click)="onSubjectSelect(subject.id)"
-            class="shrink-0 rounded-2xl px-4 py-2 text-sm font-semibold transition"
-            [class.bg-slate-900]="activeSubjectId === subject.id"
-            [class.text-white]="activeSubjectId === subject.id"
-            [class.shadow-sm]="activeSubjectId === subject.id"
-            [class.bg-white]="activeSubjectId !== subject.id"
-            [class.text-slate-700]="activeSubjectId !== subject.id">
-            {{ subject.label }}
-            <span class="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">
-              {{ subject.count }}
-            </span>
-          </button>
-        }
-      </div>
-    }
   </div>
 </div>

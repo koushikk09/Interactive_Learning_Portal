@@ -6,12 +6,15 @@
     [remainingTime]="formattedRemainingTime()"
     [subjects]="headerSubjects()"
     [activeSubjectId]="activeSubjectId()"
-    (subjectSelected)="jumpToSubject($event)">
+    [sections]="sectionTabs()"
+    [activeSectionId]="activeSectionIndex()"
+    (subjectSelected)="jumpToSubject($event)"
+    (sectionSelected)="jumpToSection($event)">
   </app-scheduled-test-header>
 
-  <div class="attempt-shell mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 lg:px-6">
+  <div class="attempt-shell mx-auto flex max-w-[1600px] flex-col gap-5 px-3 py-4 lg:px-4 lg:py-5">
     @if (loading()) {
-      <section class="question-panel flex min-h-[420px] items-center justify-center">
+      <section class="surface-card flex min-h-[420px] items-center justify-center">
         <div class="text-center">
           <div class="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-slate-200 border-t-sky-600"></div>
           <p class="mt-4 text-sm font-medium text-slate-500">Preparing your scheduled test...</p>
@@ -20,7 +23,7 @@
     }
 
     @if (!loading() && error()) {
-      <section class="question-panel flex min-h-[420px] flex-col items-center justify-center text-center">
+      <section class="surface-card flex min-h-[420px] flex-col items-center justify-center text-center">
         <p class="text-xs font-semibold uppercase tracking-[0.28em] text-rose-500">
           Unable to continue
         </p>
@@ -41,7 +44,7 @@
     }
 
     @if (!loading() && attempt()) {
-      <div class="attempt-grid grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div class="attempt-grid grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <main class="main-column">
           <app-scheduled-test-question-panel
             [question]="currentQuestion()"
@@ -68,6 +71,9 @@
 
         <aside class="sidebar-column">
           <app-scheduled-test-attempt-summary
+            [candidateName]="candidateName()"
+            [testName]="title() || examCode()"
+            [remainingTime]="formattedRemainingTime()"
             [answeredCount]="answeredCount()"
             [pendingCount]="pendingCount()"
             [reviewCount]="reviewCount()">
