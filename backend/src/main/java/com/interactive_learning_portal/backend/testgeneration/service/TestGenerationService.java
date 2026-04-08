@@ -1206,19 +1206,21 @@ public class TestGenerationService {
                                                 List<QuestionType> questionTypes,
                                                 Long createdBy) {
         Set<String> questionTypeNames = new LinkedHashSet<>(expandQuestionTypeFilters(questionTypes));
-        StringBuilder sql = new StringBuilder("SELECT id FROM questions WHERE 1=1");
+        StringBuilder sql = new StringBuilder("SELECT q.id FROM questions q ");
+        sql.append("JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id ");
+        sql.append("WHERE 1=1");
         List<Object> params = new ArrayList<>();
 
         if (createdBy != null) {
-            sql.append(" AND created_by = ?");
+            sql.append(" AND q.created_by = ?");
             params.add(createdBy);
         }
-        appendInClause(sql, params, "subject_id", subjectIds);
-        appendInClause(sql, params, "topic_id", topicIds);
-        appendInClause(sql, params, "chapter_id", chapterIds);
-        appendStringInClause(sql, params, "difficulty", difficulties);
-        appendStringInClause(sql, params, "question_type", questionTypeNames);
-        sql.append(" ORDER BY id");
+        appendInClause(sql, params, "esm.subject_id", subjectIds);
+        appendInClause(sql, params, "q.topic_id", topicIds);
+        appendInClause(sql, params, "q.chapter_id", chapterIds);
+        appendStringInClause(sql, params, "q.difficulty", difficulties);
+        appendStringInClause(sql, params, "q.question_type", questionTypeNames);
+        sql.append(" ORDER BY q.id");
 
         return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> rs.getLong("id"), params.toArray());
     }

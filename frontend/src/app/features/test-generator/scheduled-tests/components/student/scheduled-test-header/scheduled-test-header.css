@@ -22,3 +22,32 @@
 .subject-strip::-webkit-scrollbar {
   display: none;
 }
+
+.subject-tab {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.subject-tab-active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+}
+
+.section-strip {
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.96), rgba(241, 245, 249, 0.96));
+  padding: 0.35rem;
+  border-radius: 0.95rem;
+}
+
+.section-tab {
+  border-color: rgb(191 219 254);
+  background: rgb(239 246 255);
+  color: rgb(29 78 216);
+}
+
+.section-tab-active {
+  border-color: rgb(59 130 246);
+  background: rgb(59 130 246);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(59, 130, 246, 0.25);
+}

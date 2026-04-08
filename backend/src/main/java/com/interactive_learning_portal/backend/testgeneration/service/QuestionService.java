@@ -44,7 +44,9 @@ import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
 import com.interactive_learning_portal.backend.testgeneration.enums.ContentFormat;
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
+import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
+import com.interactive_learning_portal.backend.coursemanagement.repository.ExamSubjectRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
 import com.interactive_learning_portal.backend.testgeneration.util.ContentFormatUtil;
  
@@ -55,6 +57,7 @@ public class QuestionService {
     private final CatalogService catalogService;
     private final JdbcTemplate jdbcTemplate;
     private final TeacherRepository teacherRepository;
+    private final ExamSubjectRepository examSubjectRepository;
     private final ConcurrentMap<Long, String> courseNameCache = new ConcurrentHashMap<>();
     private final ConcurrentMap<Long, String> examNameCache = new ConcurrentHashMap<>();
     private final ConcurrentMap<Long, String> subjectNameCache = new ConcurrentHashMap<>();
@@ -64,11 +67,13 @@ public class QuestionService {
     public QuestionService(QuestionRepository questionRepository,
                            CatalogService catalogService,
                            JdbcTemplate jdbcTemplate,
-                           TeacherRepository teacherRepository) {
+                           TeacherRepository teacherRepository,
+                           ExamSubjectRepository examSubjectRepository) {
         this.questionRepository = questionRepository;
         this.catalogService = catalogService;
         this.jdbcTemplate = jdbcTemplate;
         this.teacherRepository = teacherRepository;
+        this.examSubjectRepository = examSubjectRepository;
     }
 
     public CatalogService getCatalogService() {
@@ -82,6 +87,7 @@ public class QuestionService {
         applyDefaults(question);
         validateQuestionCatalog(question);
         validateTeacherSubjectAccess(question.getCreatedBy(), question.getSubjectId() == null ? null : question.getSubjectId().longValue());
+        attachExamSubjectMapping(question);
         attachQuestionToOptions(question);
         Question saved = questionRepository.save(question);
         enrichNames(saved);
@@ -102,6 +108,7 @@ public class QuestionService {
                 question.getCreatedBy(),
                 question.getSubjectId() == null ? null : question.getSubjectId().longValue()
         ));
+        questions.forEach(this::attachExamSubjectMapping);
         questions.forEach(this::attachQuestionToOptions);
         List<Question> saved = questionRepository.saveAll(questions);
         saved.forEach(this::enrichNames);
@@ -133,7 +140,7 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
         Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
-        List<Question> questions = questionRepository.findBySubjectIdIn(allowedSubjectIds);
+        List<Question> questions = questionRepository.findByExamSubjectMapping_Subject_IdIn(allowedSubjectIds);
         questions.forEach(this::enrichNames);
         return toTeacherViews(questions);
     }
@@ -146,7 +153,7 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
         Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
-        List<Question> questions = questionRepository.findBySubjectIdIn(allowedSubjectIds);
+        List<Question> questions = questionRepository.findByExamSubjectMapping_Subject_IdIn(allowedSubjectIds);
         questions.forEach(this::enrichNames);
 
         Map<Long, List<Question>> grouped = questions.stream()
@@ -200,25 +207,31 @@ public class QuestionService {
         }
         Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
         Long totalQuestions = jdbcTemplate.query(
-                "SELECT COUNT(*) AS cnt FROM questions q WHERE 1 = 1 " +
-                        buildInClause("q.subject_id", allowedSubjectIds),
+                "SELECT COUNT(*) AS cnt FROM questions q " +
+                        "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                        "WHERE 1 = 1 " +
+                        buildInClause("esm.subject_id", allowedSubjectIds),
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
                 buildParams(allowedSubjectIds)
         );
 
         Long questionBanks = jdbcTemplate.query(
                 "SELECT COUNT(*) AS cnt FROM (" +
-                        "SELECT 1 FROM questions q WHERE 1 = 1 " +
-                        buildInClause("q.subject_id", allowedSubjectIds) +
-                        "GROUP BY q.subject_id, q.topic_id, q.chapter_id" +
+                        "SELECT 1 FROM questions q " +
+                        "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                        "WHERE 1 = 1 " +
+                        buildInClause("esm.subject_id", allowedSubjectIds) +
+                        "GROUP BY esm.subject_id, q.topic_id, q.chapter_id" +
                         ") grouped_questions",
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
                 buildParams(allowedSubjectIds)
         );
 
         Long subjects = jdbcTemplate.query(
-                "SELECT COUNT(DISTINCT subject_id) AS cnt FROM questions q WHERE 1 = 1 " +
-                        buildInClause("q.subject_id", allowedSubjectIds),
+                "SELECT COUNT(DISTINCT esm.subject_id) AS cnt FROM questions q " +
+                        "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                        "WHERE 1 = 1 " +
+                        buildInClause("esm.subject_id", allowedSubjectIds),
                 rs -> rs.next() ? rs.getLong("cnt") : 0L,
                 buildParams(allowedSubjectIds)
         );
@@ -338,7 +351,7 @@ public class QuestionService {
     // Output: List<Question>
     public List<Question> getQuestionsBySubjectAndTopic(Long subjectId, Long topicId) {
         catalogService.validateSubjectAndTopic(subjectId, topicId);
-        List<Question> questions = questionRepository.findBySubjectIdAndTopicId(subjectId, topicId);
+        List<Question> questions = questionRepository.findByExamSubjectMapping_Subject_IdAndTopicId(subjectId, topicId);
         questions.forEach(this::enrichNames);
         return questions;
     }
@@ -351,7 +364,7 @@ public class QuestionService {
                                                                Long chapterId) {
         catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
         List<Question> questions =
-                questionRepository.findBySubjectIdAndTopicIdAndChapterId(subjectId, topicId, Math.toIntExact(chapterId));
+                questionRepository.findByExamSubjectMapping_Subject_IdAndTopicIdAndChapterId(subjectId, topicId, Math.toIntExact(chapterId));
         questions.forEach(this::enrichNames);
         return questions;
     }
@@ -437,7 +450,7 @@ public class QuestionService {
                         org.springframework.data.domain.Sort.by("id").ascending()
                 );
         org.springframework.data.domain.Page<Question> result =
-                questionRepository.findBySubjectIdAndTopicIdAndChapterId(
+                questionRepository.findByExamSubjectMapping_Subject_IdAndTopicIdAndChapterId(
                         subjectId,
                         topicId,
                         Math.toIntExact(chapterId),
@@ -999,7 +1012,7 @@ public class QuestionService {
     // Output: Question
     private Question resolveTeacherQuestionById(Long teacherId, Long questionId) {
         Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
-        return questionRepository.findByIdAndCreatedByAndSubjectIdIn(questionId, teacherId, allowedSubjectIds)
+        return questionRepository.findByIdAndCreatedByAndExamSubjectMapping_Subject_IdIn(questionId, teacherId, allowedSubjectIds)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
     }
 
@@ -1015,6 +1028,28 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
         }
         return question;
+    }
+
+    // Purpose: Resolves and attaches the exam-subject mapping for a question.
+    // Inputs: Question question
+    // Output: void
+    private void attachExamSubjectMapping(Question question) {
+        if (question == null) {
+            return;
+        }
+        if (question.getExamId() == null || question.getSubjectId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "examId and subjectId are required to resolve exam_subject_mapping_id"
+            );
+        }
+        ExamSubjects mapping = examSubjectRepository
+                .findByExamIdAndSubjectId(question.getExamId().longValue(), question.getSubjectId().longValue())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "No exam-subject mapping found for the selected exam and subject"
+                ));
+        question.setExamSubjectMapping(mapping);
     }
 
     // Purpose: Handles the isBlank operation for this feature.
@@ -1110,31 +1145,33 @@ public class QuestionService {
     private List<QuestionBankCardView> fetchQuestionBankCards(Long teacherId, Set<Long> allowedSubjectIds) {
         Map<GroupKey, Map<String, Long>> difficultyCounts = fetchDifficultyCounts(teacherId, allowedSubjectIds);
 
-        String sqlWithDates = "SELECT q.subject_id, s.name AS subject_name, " +
+        String sqlWithDates = "SELECT esm.subject_id, s.name AS subject_name, " +
                 "q.topic_id, t.name AS topic_name, " +
                 "q.chapter_id, c.name AS chapter_name, " +
                 "COUNT(*) AS question_count, " +
                 "MAX(COALESCE(q.updated_at, q.created_at)) AS last_updated " +
                 "FROM questions q " +
-                "JOIN subjects s ON s.id = q.subject_id " +
+                "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                "JOIN subjects s ON s.id = esm.subject_id " +
                 "JOIN topics t ON t.id = q.topic_id " +
                 "JOIN chapters c ON c.id = q.chapter_id " +
                 "WHERE 1 = 1 " +
-                buildInClause("q.subject_id", allowedSubjectIds) +
-                "GROUP BY q.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
+                buildInClause("esm.subject_id", allowedSubjectIds) +
+                "GROUP BY esm.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
                 "ORDER BY last_updated DESC, q.chapter_id";
 
-        String sqlWithoutDates = "SELECT q.subject_id, s.name AS subject_name, " +
+        String sqlWithoutDates = "SELECT esm.subject_id, s.name AS subject_name, " +
                 "q.topic_id, t.name AS topic_name, " +
                 "q.chapter_id, c.name AS chapter_name, " +
                 "COUNT(*) AS question_count " +
                 "FROM questions q " +
-                "JOIN subjects s ON s.id = q.subject_id " +
+                "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                "JOIN subjects s ON s.id = esm.subject_id " +
                 "JOIN topics t ON t.id = q.topic_id " +
                 "JOIN chapters c ON c.id = q.chapter_id " +
                 "WHERE 1 = 1 " +
-                buildInClause("q.subject_id", allowedSubjectIds) +
-                "GROUP BY q.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
+                buildInClause("esm.subject_id", allowedSubjectIds) +
+                "GROUP BY esm.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
                 "ORDER BY question_count DESC, q.chapter_id";
 
         try {
@@ -1172,10 +1209,12 @@ public class QuestionService {
     // Inputs: Long teacherId, Set<Long> allowedSubjectIds
     // Output: Map<GroupKey, Map<String, Long>>
     private Map<GroupKey, Map<String, Long>> fetchDifficultyCounts(Long teacherId, Set<Long> allowedSubjectIds) {
-        String sql = "SELECT subject_id, topic_id, chapter_id, difficulty, COUNT(*) AS cnt " +
-                "FROM questions WHERE 1 = 1 " +
-                buildInClause("subject_id", allowedSubjectIds) +
-                "GROUP BY subject_id, topic_id, chapter_id, difficulty";
+        String sql = "SELECT esm.subject_id, q.topic_id, q.chapter_id, q.difficulty, COUNT(*) AS cnt " +
+                "FROM questions q " +
+                "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                "WHERE 1 = 1 " +
+                buildInClause("esm.subject_id", allowedSubjectIds) +
+                "GROUP BY esm.subject_id, q.topic_id, q.chapter_id, q.difficulty";
 
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, buildParams(allowedSubjectIds));
         Map<GroupKey, Map<String, Long>> result = new HashMap<>();
@@ -1342,10 +1381,12 @@ public class QuestionService {
     private SubjectFilter buildSubjectFilter(String alias, Long teacherId) {
         Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
         if (allowedSubjectIds.isEmpty()) {
-            return new SubjectFilter("", new Object[]{teacherId}, allowedSubjectIds);
+            return new SubjectFilter("", new Object[0], allowedSubjectIds);
         }
-        String inClause = buildInClause(alias + ".subject_id", allowedSubjectIds);
-        Object[] params = buildParams(teacherId, allowedSubjectIds);
+        String placeholders = allowedSubjectIds.stream().map(value -> "?").collect(Collectors.joining(","));
+        String inClause = " EXISTS (SELECT 1 FROM exam_subject_mapping esm WHERE esm.id = "
+                + alias + ".exam_subject_mapping_id AND esm.subject_id IN (" + placeholders + ")) ";
+        Object[] params = buildParams(allowedSubjectIds);
         return new SubjectFilter(inClause, params, allowedSubjectIds);
     }
 

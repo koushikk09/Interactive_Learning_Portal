@@ -94,10 +94,10 @@ public class SmeQuestionDiscoveryService {
             params.add(examId);
         }
         if (subjectId != null) {
-            where.append(" AND q.subject_id = ? ");
+            where.append(" AND esm.subject_id = ? ");
             params.add(subjectId);
         } else if (allowedSubjects != null && !allowedSubjects.isEmpty()) {
-            where.append(" AND q.subject_id IN (" + placeholders(allowedSubjects.size()) + ") ");
+            where.append(" AND esm.subject_id IN (" + placeholders(allowedSubjects.size()) + ") ");
             params.addAll(allowedSubjects);
         }
         if (topicId != null) {
@@ -130,7 +130,8 @@ public class SmeQuestionDiscoveryService {
         }
 
         long total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM questions q" + where,
+                "SELECT COUNT(*) FROM questions q " +
+                        "LEFT JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id" + where,
                 params.toArray(),
                 Long.class
         );
@@ -138,12 +139,13 @@ public class SmeQuestionDiscoveryService {
         params.add(safeSize);
         params.add(safePage * safeSize);
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT q.id, q.exam_id, e.name AS exam_name, q.subject_id, s.name AS subject_name, "
+                "SELECT q.id, q.exam_id, e.name AS exam_name, esm.subject_id, s.name AS subject_name, "
                         + "q.topic_id, t.name AS topic_name, q.chapter_id, c.name AS chapter_name, "
                         + "q.question_text, q.question_type, q.difficulty, q.marks "
                         + "FROM questions q "
+                        + "LEFT JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id "
                         + "LEFT JOIN exams e ON e.id = q.exam_id "
-                        + "LEFT JOIN subjects s ON s.id = q.subject_id "
+                        + "LEFT JOIN subjects s ON s.id = esm.subject_id "
                         + "LEFT JOIN topics t ON t.id = q.topic_id "
                         + "LEFT JOIN chapters c ON c.id = q.chapter_id "
                         + where
@@ -235,7 +237,7 @@ public class SmeQuestionDiscoveryService {
         }
         if (question.getSubjectId() != null) {
             String subjectName = jdbcTemplate.query(
-                    "SELECT name FROM subjects WHERE id = ?",
+                "SELECT name FROM subjects WHERE id = ?",
                     rs -> rs.next() ? rs.getString("name") : null,
                     question.getSubjectId()
             );

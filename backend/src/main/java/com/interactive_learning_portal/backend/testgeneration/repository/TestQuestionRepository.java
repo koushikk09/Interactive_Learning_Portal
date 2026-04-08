@@ -16,5 +16,5 @@ import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 public interface TestQuestionRepository extends JpaRepository<Question, Long> {
 
     // Custom query to find questions by subject and topic
-    List<Question> findBySubjectIdAndTopicId(Long subjectId, Long topicId);
+    List<Question> findByExamSubjectMapping_Subject_IdAndTopicId(Long subjectId, Long topicId);
 }
