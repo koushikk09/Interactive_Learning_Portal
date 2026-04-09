@@ -14,46 +14,6 @@
           </div>
         </div>
       </div>
-<<<<<<< HEAD
-
-      @if (subjects.length) {
-        <div class="subject-strip flex gap-2 overflow-x-auto rounded-[18px] bg-[#0b7be3] px-2 py-2">
-          @for (subject of subjects; track subject.id ?? subject.label) {
-            <button
-              type="button"
-              (click)="onSubjectSelect(subject.id)"
-              class="subject-tab shrink-0 rounded-lg px-4 py-2 text-sm font-semibold transition"
-              [class.subject-tab-active]="activeSubjectId === subject.id">
-              {{ subject.label }}
-              <span class="ml-2 rounded-full bg-white/20 px-2 py-0.5 text-xs text-white">
-                {{ subject.count }}
-              </span>
-            </button>
-          }
-        </div>
-      }
-
-      @if (sections.length) {
-        <div class="section-strip flex flex-wrap gap-2">
-          @for (section of sections; track section.id) {
-            <button
-              type="button"
-              [disabled]="section.disabled"
-              (click)="onSectionSelect(section.id)"
-              class="section-tab shrink-0 rounded-lg border px-4 py-2 text-sm font-semibold transition"
-              [class.section-tab-active]="activeSectionId === section.id"
-              [class.opacity-45]="section.disabled"
-              [class.cursor-not-allowed]="section.disabled">
-              {{ section.label }}
-              <span class="ml-2 rounded-full bg-white/65 px-2 py-0.5 text-[11px] font-bold text-current">
-                {{ section.count }}
-              </span>
-            </button>
-          }
-        </div>
-      }
-=======
->>>>>>> 4d698781a010a6cec73b98f6c6aa5fafd4cd0e72
     </div>
 
     @if (subjects.length) {
@@ -65,6 +25,9 @@
             class="subject-tab"
             [class.subject-tab-active]="activeSubjectId === subject.id">
             <span class="subject-tab-label">{{ subject.label }}</span>
+            <span class="ml-2 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold text-current">
+              {{ subject.count }}
+            </span>
           </button>
         }
       </nav>
@@ -81,6 +44,9 @@
             [class.section-tab-active]="activeSectionId === section.id"
             [class.section-tab-disabled]="section.disabled">
             {{ section.label }}
+            <span class="ml-2 rounded-full bg-white/65 px-2 py-0.5 text-[11px] font-bold text-current">
+              {{ section.count }}
+            </span>
           </button>
         }
       </div>

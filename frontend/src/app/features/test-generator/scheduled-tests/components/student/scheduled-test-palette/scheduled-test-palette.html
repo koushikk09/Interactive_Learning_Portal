@@ -34,32 +34,6 @@
     </div>
   </div>
 
-<<<<<<< HEAD
-  <div class="palette-scroll mt-3 space-y-3">
-    @for (group of groups; track group.subjectId ?? group.subjectLabel) {
-      <section class="subject-block" [class.subject-block-active]="group.active">
-        <div class="subject-row">
-          <div class="min-w-0">
-            <p class="subject-title">{{ group.subjectLabel }}</p>
-            @if (group.sectionLabel) {
-              <p class="section-title">{{ group.sectionLabel }}</p>
-            }
-          </div>
-          <span class="subject-count">{{ group.items.length }}</span>
-        </div>
-
-        <div class="question-grid">
-          @for (item of group.items; track item.index) {
-            <button
-              type="button"
-              (click)="selectQuestion(item.index)"
-              [class]="buttonClasses(item)">
-              {{ item.label }}
-            </button>
-          }
-        </div>
-      </section>
-=======
   <div class="question-grid">
     @for (item of items; track item.index) {
       <button
@@ -68,7 +42,6 @@
         [class]="buttonClasses(item)">
         {{ item.label }}
       </button>
->>>>>>> 4d698781a010a6cec73b98f6c6aa5fafd4cd0e72
     }
   </div>
 </aside>

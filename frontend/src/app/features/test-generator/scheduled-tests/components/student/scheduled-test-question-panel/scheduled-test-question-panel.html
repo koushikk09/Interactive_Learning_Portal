@@ -65,34 +65,18 @@
         }
       </div>
     }
-<<<<<<< HEAD
-    @else if(isNumerical(question)){
-      <div class="space-y-3 rounded-[24px] border border-slate-200 bg-slate-50/70 p-4">
-        <p class="text-sm text-slate-600">
-          Enter a numerical response.
-        
-        </p>
-
-        <input
-          type="number"
-          step="any"
-          inputmode="decimal"
-          class="w-full rounded-lg border border-slate-300 p-3"
-          placeholder="Enter your answer"
-          [value]="numericalAnswer"
-          (input)="onNumericalAnswerInput($event)">
-      </div>
-    } 
-=======
     @else if (isNumerical(question)) {
       <div class="numerical-wrap">
         <input
           type="number"
+          step="any"
+          inputmode="decimal"
           class="numerical-input"
-          placeholder="Enter your answer">
+          placeholder="Enter your answer"
+          [value]="numericalAnswer"
+          (input)="onNumericalAnswerInput($event)">
       </div>
     }
->>>>>>> 4d698781a010a6cec73b98f6c6aa5fafd4cd0e72
     @else {
       <div class="question-empty">
         This question does not expose selectable options through the current student API.
@@ -124,8 +108,16 @@
       </button>
     </div>
 
-<<<<<<< HEAD
-    <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-4">
+    <div class="action-row action-row-secondary">
+      <button
+        type="button"
+        (click)="markForReviewAndNext.emit()"
+        class="action-button action-mark-next">
+        MARK FOR REVIEW & NEXT
+      </button>
+    </div>
+
+    <div class="footer-row">
       <div class="text-sm text-slate-500">
         @if (hasSelection) {
           <span>Your response is ready for submission.</span>
@@ -135,18 +127,7 @@
           <span>No option selected for this question yet.</span>
         }
       </div>
-=======
-    <div class="action-row action-row-secondary">
-      <button
-        type="button"
-        (click)="markForReviewAndNext.emit()"
-        class="action-button action-mark-next">
-        MARK FOR REVIEW & NEXT
-      </button>
-    </div>
->>>>>>> 4d698781a010a6cec73b98f6c6aa5fafd4cd0e72
 
-    <div class="footer-row">
       <div class="nav-group">
         <button
           type="button"
@@ -165,16 +146,16 @@
           [class.button-disabled]="isLastQuestion">
           NEXT &gt;&gt;
         </button>
-      </div>
 
-      <button
-        type="button"
-        (click)="submitTest.emit()"
-        [disabled]="submitting"
-        class="nav-button nav-button-submit"
-        [class.button-disabled]="submitting">
-        {{ submitting ? 'SUBMITTING...' : 'SUBMIT' }}
-      </button>
+        <button
+          type="button"
+          (click)="submitTest.emit()"
+          [disabled]="submitting"
+          class="nav-button nav-button-submit"
+          [class.button-disabled]="submitting">
+          {{ submitting ? 'SUBMITTING...' : 'SUBMIT' }}
+        </button>
+      </div>
     </div>
   </div>
 </section>
