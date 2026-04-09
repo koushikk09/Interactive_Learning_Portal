@@ -8,6 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -16,7 +18,7 @@ public class TeacherService {
 
     private final TeacherRepository teacherRepository;
 
-    // Get teacher by teacher ID
+    // ================= GET BY TEACHER ID =================
     public TeacherDTO getTeacherById(Long id) {
 
         log.debug("Fetching teacher by id: {}", id);
@@ -28,7 +30,7 @@ public class TeacherService {
         return convertToDTO(teacher);
     }
 
-    // Get teacher by user ID
+    // ================= GET BY USER ID =================
     public TeacherDTO getTeacherByUserId(Long userId) {
 
         log.debug("Fetching teacher by user id: {}", userId);
@@ -40,7 +42,20 @@ public class TeacherService {
         return convertToDTO(teacher);
     }
 
-    // ENTITY → DTO
+    // ================= NEW: GET TEACHERS BY SUBJECT =================
+    public List<TeacherDTO> getTeachersBySubjectId(Long subjectId) {
+
+        log.debug("Fetching approved teachers for subject id: {}", subjectId);
+
+        List<Teacher> teachers =
+                teacherRepository.findApprovedTeachersBySubjectId(subjectId);
+
+        return teachers.stream()
+                .map(this::convertToDTO)
+                .toList();
+    }
+
+    // ================= ENTITY → DTO =================
     private TeacherDTO convertToDTO(Teacher teacher) {
 
         return TeacherDTO.builder()
