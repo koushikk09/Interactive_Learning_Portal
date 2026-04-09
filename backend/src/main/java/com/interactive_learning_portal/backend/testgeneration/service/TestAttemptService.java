@@ -151,23 +151,26 @@ public class TestAttemptService {
 
         validateDurationForAnswer(attemptQuestion.getTestAttempt(), test);
 
-        if (isNumericalQuestion(attemptQuestion.getQuestion())) {
-            String normalizedNumericalAnswer = normalizeNumericalAnswer(numericalAnswer);
-            if (normalizedNumericalAnswer == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "numericalAnswer is required");
-            }
+       if (isNumericalQuestion(attemptQuestion.getQuestion())) {
 
-            attemptQuestion.setSelectedOptionIds(List.of());
-            attemptQuestion.setSelectedOptionId(NUMERICAL_RESPONSE_SENTINEL);
-            attemptQuestion.setCorrect(isNumericalAnswerCorrect(attemptQuestion.getQuestion(), normalizedNumericalAnswer));
+    String normalizedNumericalAnswer = normalizeNumericalAnswer(numericalAnswer);
+    if (normalizedNumericalAnswer == null) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "numericalAnswer is required");
+    }
 
-            if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
-                updatePracticeRunningScore(attemptQuestion.getTestAttempt().getId());
-            }
+    attemptQuestion.setSelectedOptionIds(List.of());
+    attemptQuestion.setSelectedOptionId(null);  // Fix FK error
 
-            return attemptQuestionRepository.save(attemptQuestion);
-        }
+    attemptQuestion.setCorrect(
+            isNumericalAnswerCorrect(attemptQuestion.getQuestion(), normalizedNumericalAnswer)
+    );
 
+    if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
+        updatePracticeRunningScore(attemptQuestion.getTestAttempt().getId());
+    }
+
+    return attemptQuestionRepository.save(attemptQuestion);
+}
         if (attemptQuestion.getQuestion() == null
                 || attemptQuestion.getQuestion().getOptions() == null
                 || attemptQuestion.getQuestion().getOptions().isEmpty()) {

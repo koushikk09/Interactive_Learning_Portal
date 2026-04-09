@@ -35,7 +35,7 @@ interface ScheduledDraftState {
 }
 
 interface ScheduledSectionTab {
-  id: number;
+  id: 'other' | 'nat';
   label: string;
   count: number;
   questionIndexes: number[];
@@ -170,29 +170,48 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
       .map(({ index }) => index);
   });
 
-  sectionChunks = computed(() => this.chunkIndexes(this.currentSubjectQuestionIndexes(), 3));
+  currentSubjectSections = computed(() => {
+    const sections = new Map<'other' | 'nat', number[]>();
+    const activeSubjectId = this.activeSubjectId();
 
-  activeSectionIndex = computed(() => {
-    const currentIndex = this.currentQuestionIndex();
-    return this.sectionChunks().findIndex(chunk => chunk.includes(currentIndex));
+    this.questions().forEach((question, index) => {
+      if ((question.question.subjectId ?? null) !== activeSubjectId) {
+        return;
+      }
+
+      const sectionId = this.sectionIdForQuestion(question);
+      const existing = sections.get(sectionId) ?? [];
+      existing.push(index);
+      sections.set(sectionId, existing);
+    });
+
+    return (['other', 'nat'] as const)
+      .map(sectionId => ({
+        id: sectionId,
+        label: this.sectionLabel(sectionId),
+        count: (sections.get(sectionId) ?? []).length,
+        questionIndexes: sections.get(sectionId) ?? [],
+      }))
+      .filter(section => section.count > 0);
+  });
+
+  activeSectionId = computed<'other' | 'nat' | null>(() => {
+    const currentQuestion = this.currentQuestion();
+    if (currentQuestion?.id) {
+      return this.sectionIdForQuestion(currentQuestion);
+    }
+
+    return this.currentSubjectSections()[0]?.id ?? null;
   });
 
   sectionTabs = computed<ScheduledSectionTab[]>(() => {
-    const labels = ['Section A', 'Section B', 'Section C'];
-    const chunks = this.sectionChunks();
-    const activeIndex = this.activeSectionIndex();
+    const activeSectionId = this.activeSectionId();
 
-    return labels.map((label, index) => {
-      const questionIndexes = chunks[index] ?? [];
-      return {
-        id: index,
-        label,
-        count: questionIndexes.length,
-        questionIndexes,
-        active: activeIndex === index,
-        disabled: questionIndexes.length === 0,
-      };
-    });
+    return this.currentSubjectSections().map(section => ({
+      ...section,
+      active: activeSectionId === section.id,
+      disabled: section.questionIndexes.length === 0,
+    }));
   });
 
   paletteItems = computed<ScheduledPaletteItem[]>(() =>
@@ -227,6 +246,7 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
       groups.set(key, {
         subjectId,
         subjectLabel,
+        sectionLabel: null,
         active: item.active,
         items: [item],
       });
@@ -237,16 +257,21 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
   visiblePaletteGroups = computed<ScheduledPaletteGroup[]>(() => {
     const groups = this.paletteGroups();
     const activeSubjectId = this.activeSubjectId();
-    const activeSectionIndexes = new Set(
-      this.sectionChunks()[this.activeSectionIndex()] ?? [],
+    const activeSection = this.currentSubjectSections().find(
+      section => section.id === this.activeSectionId(),
     );
+    const activeSectionIndexes = new Set(activeSection?.questionIndexes ?? []);
 
     const matchingGroups = groups
       .filter(group => (group.subjectId ?? null) === activeSubjectId)
       .map(group => ({
         ...group,
-        items: group.items.filter(item => activeSectionIndexes.has(item.index)),
-      }));
+        sectionLabel: activeSection?.label ?? null,
+        items: activeSection
+          ? group.items.filter(item => activeSectionIndexes.has(item.index))
+          : group.items,
+      }))
+      .filter(group => group.items.length > 0);
 
     return matchingGroups.length ? matchingGroups : groups;
   });
@@ -571,8 +596,8 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
     }
   }
 
-  jumpToSection(sectionIndex: number): void {
-    const tab = this.sectionTabs()[sectionIndex];
+  jumpToSection(sectionId: 'other' | 'nat'): void {
+    const tab = this.sectionTabs().find(section => section.id === sectionId);
     const targetIndex = tab?.questionIndexes?.[0];
     if (targetIndex != null) {
       this.goToQuestion(targetIndex);
@@ -717,6 +742,14 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
     return type === 'NAT' || type === 'NUMERICAL';
   }
 
+  private sectionIdForQuestion(question: ScheduledTestAttemptQuestion): 'other' | 'nat' {
+    return this.isNumericalQuestion(question) ? 'nat' : 'other';
+  }
+
+  private sectionLabel(sectionId: 'other' | 'nat'): string {
+    return sectionId === 'nat' ? 'Section B' : 'Section A';
+  }
+
   private hasResponse(question: ScheduledTestAttemptQuestion): boolean {
     const selected = this.answers()[question.id] ?? [];
     if (selected.length > 0) {
@@ -728,27 +761,6 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
     }
 
     return (this.numericalAnswers()[question.id] ?? '').trim().length > 0;
-  }
-
-  private chunkIndexes(indexes: number[], buckets: number): number[][] {
-    if (!indexes.length || buckets <= 0) {
-      return [];
-    }
-
-    const safeBuckets = Math.min(buckets, indexes.length);
-    const result: number[][] = Array.from({ length: safeBuckets }, () => []);
-    const baseSize = Math.floor(indexes.length / safeBuckets);
-    let remainder = indexes.length % safeBuckets;
-    let cursor = 0;
-
-    for (let bucketIndex = 0; bucketIndex < safeBuckets; bucketIndex += 1) {
-      const size = baseSize + (remainder > 0 ? 1 : 0);
-      remainder = Math.max(0, remainder - 1);
-      result[bucketIndex] = indexes.slice(cursor, cursor + size);
-      cursor += size;
-    }
-
-    return result;
   }
 
   private markCurrentQuestionVisited(): void {

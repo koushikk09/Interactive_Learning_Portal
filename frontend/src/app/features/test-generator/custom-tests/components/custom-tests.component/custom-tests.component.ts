@@ -1,6 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CourseService } from '../../../question-management/services/course.service';
 import { CustomTestsService } from '../../services/custom-tests-service';
@@ -30,9 +30,9 @@ export class CustomTestsComponent implements OnInit {
   ngOnInit(): void {
 
     this.form = this.fb.group({
-      testName: [''],
-      examId: [''],
-      subjectId: [''],
+      testName: ['', Validators.required],
+      examId: ['', Validators.required],
+      subjectId: ['', Validators.required],
       topicId: [''],
       chapterId: ['']
     });
@@ -103,19 +103,36 @@ export class CustomTestsComponent implements OnInit {
     });
   }
 
-  // 🔥 OPEN IN NEW WINDOW (BEST POSSIBLE WAY)
   generateTest(): void {
 
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      alert('Please enter a test name, exam, and subject before generating the test.');
+      return;
+    }
 
-    // 👉 Calculate center position
+    const examId = this.toNullableNumber(this.form.value.examId);
+    const subjectId = this.toNullableNumber(this.form.value.subjectId);
+    const topicId = this.toNullableNumber(this.form.value.topicId);
+    const chapterId = this.toNullableNumber(this.form.value.chapterId);
+
+    const payload = {
+      testName: (this.form.value.testName ?? '').trim(),
+      examId,
+      subjectId,
+      topicId,
+      chapterId,
+      subjectName: this.findOptionName(this.subjects(), subjectId),
+      topicName: this.findOptionName(this.topics(), topicId),
+      chapterName: this.findOptionName(this.chapters(), chapterId)
+    };
+
     const width = 2000;
     const height = 1200;
 
     const left = (window.screen.width / 2) - (width / 2);
     const top = (window.screen.height / 2) - (height / 2);
 
-    // 👉 Window features (forces popup mode)
     const features = `
       width=${width},
       height=${height},
@@ -129,7 +146,6 @@ export class CustomTestsComponent implements OnInit {
       scrollbars=yes
     `;
 
-    // ✅ OPEN EMPTY POPUP FIRST
     const examWindow = window.open('', 'ExamWindow', features);
 
     if (!examWindow) {
@@ -137,25 +153,17 @@ export class CustomTestsComponent implements OnInit {
       return;
     }
 
-    const payload = {
-      testName: this.form.value.testName,
-      examId: this.form.value.examId,
-      subjectId: this.form.value.subjectId,
-      topicId: this.form.value.topicId,
-      chapterId: this.form.value.chapterId
-    };
-
     this.customTestsService.createCustomTest(payload).subscribe({
 
       next: (response) => {
 
         const testId = response.testId;
+        console.log('res:', response);
 
         const url = this.router.serializeUrl(
           this.router.createUrlTree(['/exam/custom-test', testId])
         );
 
-        // 👉 Load URL inside popup window
         examWindow.location.href = url;
         examWindow.focus();
       },
@@ -165,9 +173,33 @@ export class CustomTestsComponent implements OnInit {
         examWindow.close();
 
         console.error(err);
-        alert('Failed to create test');
+        alert(
+          err?.error?.message ||
+          err?.error?.error ||
+          err?.message ||
+          'Failed to create test'
+        );
       }
 
     });
+  }
+
+  private toNullableNumber(value: unknown): number | null {
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+
+    const normalizedValue = typeof value === 'string' ? value.trim() : value;
+    const parsedValue = Number(normalizedValue);
+    return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : null;
+  }
+
+  private findOptionName(options: any[], id: number | null): string | null {
+    if (!id) {
+      return null;
+    }
+
+    const selectedOption = options.find(option => this.toNullableNumber(option?.id) === id);
+    return selectedOption?.name?.trim() || null;
   }
 }

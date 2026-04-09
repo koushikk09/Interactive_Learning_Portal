@@ -212,6 +212,8 @@ public class ExamWritingAttemptResponse {
 
     public static class ExamWritingQuestionResponse {
         private Long id;
+        private Integer subjectId;
+        private String subjectName;
         private String questionText;
         private Integer marks;
         private Double numericalMin;
@@ -226,6 +228,8 @@ public class ExamWritingAttemptResponse {
 
             ExamWritingQuestionResponse response = new ExamWritingQuestionResponse();
             response.setId(question.getId());
+            response.setSubjectId(question.getSubjectId());
+            response.setSubjectName(question.getSubjectName());
             response.setQuestionText(question.getQuestionText());
             response.setMarks(question.getMarks());
             response.setNumericalMin(question.getNumericalMin());
@@ -247,6 +251,22 @@ public class ExamWritingAttemptResponse {
 
         public void setId(Long id) {
             this.id = id;
+        }
+
+        public Integer getSubjectId() {
+            return subjectId;
+        }
+
+        public void setSubjectId(Integer subjectId) {
+            this.subjectId = subjectId;
+        }
+
+        public String getSubjectName() {
+            return subjectName;
+        }
+
+        public void setSubjectName(String subjectName) {
+            this.subjectName = subjectName;
         }
 
         public String getQuestionText() {

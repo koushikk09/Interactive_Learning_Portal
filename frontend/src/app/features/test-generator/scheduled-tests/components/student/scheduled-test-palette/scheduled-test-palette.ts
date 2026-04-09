@@ -18,6 +18,7 @@ export interface ScheduledPaletteItem {
 export interface ScheduledPaletteGroup {
   subjectId: number | null;
   subjectLabel: string;
+  sectionLabel?: string | null;
   active: boolean;
   items: ScheduledPaletteItem[];
 }
@@ -69,7 +70,7 @@ export class ScheduledTestPaletteComponent {
 
   buttonClasses(item: ScheduledPaletteItem): string {
     const base =
-      'flex h-9 w-9 items-center justify-center rounded-xl border text-xs font-semibold transition';
+      'flex h-8 w-8 items-center justify-center rounded-lg border text-[11px] font-semibold transition';
 
     if (item.active) {
       return `${base} border-slate-900 bg-slate-900 text-white shadow-md`;

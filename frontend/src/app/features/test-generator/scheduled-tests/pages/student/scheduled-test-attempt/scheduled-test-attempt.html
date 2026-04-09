@@ -7,7 +7,7 @@
     [subjects]="headerSubjects()"
     [activeSubjectId]="activeSubjectId()"
     [sections]="sectionTabs()"
-    [activeSectionId]="activeSectionIndex()"
+    [activeSectionId]="activeSectionId()"
     (subjectSelected)="jumpToSubject($event)"
     (sectionSelected)="jumpToSection($event)">
   </app-scheduled-test-header>
@@ -44,7 +44,7 @@
     }
 
     @if (!loading() && attempt()) {
-      <div class="attempt-grid grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="attempt-grid grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <main class="main-column">
           <app-scheduled-test-question-panel
             [question]="currentQuestion()"
