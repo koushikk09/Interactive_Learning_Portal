@@ -137,6 +137,7 @@ public class ExamWritingAttemptResponse {
         private ExamWritingQuestionResponse question;
         private Long selectedOptionId;
         private List<Long> selectedOptionIds;
+        private String numericalAnswer;
         private boolean correct;
         private Integer marksObtained;
         private Integer maxMarks;
@@ -147,6 +148,7 @@ public class ExamWritingAttemptResponse {
             response.setQuestion(ExamWritingQuestionResponse.from(attemptQuestion.getQuestion()));
             response.setSelectedOptionId(attemptQuestion.getSelectedOptionId());
             response.setSelectedOptionIds(attemptQuestion.getSelectedOptionIds());
+            response.setNumericalAnswer(attemptQuestion.getNumericalAnswer());
             response.setCorrect(attemptQuestion.isCorrect());
             response.setMarksObtained(attemptQuestion.getMarksObtained());
             response.setMaxMarks(attemptQuestion.getMaxMarks());
@@ -183,6 +185,14 @@ public class ExamWritingAttemptResponse {
 
         public void setSelectedOptionIds(List<Long> selectedOptionIds) {
             this.selectedOptionIds = selectedOptionIds;
+        }
+
+        public String getNumericalAnswer() {
+            return numericalAnswer;
+        }
+
+        public void setNumericalAnswer(String numericalAnswer) {
+            this.numericalAnswer = numericalAnswer;
         }
 
         public boolean isCorrect() {

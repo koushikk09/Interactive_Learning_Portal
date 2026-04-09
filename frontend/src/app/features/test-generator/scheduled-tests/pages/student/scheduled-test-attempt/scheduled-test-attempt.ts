@@ -92,6 +92,7 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
 
   loading = signal(true);
   error = signal('');
+  submissionError = signal('');
   submitting = signal(false);
 
   title = signal('');
@@ -315,6 +316,7 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
     this.stopTimer();
     this.loading.set(true);
     this.error.set('');
+    this.submissionError.set('');
     this.submitting.set(false);
     this.attempt.set(null);
     this.answers.set({});
@@ -398,6 +400,8 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
     }
     console.log('Loaded attempt details:', attempt);
     this.attempt.set(attempt);
+    this.error.set('');
+    this.submissionError.set('');
     this.writeCachedAttemptId(attempt.id);
     this.restoreDraft(attempt);
     this.startTimer(attempt);
@@ -419,13 +423,21 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
 
       return acc;
     }, {});
+    const persistedNumericalAnswers = attemptQuestions.reduce<NumericalAnswerMap>((acc, question) => {
+      const numericalAnswer = question.numericalAnswer?.trim();
+      if (numericalAnswer) {
+        acc[question.id] = numericalAnswer;
+      }
+
+      return acc;
+    }, {});
 
     const draft = this.readDraft(attempt.id);
     const maxIndex = Math.max(attemptQuestions.length - 1, 0);
     const restoredIndex = Math.min(Math.max(draft?.currentIndex ?? 0, 0), maxIndex);
 
     this.answers.set(draft?.answers ?? persistedSelections);
-    this.numericalAnswers.set(draft?.numericalAnswers ?? {});
+    this.numericalAnswers.set(draft?.numericalAnswers ?? persistedNumericalAnswers);
     this.reviewFlags.set(draft?.review ?? {});
     this.visitedFlags.set(draft?.visited ?? {});
     this.currentQuestionIndex.set(restoredIndex);
@@ -659,6 +671,7 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
     }
 
     this.submitting.set(true);
+    this.submissionError.set('');
 
     const payload: ScheduledSubmitTestPayload = {
       answers: this.questions()
@@ -685,7 +698,7 @@ export class ScheduledTestAttemptPage implements OnInit, OnDestroy {
       error: error => {
         console.error('Failed to submit scheduled test:', error);
         this.submitting.set(false);
-        this.error.set(
+        this.submissionError.set(
           error?.error?.message || 'Unable to submit the scheduled test right now.',
         );
       },

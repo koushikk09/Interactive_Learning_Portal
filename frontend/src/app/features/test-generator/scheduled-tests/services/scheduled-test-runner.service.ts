@@ -37,6 +37,7 @@ export interface ScheduledTestAttemptQuestion {
   question: ScheduledTestRunnerQuestion;
   selectedOptionId: number | null;
   selectedOptionIds: number[] | null;
+  numericalAnswer?: string | null;
   correct: boolean;
   marksObtained: number | null;
   maxMarks: number | null;

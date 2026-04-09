@@ -170,10 +170,7 @@ public class SmeExamPatternService {
                 examId
         );
 
-        List<Map<String, Object>> subjectRows = jdbcTemplate.queryForList(
-                "SELECT id, name FROM subjects WHERE exam_id = ? ORDER BY id",
-                examId
-        );
+        Map<Long, String> subjectLookup = loadSubjectLookupByExamId(examId);
         Map<Long, Integer> subjectCounts = new HashMap<>();
         List<Map<String, Object>> limitRows = jdbcTemplate.queryForList(
                 "SELECT subject_id, max_questions FROM exam_subject_limits WHERE exam_id = ?",
@@ -194,9 +191,9 @@ public class SmeExamPatternService {
         response.setDurationMinutes(durationMinutes);
 
         List<SmeExamPatternResponse.SubjectPattern> subjects = new ArrayList<>();
-        for (Map<String, Object> row : subjectRows) {
-            Long subjectId = row.get("id") == null ? null : ((Number) row.get("id")).longValue();
-            String subjectName = row.get("name") == null ? null : row.get("name").toString();
+        for (Map.Entry<Long, String> entry : subjectLookup.entrySet()) {
+            Long subjectId = entry.getKey();
+            String subjectName = entry.getValue();
             Integer count = subjectId == null ? null : subjectCounts.getOrDefault(subjectId, null);
             SmeExamPatternResponse.SubjectPattern subject = new SmeExamPatternResponse.SubjectPattern();
             subject.setSubjectId(subjectId);
@@ -317,18 +314,17 @@ public class SmeExamPatternService {
         }
         String inClause = subjectIds.stream().map(id -> "?").collect(Collectors.joining(","));
         List<Object> params = new ArrayList<>(subjectIds);
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+        Map<Long, String> names = new HashMap<>();
+        mergeSubjectRows(names, querySubjectRows(
+                "SELECT s.subject_id AS id, s.subject_name AS name "
+                        + "FROM subject s "
+                        + "WHERE s.subject_id IN (" + inClause + ")",
+                params.toArray()
+        ));
+        mergeSubjectRows(names, querySubjectRows(
                 "SELECT id, name FROM subjects WHERE id IN (" + inClause + ")",
                 params.toArray()
-        );
-        Map<Long, String> names = new HashMap<>();
-        for (Map<String, Object> row : rows) {
-            Long id = row.get("id") == null ? null : ((Number) row.get("id")).longValue();
-            String name = row.get("name") == null ? null : row.get("name").toString();
-            if (id != null) {
-                names.put(id, name);
-            }
-        }
+        ));
         return names;
     }
 
@@ -357,19 +353,65 @@ public class SmeExamPatternService {
         if (examId == null) {
             return Map.of();
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT id, name FROM subjects WHERE exam_id = ?",
-                examId
-        );
         Map<String, Long> subjectIds = new HashMap<>();
-        for (Map<String, Object> row : rows) {
-            Long id = row.get("id") == null ? null : ((Number) row.get("id")).longValue();
-            String name = row.get("name") == null ? null : row.get("name").toString();
+        for (Map.Entry<Long, String> entry : loadSubjectLookupByExamId(examId).entrySet()) {
+            Long id = entry.getKey();
+            String name = entry.getValue();
             if (id != null && name != null) {
                 subjectIds.put(normalizeExamToken(name), id);
             }
         }
         return subjectIds;
+    }
+
+    // Purpose: Loads the subjects available for a given exam across both the current and legacy schema shapes.
+    // Inputs: Long examId
+    // Output: Map<Long, String>
+    private Map<Long, String> loadSubjectLookupByExamId(Long examId) {
+        if (examId == null) {
+            return Map.of();
+        }
+        Map<Long, String> subjectLookup = new LinkedHashMap<>();
+        mergeSubjectRows(subjectLookup, querySubjectRows(
+                "SELECT s.subject_id AS id, s.subject_name AS name "
+                        + "FROM exam_subject_mapping esm "
+                        + "JOIN subject s ON s.subject_id = esm.subject_id "
+                        + "WHERE esm.exam_id = ? "
+                        + "ORDER BY s.subject_id",
+                examId
+        ));
+        mergeSubjectRows(subjectLookup, querySubjectRows(
+                "SELECT id, name FROM subjects WHERE exam_id = ? ORDER BY id",
+                examId
+        ));
+        return subjectLookup;
+    }
+
+    // Purpose: Queries subject rows without letting a missing optional table or column crash the admin pattern endpoint.
+    // Inputs: String sql, Object... params
+    // Output: List<Map<String, Object>>
+    private List<Map<String, Object>> querySubjectRows(String sql, Object... params) {
+        try {
+            return jdbcTemplate.queryForList(sql, params);
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    // Purpose: Merges normalized subject rows into a lookup map while preserving the first successful source.
+    // Inputs: Map<Long, String> target, List<Map<String, Object>> rows
+    // Output: void
+    private void mergeSubjectRows(Map<Long, String> target, List<Map<String, Object>> rows) {
+        if (target == null || rows == null || rows.isEmpty()) {
+            return;
+        }
+        for (Map<String, Object> row : rows) {
+            Long id = row.get("id") == null ? null : ((Number) row.get("id")).longValue();
+            String name = row.get("name") == null ? null : row.get("name").toString();
+            if (id != null && name != null && !target.containsKey(id)) {
+                target.put(id, name);
+            }
+        }
     }
 
     // Purpose: Resolves a subject id by checking a subject's primary name and aliases.

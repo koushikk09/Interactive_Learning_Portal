@@ -22,7 +22,7 @@
       </section>
     }
 
-    @if (!loading() && error()) {
+    @if (!loading() && error() && !attempt()) {
       <section class="surface-card flex min-h-[420px] flex-col items-center justify-center text-center">
         <p class="text-xs font-semibold uppercase tracking-[0.28em] text-rose-500">
           Unable to continue
@@ -44,6 +44,12 @@
     }
 
     @if (!loading() && attempt()) {
+      @if (submissionError()) {
+        <section class="rounded-3xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700 shadow-sm">
+          {{ submissionError() }}
+        </section>
+      }
+
       <div class="attempt-grid grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <main class="main-column">
           <app-scheduled-test-question-panel

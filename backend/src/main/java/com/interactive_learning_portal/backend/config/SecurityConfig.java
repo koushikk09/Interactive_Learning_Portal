@@ -59,10 +59,6 @@ public class SecurityConfig {
                                 "/api/student/topics",
                                 "/api/student/chapters"
                         ).permitAll()
-                        .requestMatchers(
-                                "/api/student/tests/**",
-                                "/api/student/attempts/**"
-                        ).permitAll()
                         .requestMatchers("/swagger-ui/**","v3/api-docs/**","/swagger-ui.html").permitAll()
                         .requestMatchers("/api/subjects/**").permitAll()
                         .requestMatchers("/api/exams/**").permitAll()
@@ -99,6 +95,8 @@ public class SecurityConfig {
                         // Test generation APIs: require authentication
                         .requestMatchers("/api/feedback/**").authenticated()
                         .requestMatchers("/api/notes/**").authenticated()
+                        .requestMatchers("/api/student/tests/**").authenticated()
+                        .requestMatchers("/api/student/attempts/**").authenticated()
                         .requestMatchers("/api/teacher/questions/**").authenticated()
                         .requestMatchers("/api/teacher/tests/**").authenticated()
                         .requestMatchers("/api/profile/me").authenticated()

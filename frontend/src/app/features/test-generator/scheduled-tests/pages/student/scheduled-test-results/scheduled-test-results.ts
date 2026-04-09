@@ -42,10 +42,7 @@ export class ScheduledTestResultsPage implements OnInit {
 
   answeredQuestions = computed(
     () =>
-      this.questions().filter(
-        question =>
-          question.selectedOptionId != null || (question.selectedOptionIds?.length ?? 0) > 0,
-      ).length,
+      this.questions().filter(question => this.hasSubmittedResponse(question)).length,
   );
 
   correctAnswers = computed(() => this.questions().filter(question => question.correct).length);
@@ -53,9 +50,7 @@ export class ScheduledTestResultsPage implements OnInit {
   wrongAnswers = computed(
     () =>
       this.questions().filter(
-        question =>
-          (question.selectedOptionId != null || (question.selectedOptionIds?.length ?? 0) > 0) &&
-          !question.correct,
+        question => this.hasSubmittedResponse(question) && !question.correct,
       ).length,
   );
 
@@ -151,7 +146,7 @@ export class ScheduledTestResultsPage implements OnInit {
   }
 
   getStatusLabel(question: ScheduledTestAttemptQuestion): string {
-    if (question.selectedOptionId == null && !(question.selectedOptionIds?.length ?? 0)) {
+    if (!this.hasSubmittedResponse(question)) {
       return 'Unanswered';
     }
 
@@ -161,7 +156,7 @@ export class ScheduledTestResultsPage implements OnInit {
   getStatusClasses(question: ScheduledTestAttemptQuestion): string {
     const base = 'rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em]';
 
-    if (question.selectedOptionId == null && !(question.selectedOptionIds?.length ?? 0)) {
+    if (!this.hasSubmittedResponse(question)) {
       return `${base} bg-slate-200 text-slate-600`;
     }
 
@@ -201,7 +196,7 @@ export class ScheduledTestResultsPage implements OnInit {
 
   getSelectedOptionText(question: ScheduledTestAttemptQuestion): string {
     if (this.isNumericalQuestion(question)) {
-      return this.hasSubmittedResponse(question) ? 'Numerical response submitted' : 'Not answered';
+      return question.numericalAnswer?.trim() || 'Not answered';
     }
 
     const selectedIds = new Set(this.getSelectedOptionIds(question));
@@ -243,6 +238,10 @@ export class ScheduledTestResultsPage implements OnInit {
   }
 
   private hasSubmittedResponse(question: ScheduledTestAttemptQuestion): boolean {
+    if (this.isNumericalQuestion(question)) {
+      return (question.numericalAnswer ?? '').trim().length > 0;
+    }
+
     return question.selectedOptionId != null || (question.selectedOptionIds?.length ?? 0) > 0;
   }
 

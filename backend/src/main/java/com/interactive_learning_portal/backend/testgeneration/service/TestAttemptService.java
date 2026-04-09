@@ -15,7 +15,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -45,20 +44,17 @@ public class TestAttemptService {
     private final TestAttemptQuestionRepository attemptQuestionRepository;
     private final TestRepository testRepository;
     private final StudentRepository studentRepository;
-    private final JdbcTemplate jdbcTemplate;
 
     public TestAttemptService(
             TestAttemptRepository testAttemptRepository,
             TestAttemptQuestionRepository attemptQuestionRepository,
             TestRepository testRepository,
-            StudentRepository studentRepository,
-            JdbcTemplate jdbcTemplate) {
+            StudentRepository studentRepository) {
 
         this.testAttemptRepository = testAttemptRepository;
         this.attemptQuestionRepository = attemptQuestionRepository;
         this.testRepository = testRepository;
         this.studentRepository = studentRepository;
-        this.jdbcTemplate = jdbcTemplate;
     }
 
     // Purpose: Handles the getAttemptById operation for this feature.
@@ -151,26 +147,27 @@ public class TestAttemptService {
 
         validateDurationForAnswer(attemptQuestion.getTestAttempt(), test);
 
-       if (isNumericalQuestion(attemptQuestion.getQuestion())) {
+        if (isNumericalQuestion(attemptQuestion.getQuestion())) {
+            String normalizedNumericalAnswer = normalizeNumericalAnswer(numericalAnswer);
+            if (normalizedNumericalAnswer == null) {
+                if (updateRunningScore) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "numericalAnswer is required");
+                }
+                return clearStoredResponse(attemptQuestion);
+            }
 
-    String normalizedNumericalAnswer = normalizeNumericalAnswer(numericalAnswer);
-    if (normalizedNumericalAnswer == null) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "numericalAnswer is required");
-    }
+            attemptQuestion.setSelectedOptionIds(List.of());
+            attemptQuestion.setSelectedOptionId(null);
+            attemptQuestion.setNumericalAnswer(normalizedNumericalAnswer);
+            attemptQuestion.setCorrect(
+                    isNumericalAnswerCorrect(attemptQuestion.getQuestion(), normalizedNumericalAnswer));
 
-    attemptQuestion.setSelectedOptionIds(List.of());
-    attemptQuestion.setSelectedOptionId(null);  // Fix FK error
+            if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
+                updatePracticeRunningScore(attemptQuestion.getTestAttempt().getId());
+            }
 
-    attemptQuestion.setCorrect(
-            isNumericalAnswerCorrect(attemptQuestion.getQuestion(), normalizedNumericalAnswer)
-    );
-
-    if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
-        updatePracticeRunningScore(attemptQuestion.getTestAttempt().getId());
-    }
-
-    return attemptQuestionRepository.save(attemptQuestion);
-}
+            return attemptQuestionRepository.save(attemptQuestion);
+        }
         if (attemptQuestion.getQuestion() == null
                 || attemptQuestion.getQuestion().getOptions() == null
                 || attemptQuestion.getQuestion().getOptions().isEmpty()) {
@@ -179,7 +176,10 @@ public class TestAttemptService {
 
         List<Long> normalizedSelections = normalizeSelectedOptionIds(selectedOptionIds);
         if (normalizedSelections.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "selectedOptionId is required");
+            if (updateRunningScore) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "selectedOptionId is required");
+            }
+            return clearStoredResponse(attemptQuestion);
         }
 
         validateSelectedOptionsBelongToQuestion(attemptQuestion.getQuestion(), normalizedSelections);
@@ -191,6 +191,7 @@ public class TestAttemptService {
 
         attemptQuestion.setSelectedOptionIds(effectiveSelections);
         attemptQuestion.setSelectedOptionId(effectiveSelections.isEmpty() ? null : effectiveSelections.get(0));
+        attemptQuestion.setNumericalAnswer(null);
         attemptQuestion.setCorrect(isAnswerCorrect(attemptQuestion));
 
         if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
@@ -470,6 +471,15 @@ public class TestAttemptService {
         return false;
     }
 
+    private TestAttemptQuestion clearStoredResponse(TestAttemptQuestion attemptQuestion) {
+        attemptQuestion.setSelectedOptionIds(List.of());
+        attemptQuestion.setSelectedOptionId(null);
+        attemptQuestion.setNumericalAnswer(null);
+        attemptQuestion.setCorrect(false);
+        attemptQuestion.setMarksObtained(null);
+        return attemptQuestionRepository.save(attemptQuestion);
+    }
+
     private boolean isMultiSelectQuestion(com.interactive_learning_portal.backend.testgeneration.entity.Question question) {
         if (question == null || question.getQuestionType() == null) {
             return false;
@@ -562,22 +572,15 @@ public class TestAttemptService {
     // Inputs: None
     // Output: Long
     private Long resolveActiveStudentId(CustomUserDetails userDetails) {
-        if (userDetails != null && userDetails.getId() != null) {
-            Student student = studentRepository.findByUserId(userDetails.getId())
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.FORBIDDEN,
-                            "Student profile not found for the logged in user"));
-            return student.getId();
+        if (userDetails == null || userDetails.getId() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
         }
 
-        List<Long> studentIds = jdbcTemplate.query(
-                "SELECT id FROM students ORDER BY id LIMIT 1",
-                (rs, rowNum) -> rs.getLong("id")
-        );
-        if (studentIds.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No student found to start attempt");
-        }
-        return studentIds.get(0);
+        Student student = studentRepository.findByUserId(userDetails.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Student profile not found for the logged in user"));
+        return student.getId();
     }
 
     private Long mapTestTypeId(TestType testType) {
