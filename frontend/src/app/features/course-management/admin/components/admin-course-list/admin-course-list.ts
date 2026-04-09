@@ -1,20 +1,14 @@
 import { Component, OnInit, signal, ElementRef, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { AdminCourseService } from '../../services/admin-course-service';
 import { Course } from '../../models/admin-course';
-import { CreateCourseComponent } from '../create-course/create-course';
-import { ComboCourseListComponent } from '../combo-course-list/combo-course-list';
 import { EditCourseComponent } from '../edit-course/edit-course';
 
 @Component({
   selector: 'app-admin-course-list',
   standalone: true,
-  imports: [
-    CommonModule,
-    CreateCourseComponent,
-    ComboCourseListComponent,
-    EditCourseComponent
-  ],
+  imports: [CommonModule, EditCourseComponent],
   templateUrl: './admin-course-list.html'
 })
 export class AdminCourseListComponent implements OnInit {
@@ -28,8 +22,6 @@ export class AdminCourseListComponent implements OnInit {
   subjectMap: { [key: number]: string } = {};
 
   showCreateDropdown = false;
-  showCreateDialog = false;
-  showComboPage = false;
   showEditDialog = false;
 
   selectedCourse!: Course;
@@ -43,7 +35,10 @@ export class AdminCourseListComponent implements OnInit {
     { id: 4, name: 'Combo Plans' }
   ];
 
-  constructor(private courseService: AdminCourseService) {}
+  constructor(
+    private courseService: AdminCourseService,
+    private router: Router
+  ) {}
 
   ngOnInit() {
     this.fetchCourses();
@@ -154,23 +149,8 @@ export class AdminCourseListComponent implements OnInit {
 
   selectCreateOption(type: string) {
     this.showCreateDropdown = false;
-
-    if (type === 'combo') {
-      this.showComboPage = true;
-    } else {
-      this.showCreateDialog = true; // instant open
-    }
-  }
-
-  closeDialog() {
-    this.showCreateDialog = false;
-    this.showComboPage = false;
-    this.fetchCourses(); // no delay
-  }
-
-  closeCombo() {
-    this.showComboPage = false;
-    this.fetchCourses();
+    const target = type === 'combo' ? 'combo' : 'create';
+    this.router.navigate(['/admin/courses', target]);
   }
 
   // PUBLISH TOGGLE

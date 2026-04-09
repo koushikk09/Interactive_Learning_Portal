@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 
 import { Topic } from '../models/models/topic';
 
@@ -11,11 +10,18 @@ export class TopicService {
 
   private baseUrl = 'http://localhost:8080/api/topics';
 
-  constructor(private http: HttpClient) {}
+  constructor() {}
 
   getTopicsBySubject(subjectId: number): Observable<Topic[]> {
-    return this.http.get<Topic[]>(
-      `${this.baseUrl}/subject/${subjectId}`
-    );
+
+    // return this.http.get<Topic[]>(`${this.baseUrl}/subject/${subjectId}`);
+
+    const data: Topic[] = [
+      { id: 1, name: 'Kinematics',  subjectId },
+      { id: 2, name: 'Dynamics',  subjectId },
+      { id: 3, name: 'Thermodynamics', subjectId }
+    ];
+
+    return of(data);
   }
 }

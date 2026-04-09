@@ -62,7 +62,7 @@
     </div>
 
     <!-- Main Content -->
-    <div *ngIf="!showComboPage">
+    <div>
 
       <!-- STAT CARDS (UNCHANGED) -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
@@ -233,15 +233,7 @@
         No courses available
       </div>
 
-      <!-- ✅ CREATE MODAL (IMPORTANT FIX) -->
-      <app-create-course *ngIf="showCreateDialog" [exams]="exams" (close)="closeDialog()">
-      </app-create-course>
-
     </div>
-
-    <!-- COMBO -->
-    <app-combo-course-list *ngIf="showComboPage" (close)="closeCombo()">
-    </app-combo-course-list>
 
   </div>
 </div>

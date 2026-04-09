@@ -183,7 +183,7 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
-      { path: 'courses', loadChildren: () => import('./features/course-management/instructor/instructor.routes').then(m => m.routes) },
+      { path: 'courses', data: { breadcrumb: 'my-courses' }, loadChildren: () => import('./features/course-management/instructor/instructor.routes').then(m => m.routes) },
       { path: 'live-sessions', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.TEACHER_LIVE_CLASSES_ROUTES) },
       { path: 'live-classes', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.TEACHER_LIVE_CLASSES_ROUTES) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
@@ -206,7 +206,11 @@ export const routes: Routes = [
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.ADMIN_TEST_GENERATOR_ROUTES) },
       { path: 'feedback', loadChildren: () => import('./features/feedback/feedback.routes').then(m => m.feedbackRoutes) },
-      { path: 'courses', loadChildren: () => import('./features/course-management/admin/admin.routes').then(m => m.ADMIN_ROUTES) },
+      {
+        path: 'courses',
+        data: { breadcrumb: 'Course Management' },
+        loadChildren: () => import('./features/course-management/admin/admin.routes').then(m => m.ADMIN_ROUTES)
+      },
       {
         path: 'users',
         loadComponent: () =>

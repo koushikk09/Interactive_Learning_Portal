@@ -8,7 +8,7 @@
       <div class="mt-2 h-1 w-24 bg-gradient-to-r from-blue-500 to-blue-700 rounded-full"></div>
     </div>
     <div>
-      <button (click)="close.emit()"
+      <button (click)="closePage()"
         class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-lg hover:shadow-xl transition-transform duration-300 hover:-translate-y-0.5">
         <span class="text-lg">←</span>
         <span>Back</span>
@@ -143,7 +143,7 @@
 
   <!-- Actions -->
   <div class="flex flex-wrap items-center justify-end gap-3 mt-2">
-    <button (click)="close.emit()" class="px-5 py-2.5 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-100 transition">Cancel</button>
+    <button (click)="closePage()" class="px-5 py-2.5 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-100 transition">Cancel</button>
     <button (click)="openDialog()" [disabled]="selectedCourses().length < 2"
             class="px-6 py-3 rounded-xl font-semibold text-white transition-all duration-300 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:opacity-50 disabled:cursor-not-allowed">
       Create Combo

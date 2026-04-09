@@ -1,56 +1,82 @@
 import { Component } from '@angular/core';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  NavigationEnd,
+  Router,
+  RouterLink
+} from '@angular/router';
 import { filter } from 'rxjs';
+
+interface BreadcrumbItem {
+  label: string;
+  url: string;
+}
 
 @Component({
   selector: 'app-breadcrumb',
   standalone: true,
-  imports: [RouterLink],   // ✅ THIS FIXES THE ERROR
+  imports: [RouterLink],
   templateUrl: './breadcrumb.component.html',
 })
 export class BreadcrumbComponent {
+  private readonly hiddenRootSegments = new Set(['student', 'instructor', 'admin', 'parent']);
 
-  breadcrumbs: any[] = [];
+  breadcrumbs: BreadcrumbItem[] = [];
 
-  constructor(private router: Router, private route: ActivatedRoute) {
-
+  constructor(private router: Router) {
     this.router.events
-      .pipe(filter(event => event instanceof NavigationEnd))
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe(() => {
-        this.breadcrumbs = this.buildBreadcrumb(this.route.root);
+        this.breadcrumbs = this.buildBreadcrumbs(this.router.routerState.snapshot.root);
       });
 
+    this.breadcrumbs = this.buildBreadcrumbs(this.router.routerState.snapshot.root);
   }
 
-  buildBreadcrumb(route: ActivatedRoute, url: string = '', breadcrumbs: any[] = []): any[] {
+  private buildBreadcrumbs(route: ActivatedRouteSnapshot): BreadcrumbItem[] {
+    const breadcrumbs: BreadcrumbItem[] = [];
+    let currentRoute: ActivatedRouteSnapshot | null = route.firstChild;
+    let currentUrl = '';
 
-  const children = route.children;
+    while (currentRoute) {
+      const segments = currentRoute.url.map(segment => segment.path).filter(Boolean);
 
-  if (children.length === 0) return breadcrumbs;
+      if (segments.length > 0) {
+        currentUrl += `/${segments.join('/')}`;
+      }
 
-  for (let child of children) {
+      const label = this.resolveLabel(currentRoute, segments);
 
-    const routeURL = child.snapshot.url.map(segment => segment.path).join('/');
+      if (label && !this.hiddenRootSegments.has(label)) {
+        breadcrumbs.push({
+          label,
+          url: currentUrl
+        });
+      }
 
-    let nextUrl = url;
-
-    if (routeURL !== '') {
-      nextUrl += `/${routeURL}`;
+      currentRoute = currentRoute.firstChild;
     }
 
-    const label = child.snapshot.data['breadcrumb'];
-
-    // ✅ Only push if:
-    // 1. label exists
-    // 2. URL actually changed (prevents duplicates)
-    if (label && nextUrl !== url) {
-      breadcrumbs.push({ label, url: nextUrl });
-    }
-
-    return this.buildBreadcrumb(child, nextUrl, breadcrumbs);
+    return breadcrumbs;
   }
 
-  return breadcrumbs;
-}
+  private resolveLabel(route: ActivatedRouteSnapshot, segments: string[]): string | null {
+    const breadcrumbLabel = route.data['breadcrumb'];
 
+    if (typeof breadcrumbLabel === 'string' && breadcrumbLabel.trim()) {
+      return breadcrumbLabel.trim();
+    }
+
+    const firstStaticUrlSegment = segments.find(segment => !/^\d+$/.test(segment));
+    if (firstStaticUrlSegment) {
+      return firstStaticUrlSegment;
+    }
+
+    const routePath = route.routeConfig?.path ?? '';
+    const firstStaticPathSegment = routePath
+      .split('/')
+      .find(segment => segment && !segment.startsWith(':'));
+
+    return firstStaticPathSegment ?? null;
+  }
 }
