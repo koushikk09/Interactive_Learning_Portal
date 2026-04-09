@@ -56,7 +56,7 @@ public class LiveClass {
 
     @Convert(converter = LiveClassStatusConverter.class)
     @Column(name = "status", nullable = false)
-    private LiveClassStatus status = LiveClassStatus.SCHEDULED;
+    private LiveClassStatus status = LiveClassStatus.UPCOMING;
 
     @Column(name = "recording_url", length = 500)
     private String recordingUrl;

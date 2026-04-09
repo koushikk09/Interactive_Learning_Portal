@@ -112,12 +112,24 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
 
         RoomState room = rooms.computeIfAbsent(roomId, key -> new RoomState());
         if ("teacher".equals(role)) {
+            String incomingTeacherId = (teacherId == null || teacherId.isBlank()) ? userId : teacherId;
             if (room.teacherSocketId != null && !room.teacherSocketId.isBlank() && !room.teacherSocketId.equals(session.getId())) {
-                emitToSession(session, "room-error", mapOf("message", "A teacher is already connected to this class."));
-                return;
+                if (room.teacherId != null && !room.teacherId.isBlank() && !room.teacherId.equals(incomingTeacherId)) {
+                    emitToSession(session, "room-error", mapOf("message", "A teacher is already connected to this class."));
+                    return;
+                }
+                // Same teacher reconnecting: drop the old connection and allow takeover.
+                WebSocketSession oldSession = sessions.get(room.teacherSocketId);
+                if (oldSession != null && oldSession.isOpen()) {
+                    try {
+                        oldSession.close(CloseStatus.NORMAL);
+                    } catch (IOException ignored) {
+                    }
+                }
+                room.clients.remove(room.teacherSocketId);
             }
             room.teacherSocketId = session.getId();
-            room.teacherId = (teacherId == null || teacherId.isBlank()) ? userId : teacherId;
+            room.teacherId = incomingTeacherId;
         }
 
         session.getAttributes().put("roomId", roomId);

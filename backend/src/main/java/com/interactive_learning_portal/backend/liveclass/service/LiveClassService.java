@@ -37,6 +37,7 @@ public class LiveClassService {
     }
 
     public LiveClass createInstantMeeting(LiveClass liveClass) {
+        normalizeInstantFields(liveClass);
         validateCreatePayload(liveClass, true);
         resolveReferences(liveClass);
         ensureRoomId(liveClass);
@@ -255,14 +256,8 @@ public class LiveClassService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Teacher ID is required");
         }
         if (instant) {
-            boolean hasSubjectId = liveClass.getSubjectId() != null && liveClass.getSubjectId() > 0;
-            boolean hasSubjectName = liveClass.getSubjectName() != null && !liveClass.getSubjectName().isBlank();
-            if (!hasSubjectId && !hasSubjectName) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Subject is required");
-            }
-            if (liveClass.getTopic() == null || liveClass.getTopic().isBlank()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Topic is required");
-            }
+            // For instant classes we derive subject/topic from title in normalizeInstantFields.
+            // So we only require a non-empty title (validated below).
         } else {
             if (liveClass.getCourseId() == null || liveClass.getCourseId() <= 0) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Course ID is required");
@@ -283,7 +278,7 @@ public class LiveClassService {
     }
 
     private boolean isScheduled(LiveClassStatus status) {
-        return status == LiveClassStatus.SCHEDULED || status == LiveClassStatus.UPCOMING;
+        return status == LiveClassStatus.UPCOMING;
     }
 
     private void resolveReferences(LiveClass liveClass) {
@@ -303,6 +298,47 @@ public class LiveClassService {
         liveClass.setCourse(resolveCourse(liveClass.getCourseId()));
         liveClass.setSubject(resolveSubject(liveClass.getSubjectId()));
         liveClass.setTeacher(resolveTeacher(teacherId));
+    }
+
+    private void normalizeInstantFields(LiveClass liveClass) {
+        if (liveClass == null) {
+            return;
+        }
+
+        String title = liveClass.getTitle() != null ? liveClass.getTitle().trim() : "";
+        boolean hasSubjectName = liveClass.getSubjectName() != null && !liveClass.getSubjectName().isBlank();
+        boolean hasTopic = liveClass.getTopic() != null && !liveClass.getTopic().isBlank();
+
+        if ((!hasSubjectName || !hasTopic) && !title.isBlank()) {
+            String subjectName = null;
+            String topic = null;
+
+            int dashIndex = title.indexOf(" - ");
+            if (dashIndex > 0) {
+                subjectName = title.substring(0, dashIndex).trim();
+                topic = title.substring(dashIndex + 3).trim();
+            } else {
+                int colonIndex = title.indexOf(":");
+                if (colonIndex > 0) {
+                    subjectName = title.substring(0, colonIndex).trim();
+                    topic = title.substring(colonIndex + 1).trim();
+                }
+            }
+
+            if (!hasSubjectName) {
+                liveClass.setSubjectName(subjectName != null && !subjectName.isBlank() ? subjectName : title);
+            }
+            if (!hasTopic) {
+                liveClass.setTopic(topic != null && !topic.isBlank() ? topic : title);
+            }
+        }
+
+        if ((liveClass.getTitle() == null || liveClass.getTitle().isBlank())
+                && liveClass.getSubjectName() != null && !liveClass.getSubjectName().isBlank()) {
+            String base = liveClass.getSubjectName().trim();
+            String topic = liveClass.getTopic() != null ? liveClass.getTopic().trim() : "";
+            liveClass.setTitle(topic.isBlank() ? base : base + " - " + topic);
+        }
     }
 
     private Course resolveCourse(Long courseId) {
@@ -341,7 +377,7 @@ public class LiveClassService {
 
     private void assertSubjectExists(Long subjectId) {
         Long count = ((Number) entityManager.createNativeQuery(
-                        "select count(*) from subjects s where s.id = ?1")
+                        "select count(*) from subject s where s.subject_id = ?1")
                 .setParameter(1, subjectId)
                 .getSingleResult()).longValue();
         if (count == 0L) {
@@ -354,7 +390,7 @@ public class LiveClassService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Subject is required");
         }
         List<?> rows = entityManager.createNativeQuery(
-                        "select s.id from subjects s where lower(s.name) = lower(?1) order by s.id limit 1")
+                        "select s.subject_id from subject s where lower(s.subject_name) = lower(?1) order by s.subject_id limit 1")
                 .setParameter(1, subjectName.trim())
                 .getResultList();
         if (rows.isEmpty()) {

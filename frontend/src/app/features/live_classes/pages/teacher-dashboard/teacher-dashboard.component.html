@@ -72,8 +72,10 @@
         <h3>Create Instant Live Class</h3>
         <label>Session Title</label>
         <input [(ngModel)]="instantTitle" placeholder="e.g., Calculus: Integration" />
-        <label>Sub Topic</label>
-        <textarea [(ngModel)]="instantSubTopic" rows="3" placeholder="e.g., Chapter 12"></textarea>
+        <label>Subject</label>
+        <input [(ngModel)]="instantSubjectName" placeholder="e.g., Mathematics" />
+        <label>Topic / Chapter</label>
+        <textarea [(ngModel)]="instantTopic" rows="3" placeholder="Any topic or chapter"></textarea>
         <label>Duration (minutes)</label>
         <select [(ngModel)]="instantDurationMinutes">
           <option [ngValue]="30">30</option>

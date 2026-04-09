@@ -11,6 +11,7 @@ import {
   ZegoConfigResponse,
   ZegoTokenRequest,
   ZegoTokenResponse,
+  UserProfileResponse,
 } from '../models/live-session.model';
 import { environment } from '../../../../environments/environment';
 
@@ -65,6 +66,10 @@ export class ApiService {
 
   getZegoConfig(): Observable<ZegoConfigResponse> {
     return this.http.get<ZegoConfigResponse>(`${this.baseUrl}/zego/config`);
+  }
+
+  getCurrentProfile(): Observable<UserProfileResponse> {
+    return this.http.get<UserProfileResponse>(`${this.baseUrl}/auth/me`);
   }
 
   closePoll(pollId: number): Observable<Poll> {
