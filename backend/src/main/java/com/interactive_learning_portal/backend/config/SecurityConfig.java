@@ -92,6 +92,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/analytics/student/**").authenticated()
                         .requestMatchers("/api/analytics/parent/**").hasAuthority("PARENT")
                         .requestMatchers("/api/payments/webhook").permitAll()
+                        .requestMatchers("/api/auth/subjects").permitAll()
                         // Test generation APIs: require authentication
                         .requestMatchers("/api/feedback/**").authenticated()
                         .requestMatchers("/api/notes/**").authenticated()

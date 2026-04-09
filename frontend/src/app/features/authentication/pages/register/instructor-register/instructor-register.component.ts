@@ -2,15 +2,18 @@ import { Component, AfterViewInit, OnDestroy, OnInit, ViewChild, ElementRef } fr
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
 import { GravityCanvasService } from '../../../../../services/gravity-canvas.service';
 import { AuthService } from '../../../auth.service';
 import { ChangeDetectorRef } from '@angular/core';
+import { SubjectService } from './subject.service';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 @Component({
   selector: 'app-instructor-register',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule,MatFormFieldModule,MatSelectModule],
   templateUrl: './instructor-register.component.html',
   styleUrls: ['./instructor-register.component.css']
 })
@@ -22,25 +25,37 @@ export class InstructorRegisterComponent implements OnInit, AfterViewInit, OnDes
   name = '';
   email = '';
   qualification = '';
-  subjects: any[] = [];
-  selectedSubjectIds: number[] = [];
+
+  subjects: any[] = [];              // ✅ all subjects from backend
+  selectedSubjectIds: number[] = []; // ✅ selected subject IDs
+
   experience = '';
   bio = '';
-  registerError='';
+  registerError = '';
 
   emailTouched = false;
   emailSent = false;
+  isSubmitting = false;
 
   constructor(
     private router: Router,
     private gravity: GravityCanvasService,
     private authService: AuthService,
-    private cd:ChangeDetectorRef,
-    private http: HttpClient
+    private cd: ChangeDetectorRef,
+    private subjectService: SubjectService
   ) {}
 
+  // ✅ LOAD SUBJECTS FROM BACKEND
   ngOnInit(): void {
-    this.loadSubjects();
+    this.subjectService.getSubjects().subscribe({
+    next: (res: any[]) => {
+      console.log("Subjects from API: ",res);
+      this.subjects = res || [];
+    },
+    error: (err: any) => {
+      console.error("Error loading subjects:", err);
+    }
+    });
   }
 
   ngAfterViewInit() {
@@ -52,117 +67,111 @@ export class InstructorRegisterComponent implements OnInit, AfterViewInit, OnDes
   }
 
   get emailValid() {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email);
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email);
   }
 
   get emailError() {
     return this.emailTouched && this.email.length > 0 && !this.emailValid;
   }
 
-  loadSubjects() {
-    this.http.get<any[]>('http://localhost:8080/api/subjects').subscribe({
-      next: (res) => {
-        this.subjects = res ?? [];
+  // ✅ MAIN REGISTER FUNCTION
+  onRegister() {
+
+    if (this.isSubmitting) return;
+    this.isSubmitting = true;
+
+    this.emailTouched = true;
+
+    if (!this.name.trim()) {
+      alert('Please enter your full name');
+      this.isSubmitting = false;
+      return;
+    }
+
+    if (!this.email.trim()) {
+      alert('Please enter your email address');
+      this.isSubmitting = false;
+      return;
+    }
+
+    if (!this.qualification.trim()) {
+      alert('Please enter your qualification');
+      this.isSubmitting = false;
+      return;
+    }
+
+    if (!this.selectedSubjectIds.length) {
+      alert('Please select at least one subject');
+      this.isSubmitting = false;
+      return;
+    }
+
+    if (!this.emailValid) {
+      alert('Please enter valid email');
+      this.isSubmitting = false;
+      return;
+    }
+
+    // ✅ FINAL PAYLOAD
+    const data = {
+      fullName: this.name,
+      email: this.email,
+      qualification: this.qualification,
+      subjectIds: this.selectedSubjectIds, // 🔥 important
+      experienceYears: this.experience,
+      bio: this.bio
+    };
+
+    console.log("Final Payload:", data); // ✅ debug
+
+    this.authService.registerInstructor(data).subscribe({
+
+      next: (res: any) => {
+        this.isSubmitting = false;
+        this.registerError = '';
+        this.emailSent = true;
+        this.cd.detectChanges();
       },
+
       error: (err) => {
-        console.error('Failed to load subjects', err);
+        this.isSubmitting = false;
+        console.log("ERROR RESPONSE:", err);
+
+        this.emailSent = false;
+
+        if (err.status === 409 || err.status === 403) {
+          this.registerError = "Account already exists with this mail. Please use another email.";
+        } else if (err.status === 400) {
+          this.registerError = "Invalid details entered";
+        } else if (err.status === 0) {
+          this.registerError = "Server not reachable";
+        } else {
+          this.registerError = "Something went wrong. Try again";
+        }
+
+        // reset form
+        this.name = '';
+        this.email = '';
+        this.qualification = '';
+        this.selectedSubjectIds = [];
+        this.experience = '';
+        this.bio = '';
+        this.emailTouched = false;
+
+        this.cd.detectChanges();
       }
     });
   }
 
-  isSubmitting = false;
-onRegister() {
-
-  console.log("called");
-  if (this.isSubmitting) return;   // stop double call
-
-  this.isSubmitting = true;        
-
-  this.emailTouched = true;
-
-  if (!this.name.trim()) {
-    alert('Please enter your full name');
-    this.isSubmitting = false;
-    return;
+  goToHome() {
+    this.router.navigate(['/home']);
   }
 
-  if (!this.email.trim()) {
-    alert('Please enter your email address');
-    this.isSubmitting = false;
-    return;
+  changeRole() {
+    this.router.navigate(['/register']);
   }
 
-  if (!this.qualification.trim()) {
-    alert('Please enter your qualification');
-    this.isSubmitting = false;
-    return;
+  resend() {
+    alert('Verification email resent to ' + this.email);
   }
-
-  if (!this.selectedSubjectIds.length) {
-    alert('Please select at least one subject');
-    this.isSubmitting = false;
-    return;
-  }
-
-  if (!this.emailValid) {
-    alert('Please enter valid email');
-    this.isSubmitting = false;
-    return;
-  }
-
-  const data = {
-    fullName: this.name,
-    email: this.email,
-    qualification: this.qualification,
-    subjectIds: this.selectedSubjectIds,
-    experienceYears: this.experience,
-    bio: this.bio
-  };
-
-  this.authService.registerInstructor(data).subscribe({
-
-  next: (res: any) => {
-
-  this.isSubmitting = false;
-  this.registerError = '';
-  this.emailSent = true;
-  this.cd.detectChanges();
-},
-
-  error: (err) => {
-    this.isSubmitting = false;
-    console.log("ERROR RESPONSE:",err);
-      this.emailSent=false;
-      if(err.status===409 || err.status===403){
-          this.registerError="Account already exists with this mail ,Please register throgh another mail.";
-      }
-      else if(err.status===400){
-          this.registerError="Invalid details entered";
-      }
-      else if(err.status==0){
-          this.registerError="Server not reachable";
-      }
-      else
-          this.registerError="Something went wrong. Try again";
-
-      this.name='';
-      this.email='';
-      this.qualification='';
-      this.selectedSubjectIds=[];
-      this.experience='';
-      this.bio='';
-      this.emailTouched=false;
-      this.cd.detectChanges();
-      }
-
-});
-}
-goToHome() {
-  this.router.navigate(['/home']);
-}
-changeRole() {
-  this.router.navigate(['/register']);
-}
-resend() {
-   alert('Verification email resent to ' + this.email); }
 }
