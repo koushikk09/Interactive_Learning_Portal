@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -20,6 +21,8 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
@@ -46,8 +49,12 @@ public class Question {
     @Column(name = "created_by")
     private Long createdBy;
 
-    @Column(name = "subject_id")
-    @NotNull(message = "subjectId is required")
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "exam_subject_mapping_id")
+    @JsonIgnore
+    private ExamSubjects examSubjectMapping;
+
+    @Transient
     private Integer subjectId;
 
     @Column(name = "chapter_id")
@@ -128,11 +135,30 @@ public class Question {
     }
 
     public Integer getSubjectId() {
-        return subjectId;
+        if (subjectId != null) {
+            return subjectId;
+        }
+        if (examSubjectMapping == null || examSubjectMapping.getSubject() == null) {
+            return null;
+        }
+        Long id = examSubjectMapping.getSubject().getId();
+        return id == null ? null : Math.toIntExact(id);
     }
 
     public void setSubjectId(Integer subjectId) {
         this.subjectId = subjectId;
+    }
+
+    public ExamSubjects getExamSubjectMapping() {
+        return examSubjectMapping;
+    }
+
+    public void setExamSubjectMapping(ExamSubjects examSubjectMapping) {
+        this.examSubjectMapping = examSubjectMapping;
+        if (examSubjectMapping != null && examSubjectMapping.getSubject() != null
+                && examSubjectMapping.getSubject().getId() != null) {
+            this.subjectId = Math.toIntExact(examSubjectMapping.getSubject().getId());
+        }
     }
 
     public Integer getChapterId() {

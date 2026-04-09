@@ -54,7 +54,7 @@ export class StudentDashboardComponent implements OnInit {
 
   normalizedStatus(item: LiveClass): 'UPCOMING' | 'ONGOING' | 'COMPLETED' {
     if (item.status === 'ONGOING' || item.isLive) return 'ONGOING';
-    if (item.status === 'UPCOMING' || item.status === 'SCHEDULED') return 'UPCOMING';
+    if (item.status === 'UPCOMING') return 'UPCOMING';
     return 'COMPLETED';
   }
 
@@ -64,7 +64,7 @@ export class StudentDashboardComponent implements OnInit {
   recorded(): LiveClass[] { return this.classes.filter((it) => !!it.recordingUrl); }
 
   joinClass(item: LiveClass): void {
-    this.router.navigate(['/student/live-sessions/live-room', item.id]);
+    this.router.navigate(['/live', item.id, 'student']);
   }
 
   openRecording(item: LiveClass): void {

@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 :host { display: block; }
 
@@ -41,7 +43,11 @@
   background: var(--sidebar-bg);
   border-right: 1px solid var(--border);
   display: flex; flex-direction: column;
-  height: 100vh; overflow-y: auto;
+  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
   transition: background 0.3s ease;
 }
 
@@ -104,7 +110,16 @@
 .nav-item.active .nav-badge { background: rgba(255,255,255,0.35); }
 
 /* ── MAIN ── */
-.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); transition: background 0.3s ease; }
+.main { 
+  flex: 1; 
+  display: flex; 
+  flex-direction: column; 
+  overflow: hidden; 
+  background: var(--bg); 
+  transition: background 0.3s ease;
+  margin-left: 300px;
+  min-height: 100vh;
+}
 
 /* TOPBAR */
 .topbar {
@@ -113,6 +128,9 @@
   border-bottom: 1px solid var(--border);
   min-height: 56px; transition: background 0.3s ease;
   flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 50;
 }
 
 .topbar-left  { flex: 1; }
@@ -205,11 +223,21 @@
 .dropdown-divider { height: 1px; background: var(--border); }
 
 /* CONTENT WRAP */
-.content-wrap { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.content-wrap { 
+  flex: 1; 
+  overflow-y: auto; 
+  display: flex; 
+  flex-direction: column;
+  height: calc(100vh - 56px);
+}
 
 @media (max-width: 1024px) {
   .sidebar {
     width: 250px;
+  }
+
+  .main {
+    margin-left: 250px;
   }
 
   .topbar {
@@ -231,6 +259,10 @@
     max-height: none;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+    position: relative;
+    left: auto;
+    top: auto;
+    z-index: auto;
   }
 
   .sidebar-nav {
@@ -247,12 +279,14 @@
     width: 100%;
     min-width: 0;
     overflow: visible;
+    margin-left: 0;
   }
 
   .topbar {
     padding: 12px 14px;
     gap: 12px;
     flex-wrap: wrap;
+    position: relative;
   }
 
   .topbar-right {
@@ -267,6 +301,7 @@
 
   .content-wrap {
     overflow: visible;
+    height: auto;
   }
 }
 

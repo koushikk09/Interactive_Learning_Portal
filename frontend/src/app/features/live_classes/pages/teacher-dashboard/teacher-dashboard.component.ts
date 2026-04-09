@@ -22,7 +22,8 @@ export class TeacherDashboardComponent implements OnInit {
   loading = false;
   instantModalOpen = false;
   instantTitle = '';
-  instantSubTopic = '';
+  instantSubjectName = '';
+  instantTopic = '';
   instantDurationMinutes = 60;
   instantAllowRecording = true;
 
@@ -41,6 +42,12 @@ export class TeacherDashboardComponent implements OnInit {
 
     this.teacherId = user.userId;
     this.teacherName = user.userName;
+    if (!this.teacherId || this.teacherId <= 0) {
+      const fallbackId = Number(sessionStorage.getItem('teacherId') || sessionStorage.getItem('userId') || 0);
+      if (Number.isFinite(fallbackId) && fallbackId > 0) {
+        this.teacherId = fallbackId;
+      }
+    }
     this.refresh();
   }
 
@@ -48,8 +55,11 @@ export class TeacherDashboardComponent implements OnInit {
     this.loading = true;
     this.api.getAllClasses().subscribe({
       next: (classes) => {
-        this.classes = (classes ?? [])
-          .filter((item) => item.teacherId === this.teacherId)
+        const all = classes ?? [];
+        const filtered = this.teacherId > 0
+          ? all.filter((item) => item.teacherId === this.teacherId)
+          : all;
+        this.classes = filtered
           .sort((a, b) => new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime());
         this.loading = false;
       },
@@ -59,7 +69,6 @@ export class TeacherDashboardComponent implements OnInit {
 
   normalizedStatus(item: LiveClass): LiveClassStatus {
     if (item.status === 'ONGOING' || item.isLive) return 'ONGOING';
-    if (item.status === 'SCHEDULED') return 'UPCOMING';
     return item.status;
   }
 
@@ -78,7 +87,8 @@ export class TeacherDashboardComponent implements OnInit {
   openInstantModal(): void {
     this.instantModalOpen = true;
     this.instantTitle = '';
-    this.instantSubTopic = '';
+    this.instantSubjectName = '';
+    this.instantTopic = '';
     this.instantDurationMinutes = 60;
     this.instantAllowRecording = true;
   }
@@ -90,7 +100,9 @@ export class TeacherDashboardComponent implements OnInit {
   submitInstantClass(): void {
     const payload: Partial<LiveClass> = {
       teacherId: this.teacherId,
-      title: this.buildTitle(this.instantTitle, this.instantSubTopic),
+      title: this.instantTitle.trim(),
+      subjectName: this.instantSubjectName.trim(),
+      topic: this.instantTopic.trim(),
       durationMinutes: Number(this.instantDurationMinutes) || 60,
       allowRecording: this.instantAllowRecording,
     };
@@ -98,10 +110,14 @@ export class TeacherDashboardComponent implements OnInit {
       alert('Please enter a session title.');
       return;
     }
+    if (!payload.subjectName) {
+      alert('Please enter a subject.');
+      return;
+    }
     this.api.createInstantClass(payload).subscribe({
       next: (created) => {
         this.instantModalOpen = false;
-        this.router.navigate(['/instructor/live-sessions/live-room', created.id]);
+        this.router.navigate(['/live', created.id, 'teacher']);
       },
       error: (err) => {
         alert(this.extractErrorMessage(err, 'Unable to create instant class.'));
@@ -128,14 +144,24 @@ export class TeacherDashboardComponent implements OnInit {
   startClass(item: LiveClass): void {
     this.api.startClass(item.id).subscribe({
       next: (updated) => {
-        this.router.navigate(['/instructor/live-sessions/live-room', updated.id]);
+        this.router.navigate(['/live', updated.id, 'teacher']);
       },
       error: (err) => alert(err?.error?.message || 'Unable to start class.'),
     });
   }
 
   joinClass(item: LiveClass): void {
-    this.router.navigate(['/instructor/live-sessions/live-room', item.id]);
+    const alreadyLive = item.status === 'ONGOING' || !!item.isLive;
+    if (alreadyLive) {
+      this.router.navigate(['/live', item.id, 'teacher']);
+      return;
+    }
+    this.api.startClass(item.id).subscribe({
+      next: (updated) => {
+        this.router.navigate(['/live', updated.id, 'teacher']);
+      },
+      error: (err) => alert(err?.error?.message || 'Unable to start class.'),
+    });
   }
 
   endClass(item: LiveClass): void {
@@ -148,15 +174,6 @@ export class TeacherDashboardComponent implements OnInit {
   logout(): void {
     this.session.clear();
     this.router.navigate(['/home']);
-  }
-
-  private buildTitle(title: string, subTopic: string): string {
-    const main = title.trim();
-    const topic = subTopic.trim();
-    if (!main && !topic) return '';
-    if (!topic) return main;
-    if (!main) return topic;
-    return `${main} - ${topic}`;
   }
 
   private extractErrorMessage(err: any, fallback: string): string {
@@ -178,4 +195,5 @@ export class TeacherDashboardComponent implements OnInit {
     }
     return fallback;
   }
+
 }

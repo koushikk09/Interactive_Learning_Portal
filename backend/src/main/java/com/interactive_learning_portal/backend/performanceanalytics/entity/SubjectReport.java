@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -29,7 +30,11 @@ public class SubjectReport {
     @Column(name = "test_id", nullable = false)
     private Long testId;
 
-    @Column(name = "subject_id", nullable = false)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "subject_id")
+    private ExamSubjects examSubjectMapping;
+
+    @Transient
     private Long subjectId;
 
     // NONE = single type exam (NEET, KCET)
@@ -82,4 +87,29 @@ public class SubjectReport {
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    public Long getSubjectId() {
+        if (subjectId != null) {
+            return subjectId;
+        }
+        if (examSubjectMapping == null || examSubjectMapping.getSubject() == null) {
+            return null;
+        }
+        return examSubjectMapping.getSubject().getId();
+    }
+
+    public void setSubjectId(Long subjectId) {
+        this.subjectId = subjectId;
+    }
+
+    public ExamSubjects getExamSubjectMapping() {
+        return examSubjectMapping;
+    }
+
+    public void setExamSubjectMapping(ExamSubjects examSubjectMapping) {
+        this.examSubjectMapping = examSubjectMapping;
+        if (examSubjectMapping != null && examSubjectMapping.getSubject() != null) {
+            this.subjectId = examSubjectMapping.getSubject().getId();
+        }
+    }
 }

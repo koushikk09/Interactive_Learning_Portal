@@ -16,6 +16,8 @@ import com.interactive_learning_portal.backend.testgeneration.enums.SmeTestStatu
 import com.interactive_learning_portal.backend.testgeneration.enums.Status;
 import com.interactive_learning_portal.backend.testgeneration.enums.TestType;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
+import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
+import com.interactive_learning_portal.backend.coursemanagement.repository.ExamSubjectRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.QuestionOptionRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.SmeTestAuditLogRepository;
@@ -54,6 +56,7 @@ public class SmeTestService {
     private final SmeTestAuditLogRepository auditLogRepository;
     private final SmeExamPatternService patternService;
     private final TestRepository genericTestRepository;
+    private final ExamSubjectRepository examSubjectRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public SmeTestService(SmeTestRepository testRepository,
@@ -62,6 +65,7 @@ public class SmeTestService {
                           SmeTestAuditLogRepository auditLogRepository,
                           SmeExamPatternService patternService,
                           TestRepository genericTestRepository,
+                          ExamSubjectRepository examSubjectRepository,
                           JdbcTemplate jdbcTemplate) {
         this.testRepository = testRepository;
         this.questionRepository = questionRepository;
@@ -69,6 +73,7 @@ public class SmeTestService {
         this.auditLogRepository = auditLogRepository;
         this.patternService = patternService;
         this.genericTestRepository = genericTestRepository;
+        this.examSubjectRepository = examSubjectRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -128,7 +133,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "UPDATE", "Updated test details");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -182,7 +187,7 @@ public class SmeTestService {
     // Output: SmeTestView
     public SmeTestView getTest(Long testId) {
         SmeTest test = resolveActiveTest(testId);
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     // Purpose: Handles the listTests operation for this feature.
@@ -211,8 +216,15 @@ public class SmeTestService {
         }
 
         Map<String, SmeExamPatternResponse> patternCache = new HashMap<>();
-        return results.map(test -> toView(test, patternCache.computeIfAbsent(
-                test.getExamCode(), patternService::getPatternByExamCode)));
+        return results.map(test -> {
+            String cacheKey = test == null ? null : test.getExamCode();
+            SmeExamPatternResponse pattern = patternCache.get(cacheKey);
+            if (pattern == null) {
+                pattern = resolvePatternForView(test);
+                patternCache.put(cacheKey, pattern);
+            }
+            return toView(test, pattern);
+        });
     }
 
     // Purpose: Handles the listStudentVisibleTests operation for this feature.
@@ -396,7 +408,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "REMOVE_QUESTIONS", "Removed " + ids.size() + " questions");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -412,7 +424,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "RESET_QUESTIONS", "Cleared all questions");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -451,7 +463,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "REORDER", "Reordered questions");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
     // Purpose: Handles the validateTest operation for this feature.
     // Inputs: Long testId
@@ -492,7 +504,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "PUBLISH", "Published test schedule");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -510,7 +522,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "RESCHEDULE", "Updated publish schedule");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -527,7 +539,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "UNPUBLISH", "Unpublished test");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -766,6 +778,7 @@ public class SmeTestService {
         genericTest.setCreatedRole("STUDENT");
         genericTest.setCourseId(resolveGenericCourseId(test));
         genericTest.setExamId(test.getExamId());
+        attachGenericTestSubjectMapping(genericTest, test);
         genericTest.setDurationMinutes(test.getDurationMinutes());
 
         List<TestQuestion> copiedQuestions = new ArrayList<>();
@@ -794,6 +807,29 @@ public class SmeTestService {
         genericTest.setTotalMarks(totalMarks);
 
         return genericTestRepository.saveAndFlush(genericTest);
+    }
+
+    // Purpose: Attaches the test subject mapping when the scheduled test belongs to one subject.
+    // Inputs: Test genericTest, SmeTest sourceTest
+    // Output: void
+    private void attachGenericTestSubjectMapping(Test genericTest, SmeTest sourceTest) {
+        if (genericTest == null || sourceTest == null || sourceTest.getExamId() == null || sourceTest.getTestQuestions() == null) {
+            return;
+        }
+
+        Set<Long> subjectIds = sourceTest.getTestQuestions().stream()
+                .map(SmeTestQuestion::getSubjectId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (subjectIds.size() != 1) {
+            return;
+        }
+
+        Long subjectId = subjectIds.iterator().next();
+        ExamSubjects mapping = examSubjectRepository.findByExamIdAndSubjectId(sourceTest.getExamId(), subjectId).orElse(null);
+        if (mapping != null) {
+            genericTest.setExamSubjectMapping(mapping);
+        }
     }
 
     // Purpose: Resolves a valid course id for the generated student-facing generic test.
@@ -1120,6 +1156,38 @@ public class SmeTestService {
             subjects.add(subjectView);
         }
         return subjects;
+    }
+
+    // Purpose: Resolves the exam pattern used for admin list/detail views without letting one
+    // malformed legacy SME test row break the entire admin page.
+    // Inputs: SmeTest test
+    // Output: SmeExamPatternResponse
+    private SmeExamPatternResponse resolvePatternForView(SmeTest test) {
+        if (test == null || test.getExamCode() == null || test.getExamCode().isBlank()) {
+            return buildViewFallbackPattern(test);
+        }
+
+        try {
+            return patternService.getPatternByExamCode(test.getExamCode());
+        } catch (Exception ex) {
+            return buildViewFallbackPattern(test);
+        }
+    }
+
+    // Purpose: Builds a lightweight fallback pattern for admin view rendering when pattern lookup fails.
+    // Inputs: SmeTest test
+    // Output: SmeExamPatternResponse
+    private SmeExamPatternResponse buildViewFallbackPattern(SmeTest test) {
+        SmeExamPatternResponse response = new SmeExamPatternResponse();
+        response.setExamCode(test == null ? null : test.getExamCode());
+        response.setExamName(test == null ? null : test.getExamCode());
+        response.setVersion(
+                test != null && test.getPatternVersion() != null && !test.getPatternVersion().isBlank()
+                        ? test.getPatternVersion()
+                        : "UNKNOWN");
+        response.setDurationMinutes(test == null ? null : test.getDurationMinutes());
+        response.setSubjects(List.of());
+        return response;
     }
 
     // Purpose: Handles the toView operation for this feature.

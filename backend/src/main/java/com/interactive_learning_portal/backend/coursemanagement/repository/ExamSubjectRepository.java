@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ExamSubjectRepository extends JpaRepository<ExamSubjects, Long> {
 
@@ -16,4 +17,6 @@ public interface ExamSubjectRepository extends JpaRepository<ExamSubjects, Long>
     List<Subject> findSubjectsByExamId(@Param("examId") Long examId);
 
     boolean existsByExamIdAndSubjectId(Long examId, Long subjectId);
+
+    Optional<ExamSubjects> findByExamIdAndSubjectId(Long examId, Long subjectId);
 }

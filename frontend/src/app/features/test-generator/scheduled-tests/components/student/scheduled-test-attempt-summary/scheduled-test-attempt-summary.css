@@ -3,43 +3,75 @@
 }
 
 .summary-panel {
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 26px 70px rgba(15, 23, 42, 0.08);
+  background: rgb(255 255 255);
 }
 
-.summary-card {
+.candidate-panel {
+  background: rgb(255 255 255);
+}
+
+.avatar-box {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-radius: 1rem;
-  border: 1px solid rgb(226 232 240);
-  background: linear-gradient(180deg, rgb(255 255 255), rgb(248 250 252));
-  padding: 0.75rem 0.85rem;
-}
-
-.summary-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border: 1px solid rgb(203 213 225);
+  border-radius: 0.6rem;
+  background: rgb(248 250 252);
   color: rgb(100 116 139);
 }
 
-.summary-value {
-  font-size: 1.2rem;
-  font-weight: 700;
+.avatar-icon {
+  width: 1.45rem;
+  height: 1.45rem;
 }
 
-@media (min-width: 1280px) {
-  .summary-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.tiny-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgb(71 85 105);
+}
 
-  .summary-card {
-    min-width: 0;
-    flex-direction: column;
-  }
+.tiny-label-blue {
+  color: rgb(29 78 216);
+}
+
+.candidate-name {
+  margin-top: 0.05rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: rgb(15 23 42);
+}
+
+.test-name {
+  margin-top: 0.1rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: rgb(100 116 139);
+}
+
+.time-row {
+  margin-top: 0.45rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px solid rgb(226 232 240);
+  padding-top: 0.5rem;
+}
+
+.time-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.35rem;
+  background: rgb(59 130 246);
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: white;
 }

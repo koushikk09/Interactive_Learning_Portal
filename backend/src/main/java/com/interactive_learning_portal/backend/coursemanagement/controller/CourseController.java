@@ -1,7 +1,8 @@
 package com.interactive_learning_portal.backend.coursemanagement.controller;
 
+import com.interactive_learning_portal.backend.authnotes.dto.TeacherDTO;
+import com.interactive_learning_portal.backend.authnotes.service.TeacherService;
 import com.interactive_learning_portal.backend.coursemanagement.dto.CourseRequestDTO;
-import com.interactive_learning_portal.backend.coursemanagement.dto.TeacherResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.dto.CourseResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.service.CourseService;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
@@ -14,9 +15,12 @@ import java.util.List;
 public class CourseController {
 
     private final CourseService courseService;
+    private final TeacherService teacherService;
 
-    public CourseController(CourseService courseService) {
+    public CourseController(CourseService courseService,
+                            TeacherService teacherService) {
         this.courseService = courseService;
+        this.teacherService = teacherService;
     }
 
     @PostMapping
@@ -32,9 +36,12 @@ public class CourseController {
         return courseService.updateCourse(id, request);
     }
 
-    @GetMapping("/teachers")
-    public List<TeacherResponseDTO> getAllTeachers() {
-        return courseService.getAllTeachers();
+    // ================= NEW API =================
+    @GetMapping("/subject/{subjectId}/teachers")
+    public List<TeacherDTO> getTeachersBySubject(
+            @PathVariable Long subjectId) {
+
+        return teacherService.getTeachersBySubjectId(subjectId);
     }
 
     @GetMapping("/subjects/{subjectId}")
@@ -46,6 +53,7 @@ public class CourseController {
     public List<CourseResponseDTO> getCoursesByType(@PathVariable Long typeId) {
         return courseService.getCoursesByType(typeId);
     }
+
     @GetMapping("/exams/{examId}/course-types/{courseTypeId}")
     public List<Course> getCoursesByExamAndCourseType(
             @PathVariable Long examId,
@@ -53,21 +61,25 @@ public class CourseController {
 
         return courseService.getCoursesByExamAndCourseType(examId, courseTypeId);
     }
+
     @DeleteMapping("/{id}")
     public String deleteCourse(@PathVariable Long id) {
         courseService.deleteCourse(id);
         return "Course deleted successfully";
     }
+
     @GetMapping("/teacher/{teacherId}")
     public List<CourseResponseDTO> getCoursesByTeacher(
             @PathVariable Long teacherId) {
 
         return courseService.getCoursesByTeacher(teacherId);
     }
+
     @GetMapping("/exam/{examId}")
     public List<CourseResponseDTO> getCoursesByExam(@PathVariable Long examId) {
         return courseService.getCoursesByExam(examId);
     }
+
     @GetMapping("/my-courses/{studentId}")
     public List<CourseResponseDTO> getMyCourses(@PathVariable Long studentId) {
         return courseService.getMyCourses(studentId);

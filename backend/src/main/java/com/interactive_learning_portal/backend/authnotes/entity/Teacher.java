@@ -35,12 +35,12 @@ public class Teacher {
     @Column(columnDefinition="TEXT")
     private String bio;
 
-    @ManyToMany
+    @ManyToMany(fetch=FetchType.EAGER)
     @JoinTable(
             name = "teacher_subjects",
             joinColumns = @JoinColumn(name = "teacher_id"),
             inverseJoinColumns = @JoinColumn(name = "subject_id")
     )
-    private Set<Subject> subjects;
+    private List<Subject> subjects;
 
 }

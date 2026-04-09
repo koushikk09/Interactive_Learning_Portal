@@ -1,28 +1,32 @@
-<section class="summary-panel px-5 py-5">
-  <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-500">
-    Attempt Summary
-  </p>
+<section class="summary-panel overflow-hidden">
+  <div class="candidate-panel border-b border-slate-200 px-4 py-4">
+    <div class="flex items-start gap-3">
+      <div class="avatar-box">
+        <svg viewBox="0 0 24 24" class="avatar-icon" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M20 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="8" r="4" />
+        </svg>
+      </div>
 
-  <div class="summary-grid mt-4 grid gap-2 sm:grid-cols-3">
-    <div class="summary-card">
-      <span class="summary-label">Answered</span>
-      <span class="summary-value text-emerald-600">
-        {{ answeredCount }}
-      </span>
+      <div class="min-w-0 flex-1">
+        <p class="tiny-label">Candidate Name</p>
+        <p class="candidate-name">
+          {{ candidateName || 'Candidate' }}
+        </p>
+        <p class="test-name">
+          {{ testName || 'Scheduled Test' }}
+        </p>
+      </div>
     </div>
 
-    <div class="summary-card">
-      <span class="summary-label">Pending</span>
-      <span class="summary-value text-orange-600">
-        {{ pendingCount }}
-      </span>
-    </div>
+    <div class="time-row">
+      <div>
+        <p class="tiny-label tiny-label-blue">Remaining Time</p>
+      </div>
 
-    <div class="summary-card">
-      <span class="summary-label">Review</span>
-      <span class="summary-value text-violet-600">
-        {{ reviewCount }}
-      </span>
+      <div class="time-pill">
+        {{ remainingTime }}
+      </div>
     </div>
   </div>
 </section>

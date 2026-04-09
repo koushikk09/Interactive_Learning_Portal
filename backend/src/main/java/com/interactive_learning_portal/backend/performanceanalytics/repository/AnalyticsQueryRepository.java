@@ -57,13 +57,14 @@ public class AnalyticsQueryRepository {
     //               difficulty, questionType, isCorrect, marksObtained,
     //               maxMarks, timeSpentSeconds, selectedOptionId
     public List<Object[]> getAnswersWithQuestions(Long attemptId, Long subjectId) {
-        String sql = "SELECT ta.id, ta.question_id, q.subject_id, q.chapter_id, q.topic_id, " +
+        String sql = "SELECT ta.id, ta.question_id, esm.subject_id, q.chapter_id, q.topic_id, " +
                 "q.difficulty, q.question_type, ta.is_correct, ta.marks_obtained, " +
                 "ta.max_marks, COALESCE(ta.time_spent_seconds, 0), ta.selected_option_id " +
                 "FROM TEST_ANSWERS ta " +
                 "JOIN QUESTIONS q ON ta.question_id = q.id " +
+                "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
                 "WHERE ta.attempt_id = :attemptId" +
-                (subjectId != null ? " AND q.subject_id = :subjectId" : "");
+                (subjectId != null ? " AND esm.subject_id = :subjectId" : "");
 
         Query query = entityManager.createNativeQuery(sql);
         query.setParameter("attemptId", attemptId);
@@ -187,10 +188,11 @@ public class AnalyticsQueryRepository {
         String sql = "SELECT sr.attempt_id, ta.test_id, t.title, " +
                 "sr.marks_obtained, sr.max_marks, ta.end_time " +
                 "FROM subject_reports sr " +
+                "JOIN exam_subject_mapping esm ON sr.subject_id = esm.id " +
                 "JOIN TEST_ATTEMPTS ta ON sr.attempt_id = ta.id " +
                 "JOIN TESTS t ON ta.test_id = t.id " +
                 "WHERE sr.student_id = :studentId " +
-                "AND sr.subject_id = :subjectId " +
+                "AND esm.subject_id = :subjectId " +
                 "AND t.course_id = :courseId " +
                 "AND sr.question_type = 'NONE' " +
                 "ORDER BY ta.end_time ASC";

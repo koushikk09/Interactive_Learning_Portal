@@ -8,6 +8,14 @@ export const STUDENT_LIVE_CLASSES_ROUTES: Routes = [
       import('./pages/student-dashboard/student-dashboard.component')
         .then(m => m.StudentDashboardComponent),
   },
+  {
+    path: 'live-room/:id',
+    canActivate: [liveClassesGuard],
+    data: { roles: ['student'] },
+    loadComponent: () =>
+      import('./components/live-room/live-room.component')
+        .then(m => m.LiveRoomComponent),
+  },
 ];
 
 export const TEACHER_LIVE_CLASSES_ROUTES: Routes = [
@@ -28,6 +36,14 @@ export const TEACHER_LIVE_CLASSES_ROUTES: Routes = [
     loadComponent: () =>
       import('./components/schedule-live-class/schedule-live-class.component')
         .then(m => m.ScheduleLiveClassComponent),
+  },
+  {
+    path: 'live-room/:id',
+    canActivate: [liveClassesGuard],
+    data: { roles: ['teacher'] },
+    loadComponent: () =>
+      import('./components/live-room/live-room.component')
+        .then(m => m.LiveRoomComponent),
   },
 ];
 

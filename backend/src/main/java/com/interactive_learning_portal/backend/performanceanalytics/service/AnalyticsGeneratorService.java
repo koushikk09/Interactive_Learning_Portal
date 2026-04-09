@@ -1,6 +1,8 @@
 package com.interactive_learning_portal.backend.performanceanalytics.service;
 
 import com.interactive_learning_portal.backend.performanceanalytics.entity.*;
+import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
+import com.interactive_learning_portal.backend.coursemanagement.repository.ExamSubjectRepository;
 import com.interactive_learning_portal.backend.performanceanalytics.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,6 +27,7 @@ public class AnalyticsGeneratorService {
     private final ChapterReportRepository chapterReportRepository;
     private final StudentStatsRepository studentStatsRepository;
     private final DailyActivityRepository dailyActivityRepository;
+    private final ExamSubjectRepository examSubjectRepository;
 
     @Transactional
     public void generateForAttempt(Long attemptId) {
@@ -79,7 +82,7 @@ public class AnalyticsGeneratorService {
         subjectReportRepository.flush();
         chapterReportRepository.flush();
 
-        subjectReportRepository.saveAll(buildSubjectReports(attemptId, studentId, testId, answers));
+        subjectReportRepository.saveAll(buildSubjectReports(attemptId, studentId, testId, examId, answers));
         chapterReportRepository.saveAll(buildChapterReports(attemptId, studentId, testId, answers));
 
         upsertDailyActivity(studentId, submittedAt.toLocalDate());
@@ -147,7 +150,7 @@ public class AnalyticsGeneratorService {
         return report;
     }
 
-    private List<SubjectReport> buildSubjectReports(Long attemptId, Long studentId, Long testId, List<Object[]> answers) {
+    private List<SubjectReport> buildSubjectReports(Long attemptId, Long studentId, Long testId, Long examId, List<Object[]> answers) {
         Map<Long, SubjectAccumulator> bySubject = new LinkedHashMap<>();
 
         for (Object[] row : answers) {
@@ -159,12 +162,19 @@ public class AnalyticsGeneratorService {
         List<SubjectReport> reports = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
         for (Map.Entry<Long, SubjectAccumulator> entry : bySubject.entrySet()) {
+            ExamSubjects examSubjectMapping = examSubjectRepository
+                    .findByExamIdAndSubjectId(examId, entry.getKey())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Missing exam-subject mapping for exam " + examId + " and subject " + entry.getKey()
+                    ));
+
             SubjectAccumulator acc = entry.getValue();
             SubjectReport report = new SubjectReport();
             report.setAttemptId(attemptId);
             report.setStudentId(studentId);
             report.setTestId(testId);
-            report.setSubjectId(entry.getKey());
+            report.setExamSubjectMapping(examSubjectMapping);
             report.setQuestionType("NONE");
             report.setTotalQuestions(acc.total);
             report.setCorrect(acc.correct);

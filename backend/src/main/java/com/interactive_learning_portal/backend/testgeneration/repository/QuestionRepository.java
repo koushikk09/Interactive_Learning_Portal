@@ -18,68 +18,68 @@ import com.interactive_learning_portal.backend.testgeneration.entity.Question;
  
 @Repository
 public interface QuestionRepository extends JpaRepository<Question, Long> {
- 
-    List<Question> findBySubjectIdAndTopicId(Long subjectId, Long topicId);
- 
-    List<Question> findBySubjectIdAndTopicIdAndChapterId(Long subjectId, Long topicId, Integer chapterId);
+
+    List<Question> findByExamSubjectMapping_Subject_IdAndTopicId(Long subjectId, Long topicId);
+
+    List<Question> findByExamSubjectMapping_Subject_IdAndTopicIdAndChapterId(Long subjectId, Long topicId, Integer chapterId);
 
     List<Question> findByCreatedBy(Long createdBy);
 
-    List<Question> findBySubjectIdIn(Collection<Long> subjectIds);
+    List<Question> findByExamSubjectMapping_Subject_IdIn(Collection<Long> subjectIds);
 
-    List<Question> findByCreatedByAndSubjectIdIn(Long createdBy, Collection<Long> subjectIds);
+    List<Question> findByCreatedByAndExamSubjectMapping_Subject_IdIn(Long createdBy, Collection<Long> subjectIds);
 
-    List<Question> findByCreatedByAndSubjectIdAndTopicId(Long createdBy, Long subjectId, Long topicId);
+    List<Question> findByCreatedByAndExamSubjectMapping_Subject_IdAndTopicId(Long createdBy, Long subjectId, Long topicId);
 
-    List<Question> findByCreatedByAndSubjectIdInAndTopicId(Long createdBy, Collection<Long> subjectIds, Long topicId);
+    List<Question> findByCreatedByAndExamSubjectMapping_Subject_IdInAndTopicId(Long createdBy, Collection<Long> subjectIds, Long topicId);
 
-    List<Question> findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
+    List<Question> findByCreatedByAndExamSubjectMapping_Subject_IdAndTopicIdAndChapterId(
             Long createdBy,
             Long subjectId,
             Long topicId,
             Integer chapterId);
 
-    List<Question> findByCreatedByAndSubjectIdInAndTopicIdAndChapterId(
+    List<Question> findByCreatedByAndExamSubjectMapping_Subject_IdInAndTopicIdAndChapterId(
             Long createdBy,
             Collection<Long> subjectIds,
             Long topicId,
             Integer chapterId);
 
-    org.springframework.data.domain.Page<Question> findByCreatedByAndSubjectIdAndTopicIdAndChapterId(
+    org.springframework.data.domain.Page<Question> findByCreatedByAndExamSubjectMapping_Subject_IdAndTopicIdAndChapterId(
             Long createdBy,
             Long subjectId,
             Long topicId,
             Integer chapterId,
             org.springframework.data.domain.Pageable pageable);
 
-    org.springframework.data.domain.Page<Question> findBySubjectIdAndTopicIdAndChapterId(
+    org.springframework.data.domain.Page<Question> findByExamSubjectMapping_Subject_IdAndTopicIdAndChapterId(
             Long subjectId,
             Long topicId,
             Integer chapterId,
             org.springframework.data.domain.Pageable pageable);
 
-    org.springframework.data.domain.Page<Question> findByCreatedByAndSubjectIdInAndTopicIdAndChapterId(
+    org.springframework.data.domain.Page<Question> findByCreatedByAndExamSubjectMapping_Subject_IdInAndTopicIdAndChapterId(
             Long createdBy,
             Collection<Long> subjectIds,
             Long topicId,
             Integer chapterId,
             org.springframework.data.domain.Pageable pageable);
 
-    List<Question> findBySubjectIdAndTopicIdAndDifficulty(Long subjectId, Long topicId, String difficulty);
+    List<Question> findByExamSubjectMapping_Subject_IdAndTopicIdAndDifficulty(Long subjectId, Long topicId, String difficulty);
  
-    List<Question> findBySubjectIdAndTopicIdAndChapterIdAndDifficulty(
+    List<Question> findByExamSubjectMapping_Subject_IdAndTopicIdAndChapterIdAndDifficulty(
             Long subjectId,
             Long topicId,
             Integer chapterId,
             String difficulty);
  
-    List<Question> findBySubjectIdAndTopicIdAndChapterIdAndQuestionTypeIn(
+    List<Question> findByExamSubjectMapping_Subject_IdAndTopicIdAndChapterIdAndQuestionTypeIn(
             Long subjectId,
             Long topicId,
             Integer chapterId,
             List<String> questionTypes);
  
-    List<Question> findBySubjectIdAndTopicIdAndChapterIdAndDifficultyAndQuestionTypeIn(
+    List<Question> findByExamSubjectMapping_Subject_IdAndTopicIdAndChapterIdAndDifficultyAndQuestionTypeIn(
             Long subjectId,
             Long topicId,
             Integer chapterId,
@@ -99,7 +99,7 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     Optional<Question> findByIdAndCreatedBy(Long id, Long createdBy);
 
-    Optional<Question> findByIdAndCreatedByAndSubjectIdIn(Long id, Long createdBy, Collection<Long> subjectIds);
+    Optional<Question> findByIdAndCreatedByAndExamSubjectMapping_Subject_IdIn(Long id, Long createdBy, Collection<Long> subjectIds);
 
     List<Question> findByIdIn(List<Long> ids);
 

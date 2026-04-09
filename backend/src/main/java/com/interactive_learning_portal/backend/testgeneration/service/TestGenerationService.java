@@ -22,8 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.interactive_learning_portal.backend.coursemanagement.entity.Chapter;
+import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Topic;
+import com.interactive_learning_portal.backend.coursemanagement.repository.ExamSubjectRepository;
 import com.interactive_learning_portal.backend.testgeneration.dto.TestViewResponse;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
@@ -43,15 +45,18 @@ public class TestGenerationService {
     private final TestRepository testRepository;
     private final CatalogService catalogService;
     private final JdbcTemplate jdbcTemplate;
+    private final ExamSubjectRepository examSubjectRepository;
 
     public TestGenerationService(QuestionRepository questionRepository,
             TestRepository testRepository,
             CatalogService catalogService,
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate,
+            ExamSubjectRepository examSubjectRepository) {
         this.questionRepository = questionRepository;
         this.testRepository = testRepository;
         this.catalogService = catalogService;
         this.jdbcTemplate = jdbcTemplate;
+        this.examSubjectRepository = examSubjectRepository;
     }
 
     // Purpose: Handles the createPracticeTest operation for this feature.
@@ -600,7 +605,9 @@ public class TestGenerationService {
         test.setCourseId(questions.isEmpty() || questions.get(0).getCourseId() == null
                 ? 1L
                 : questions.get(0).getCourseId().longValue());
-        test.setExamId(resolveExamId(examId, questions));
+        Long resolvedExamId = resolveExamId(examId, questions);
+        test.setExamId(resolvedExamId);
+        attachTestSubjectMapping(test, resolvedExamId, questions);
         test.setCreatedBy(createdBy != null ? createdBy : 1L);
         test.setCreatedRole(createdRole == null || createdRole.isBlank() ? "STUDENT" : createdRole);
         test.setTotalQuestions(questions.size());
@@ -625,6 +632,31 @@ public class TestGenerationService {
         test.setTestQuestions(testQuestions);
 
         return testRepository.save(test);
+    }
+
+    // Purpose: Attaches the subject mapping to the test when all questions belong to one subject.
+    // Inputs: Test test, Long examId, List<Question> questions
+    // Output: void
+    private void attachTestSubjectMapping(Test test, Long examId, List<Question> questions) {
+        if (test == null || examId == null || questions == null || questions.isEmpty()) {
+            return;
+        }
+
+        Set<Long> subjectIds = questions.stream()
+                .map(Question::getSubjectId)
+                .filter(Objects::nonNull)
+                .map(Integer::longValue)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (subjectIds.size() != 1) {
+            return;
+        }
+
+        Long subjectId = subjectIds.iterator().next();
+        ExamSubjects mapping = examSubjectRepository.findByExamIdAndSubjectId(examId, subjectId).orElse(null);
+        if (mapping != null) {
+            test.setExamSubjectMapping(mapping);
+        }
     }
 
     // Purpose: Handles the toQuestionView operation for this feature.
@@ -959,12 +991,7 @@ public class TestGenerationService {
         }
         if (subjectIds.size() == 1) {
             Long subjectId = subjectIds.iterator().next();
-            String subjectName = jdbcTemplate.query(
-                    "SELECT name FROM subjects WHERE id = ?",
-                    rs -> rs.next() ? rs.getString("name") : null,
-                    subjectId
-            );
-            validateExamConstraints(examId, subjectName, questionCount, durationMinutes);
+            validateExamConstraints(examId, subjectId, questionCount, durationMinutes);
             return;
         }
 
@@ -994,6 +1021,48 @@ public class TestGenerationService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "questionCount must be <= " + totalSubjectMaxQuestions + " for selected subjects in exam " + examId
+            );
+        }
+    }
+
+    // Purpose: Handles the validateExamConstraints operation for this feature.
+    // Inputs: Long examId, Long subjectId, Integer questionCount, Integer durationMinutes
+    // Output: void
+    private void validateExamConstraints(Long examId,
+                                         Long subjectId,
+                                         Integer questionCount,
+                                         Integer durationMinutes) {
+        if (examId == null || subjectId == null) {
+            return;
+        }
+
+        String subjectName = subjectNameById(subjectId);
+        String subjectLabel = (subjectName == null || subjectName.isBlank())
+                ? "subjectId " + subjectId
+                : subjectName;
+
+        Integer maxQuestions = jdbcTemplate.query(
+                "SELECT max_questions FROM exam_subject_limits WHERE exam_id = ? AND subject_id = ?",
+                rs -> rs.next() ? rs.getInt("max_questions") : null,
+                examId,
+                subjectId
+        );
+        if (maxQuestions != null && maxQuestions > 0 && questionCount != null && questionCount > maxQuestions) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "questionCount must be <= " + maxQuestions + " for " + subjectLabel + " in exam " + examId
+            );
+        }
+
+        Integer examDuration = jdbcTemplate.query(
+                "SELECT duration_minutes FROM exam_patterns WHERE exam_id = ? ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getInt("duration_minutes") : null,
+                examId
+        );
+        if (durationMinutes != null && examDuration != null && examDuration > 0 && durationMinutes > examDuration) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "durationMinutes must be <= exam duration " + examDuration + " for exam " + examId
             );
         }
     }
@@ -1206,19 +1275,21 @@ public class TestGenerationService {
                                                 List<QuestionType> questionTypes,
                                                 Long createdBy) {
         Set<String> questionTypeNames = new LinkedHashSet<>(expandQuestionTypeFilters(questionTypes));
-        StringBuilder sql = new StringBuilder("SELECT id FROM questions WHERE 1=1");
+        StringBuilder sql = new StringBuilder("SELECT q.id FROM questions q ");
+        sql.append("JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id ");
+        sql.append("WHERE 1=1");
         List<Object> params = new ArrayList<>();
 
         if (createdBy != null) {
-            sql.append(" AND created_by = ?");
+            sql.append(" AND q.created_by = ?");
             params.add(createdBy);
         }
-        appendInClause(sql, params, "subject_id", subjectIds);
-        appendInClause(sql, params, "topic_id", topicIds);
-        appendInClause(sql, params, "chapter_id", chapterIds);
-        appendStringInClause(sql, params, "difficulty", difficulties);
-        appendStringInClause(sql, params, "question_type", questionTypeNames);
-        sql.append(" ORDER BY id");
+        appendInClause(sql, params, "esm.subject_id", subjectIds);
+        appendInClause(sql, params, "q.topic_id", topicIds);
+        appendInClause(sql, params, "q.chapter_id", chapterIds);
+        appendStringInClause(sql, params, "q.difficulty", difficulties);
+        appendStringInClause(sql, params, "q.question_type", questionTypeNames);
+        sql.append(" ORDER BY q.id");
 
         return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> rs.getLong("id"), params.toArray());
     }
