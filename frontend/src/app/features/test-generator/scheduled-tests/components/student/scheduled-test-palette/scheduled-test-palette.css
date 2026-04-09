@@ -3,45 +3,69 @@
 }
 
 .palette-shell {
-  display: block;
+  background: rgb(255 255 255);
 }
 
 .legend-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-
-.palette-scroll {
-  overflow: visible;
+  gap: 0.3rem;
+  border-bottom: 1px solid rgb(226 232 240);
+  padding: 0.5rem;
 }
 
 .legend-row {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  border-radius: 0.85rem;
-  border: 1px solid rgb(226 232 240);
-  background: rgb(248 250 252);
-  padding: 0.45rem 0.55rem;
+  min-height: 1.9rem;
+  border-radius: 0.5rem;
 }
 
 .legend-pill {
   display: inline-flex;
   min-width: 1.65rem;
   justify-content: center;
-  border-radius: 9999px;
-  padding: 0.18rem 0.32rem;
-  font-size: 0.58rem;
+  border-radius: 0.35rem;
+  padding: 0.18rem 0.35rem;
+  font-size: 0.62rem;
   font-weight: 700;
+}
+
+.legend-pill-gray {
+  background: rgb(241 245 249);
+  color: rgb(100 116 139);
+}
+
+.legend-pill-red {
+  background: rgb(254 226 226);
+  color: rgb(220 38 38);
+}
+
+.legend-pill-green {
+  background: rgb(220 252 231);
+  color: rgb(22 163 74);
+}
+
+.legend-pill-purple {
+  background: rgb(237 233 254);
+  color: rgb(126 34 206);
+}
+
+.legend-pill-violet {
+  background: rgb(224 231 255);
+  color: rgb(67 56 202);
 }
 
 .legend-label {
   flex: 1;
   font-size: 0.68rem;
-  line-height: 1.2;
+  line-height: 1.15;
   font-weight: 600;
   color: rgb(51 65 85);
+}
+
+.legend-row-wide {
+  padding-right: 0.25rem;
 }
 
 .legend-count {
@@ -50,80 +74,33 @@
   color: rgb(15 23 42);
 }
 
-.subject-block {
-  border-top: 1px solid rgb(226 232 240);
-  padding-top: 0.55rem;
+.palette-header {
+  background: rgb(37 99 235);
+  padding: 0.42rem 0.55rem;
 }
 
-.subject-block + .subject-block {
-  margin-top: 0.55rem;
-}
-
-.subject-block-active .subject-title {
-  color: rgb(2 132 199);
-}
-
-.subject-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.45rem;
-}
-
-.subject-title {
-  min-width: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: rgb(15 23 42);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.section-title {
-  margin-top: 0.1rem;
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+.palette-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: rgb(2 132 199);
-}
-
-.subject-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.65rem;
-  border-radius: 9999px;
-  background: rgb(241 245 249);
-  padding: 0.12rem 0.36rem;
-  font-size: 0.64rem;
-  font-weight: 700;
-  color: rgb(71 85 105);
+  color: white;
 }
 
 .question-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.32rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.5rem;
 }
 
-@media (max-width: 1279px) {
-  .legend-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
+@media (min-width: 640px) {
   .question-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 768px) {
-  .legend-grid {
-    grid-template-columns: 1fr;
-  }
-
+@media (min-width: 1280px) {
   .question-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

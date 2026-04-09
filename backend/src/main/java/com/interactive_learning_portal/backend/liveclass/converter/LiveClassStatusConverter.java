@@ -14,7 +14,6 @@ public class LiveClassStatusConverter implements AttributeConverter<LiveClassSta
         }
 
         return switch (status) {
-            case SCHEDULED -> "UPCOMING";
             case UPCOMING -> "UPCOMING";
             case ONGOING -> "ONGOING";
             case COMPLETED -> "COMPLETED";

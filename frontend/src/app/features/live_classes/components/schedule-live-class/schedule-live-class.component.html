@@ -12,11 +12,11 @@
     <div class="date-time">
       <div>
         <label>Course ID</label>
-        <input [(ngModel)]="courseId" type="number" min="1" placeholder="Required" />
+        <input [(ngModel)]="courseId" type="number" min="1" placeholder="Required" [readonly]="courseIdLocked" />
       </div>
       <div>
         <label>Subject ID</label>
-        <input [(ngModel)]="subjectId" type="number" min="1" placeholder="Required" />
+        <input [(ngModel)]="subjectId" type="number" min="1" placeholder="Required" [readonly]="subjectIdLocked" />
       </div>
     </div>
 

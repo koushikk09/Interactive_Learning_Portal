@@ -116,6 +116,8 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   private zegoConfig?: ZegoConfigResponse;
   private zegoConfigPromise?: Promise<ZegoConfigResponse>;
   private zegoLoggedIn = false;
+  private zegoLoginPromise?: Promise<void>;
+  private lastZegoError = '';
   private zegoCameraStreamId = '';
   private zegoScreenStreamId = '';
   private zegoRemoteStreamIds = new Set<string>();
@@ -124,9 +126,14 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   private socketId = '';
   private teacherSocketId = '';
   private pendingChat = new Map<string, PendingChatItem>();
+  private pendingSignals: Array<{ event: string; payload: any }> = [];
   private currentUserId = 0;
   private socketUrl = '';
   private autoJoinSent = false;
+  private autoBroadcastTriggered = false;
+  private broadcastInFlight = false;
+  private socketReconnectAttempts = 0;
+  private socketReconnectHandle?: number;
   private liveClockHandle?: number;
   private zegoCatchUpHandle?: number;
   private zegoCatchUpAttempts = 0;
@@ -149,17 +156,43 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
 
     this.classId = Number(this.route.snapshot.paramMap.get('id') || 0);
-    this.isTeacher = user?.role === 'teacher';
+    const routeRole = (this.route.snapshot.paramMap.get('role') || '').trim().toLowerCase();
+    this.isTeacher = routeRole === 'teacher' || routeRole === 'instructor' || user?.role === 'teacher';
     this.displayName = user.userName;
+    if (!this.displayName || !this.displayName.trim()) {
+      this.displayName = this.isTeacher ? 'Teacher' : 'Student';
+    }
     this.currentUserId = user.userId;
+    if (!this.currentUserId || this.currentUserId <= 0) {
+      const fallbackId = this.isTeacher
+        ? Number(sessionStorage.getItem('teacherId') || sessionStorage.getItem('userId') || 0)
+        : Number(sessionStorage.getItem('studentId') || sessionStorage.getItem('userId') || 0);
+      if (Number.isFinite(fallbackId) && fallbackId > 0) {
+        this.currentUserId = fallbackId;
+      }
+    }
+
+    if (!this.currentUserId || this.currentUserId <= 0 || !this.displayName.trim()) {
+      this.resolveIdentityFromProfile();
+    }
 
     this.api.getClassById(this.classId).subscribe({
       next: (cls) => {
-        this.liveClass = cls;
-        this.roomId = cls.meetingLink || `class-${cls.id}`;
-        const isLive = cls.status === 'ONGOING' || !!cls.isLive;
-        this.sessionPhase = isLive ? 'LIVE' : 'LOBBY';
+      this.liveClass = cls;
+      this.roomId = cls.meetingLink || `class-${cls.id}`;
+      if (this.isBrowser) {
+        console.info('[LiveRoom][ZEGO] class meta', {
+          classId: cls.id,
+          meetingLink: cls.meetingLink,
+          resolvedRoomId: this.roomId,
+          status: cls.status,
+          teacherId: cls.teacherId,
+        });
+      }
+      const isLive = cls.status === 'ONGOING' || !!cls.isLive;
+      this.sessionPhase = isLive ? 'LIVE' : 'LOBBY';
         this.loadingRoom = false;
+        this.autoBroadcastTriggered = false;
         if (this.isBrowser) {
           console.info('[LiveRoom] class loaded', {
             classId: this.classId,
@@ -196,6 +229,10 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     if (this.liveClockHandle) {
       clearInterval(this.liveClockHandle);
       this.liveClockHandle = undefined;
+    }
+    if (this.socketReconnectHandle) {
+      clearTimeout(this.socketReconnectHandle);
+      this.socketReconnectHandle = undefined;
     }
     this.stopZegoCatchUpPolling();
     void this.leaveZegoRoom();
@@ -240,13 +277,22 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       this.api.studentJoinClass(this.classId, this.currentUserId).subscribe();
     }
     this.primePlayback();
-    void this.joinZegoRoom();
+    void this.ensureZegoLogin();
   }
 
   async startBroadcast(): Promise<void> {
-    if (!this.isTeacher || !this.joined) return;
+    if (!this.isTeacher || this.broadcastInFlight) return;
+    this.broadcastInFlight = true;
     try {
-      await this.joinZegoRoom();
+      console.info('[LiveRoom] startBroadcast begin', {
+        classId: this.classId,
+        roomId: this.roomId,
+        userId: this.currentUserId,
+      });
+      await this.ensureSocketConnected();
+      await this.ensureJoined();
+      await this.ensureDevicePermissions();
+      await this.ensureZegoLogin();
       await this.ensureLocalMedia();
       await this.startZegoPublishing();
       const updated = await firstValueFrom(this.api.startClass(this.classId));
@@ -255,9 +301,16 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       this.sessionPhase = 'LIVE';
       this.liveStartedAt = Date.now();
       this.sendSignal('start-broadcast', { roomId: this.roomId });
+      console.info('[LiveRoom] broadcast started', {
+        classId: this.classId,
+        roomId: this.roomId,
+      });
     } catch (err: any) {
       const msg = err?.error?.message || err?.message;
       this.roomError = msg || 'Unable to start live broadcast.';
+      console.error('[LiveRoom] startBroadcast failed', err);
+    } finally {
+      this.broadcastInFlight = false;
     }
   }
 
@@ -358,6 +411,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     }
 
     try {
+      await this.ensureZegoLogin();
       await this.ensureLocalMedia();
       const cameraStream = this.localStream as any;
       if (!cameraStream) return;
@@ -391,8 +445,9 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       this.screenSharing = true;
       this.cameraOn = true;
       this.scheduleStageSync();
-    } catch {
-      this.roomError = 'Screen sharing was cancelled.';
+    } catch (err: any) {
+      const msg = err?.error?.message || err?.message;
+      this.roomError = msg || 'Screen sharing was cancelled or blocked.';
       this.screenSharing = false;
       this.zegoScreenStreamId = '';
     }
@@ -405,6 +460,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.recordingStarted = Date.now();
 
     try {
+      await this.ensureZegoLogin();
       await this.ensureLocalMedia();
       this.syncStageViews();
       await this.syncStageRenderFrame();
@@ -475,8 +531,9 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       this.recorder.start(1000);
       this.recording = true;
       this.recordingStatus = 'Recording started...';
-    } catch {
-      this.recordingStatus = 'Unable to start recording.';
+    } catch (err: any) {
+      const msg = err?.error?.message || err?.message;
+      this.recordingStatus = msg || 'Unable to start recording.';
       this.recording = false;
       this.recorder = undefined;
       this.recordingStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
@@ -666,6 +723,12 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
 
     this.socket.onopen = () => {
       this.roomError = '';
+      this.socketReconnectAttempts = 0;
+      if (this.socketReconnectHandle) {
+        clearTimeout(this.socketReconnectHandle);
+        this.socketReconnectHandle = undefined;
+      }
+      this.flushPendingSignals();
       this.tryAutoJoinRoom();
     };
 
@@ -675,6 +738,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         this.joined = false;
         this.sessionPhase = 'LOBBY';
         this.autoJoinSent = false;
+        this.scheduleSocketReconnect();
         this.cdr.detectChanges();
       });
     };
@@ -684,6 +748,8 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         if (this.sessionPhase !== 'ENDED') {
           this.joined = false;
           this.sessionPhase = 'LOBBY';
+          this.roomError = 'Connection lost. Reconnecting...';
+          this.scheduleSocketReconnect();
         }
         this.autoJoinSent = false;
         this.cdr.detectChanges();
@@ -717,6 +783,12 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
             this.socketId = payload?.socketId || this.socketId;
             this.joined = true;
             this.sessionPhase = payload?.broadcastStarted ? 'LIVE' : 'LOBBY';
+            if (this.isTeacher && !this.autoBroadcastTriggered) {
+              this.autoBroadcastTriggered = true;
+              void this.startBroadcast();
+            } else {
+              this.maybeAutoStartBroadcast();
+            }
             break;
           }
           case 'broadcast-status': {
@@ -769,6 +841,21 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     };
   }
 
+  private scheduleSocketReconnect(): void {
+    if (!this.isBrowser || this.sessionPhase === 'ENDED') {
+      return;
+    }
+    if (this.socketReconnectHandle) {
+      return;
+    }
+    this.socketReconnectAttempts += 1;
+    const delay = Math.min(3000, 500 + this.socketReconnectAttempts * 500);
+    this.socketReconnectHandle = window.setTimeout(() => {
+      this.socketReconnectHandle = undefined;
+      this.connectSocket();
+    }, delay);
+  }
+
   private getBackendSocketUrl(): string {
     return `${environment.apiUrl.replace(/^http/, 'ws')}/ws/live-classes`;
   }
@@ -782,9 +869,25 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   }
   private sendSignal(event: string, payload: any): void {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      this.pendingSignals.push({ event, payload });
       return;
     }
     this.socket.send(JSON.stringify({ event, payload }));
+  }
+
+  private flushPendingSignals(): void {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    const queue = [...this.pendingSignals];
+    this.pendingSignals = [];
+    for (const item of queue) {
+      try {
+        this.socket.send(JSON.stringify({ event: item.event, payload: item.payload }));
+      } catch {
+        this.pendingSignals.push(item);
+      }
+    }
   }
 
   private tryAutoJoinRoom(): void {
@@ -799,13 +902,52 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.joinRoom();
   }
 
+  private maybeAutoStartBroadcast(): void {
+    if (!this.isTeacher || this.autoBroadcastTriggered || !this.joined) {
+      return;
+    }
+    if (!this.liveClass || this.liveClass.status !== 'ONGOING') {
+      return;
+    }
+    if (this.sessionPhase === 'LIVE') {
+      return;
+    }
+
+    this.autoBroadcastTriggered = true;
+    void this.startBroadcast();
+  }
+
   private async joinZegoRoom(): Promise<void> {
     try {
       if (!this.liveClass || !this.isBrowser || this.zegoLoggedIn) {
         return;
       }
+      this.lastZegoError = '';
+
+      if (!this.roomId || !this.roomId.trim()) {
+        this.roomId = this.liveClass?.meetingLink || `class-${this.classId}`;
+      }
+      if (!this.roomId || !this.roomId.trim()) {
+        throw new Error('Room ID is missing for ZEGOCLOUD login.');
+      }
+      if (!this.currentUserId || this.currentUserId <= 0) {
+        throw new Error('Invalid user ID for ZEGOCLOUD login.');
+      }
+
+      const baseConfig = await this.ensureZegoConfig();
+      console.info('[LiveRoom][ZEGO] config', {
+        appId: baseConfig.appId,
+        serverUrl: baseConfig.serverUrl,
+        roomId: this.roomId,
+        userId: this.currentUserId,
+      });
 
       const engine = await this.ensureZegoEngine();
+      try {
+        await engine.logoutRoom?.(this.roomId);
+      } catch {
+        // ignore logout errors
+      }
       console.info('[LiveRoom][ZEGO] requesting token', {
         roomId: this.roomId,
         userId: this.currentUserId,
@@ -821,6 +963,16 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
           effectiveTimeInSeconds: 3600,
         }),
       );
+      console.info('[LiveRoom][ZEGO] token received', {
+        roomId: this.roomId,
+        userId: this.currentUserId,
+        role: this.isTeacher ? 'teacher' : 'student',
+        tokenLength: tokenResponse?.token?.length ?? 0,
+        tokenPrefix: tokenResponse?.token ? tokenResponse.token.slice(0, 6) : 'none',
+      });
+      if (!tokenResponse?.token) {
+        throw new Error('ZEGOCLOUD token is empty or missing.');
+      }
 
       const user = {
         userID: String(this.currentUserId),
@@ -918,9 +1070,30 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         }
       });
 
-      const loginResult = await engine.loginRoom(this.roomId, tokenResponse.token, user, config);
+      console.info('[LiveRoom][ZEGO] loginRoom start', {
+        roomId: this.roomId,
+        userId: user.userID,
+        tokenLength: tokenResponse.token.length,
+      });
+      let loginResult: any;
+      try {
+        loginResult = await this.withTimeout(
+          engine.loginRoom(this.roomId, tokenResponse.token, user, config),
+          10000,
+          'ZEGOCLOUD login timed out.',
+        );
+      } catch (err) {
+        console.error('[LiveRoom][ZEGO] loginRoom failed', err);
+        throw err;
+      }
       const loginError = typeof loginResult?.errorCode === 'number' ? loginResult.errorCode : 0;
       if (loginError !== 0) {
+        console.error('[LiveRoom][ZEGO] loginRoom error', {
+          errorCode: loginError,
+          result: loginResult,
+          roomId: this.roomId,
+          userId: user.userID,
+        });
         throw new Error(`ZEGO login failed (${loginError})`);
       }
       this.zegoLoggedIn = true;
@@ -930,21 +1103,15 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         isTeacher: this.isTeacher,
       });
       await this.catchUpZegoRoomStreams();
-
-      if (this.isTeacher) {
-        await this.ensureLocalMedia();
-        if (this.liveClass?.status === 'ONGOING' && !this.zegoCameraStreamId) {
-          await this.startZegoPublishing();
-          this.liveStartedAt = Date.now();
-          this.sendSignal('start-broadcast', { roomId: this.roomId });
-        }
-      } else if (!this.remoteCameraStream && !this.remoteScreenStream) {
+      if (!this.isTeacher && !this.remoteCameraStream && !this.remoteScreenStream) {
         this.startZegoCatchUpPolling();
       }
     } catch (err: any) {
-      this.autoJoinSent = false;
-      this.joined = false;
-      this.roomError = err?.error?.message || err?.message || 'Unable to connect to ZEGOCLOUD.';
+      if (!this.zegoLoggedIn) {
+        this.lastZegoError = err?.error?.message || err?.message || 'Unable to connect to ZEGOCLOUD.';
+        this.roomError = this.lastZegoError;
+      }
+      throw err;
     }
   }
 
@@ -992,8 +1159,14 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   }
 
   private async startZegoPublishing(): Promise<void> {
-    if (!this.isTeacher || !this.zegoLoggedIn || !this.localStream) {
+    if (!this.isTeacher) {
       return;
+    }
+    if (!this.zegoLoggedIn) {
+      throw new Error('ZEGOCLOUD login is not completed yet.');
+    }
+    if (!this.localStream) {
+      throw new Error('Camera stream is not ready yet.');
     }
 
     this.zegoCameraStreamId = `liveclass-${this.classId}-${this.currentUserId}-camera`;
@@ -1145,16 +1318,141 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     const localStream = await engine.createZegoStream();
     this.localStream = localStream;
 
-    if (typeof localStream.startCaptureCameraAndMicrophone === 'function') {
-      const captureResult = await localStream.startCaptureCameraAndMicrophone();
-      if (typeof captureResult?.errorCode === 'number' && captureResult.errorCode !== 0) {
-        throw new Error(captureResult.extendedData || 'Unable to access camera and microphone.');
+    try {
+      const devices = await this.getPreferredDevices();
+      const cameraOptions = devices.videoInputId ? { input: devices.videoInputId } : undefined;
+      const micOptions = devices.audioInputId ? { input: devices.audioInputId } : undefined;
+      if (!devices.videoInputId) {
+        throw new Error('No camera device found.');
       }
+      if (!devices.audioInputId) {
+        throw new Error('No microphone device found.');
+      }
+      if (typeof localStream.startCaptureCameraAndMicrophone === 'function') {
+        const captureResult = await localStream.startCaptureCameraAndMicrophone(cameraOptions, micOptions);
+        if (typeof captureResult?.errorCode === 'number' && captureResult.errorCode !== 0) {
+          throw new Error(captureResult.extendedData || 'Unable to access camera and microphone.');
+        }
+      } else if (typeof localStream.startCaptureCamera === 'function') {
+        const captureResult = await localStream.startCaptureCamera(cameraOptions);
+        if (typeof captureResult?.errorCode === 'number' && captureResult.errorCode !== 0) {
+          throw new Error(captureResult.extendedData || 'Unable to access camera.');
+        }
+      } else {
+        throw new Error('ZEGOCLOUD camera capture is not available in this browser.');
+      }
+    } catch (err: any) {
+      const msg = err?.error?.message || err?.message;
+      this.roomError = msg || 'Camera or microphone permission denied. Please allow access and refresh.';
+      throw err;
     }
 
     this.micOn = true;
     this.cameraOn = true;
     this.attachTeacherPreview();
+  }
+
+  private async getPreferredDevices(): Promise<{ videoInputId?: string; audioInputId?: string }> {
+    if (!this.isBrowser || !navigator.mediaDevices?.enumerateDevices) {
+      return {};
+    }
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const video = devices.find((d) => d.kind === 'videoinput');
+    const audio = devices.find((d) => d.kind === 'audioinput');
+    return {
+      videoInputId: video?.deviceId,
+      audioInputId: audio?.deviceId,
+    };
+  }
+
+  private async ensureDevicePermissions(): Promise<void> {
+    if (!this.isBrowser) {
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Media permissions are not supported in this browser.');
+    }
+    try {
+      const devices = navigator.mediaDevices.enumerateDevices ? await navigator.mediaDevices.enumerateDevices() : [];
+      const hasVideo = devices.some((d) => d.kind === 'videoinput');
+      const hasAudio = devices.some((d) => d.kind === 'audioinput');
+      if (devices.length > 0 && !hasVideo) {
+        throw new Error('No camera device found.');
+      }
+      if (devices.length > 0 && !hasAudio) {
+        throw new Error('No microphone device found.');
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+    } catch (err: any) {
+      const msg = err?.name === 'NotAllowedError'
+        ? 'Camera or microphone permission denied. Please allow access and refresh.'
+        : err?.message;
+      throw new Error(msg || 'Unable to access camera or microphone.');
+    }
+  }
+
+  private async withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+    let timeoutHandle: number | undefined;
+    const timeoutPromise = new Promise<T>((_, reject) => {
+      timeoutHandle = window.setTimeout(() => reject(new Error(message)), timeoutMs);
+    });
+    try {
+      return await Promise.race([promise, timeoutPromise]);
+    } finally {
+      if (timeoutHandle) {
+        clearTimeout(timeoutHandle);
+      }
+    }
+  }
+
+  private async ensureZegoLogin(): Promise<void> {
+    if (this.zegoLoggedIn) {
+      return;
+    }
+    if (!this.zegoLoginPromise) {
+      this.zegoLoginPromise = this.joinZegoRoom()
+        .finally(() => {
+          this.zegoLoginPromise = undefined;
+        });
+    }
+    await this.withTimeout(this.zegoLoginPromise, 12000, this.lastZegoError || 'ZEGOCLOUD login timed out.');
+    if (!this.zegoLoggedIn) {
+      throw new Error(this.lastZegoError || 'ZEGOCLOUD login did not complete.');
+    }
+  }
+
+  private async ensureSocketConnected(timeoutMs = 6000): Promise<void> {
+    if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+      return;
+    }
+    if (!this.socket || this.socket.readyState === WebSocket.CLOSED) {
+      this.connectSocket();
+    }
+    const start = Date.now();
+    while (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      if (Date.now() - start > timeoutMs) {
+        throw new Error('Unable to connect signaling websocket.');
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, 200));
+    }
+  }
+
+  private async ensureJoined(timeoutMs = 6000): Promise<void> {
+    if (this.joined) {
+      return;
+    }
+    await this.ensureSocketConnected();
+    if (!this.autoJoinSent) {
+      this.joinRoom();
+    }
+    const start = Date.now();
+    while (!this.joined) {
+      if (Date.now() - start > timeoutMs) {
+        throw new Error('Unable to join the live room.');
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, 200));
+    }
   }
 
   private attachTeacherPreview(): void {
@@ -1860,6 +2158,28 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     } catch {
       // ignore
     }
+  }
+
+  private resolveIdentityFromProfile(): void {
+    this.api.getCurrentProfile().subscribe({
+      next: (profile) => {
+        if (!profile) return;
+        const role = (profile.role || '').toLowerCase();
+        if (!this.displayName || !this.displayName.trim()) {
+          this.displayName = profile.fullName || (this.isTeacher ? 'Teacher' : 'Student');
+        }
+        const resolvedId = profile.id
+          || (role === 'teacher' ? profile.teacherId : null)
+          || (role === 'student' ? profile.studentId : null);
+        if (resolvedId && resolvedId > 0) {
+          this.currentUserId = resolvedId;
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        // keep session storage fallback
+      },
+    });
   }
 }
 

@@ -70,23 +70,23 @@ export class ScheduledTestPaletteComponent {
 
   buttonClasses(item: ScheduledPaletteItem): string {
     const base =
-      'flex h-8 w-8 items-center justify-center rounded-lg border text-[11px] font-semibold transition';
+      'flex h-9 w-9 items-center justify-center rounded-sm border text-[0.72rem] font-semibold transition';
 
     if (item.active) {
-      return `${base} border-slate-900 bg-slate-900 text-white shadow-md`;
+      return `${base} border-red-500 bg-red-500 text-white`;
     }
 
     switch (item.status) {
       case 'answered':
-        return `${base} border-emerald-400 bg-emerald-100 text-emerald-700`;
+        return `${base} border-emerald-500 bg-emerald-500 text-white`;
       case 'markedReview':
-        return `${base} border-violet-400 bg-violet-100 text-violet-700`;
+        return `${base} border-violet-500 bg-violet-500 text-white`;
       case 'answeredMarked':
-        return `${base} border-sky-500 bg-sky-100 text-sky-700`;
+        return `${base} border-violet-600 bg-violet-100 text-violet-700`;
       case 'notAnswered':
-        return `${base} border-orange-300 bg-orange-50 text-orange-700`;
+        return `${base} border-red-400 bg-red-100 text-red-600`;
       default:
-        return `${base} border-slate-200 bg-slate-100 text-slate-500`;
+        return `${base} border-slate-200 bg-white text-slate-700`;
     }
   }
 }

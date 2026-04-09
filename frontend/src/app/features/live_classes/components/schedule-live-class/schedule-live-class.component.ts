@@ -26,6 +26,8 @@ export class ScheduleLiveClassComponent implements OnInit {
   allowRecording = false;
   teacherId = 0;
   error = '';
+  courseIdLocked = false;
+  subjectIdLocked = false;
 
   constructor(
     private readonly api: ApiService,
@@ -41,12 +43,29 @@ export class ScheduleLiveClassComponent implements OnInit {
       return;
     }
     this.teacherId = user.userId;
+    if (!this.teacherId || this.teacherId <= 0) {
+      const fallbackId = Number(sessionStorage.getItem('teacherId') || sessionStorage.getItem('userId') || 0);
+      if (Number.isFinite(fallbackId) && fallbackId > 0) {
+        this.teacherId = fallbackId;
+      }
+    }
 
     const idParam = Number(this.route.snapshot.paramMap.get('id') || 0);
     if (idParam > 0) {
       this.editingId = idParam;
       const existing = await firstValueFrom(this.api.getClassById(idParam));
       this.applyExistingClass(existing);
+    } else {
+      const prefilledCourseId = this.normalizeRequiredId(this.route.snapshot.queryParamMap.get('courseId'));
+      const prefilledSubjectId = this.normalizeRequiredId(this.route.snapshot.queryParamMap.get('subjectId'));
+      if (prefilledCourseId !== null) {
+        this.courseId = prefilledCourseId;
+        this.courseIdLocked = true;
+      }
+      if (prefilledSubjectId !== null) {
+        this.subjectId = prefilledSubjectId;
+        this.subjectIdLocked = true;
+      }
     }
   }
 

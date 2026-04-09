@@ -22,8 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.interactive_learning_portal.backend.coursemanagement.entity.Chapter;
+import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Topic;
+import com.interactive_learning_portal.backend.coursemanagement.repository.ExamSubjectRepository;
 import com.interactive_learning_portal.backend.testgeneration.dto.TestViewResponse;
 import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
@@ -43,15 +45,18 @@ public class TestGenerationService {
     private final TestRepository testRepository;
     private final CatalogService catalogService;
     private final JdbcTemplate jdbcTemplate;
+    private final ExamSubjectRepository examSubjectRepository;
 
     public TestGenerationService(QuestionRepository questionRepository,
             TestRepository testRepository,
             CatalogService catalogService,
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate,
+            ExamSubjectRepository examSubjectRepository) {
         this.questionRepository = questionRepository;
         this.testRepository = testRepository;
         this.catalogService = catalogService;
         this.jdbcTemplate = jdbcTemplate;
+        this.examSubjectRepository = examSubjectRepository;
     }
 
     // Purpose: Handles the createPracticeTest operation for this feature.
@@ -600,7 +605,9 @@ public class TestGenerationService {
         test.setCourseId(questions.isEmpty() || questions.get(0).getCourseId() == null
                 ? 1L
                 : questions.get(0).getCourseId().longValue());
-        test.setExamId(resolveExamId(examId, questions));
+        Long resolvedExamId = resolveExamId(examId, questions);
+        test.setExamId(resolvedExamId);
+        attachTestSubjectMapping(test, resolvedExamId, questions);
         test.setCreatedBy(createdBy != null ? createdBy : 1L);
         test.setCreatedRole(createdRole == null || createdRole.isBlank() ? "STUDENT" : createdRole);
         test.setTotalQuestions(questions.size());
@@ -625,6 +632,31 @@ public class TestGenerationService {
         test.setTestQuestions(testQuestions);
 
         return testRepository.save(test);
+    }
+
+    // Purpose: Attaches the subject mapping to the test when all questions belong to one subject.
+    // Inputs: Test test, Long examId, List<Question> questions
+    // Output: void
+    private void attachTestSubjectMapping(Test test, Long examId, List<Question> questions) {
+        if (test == null || examId == null || questions == null || questions.isEmpty()) {
+            return;
+        }
+
+        Set<Long> subjectIds = questions.stream()
+                .map(Question::getSubjectId)
+                .filter(Objects::nonNull)
+                .map(Integer::longValue)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (subjectIds.size() != 1) {
+            return;
+        }
+
+        Long subjectId = subjectIds.iterator().next();
+        ExamSubjects mapping = examSubjectRepository.findByExamIdAndSubjectId(examId, subjectId).orElse(null);
+        if (mapping != null) {
+            test.setExamSubjectMapping(mapping);
+        }
     }
 
     // Purpose: Handles the toQuestionView operation for this feature.

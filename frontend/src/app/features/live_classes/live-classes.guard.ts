@@ -12,9 +12,10 @@ export const liveClassesGuard: CanActivateFn = (route, state) => {
     return router.createUrlTree(['/']);
   }
 
-  if (expectedRoles.length > 0 && !expectedRoles.includes(user.role)) {
+  const userRole = (user.role ?? '').toLowerCase() as 'teacher' | 'student';
+  if (expectedRoles.length > 0 && !expectedRoles.includes(userRole)) {
     return router.createUrlTree([
-      user.role === 'teacher' ? '/instructor/live-sessions' : '/student/live-sessions',
+      userRole === 'teacher' ? '/instructor/live-sessions' : '/student/live-sessions',
     ]);
   }
 

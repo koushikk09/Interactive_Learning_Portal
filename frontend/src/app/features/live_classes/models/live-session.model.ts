@@ -1,14 +1,16 @@
-export type LiveClassStatus = 'SCHEDULED' | 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
+export type LiveClassStatus = 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
 
 export interface LiveClass {
   id: number;
   courseId?: number | null;
   subjectId?: number | null;
+  subjectName?: string | null;
+  topic?: string | null;
   teacherId: number;
   title: string;
   scheduledTime: string;
   durationMinutes: number;
-  meetingLink: string;
+  meetingLink?: string | null;
   allowRecording: boolean;
   status: LiveClassStatus;
   isLive?: boolean;
@@ -70,4 +72,12 @@ export interface ZegoTokenResponse {
 export interface ZegoConfigResponse {
   appId: number;
   serverUrl: string;
+}
+
+export interface UserProfileResponse {
+  id: number;
+  fullName?: string;
+  role?: string;
+  teacherId?: number;
+  studentId?: number;
 }

@@ -1,10 +1,7 @@
 :host {
   display: block;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at top right, rgba(14, 165, 233, 0.12), transparent 28%),
-    radial-gradient(circle at top left, rgba(16, 185, 129, 0.1), transparent 24%),
-    #f8fafc;
+  background: #efefef;
 }
 
 .scheduled-shell {
@@ -45,6 +42,12 @@
   min-height: 0;
 }
 
+.sidebar-card {
+  border: 1px solid rgb(219 227 239);
+  background: white;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02);
+}
+
 app-scheduled-test-question-panel {
   display: block;
   min-height: 0;
@@ -58,6 +61,13 @@ app-scheduled-test-attempt-summary {
 
 app-scheduled-test-palette {
   display: block;
+}
+
+.sidebar-card app-scheduled-test-attempt-summary {
+  border-bottom: 1px solid rgb(219 227 239);
+}
+
+.sidebar-card app-scheduled-test-palette {
   min-height: 0;
 }
 
@@ -117,7 +127,7 @@ button:disabled {
 @media (min-width: 1280px) {
   .sidebar-column {
     position: sticky;
-    top: 8.25rem;
+    top: 0.75rem;
     align-self: stretch;
   }
 }
