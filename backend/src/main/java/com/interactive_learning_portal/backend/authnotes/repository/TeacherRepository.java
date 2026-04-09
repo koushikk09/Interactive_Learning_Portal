@@ -65,6 +65,7 @@ public interface TeacherRepository
            WHERE LOWER(t.user.email) = LOWER(:email)
            """)
     Optional<Long> findUserIdByEmail(String email);
+//    Optional<Teacher> findByUserId(Long userId);
     List<Teacher> findByVerificationStatus(VerificationStatus verificationStatus);
 
 }
