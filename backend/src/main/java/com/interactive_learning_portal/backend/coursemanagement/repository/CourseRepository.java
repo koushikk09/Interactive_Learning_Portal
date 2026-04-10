@@ -56,4 +56,5 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     // Get teacher ID from course
     @Query("SELECT c.teacher.id FROM Course c WHERE c.id = :courseId")
     Long findTeacherIdByCourseId(@Param("courseId") Long courseId);
+    List<Course> findByCourseTypeIdAndIsDeletedFalse(Long courseTypeId);
 }

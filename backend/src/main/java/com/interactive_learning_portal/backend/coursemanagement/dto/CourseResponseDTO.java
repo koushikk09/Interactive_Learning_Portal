@@ -134,4 +134,6 @@ public class CourseResponseDTO {
     public void setEnrollmentCount(Integer enrollmentCount) {
         this.enrollmentCount = enrollmentCount;
     }
+
+
 }
