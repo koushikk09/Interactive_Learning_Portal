@@ -16,7 +16,7 @@ public class AnalyticsSchedulingService {
     private final AnalyticsQueryRepository analyticsQueryRepository;
     private final AnalyticsGeneratorService analyticsGeneratorService;
 
-    @Scheduled(fixedDelay = 300000)
+   // @Scheduled(fixedDelay = 300000)
     public void generateAnalyticsForSubmittedTests() {
         List<Long> testIds = analyticsQueryRepository.getExamTestIdsPendingAnalytics();
         if (testIds.isEmpty()) {
