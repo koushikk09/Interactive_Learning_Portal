@@ -2,7 +2,6 @@ package com.interactive_learning_portal.backend.config;
 
 import java.io.IOException;
 
-
 import com.interactive_learning_portal.backend.authnotes.entity.User;
 import com.interactive_learning_portal.backend.authnotes.repository.UserRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
@@ -46,7 +45,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
 
-        // If token not present, continue (Spring Security will handle protected routes)
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
@@ -55,17 +53,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
 
         try {
-
-            // Validate JWT
             if (!jwtUtil.validateToken(token)) {
-                filterChain.doFilter(request, response); //
+                filterChain.doFilter(request, response);
                 return;
             }
 
             Long userId = jwtUtil.extractUserId(token);
             String sessionId = jwtUtil.extractSessionId(token);
-
-            System.out.println("TOKEN SESSION = " + sessionId);
 
             if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
@@ -78,50 +72,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "User not found");
                     return;
                 }
-
-                System.out.println("Authorities: " + userDetails.getAuthorities());
-
-//                System.out.println("DB SESSION = " + dbUser.getActiveSessionId());
-
-                /*
-                 ======================================================
-                 SINGLE SESSION RESTRICTION (DISABLED FOR MULTI LOGIN)
-                 ======================================================
-
-                 This block prevents multiple logins for the same user.
-                 Commented so multiple sessions from different devices
-                 or browsers are allowed.
-
-                if (dbUser.getActiveSessionId() == null ||
-                        !sessionId.equals(dbUser.getActiveSessionId())) {
-
-                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session mismatch");
-                    return;
-                }
-                */
-
-                /*
-                 =========================
-                 IDLE SESSION TIMEOUT CHECK
-                 =========================
-                */
-//                if (dbUser.getLastActivityTime() != null &&
-//                        dbUser.getLastActivityTime()
-//                                .isBefore(LocalDateTime.now().minusMinutes(30))) {
-//
-//                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session expired");
-//                    return;
-//                }
-
-                /*
-                 OPTIONAL: update activity time
-                 Commented to avoid DB write on every request
-                */
-
-                /*
-                dbUser.setLastActivityTime(LocalDateTime.now());
-                userRepo.save(dbUser);
-                */
 
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(
@@ -140,7 +90,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } catch (Exception ex) {
             ex.printStackTrace();
             SecurityContextHolder.clearContext();
-            filterChain.doFilter(request, response); // ✅ allow request
+            filterChain.doFilter(request, response);
             return;
         }
 
@@ -153,6 +103,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private boolean isPublicPath(String path) {
+
+        // WebSocket upgrade — MUST bypass JWT filter entirely
+        if (path.startsWith("/ws/")) {
+            return true;
+        }
+
+        if ("/api/auth/me".equals(path)) {
+            return false;
+        }
 
         return (path.startsWith("/api/auth") && !path.equals("/api/auth/me") && !path.equals("/api/auth/change-password"))
                 || path.startsWith("/swagger-ui")
@@ -191,8 +150,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.equals("/api/hierarchy")
                 || path.startsWith("/api/hierarchy/")
                 || path.startsWith("/api/hierarchy/exam")
-                //|| path.equals("/api/combos")
-                //|| path.startsWith("/api/combos/")
                 || path.startsWith("/api/combos")
                 || path.equals("/api/worksheets")
                 || path.startsWith("/api/worksheets/")
@@ -213,8 +170,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.startsWith("/api/teacher/attendance/")
                 || path.startsWith("/api/teacher/quizzes/")
                 || path.startsWith("/api/student/quizzes/")
-                || path.equals("/api/payments/webhook")
-                ;
-        
+                // Zego token & config — needed before auth in some flows
+                || path.startsWith("/api/zego/")
+                || path.equals("/api/payments/webhook");
     }
 }

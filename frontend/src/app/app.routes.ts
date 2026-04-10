@@ -2,11 +2,11 @@ import { Routes } from '@angular/router';
 import { roleGuard } from './core/guards/role.guard';
 import { authGuard } from './core/guards/auth.guards';
 import { liveClassesGuard } from './features/live_classes/live-classes.guard';
- 
+
 export const routes: Routes = [
- 
+
   // ───────── DEFAULT ─────────
-  { path: '', redirectTo: 'student/live-classes', pathMatch: 'full' },
+  { path: '', redirectTo: 'home', pathMatch: 'full' },
   { path: 'student-dashboard', redirectTo: 'student/live-classes', pathMatch: 'full' },
 
   // ───────── LANDING ─────────
@@ -16,7 +16,7 @@ export const routes: Routes = [
       import('./features/authentication/pages/landing/landing.component')
         .then(m => m.LandingComponent)
   },
- 
+
   // ───────── AUTH ─────────
   {
     path: 'login',
@@ -60,7 +60,7 @@ export const routes: Routes = [
       import('./features/authentication/pages/verify-success/verify-success.component')
         .then(m => m.VerifySuccessComponent)
   },
- 
+
   // ───────── EXAM (full-screen, no layout) ─────────
   {
     path: 'exam/scheduled-tests/instructions/:testId',
@@ -104,12 +104,9 @@ export const routes: Routes = [
       import('./features/test-generator/practice-tests/pages/practice-test-results/practice-test-results')
         .then(m => m.PracticeTestResults)
   },
- 
-  // ───────── LIVE SESSIONS (outside layout, full-screen) ─────────
 
-  { path: 'live-classes', redirectTo: 'student/live-classes', pathMatch: 'full' },
-  { path: 'live-sessions', redirectTo: 'student/live-classes', pathMatch: 'full' },
-
+  // ───────── LIVE ROOM (full-screen, outside any layout) ─────────
+  // Pattern: /live/:id/teacher  OR  /live/:id/student
   {
     path: 'live/:id/:role',
     canActivate: [liveClassesGuard],
@@ -117,7 +114,7 @@ export const routes: Routes = [
       import('./features/live_classes/components/live-room/live-room.component')
         .then(m => m.LiveRoomComponent)
   },
- 
+
   // ───────── STUDENT ─────────
   {
     path: 'student',
@@ -132,17 +129,17 @@ export const routes: Routes = [
       { path: 'notes', loadComponent: () => import('./features/notes/notes.component').then(m => m.NotesComponent) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'my-courses', loadComponent: () => import('./features/course-management/student/components/my-courses/my-courses').then(m => m.MyCourses) },
+      // live-classes / live-sessions both point to the student dashboard
       { path: 'live-classes', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
       { path: 'live-sessions', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
       { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
       { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
-      // Note: notifications removed - dropdown only in headers
       { path: 'buy-courses', loadChildren: () => import('./features/course-management/student/buy-courses.routes').then(m => m.BUY_COURSES_ROUTES) },
       { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.STUDENT_TEST_GENERATOR_ROUTES) },
       { path: 'feedback', loadChildren: () => import('./features/feedback/feedback.routes').then(m => m.feedbackRoutes) },
     ]
   },
- 
+
   // ───────── PARENT ─────────
   {
     path: 'parent',
@@ -152,21 +149,14 @@ export const routes: Routes = [
       import('./features/dashboards/dashboard-parent/parent-layout.component')
         .then(m => m.ParentLayoutComponent),
     children: [
- 
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
       { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
       { path: 'feedback', loadChildren: () => import('./features/feedback/feedback.routes').then(m => m.feedbackRoutes) },
-      { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-parent/parent-dashboard.component').then(m => m.ParentDashboardComponent) },
-      { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
-      { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
-      // Note: notifications removed - dropdown only in headers
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-
     ]
   },
- 
+
   // ───────── INSTRUCTOR ─────────
   {
     path: 'instructor',
@@ -186,7 +176,7 @@ export const routes: Routes = [
       { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.INSTRUCTOR_TEST_GENERATOR_ROUTES) },
     ]
   },
- 
+
   // ───────── ADMIN ─────────
   {
     path: 'admin',
@@ -216,17 +206,16 @@ export const routes: Routes = [
       },
     ]
   },
- 
+
   // ───────── GLOBAL FEATURES ─────────
   { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
-  { path: 'live', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.LIVE_CLASSES_ROUTES) },
   { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
-{ 
-  path: 'dashboard-instructor', 
-  loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent)
-},
+  {
+    path: 'dashboard-instructor',
+    loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent)
+  },
+
   // ───────── FALLBACK ─────────
   { path: '**', redirectTo: 'home' }
- 
+
 ];
- 

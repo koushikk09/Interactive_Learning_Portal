@@ -30,7 +30,19 @@ public class StudentLiveClassController {
         if (studentId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
         }
-        return attendanceService.markAttendance(id, studentId, AttendanceStatus.PRESENT);
+        try {
+            return attendanceService.markAttendance(id, studentId, AttendanceStatus.PRESENT);
+        } catch (ResponseStatusException ex) {
+            if (ex.getStatusCode() == HttpStatus.NOT_FOUND && "Student not found".equals(ex.getReason())) {
+                // Allow live room to proceed even if student record is missing.
+                Attendance fallback = new Attendance();
+                fallback.setLiveClassId(id);
+                fallback.setStudentId(studentId);
+                fallback.setStatus(AttendanceStatus.PRESENT);
+                return fallback;
+            }
+            throw ex;
+        }
     }
 
     @PostMapping("/{id}/leave")
@@ -39,7 +51,18 @@ public class StudentLiveClassController {
         if (studentId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
         }
-        return attendanceService.markAttendance(id, studentId, AttendanceStatus.LEFT);
+        try {
+            return attendanceService.markAttendance(id, studentId, AttendanceStatus.LEFT);
+        } catch (ResponseStatusException ex) {
+            if (ex.getStatusCode() == HttpStatus.NOT_FOUND && "Student not found".equals(ex.getReason())) {
+                Attendance fallback = new Attendance();
+                fallback.setLiveClassId(id);
+                fallback.setStudentId(studentId);
+                fallback.setStatus(AttendanceStatus.LEFT);
+                return fallback;
+            }
+            throw ex;
+        }
     }
 }
 

@@ -28,35 +28,39 @@ public class LiveClassRecordingService {
     }
 
     public LiveClassRecordingResponse upload(Long liveClassId, MultipartFile file, Integer durationSeconds) {
+        LiveClass liveClass = liveClassRepository.findById(liveClassId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Live class not found"));
+
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Recording file is required");
         }
 
-        LiveClass liveClass = liveClassRepository.findById(liveClassId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Live class not found"));
-
-        LiveClassRecording recording = new LiveClassRecording();
-        recording.setLiveClass(liveClass);
-        recording.setFileName(file.getOriginalFilename() != null ? file.getOriginalFilename() : "recording.webm");
-        recording.setContentType(file.getContentType() != null ? file.getContentType() : "video/webm");
-        recording.setSizeBytes(file.getSize());
-        recording.setDurationSeconds(durationSeconds != null && durationSeconds > 0 ? durationSeconds : null);
-        recording.setCreatedAt(LocalDateTime.now());
-
         try {
+            LiveClassRecording recording = new LiveClassRecording();
+            recording.setLiveClass(liveClass);
+            recording.setFileName(file.getOriginalFilename() != null
+                    ? file.getOriginalFilename()
+                    : "recording-" + liveClassId + "-" + System.currentTimeMillis() + ".webm");
+            recording.setContentType(file.getContentType() != null
+                    ? file.getContentType()
+                    : "video/webm");
+            recording.setSizeBytes(file.getSize());
+            recording.setDurationSeconds(durationSeconds);
             recording.setData(file.getBytes());
+            recording.setCreatedAt(LocalDateTime.now());
+
+            LiveClassRecording saved = recordingRepository.save(recording);
+
+            // Also set a convenience URL on the LiveClass so the student dashboard
+            // "recorded" filter works without a separate recordings endpoint call.
+            String streamUrl = "/api/teacher/live-classes/recordings/" + saved.getId() + "/stream";
+            liveClass.setRecordingUrl(streamUrl);
+            liveClassRepository.save(liveClass);
+
+            return toResponse(saved);
         } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to read recording bytes", e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to read recording file", e);
         }
-
-        LiveClassRecording saved = recordingRepository.save(recording);
-        liveClass.setRecordingUrl("/api/teacher/live-classes/recordings/" + saved.getId() + "/stream");
-        if (durationSeconds != null && durationSeconds > 0) {
-            liveClass.setRecordingDurationMinutes((int) Math.ceil(durationSeconds / 60.0));
-        }
-        liveClassRepository.save(liveClass);
-
-        return toResponse(saved);
     }
 
     public List<LiveClassRecordingResponse> listByClass(Long liveClassId) {
@@ -84,4 +88,3 @@ public class LiveClassRecordingService {
         return response;
     }
 }
-

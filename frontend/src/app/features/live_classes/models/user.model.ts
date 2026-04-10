@@ -1,5 +1,2 @@
-export interface UserSession {
-  role: 'teacher' | 'student';
-  userId: number;
-  userName: string;
-}
+// Re-export so both import paths work without creating two separate interfaces
+export type { UserSession } from './live-session.model';

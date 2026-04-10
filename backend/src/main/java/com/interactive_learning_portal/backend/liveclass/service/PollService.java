@@ -3,62 +3,80 @@ package com.interactive_learning_portal.backend.liveclass.service;
 import com.interactive_learning_portal.backend.liveclass.dto.poll.PollCreateRequest;
 import com.interactive_learning_portal.backend.liveclass.dto.poll.PollResponse;
 import com.interactive_learning_portal.backend.liveclass.dto.poll.PollVoteRequest;
-import com.interactive_learning_portal.backend.liveclass.entity.LiveClass;
 import com.interactive_learning_portal.backend.liveclass.entity.Poll;
 import com.interactive_learning_portal.backend.liveclass.entity.PollVote;
-import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
-import com.interactive_learning_portal.backend.liveclass.repository.LiveClassRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.PollRepository;
 import com.interactive_learning_portal.backend.liveclass.repository.PollVoteRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * FIX: Added @Transactional at the class level.
+ *
+ * Without @Transactional, accessing poll.getLiveClassId() (which calls
+ * poll.liveClass.getId() on a LAZY-loaded association) threw
+ * LazyInitializationException after the JPA session was closed.
+ * This caused every vote() call to fail with a 500 error.
+ */
 @Service
+@Transactional
 public class PollService {
 
     private final PollRepository pollRepository;
-    private final PollVoteRepository voteRepository;
-    private final LiveClassRepository liveClassRepository;
+    private final PollVoteRepository pollVoteRepository;
     private final ObjectMapper objectMapper;
 
     public PollService(PollRepository pollRepository,
-                       PollVoteRepository voteRepository,
-                       LiveClassRepository liveClassRepository,
+                       PollVoteRepository pollVoteRepository,
                        ObjectMapper objectMapper) {
         this.pollRepository = pollRepository;
-        this.voteRepository = voteRepository;
-        this.liveClassRepository = liveClassRepository;
+        this.pollVoteRepository = pollVoteRepository;
         this.objectMapper = objectMapper;
     }
 
     public PollResponse createPoll(PollCreateRequest request) {
-        validateCreateRequest(request);
-
-        LiveClass liveClass = liveClassRepository.findById(request.getLiveClassId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Live class not found"));
-        ensureLiveClassIsOngoing(liveClass);
+        if (request.getLiveClassId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "liveClassId is required");
+        }
+        if (request.getQuestion() == null || request.getQuestion().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question is required");
+        }
+        List<String> options = request.getOptions();
+        if (options == null || options.size() < 2) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least two options are required");
+        }
+        options = dedupeOptions(options);
+        if (options.size() < 2) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Poll options must be unique");
+        }
 
         Poll poll = new Poll();
-        poll.setLiveClass(liveClass);
+        poll.setLiveClassId(request.getLiveClassId());
         poll.setQuestion(request.getQuestion().trim());
-        poll.setOptionsJson(writeOptions(request.getOptions()));
 
-        // Backward-compatible writes for legacy DB schema with non-null option1/option2 columns.
-        poll.setOption1(request.getOptions().get(0));
-        poll.setOption2(request.getOptions().get(1));
-        poll.setOption3(request.getOptions().size() > 2 ? request.getOptions().get(2) : null);
+        // Persist options both as named columns and as JSON
+        poll.setOption1(options.get(0));
+        poll.setOption2(options.get(1));
+        if (options.size() > 2) {
+            poll.setOption3(options.get(2));
+        }
+
+        try {
+            poll.setOptionsJson(objectMapper.writeValueAsString(options));
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to serialize options", e);
+        }
 
         poll.setActive(true);
-
         Poll saved = pollRepository.save(poll);
         return toResponse(saved);
     }
@@ -67,44 +85,54 @@ public class PollService {
         if (request.getStudentId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
         }
-
         if (request.getOption() == null || request.getOption().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "option is required");
         }
 
-        Poll poll = getPollEntity(pollId);
+        Poll poll = pollRepository.findById(pollId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Poll not found"));
+
         if (!Boolean.TRUE.equals(poll.getActive())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Poll is closed");
-        }
-        LiveClass liveClass = liveClassRepository.findById(poll.getLiveClassId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Live class not found"));
-        ensureLiveClassIsOngoing(liveClass);
-
-        List<String> options = readOptions(poll);
-        if (!options.contains(request.getOption())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid option selected");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Poll is no longer active");
         }
 
-        PollVote vote = voteRepository.findByPoll_IdAndStudent_Id(pollId, request.getStudentId())
-                .orElseGet(PollVote::new);
-        vote.setPoll(poll);
-        vote.setStudentId(request.getStudentId());
+        List<String> validOptions = resolveOptions(poll);
+        if (!validOptions.contains(request.getOption())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid option: " + request.getOption());
+        }
+
+        // Check if student already voted (upsert — change vote is allowed)
+        PollVote vote = pollVoteRepository
+                .findByPoll_IdAndStudent_Id(pollId, request.getStudentId())
+                .orElse(null);
+
+        if (vote == null) {
+            vote = new PollVote();
+            vote.setPollId(pollId);
+            vote.setStudentId(request.getStudentId());
+        }
         vote.setSelectedOption(request.getOption());
-        voteRepository.save(vote);
+        pollVoteRepository.save(vote);
 
         return toResponse(poll);
     }
 
     public PollResponse closePoll(Long pollId) {
-        Poll poll = getPollEntity(pollId);
+        Poll poll = pollRepository.findById(pollId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Poll not found"));
         poll.setActive(false);
-        return toResponse(pollRepository.save(poll));
+        pollRepository.save(poll);
+        return toResponse(poll);
     }
 
+    @Transactional(readOnly = true)
     public PollResponse getById(Long pollId) {
-        return toResponse(getPollEntity(pollId));
+        Poll poll = pollRepository.findById(pollId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Poll not found"));
+        return toResponse(poll);
     }
 
+    @Transactional(readOnly = true)
     public List<PollResponse> getByLiveClass(Long liveClassId) {
         return pollRepository.findByLiveClass_IdOrderByCreatedAtDesc(liveClassId)
                 .stream()
@@ -112,87 +140,65 @@ public class PollService {
                 .collect(Collectors.toList());
     }
 
-    private Poll getPollEntity(Long pollId) {
-        return pollRepository.findById(pollId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Poll not found"));
-    }
-
-    private void validateCreateRequest(PollCreateRequest request) {
-        if (request.getLiveClassId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "liveClassId is required");
-        }
-
-        if (request.getQuestion() == null || request.getQuestion().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "question is required");
-        }
-
-        if (request.getOptions() == null || request.getOptions().size() < 2) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least 2 options are required");
-        }
-
-        boolean hasBlank = request.getOptions().stream().anyMatch(option -> option == null || option.isBlank());
-        if (hasBlank) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Poll options cannot be blank");
-        }
-    }
-
-    private void ensureLiveClassIsOngoing(LiveClass liveClass) {
-        if (liveClass.getStatus() != LiveClassStatus.ONGOING) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Polls are available only during live broadcast");
-        }
-    }
+    // ── Private helpers ────────────────────────────────────────────────────
 
     private PollResponse toResponse(Poll poll) {
-        List<String> options = readOptions(poll);
-        List<PollVote> votes = voteRepository.findByPoll_Id(poll.getId());
-
-        Map<String, Long> voteCount = new LinkedHashMap<>();
-        for (String option : options) {
-            long count = votes.stream().filter(v -> option.equals(v.getSelectedOption())).count();
-            voteCount.put(option, count);
-        }
-
         PollResponse response = new PollResponse();
         response.setId(poll.getId());
+        // FIX: use direct field rather than getLiveClass().getId() to avoid lazy load issues
         response.setLiveClassId(poll.getLiveClassId());
         response.setQuestion(poll.getQuestion());
-        response.setOptions(options);
-        response.setVotes(voteCount);
+        response.setOptions(resolveOptions(poll));
         response.setActive(poll.getActive());
         response.setCreatedAt(poll.getCreatedAt());
+        response.setVotes(tallyVotes(poll));
         return response;
     }
 
-    private List<String> readOptions(Poll poll) {
-        String json = poll.getOptionsJson();
-        if (json == null || json.isBlank()) {
-            return fromLegacyColumns(poll);
-        }
-
-        try {
-            List<String> parsed = objectMapper.readValue(json, new TypeReference<List<String>>() {
-            });
-            if (parsed == null || parsed.isEmpty()) {
-                return fromLegacyColumns(poll);
+    private List<String> resolveOptions(Poll poll) {
+        // Try JSON first, then fall back to named columns
+        if (poll.getOptionsJson() != null && !poll.getOptionsJson().isBlank()) {
+            try {
+                @SuppressWarnings("unchecked")
+                List<String> parsed = objectMapper.readValue(poll.getOptionsJson(), List.class);
+                if (parsed != null && !parsed.isEmpty()) {
+                    return dedupeOptions(parsed);
+                }
+            } catch (Exception ignored) {
+                // fall through to named columns
             }
-            return parsed;
-        } catch (JsonProcessingException exception) {
-            return fromLegacyColumns(poll);
         }
+        List<String> options = new ArrayList<>();
+        if (poll.getOption1() != null && !poll.getOption1().isBlank()) options.add(poll.getOption1());
+        if (poll.getOption2() != null && !poll.getOption2().isBlank()) options.add(poll.getOption2());
+        if (poll.getOption3() != null && !poll.getOption3().isBlank()) options.add(poll.getOption3());
+        return dedupeOptions(options);
     }
 
-    private List<String> fromLegacyColumns(Poll poll) {
-        return java.util.stream.Stream.of(poll.getOption1(), poll.getOption2(), poll.getOption3())
-                .filter(option -> option != null && !option.isBlank())
-                .collect(Collectors.toList());
+    private Map<String, Long> tallyVotes(Poll poll) {
+        List<String> options = resolveOptions(poll);
+        Map<String, Long> tally = new LinkedHashMap<>();
+        // Seed all options with 0 so the frontend always gets a complete map
+        for (String option : options) {
+            tally.put(option, 0L);
+        }
+        List<PollVote> votes = pollVoteRepository.findByPoll_Id(poll.getId());
+        for (PollVote vote : votes) {
+            tally.merge(vote.getSelectedOption(), 1L, Long::sum);
+        }
+        return tally;
     }
 
-    private String writeOptions(List<String> options) {
-        try {
-            return objectMapper.writeValueAsString(options);
-        } catch (JsonProcessingException exception) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to serialize poll options", exception);
+    private List<String> dedupeOptions(List<String> options) {
+        if (options == null) return new ArrayList<>();
+        Map<String, String> unique = new LinkedHashMap<>();
+        for (String option : options) {
+            if (option == null) continue;
+            String trimmed = option.trim();
+            if (trimmed.isBlank()) continue;
+            String key = trimmed.toLowerCase();
+            unique.putIfAbsent(key, trimmed);
         }
+        return new ArrayList<>(unique.values());
     }
 }
-

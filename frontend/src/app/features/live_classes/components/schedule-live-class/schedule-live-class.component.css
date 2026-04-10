@@ -1,4 +1,4 @@
-:host { display:block; }
+            :host { display:block; }
 .page { min-height:100vh; background:#e8edf1; padding:24px; display:grid; place-items:start center; }
 .form-card { width:min(840px, 92vw); background:#fff; border:1px solid #d6dfe7; border-radius:14px; padding:20px; display:grid; gap:8px; }
 h1 { margin:0 0 8px; color:#133a48; font-size:42px; }
