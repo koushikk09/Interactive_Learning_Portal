@@ -75,20 +75,33 @@
         </div>
 
         <div class="input-group full">
+
           <label>Subjects</label>
-          <div class="input-wrap">
-            <select
-              multiple
-              [(ngModel)]="selectedSubjectIds"
-              class="min-h-[140px] w-full rounded-xl border border-slate-200 bg-white p-3 text-sm">
-              <option *ngFor="let subject of subjects" [ngValue]="subject.id">
-                {{ subject.name }}
-              </option>
-            </select>
-          </div>
-          <p class="mt-2 text-xs text-slate-500">
-            Hold Ctrl or Cmd to select multiple subjects.
-          </p>
+
+          <mat-form-field appearance="outline" style="width: 100%;">
+            <mat-label>Select Subjects</mat-label>
+
+            <mat-select multiple [(ngModel)]="selectedSubjectIds" name="subjects">
+
+              <!-- Show selected subject names -->
+              <mat-select-trigger>
+                {{
+                  selectedSubjectIds?.length
+                    ? subjects
+                        .filter(s => selectedSubjectIds.includes(s.id))
+                        .map(s => s.name)
+                        .join(', ')
+                    : 'Select Subjects'
+                }}
+              </mat-select-trigger>
+
+              <!-- Dropdown options -->
+              <mat-option *ngFor="let sub of subjects" [value]="sub.id">
+                {{ sub.name }}
+              </mat-option>
+
+            </mat-select>
+          </mat-form-field>
         </div>
 
         <div class="input-group full">

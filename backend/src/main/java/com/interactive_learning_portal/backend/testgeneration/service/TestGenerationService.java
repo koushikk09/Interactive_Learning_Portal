@@ -991,12 +991,7 @@ public class TestGenerationService {
         }
         if (subjectIds.size() == 1) {
             Long subjectId = subjectIds.iterator().next();
-            String subjectName = jdbcTemplate.query(
-                    "SELECT name FROM subjects WHERE id = ?",
-                    rs -> rs.next() ? rs.getString("name") : null,
-                    subjectId
-            );
-            validateExamConstraints(examId, subjectName, questionCount, durationMinutes);
+            validateExamConstraints(examId, subjectId, questionCount, durationMinutes);
             return;
         }
 
@@ -1026,6 +1021,48 @@ public class TestGenerationService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "questionCount must be <= " + totalSubjectMaxQuestions + " for selected subjects in exam " + examId
+            );
+        }
+    }
+
+    // Purpose: Handles the validateExamConstraints operation for this feature.
+    // Inputs: Long examId, Long subjectId, Integer questionCount, Integer durationMinutes
+    // Output: void
+    private void validateExamConstraints(Long examId,
+                                         Long subjectId,
+                                         Integer questionCount,
+                                         Integer durationMinutes) {
+        if (examId == null || subjectId == null) {
+            return;
+        }
+
+        String subjectName = subjectNameById(subjectId);
+        String subjectLabel = (subjectName == null || subjectName.isBlank())
+                ? "subjectId " + subjectId
+                : subjectName;
+
+        Integer maxQuestions = jdbcTemplate.query(
+                "SELECT max_questions FROM exam_subject_limits WHERE exam_id = ? AND subject_id = ?",
+                rs -> rs.next() ? rs.getInt("max_questions") : null,
+                examId,
+                subjectId
+        );
+        if (maxQuestions != null && maxQuestions > 0 && questionCount != null && questionCount > maxQuestions) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "questionCount must be <= " + maxQuestions + " for " + subjectLabel + " in exam " + examId
+            );
+        }
+
+        Integer examDuration = jdbcTemplate.query(
+                "SELECT duration_minutes FROM exam_patterns WHERE exam_id = ? ORDER BY id LIMIT 1",
+                rs -> rs.next() ? rs.getInt("duration_minutes") : null,
+                examId
+        );
+        if (durationMinutes != null && examDuration != null && examDuration > 0 && durationMinutes > examDuration) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "durationMinutes must be <= exam duration " + examDuration + " for exam " + examId
             );
         }
     }
