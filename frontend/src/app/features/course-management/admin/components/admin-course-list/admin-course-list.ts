@@ -18,8 +18,14 @@ export class AdminCourseListComponent implements OnInit {
   selectedType = signal<number>(1);
 
   exams: any[] = [];
-  teachers: any[] = [];
+
+  // ✅ Maps for fast lookup
   subjectMap: { [key: number]: string } = {};
+  teacherMap: { [key: number]: string } = {};
+
+  // ✅ Cache to avoid repeated API calls
+  loadedExamIds = new Set<number>();
+  loadedSubjectIds = new Set<number>();
 
   showCreateDropdown = false;
   showEditDialog = false;
@@ -43,20 +49,19 @@ export class AdminCourseListComponent implements OnInit {
   ngOnInit() {
     this.fetchCourses();
 
-    // preload data (important for fast UI)
-    this.courseService.getExams().subscribe(res => this.exams = res);
-    this.courseService.getTeachers().subscribe(res => this.teachers = res);
+    // ✅ Load exams once
+    this.courseService.getExams()
+      .subscribe(res => this.exams = res);
   }
 
-  // FETCH COURSES
+  // ================= FETCH COURSES =================
   fetchCourses() {
     const type = this.selectedType();
     this.loading.set(true);
-    this.courses.set([]);
-    this.subjectMap = {};
 
     this.courseService.getCoursesByType(type).subscribe({
       next: (res: any[]) => {
+
         const formatted = res.map(c => ({
           ...c,
           isActive: c.isActive == 1 || c.isActive === true
@@ -64,23 +69,36 @@ export class AdminCourseListComponent implements OnInit {
 
         this.courses.set(formatted);
 
-        const examIds = [
-          ...new Set(
-            formatted
-              .map(c => c.examId)
-              .filter(id => id !== null && id !== undefined)
-          )
-        ];
+        // ✅ Load subjects + teachers properly
+        formatted.forEach(course => {
 
-        examIds.forEach((examId: number) => {
-          this.courseService.getSubjectsByExam(examId).subscribe({
-            next: (subjects: any[]) => {
+          // ---- SUBJECTS ----
+          if (course.examId && !this.loadedExamIds.has(course.examId)) {
+
+            this.loadedExamIds.add(course.examId);
+
+            this.courseService.getSubjectsByExam(course.examId).subscribe(subjects => {
+
               subjects.forEach(s => {
                 this.subjectMap[s.id] = s.name;
+
+                // ---- TEACHERS ----
+                if (!this.loadedSubjectIds.has(s.id)) {
+
+                  this.loadedSubjectIds.add(s.id);
+
+                  this.courseService.getTeachersBySubject(s.id).subscribe(teachers => {
+                    teachers.forEach(t => {
+                      this.teacherMap[t.id] = t.fullName;
+                    });
+                  });
+
+                }
               });
-            },
-            error: err => console.error('Subject API error:', err)
-          });
+
+            });
+          }
+
         });
 
         this.loading.set(false);
@@ -92,47 +110,35 @@ export class AdminCourseListComponent implements OnInit {
     });
   }
 
-  // FILTER
+  // ================= FILTER =================
   onTypeChange(event: any) {
     this.selectedType.set(+event.target.value);
+
+    // reset cache when type changes
+    this.loadedExamIds.clear();
+    this.loadedSubjectIds.clear();
+
     this.fetchCourses();
   }
 
-  // EDIT
+  // ================= EDIT =================
   editCourse(course: Course) {
-    this.selectedCourse = {
-      ...course,
-      examName: 'Loading...',
-      subjectName: 'Loading...',
-      teacherName: 'Loading...'
-    };
 
-    this.showEditDialog = true;
+  const exam = this.exams.find(e => e.id === course.examId);
 
-    const exam = this.exams.find(e => e.id === course.examId);
+  this.selectedCourse = {
+    ...course,
+    examName: exam?.name || 'N/A',
+    subjectName: course.subjectId
+      ? this.subjectMap[course.subjectId] || 'N/A'
+      : 'N/A',
+    teacherName: course.teacherId
+      ? this.teacherMap[course.teacherId] || 'N/A'
+      : 'N/A'
+  };
 
-    this.courseService.getSubjectsByExam(course.examId).subscribe({
-      next: (subjects: any[]) => {
-        const subject = subjects.find(s => s.id === course.subjectId);
-        const teacher = this.teachers.find(t => t.id === course.teacherId);
-
-        this.selectedCourse = {
-          ...course,
-          examName: exam?.name || 'N/A',
-          subjectName: subject?.name || 'N/A',
-          teacherName: teacher?.fullName || 'N/A'
-        };
-      },
-      error: () => {
-        this.selectedCourse = {
-          ...course,
-          examName: exam?.name || 'N/A',
-          subjectName: 'Error',
-          teacherName: 'Error'
-        };
-      }
-    });
-  }
+  this.showEditDialog = true;
+}
 
   closeEdit() {
     this.showEditDialog = false;
@@ -142,7 +148,7 @@ export class AdminCourseListComponent implements OnInit {
     this.fetchCourses();
   }
 
-  // CREATE
+  // ================= CREATE =================
   toggleCreateDropdown() {
     this.showCreateDropdown = !this.showCreateDropdown;
   }
@@ -153,7 +159,7 @@ export class AdminCourseListComponent implements OnInit {
     this.router.navigate(['/admin/courses', target]);
   }
 
-  // PUBLISH TOGGLE
+  // ================= PUBLISH =================
   togglePublish(course: Course) {
     const updated = { ...course, isActive: !course.isActive };
 
@@ -173,7 +179,7 @@ export class AdminCourseListComponent implements OnInit {
     return course.id;
   }
 
-  // OUTSIDE CLICK
+  // ================= OUTSIDE CLICK =================
   @HostListener('document:click', ['$event'])
   handleOutsideClick(event: MouseEvent) {
     if (

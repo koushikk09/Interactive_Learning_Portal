@@ -1,5 +1,6 @@
 <div class="mb-6 flex items-center gap-2 text-sm text-slate-400">
-  @for (crumb of breadcrumbs; let last = $last; let first = $first; track crumb.url) {
+  @for (crumb of breadcrumbs; let last = $last; let first = $first; track crumb.url + '-' + crumb.label) {
+
     @if (!first) {
       <span>›</span>
     }
@@ -13,5 +14,6 @@
         {{ crumb.label }}
       </span>
     }
+
   }
 </div>

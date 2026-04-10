@@ -8,47 +8,41 @@ import { Course } from '../models/admin-course';
 })
 export class AdminCourseService {
 
-  private baseUrl = 'http://localhost:8080/api/courses';
+  private baseUrl = 'http://localhost:8080/api';
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient) {}
 
-  // ================= GET =================
+  // ================= COURSES =================
   getCoursesByType(typeId: number): Observable<Course[]> {
-    return this.http.get<Course[]>(`${this.baseUrl}/course-types/${typeId}`);
+    return this.http.get<Course[]>(`${this.baseUrl}/courses/course-types/${typeId}`);
   }
 
-  getExams() {
-  return this.http.get<any[]>('http://localhost:8080/api/exams');
-}
-
-
-
-  // ================= CREATE =================
   createCourse(course: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}`, course);
+    return this.http.post(`${this.baseUrl}/courses`, course);
   }
 
-  // ================= UPDATE (EDIT) =================
   updateCourse(course: any): Observable<any> {
-    
-    return this.http.put(`${this.baseUrl}/${course.id}`, course);
+    return this.http.put(`${this.baseUrl}/courses/${course.id}`, course);
   }
 
-  // ================= DELETE =================
   deleteCourse(courseId: number): Observable<any> {
-    console.log('Sending delete request to:', `${this.baseUrl}/${courseId}`);
-    return this.http.delete(`${this.baseUrl}/${courseId}`, { responseType: 'text' });
+    return this.http.delete(`${this.baseUrl}/courses/${courseId}`, { responseType: 'text' });
+  }
+
+  // ================= EXAMS =================
+  getExams(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/exams`);
+  }
+
+  // ================= SUBJECTS =================
+  getSubjectsByExam(examId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/exams/${examId}/subjects`);
   }
 
   // ================= TEACHERS =================
-  getTeachers(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseUrl}/teachers`);
-  }
-
-  // ================= SUBJECT =================
-  getSubjectsByExam(examId: number) {
+  getTeachersBySubject(subjectId: number): Observable<any[]> {
     return this.http.get<any[]>(
-      `http://localhost:8080/api/exams/${examId}/subjects`
+      `${this.baseUrl}/courses/subject/${subjectId}/teachers`
     );
   }
 }

@@ -12,7 +12,7 @@ import { AdminCourseService } from '../../services/admin-course-service';
 export class EditCourseComponent implements OnInit {
 
   @Input() course: any;
-  @Input() teachers: any[] = [];
+  @Input() teacherMap: { [key: number]: string } = {};
 
   @Output() close = new EventEmitter<void>();
   @Output() updated = new EventEmitter<void>();
@@ -20,7 +20,7 @@ export class EditCourseComponent implements OnInit {
   editable: any = {};
   loading = false;
 
-  constructor(private service: AdminCourseService) {}
+  constructor(private service: AdminCourseService) { }
 
   ngOnInit() {
     this.editable = { ...this.course };

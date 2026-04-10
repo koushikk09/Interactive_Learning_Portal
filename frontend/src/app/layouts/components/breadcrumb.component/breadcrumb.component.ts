@@ -19,7 +19,13 @@ interface BreadcrumbItem {
   templateUrl: './breadcrumb.component.html',
 })
 export class BreadcrumbComponent {
-  private readonly hiddenRootSegments = new Set(['student', 'instructor', 'admin', 'parent']);
+
+  private readonly hiddenRootSegments = new Set([
+    'student',
+    'instructor',
+    'admin',
+    'parent'
+  ]);
 
   breadcrumbs: BreadcrumbItem[] = [];
 
@@ -30,6 +36,7 @@ export class BreadcrumbComponent {
         this.breadcrumbs = this.buildBreadcrumbs(this.router.routerState.snapshot.root);
       });
 
+    // Initial load
     this.breadcrumbs = this.buildBreadcrumbs(this.router.routerState.snapshot.root);
   }
 
@@ -39,7 +46,9 @@ export class BreadcrumbComponent {
     let currentUrl = '';
 
     while (currentRoute) {
-      const segments = currentRoute.url.map(segment => segment.path).filter(Boolean);
+      const segments = currentRoute.url
+        .map(segment => segment.path)
+        .filter(Boolean);
 
       if (segments.length > 0) {
         currentUrl += `/${segments.join('/')}`;
@@ -47,7 +56,12 @@ export class BreadcrumbComponent {
 
       const label = this.resolveLabel(currentRoute, segments);
 
-      if (label && !this.hiddenRootSegments.has(label)) {
+      // ✅ Prevent duplicates + skip hidden roots
+      if (
+        label &&
+        !this.hiddenRootSegments.has(label) &&
+        !breadcrumbs.some(b => b.url === currentUrl)
+      ) {
         breadcrumbs.push({
           label,
           url: currentUrl
@@ -61,17 +75,20 @@ export class BreadcrumbComponent {
   }
 
   private resolveLabel(route: ActivatedRouteSnapshot, segments: string[]): string | null {
-    const breadcrumbLabel = route.data['breadcrumb'];
 
+    // 1. Use explicit breadcrumb from route data
+    const breadcrumbLabel = route.data['breadcrumb'];
     if (typeof breadcrumbLabel === 'string' && breadcrumbLabel.trim()) {
       return breadcrumbLabel.trim();
     }
 
+    // 2. Use first non-numeric URL segment
     const firstStaticUrlSegment = segments.find(segment => !/^\d+$/.test(segment));
     if (firstStaticUrlSegment) {
       return firstStaticUrlSegment;
     }
 
+    // 3. Fallback to route path
     const routePath = route.routeConfig?.path ?? '';
     const firstStaticPathSegment = routePath
       .split('/')

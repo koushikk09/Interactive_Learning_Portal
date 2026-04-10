@@ -239,6 +239,6 @@
 </div>
 
 <!-- EDIT -->
-<app-edit-course *ngIf="showEditDialog" [course]="selectedCourse" [teachers]="teachers" (close)="closeEdit()"
+<app-edit-course *ngIf="showEditDialog" [course]="selectedCourse" [teacherMap]="teacherMap" (close)="closeEdit()"
   (updated)="refreshAfterUpdate()">
 </app-edit-course>

@@ -65,8 +65,8 @@
         <div *ngIf="course.courseTypeId !== 4">
           <p class="font-semibold mb-1">Select Teacher</p>
           <select [(ngModel)]="editable.teacherId" class="w-full border border-gray-300 px-3 py-2.5 rounded-xl">
-            <option *ngFor="let t of teachers" [value]="t.id">
-              {{ t.fullName }}
+            <option *ngFor="let entry of teacherMap | keyvalue" [value]="entry.key">
+              {{ entry.value }}
             </option>
           </select>
         </div>

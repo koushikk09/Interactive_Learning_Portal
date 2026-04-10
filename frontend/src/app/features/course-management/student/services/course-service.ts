@@ -32,60 +32,89 @@ export class CourseService {
   // Courses by Subject (USED IN UI)
   getCoursesBySubject(subjectId: number): Observable<Course[]> {
 
-    // return this.http.get<Course[]>(`${this.baseUrl}/subjects/${subjectId}`);
+  const exam = {
+    id: 1,
+    name: 'JEE Main'
+  };
 
-    const exam = {
+  const subject = {
+    id: subjectId,
+    name: 'Mathematics',
+    description: 'JEE Maths Preparation',
+    exam,
+    course: '',
+    chapters: []
+  };
+
+  const data: Course[] = [
+
+    // 🎥 VIDEO COURSE
+    {
       id: 1,
-      name: 'JEE Main'
-    };
+      title: 'JEE Maths Video Lectures',
+      description: 'Complete Maths video lectures',
+      thumbnailUrl: '',
+      price: 499,
+      validityDays: 60,
+      isActive: true,
+      enrollmentCount: 200,
+      exam,
+      subject,
+      subjects: [],
+      courseType: { id: 1, name: 'Video Course' }
+    },
 
-    const data: Course[] = [
-      {
-        id: 1,
-        title: 'Physics Crash Course',
-        description: 'Complete physics preparation',
-        thumbnailUrl: '',
-        price: 499,
-        validityDays: 30,
-        isActive: true,
-        enrollmentCount: 120,
-        exam,
-        subject: {
-          id: subjectId,
-          name: 'Physics',
-          description: 'Complete physics preparation',
-          exam,
-          course: 'Physics Crash Course',
-          chapters: []
-        },
-        subjects: [],
-        courseType: { id: 1, name: 'Video Course' }
-      },
-      {
-        id: 2,
-        title: 'Physics Combo',
-        description: 'Combo course',
-        thumbnailUrl: '',
-        price: 999,
-        validityDays: 60,
-        isActive: true,
-        enrollmentCount: 80,
-        exam,
-        subject: {
-          id: subjectId,
-          name: 'Physics',
-          description: 'Combo course',
-          exam,
-          course: 'Physics Combo',
-          chapters: []
-        },
-        subjects: [],
-        courseType: { id: 4, name: 'Combo Course' }
-      }
-    ];
+    // 📝 WORKSHEET COURSE
+    {
+      id: 2,
+      title: 'JEE Maths Worksheets',
+      description: 'Practice worksheets for all chapters',
+      thumbnailUrl: '',
+      price: 299,
+      validityDays: 45,
+      isActive: true,
+      enrollmentCount: 150,
+      exam,
+      subject,
+      subjects: [],
+      courseType: { id: 5, name: 'Worksheet Course' }
+    },
 
-    return of(data);
-  }
+    // 🧪 TEST SERIES
+    {
+      id: 3,
+      title: 'JEE Maths Test Series',
+      description: 'Chapter-wise + full tests',
+      thumbnailUrl: '',
+      price: 399,
+      validityDays: 90,
+      isActive: true,
+      enrollmentCount: 180,
+      exam,
+      subject,
+      subjects: [],
+      courseType: { id: 3, name: 'Test Series' }
+    },
+
+    // 📦 COMBO COURSE
+    {
+      id: 4,
+      title: 'JEE Maths Complete Combo',
+      description: 'Video + Tests + Worksheets',
+      thumbnailUrl: '',
+      price: 999,
+      validityDays: 120,
+      isActive: true,
+      enrollmentCount: 300,
+      exam,
+      subject: null, // ✅ combo → multiple subjects
+      subjects: [subject], // ✅ important for combo
+      courseType: { id: 4, name: 'Combo Course' }
+    }
+  ];
+
+  return of(data);
+}
 
   // Course Groups (IMPORTANT FOR BUTTON ENABLE)
   getCourseGroups(studentId: number): Observable<CourseGroup[]> {
