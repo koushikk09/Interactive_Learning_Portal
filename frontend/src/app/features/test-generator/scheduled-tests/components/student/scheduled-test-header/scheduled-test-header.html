@@ -25,6 +25,9 @@
             class="subject-tab"
             [class.subject-tab-active]="activeSubjectId === subject.id">
             <span class="subject-tab-label">{{ subject.label }}</span>
+            <span class="ml-2 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold text-current">
+              {{ subject.count }}
+            </span>
           </button>
         }
       </nav>
@@ -41,6 +44,9 @@
             [class.section-tab-active]="activeSectionId === section.id"
             [class.section-tab-disabled]="section.disabled">
             {{ section.label }}
+            <span class="ml-2 rounded-full bg-white/65 px-2 py-0.5 text-[11px] font-bold text-current">
+              {{ section.count }}
+            </span>
           </button>
         }
       </div>

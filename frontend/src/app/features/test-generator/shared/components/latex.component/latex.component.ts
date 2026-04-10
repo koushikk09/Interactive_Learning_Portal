@@ -9,6 +9,7 @@ import renderMathInElement from 'katex/contrib/auto-render';
 
 @Component({
   selector: 'app-latex',
+  standalone: true,
   template: `<div class="latex-content"></div>`
 })
 export class LatexComponent implements OnChanges {

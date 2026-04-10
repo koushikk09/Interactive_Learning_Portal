@@ -228,7 +228,7 @@ public class AuthService {
             throw new RuntimeException("Invalid subjects selected");
         }
 
-        teacher.setSubjects(new HashSet<>(subjects));
+        teacher.setSubjects(subjects);
         teacherRepo.save(teacher);
         String token = createToken(user);
         sendVerificationMail(user.getEmail(), token);
@@ -619,7 +619,8 @@ public class AuthService {
         String role = user.getRoles().iterator().next().getName();
         res.setRole(role);
 
-        if(role.equals("STUDENT")){
+        // ================= STUDENT =================
+        if ("STUDENT".equals(role)) {
             studentRepo.findByUserId(userId).ifPresent(s -> {
                 res.setStudentId(s.getId());
                 res.setParentName(s.getParentName());
@@ -629,23 +630,37 @@ public class AuthService {
             });
         }
 
-        else if(role.equals("PARENT")){
+        // ================= PARENT =================
+        else if ("PARENT".equals(role)) {
             parentRepo.findByUserId(userId).ifPresent(p -> {
                 res.setParentId(p.getId());
             });
         }
 
-          else if(role.equals("TEACHER")){
-              teacherRepo.findByUserIdWithSubjects(userId).ifPresent(t -> {
-                  res.setTeacherId(t.getId());
-                  res.setQualification(t.getQualification());
-                  res.setSubjects(t.getSubjects().stream().map(subject->subject.getName()).toList());
-                  res.setExperienceYears(t.getExperienceYears());
-                  res.setBio(t.getBio());
-            });
+        // ================= TEACHER (FIXED 🔥) =================
+        else if ("TEACHER".equals(role)) {
+
+            Teacher t = teacherRepo.findByUserId(userId)
+                    .orElseThrow(() -> new RuntimeException("Teacher not found"));
+
+            res.setTeacherId(t.getId());
+            res.setQualification(t.getQualification());
+
+            // ✅ FINAL SUBJECT FIX
+            List<String> subjectNames = (t.getSubjects() != null && !t.getSubjects().isEmpty())
+                    ? t.getSubjects().stream()
+                    .map(Subject::getName)
+                    .toList()
+                    : List.of();
+
+            res.setSubjects(subjectNames);
+
+            res.setExperienceYears(t.getExperienceYears());
+            res.setBio(t.getBio());
         }
 
-        else if(role.equals("ADMIN")){
+        // ================= ADMIN =================
+        else if ("ADMIN".equals(role)) {
             adminRepo.findByUserId(userId).ifPresent(a -> {
                 res.setAdminId(a.getId());
             });

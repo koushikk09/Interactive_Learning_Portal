@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class BackendApplication {
 
 	public static void main(String[] args) {
+		System.out.println("APP STARTED");
 		SpringApplication.run(BackendApplication.class, args);
 	}
 

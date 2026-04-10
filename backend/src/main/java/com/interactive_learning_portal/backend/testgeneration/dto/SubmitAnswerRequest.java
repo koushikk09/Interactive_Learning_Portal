@@ -18,6 +18,8 @@ public class SubmitAnswerRequest {
 
     private List<Long> selectedOptionIds;
 
+    private String numericalAnswer;
+
     // ---------- Getters & Setters ----------
 
     public Long getAttemptQuestionId() {
@@ -42,5 +44,13 @@ public class SubmitAnswerRequest {
 
     public void setSelectedOptionIds(List<Long> selectedOptionIds) {
         this.selectedOptionIds = selectedOptionIds;
+    }
+
+    public String getNumericalAnswer() {
+        return numericalAnswer;
+    }
+
+    public void setNumericalAnswer(String numericalAnswer) {
+        this.numericalAnswer = numericalAnswer;
     }
 }

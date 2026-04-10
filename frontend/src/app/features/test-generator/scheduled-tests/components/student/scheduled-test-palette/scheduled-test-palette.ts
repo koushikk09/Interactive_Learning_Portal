@@ -18,6 +18,7 @@ export interface ScheduledPaletteItem {
 export interface ScheduledPaletteGroup {
   subjectId: number | null;
   subjectLabel: string;
+  sectionLabel?: string | null;
   active: boolean;
   items: ScheduledPaletteItem[];
 }

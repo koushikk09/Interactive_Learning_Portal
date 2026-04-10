@@ -7,7 +7,7 @@
     [subjects]="headerSubjects()"
     [activeSubjectId]="activeSubjectId()"
     [sections]="sectionTabs()"
-    [activeSectionId]="activeSectionIndex()"
+    [activeSectionId]="activeSectionId()"
     (subjectSelected)="jumpToSubject($event)"
     (sectionSelected)="jumpToSection($event)">
   </app-scheduled-test-header>
@@ -22,7 +22,7 @@
       </section>
     }
 
-    @if (!loading() && error()) {
+    @if (!loading() && error() && !attempt()) {
       <section class="surface-card flex min-h-[420px] flex-col items-center justify-center text-center">
         <p class="text-xs font-semibold uppercase tracking-[0.28em] text-rose-500">
           Unable to continue
@@ -44,7 +44,13 @@
     }
 
     @if (!loading() && attempt()) {
-      <div class="attempt-grid grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      @if (submissionError()) {
+        <section class="rounded-3xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700 shadow-sm">
+          {{ submissionError() }}
+        </section>
+      }
+
+      <div class="attempt-grid grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <main class="main-column">
           <app-scheduled-test-question-panel
             [question]="currentQuestion()"
@@ -54,11 +60,13 @@
             [questionType]="questionTypeLabel(currentQuestion())"
             [isMarkedForReview]="currentMarkedForReview()"
             [selectedOptionIds]="currentSelections()"
+            [numericalAnswer]="currentNumericalAnswer()"
             [isFirstQuestion]="isFirstQuestion()"
             [isLastQuestion]="isLastQuestion()"
             [submitting]="submitting()"
-            [hasSelection]="currentSelections().length > 0"
+            [hasSelection]="currentHasSelection()"
             (optionSelected)="selectOption($event)"
+            (numericalAnswerChanged)="updateNumericalAnswer($event)"
             (saveAndNext)="saveAndNext()"
             (toggleReview)="toggleReview()"
             (markForReviewAndNext)="markForReviewAndNext()"

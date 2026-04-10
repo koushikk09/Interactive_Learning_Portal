@@ -44,8 +44,9 @@ public class TestAttemptController {
     // Purpose: Handles the getAttempt operation for this feature.
     // Inputs: Long attemptId
     // Output: ResponseEntity<TestAttempt>
-    public ResponseEntity<TestAttempt> getAttempt(@PathVariable Long attemptId) {
-        return ResponseEntity.ok(attemptService.getAttemptById(attemptId));
+    public ResponseEntity<?> getAttempt(@PathVariable Long attemptId) {
+        TestAttempt attempt = attemptService.getAttemptById(attemptId);
+        return ResponseEntity.ok(attemptService.toStudentAttemptResponse(attempt));
     }
 
     @GetMapping
@@ -106,10 +107,11 @@ public class TestAttemptController {
     // Purpose: Handles the startTest operation for this feature.
     // Inputs: Long testId, CustomUserDetails userDetails
     // Output: ResponseEntity<TestAttempt>
-    public ResponseEntity<TestAttempt> startTest(
+    public ResponseEntity<?> startTest(
             @PathVariable Long testId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return ResponseEntity.ok(attemptService.startTestAttempt(testId, userDetails));
+        TestAttempt attempt = attemptService.startTestAttempt(testId, userDetails);
+        return ResponseEntity.ok(attemptService.toStudentAttemptResponse(attempt));
     }
 
     @GetMapping("/{attemptId}/questions")
@@ -158,7 +160,8 @@ public class TestAttemptController {
                 attemptService.submitAnswer(
                         attemptId,
                         request.getAttemptQuestionId(),
-                        selectedOptionIds
+                        selectedOptionIds,
+                        request.getNumericalAnswer()
                 )
         );
     }

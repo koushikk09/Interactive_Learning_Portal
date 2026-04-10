@@ -37,6 +37,7 @@ export interface ScheduledTestAttemptQuestion {
   question: ScheduledTestRunnerQuestion;
   selectedOptionId: number | null;
   selectedOptionIds: number[] | null;
+  numericalAnswer?: string | null;
   correct: boolean;
   marksObtained: number | null;
   maxMarks: number | null;
@@ -46,7 +47,7 @@ export interface ScheduledTestAttempt {
   id: number;
   testId: number;
   studentId: number | null;
-  attemptNumber: number | null;
+  attemptNumber: number | null; 
   status: string | null;
   score: number | null;
   startedAt: string | null;
@@ -66,6 +67,7 @@ export interface ScheduledSubmitTestPayload {
     attemptQuestionId: number;
     selectedOptionId: number | null;
     selectedOptionIds: number[];
+    numericalAnswer?: string | null;
   }>;
 }
 
@@ -80,6 +82,8 @@ export class ScheduledTestRunnerService {
   }
 
   startAttempt(testId: number): Observable<ScheduledTestAttempt> {
+    console.log(`Starting test with ID: ${testId}`);
+    
     return this.http.post<ScheduledTestAttempt>(`http://localhost:8080/api/student/tests/${testId}/start`, {});
   }
 
