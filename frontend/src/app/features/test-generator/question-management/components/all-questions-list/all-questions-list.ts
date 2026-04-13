@@ -34,25 +34,25 @@ export class AllQuestionsList implements OnInit {
 
     this.route.queryParams.subscribe(params => {
 
-      this.subjectId = params['subjectId'];
-      this.topicId = params['topicId'];
-      this.chapterId = params['chapterId'];
+      this.subjectId = params['subjectId'] ? Number(params['subjectId']) : undefined;
+      this.topicId = params['topicId'] ? Number(params['topicId']) : undefined;
+      this.chapterId = params['chapterId'] ? Number(params['chapterId']) : undefined;
 
-      if (this.subjectId && this.topicId && this.chapterId) {
-        this.questionService
-          .getFilteredQuestions(this.subjectId, this.topicId, this.chapterId)
-          .subscribe({
-            next: (res: any) => {
-              const questions = res.items ?? [];
-              this.questions.set(questions);
-              this.allQuestions.set(questions);
-            },
-            error: (err) => {
-              console.error('Failed to fetch filtered questions:', err);
-            }
-          });
+      const request$ =
+        this.subjectId && this.topicId && this.chapterId
+          ? this.questionService.getFilteredQuestions(this.subjectId, this.topicId, this.chapterId)
+          : this.questionService.getQuestionPage(0, 1000);
 
-      }
+      request$.subscribe({
+        next: (res: any) => {
+          const questions = res.items ?? res.content ?? [];
+          this.questions.set(questions);
+          this.allQuestions.set(questions);
+        },
+        error: (err) => {
+          console.error('Failed to fetch questions:', err);
+        }
+      });
 
     });
 
@@ -98,6 +98,10 @@ export class AllQuestionsList implements OnInit {
     return !!this.currentUserId && !!question?.createdBy && Number(question.createdBy) === this.currentUserId;
   }
 
+  canDeleteQuestion(_question: QuestionResponse): boolean {
+    return this.currentUserId > 0;
+  }
+
   getOptions(question: QuestionResponse): OptionResponse[] {
     return question.options ?? [];
   }
@@ -121,7 +125,7 @@ export class AllQuestionsList implements OnInit {
       return `http://localhost:8080${trimmed}`;
     }
 
-    return `http://localhost:8080/${trimmed}`;
+    return `http://localhost:8080/api/files/${trimmed}`;
   }
 
   getQuestionImageUrl(questionText: string): string | null {

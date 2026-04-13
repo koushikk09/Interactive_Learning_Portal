@@ -16,19 +16,18 @@ export class QuestionService {
 
   private apiUrl = 'http://localhost:8080/api/teacher/questions';
 
+  private authOptions() {
+    const token = sessionStorage.getItem('token');
+    return {
+      headers: new HttpHeaders(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+  }
+
   createQuestion(data: any) {
-
-  const token = sessionStorage.getItem("token");
-  console.log("Token retrieved from sessionStorage:", token);
-
   return this.http.post(
-    "http://localhost:8080/api/teacher/questions",
+    this.apiUrl,
     data,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    }
+    this.authOptions()
   );
 
 }
@@ -41,7 +40,7 @@ loadQuestions() {
 
     if (this.loaded) return;
 
-    this.http.get<QuestionResponse[]>(this.apiUrl)
+    this.http.get<QuestionResponse[]>(this.apiUrl, this.authOptions())
       .subscribe(data => {
         this.questions.set(data);
         this.loaded = true;
@@ -55,13 +54,14 @@ loadQuestions() {
       return of(this.questionsCache); // return cached data
     }
 
-    return this.http.get<QuestionResponse[]>(this.apiUrl).pipe(
+    return this.http.get<QuestionResponse[]>(this.apiUrl, this.authOptions()).pipe(
       tap(data => this.questionsCache = data)
     );
   }
   deleteQuestion(questionId: number): Observable<any> {
     return this.http.delete(
-      `${this.apiUrl}/${questionId}`
+      `${this.apiUrl}/${questionId}`,
+      this.authOptions()
     );
   }
   bulkUpload(formData: FormData): Observable<any> {
@@ -69,37 +69,27 @@ loadQuestions() {
     for (let pair of formData.entries()) {
   console.log(pair[0], pair[1]);
 }
-    const token = sessionStorage.getItem("token");
     return this.http.post(
       `${this.apiUrl}/upload-pdf`,
       formData,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      }
+      this.authOptions()
     );
   }
 
   getQuestionById(questionId: number): Observable<QuestionResponse> {
-    return this.http.get<QuestionResponse>(`${this.apiUrl}/${questionId}`);
+    return this.http.get<QuestionResponse>(`${this.apiUrl}/${questionId}`, this.authOptions());
   }
 
   updateQuestion(questionId: number, payload: any) {
-    return this.http.put(`${this.apiUrl}/${questionId}`, payload);
+    return this.http.put(`${this.apiUrl}/${questionId}`, payload, this.authOptions());
   }
   uploadImage(file: File) {
     const formData = new FormData();
     formData.append('file', file);
-    const token = sessionStorage.getItem("token");
     return this.http.post<{ fileName: string; imageUrl: string }>(
       `${this.apiUrl}/upload-image`,
       formData,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      }
+      this.authOptions()
     );
   }
 
@@ -107,21 +97,15 @@ loadQuestions() {
 
 
   getQuestionSummary() {
-    const token = sessionStorage.getItem('token'); 
-
-    const headers = new HttpHeaders({
-      Authorization: `Bearer ${token}`
-    });
-
-    return this.http.get(this.apiUrl + '/summary', { headers });
+    return this.http.get(this.apiUrl + '/summary', this.authOptions());
   }
 
   getQuestionBanks() {
-    return this.http.get<any[]>(this.apiUrl + '/banks');
+    return this.http.get<any[]>(this.apiUrl + '/banks', this.authOptions());
   }
 
   getGroupedQuestions() {
-    return this.http.get<any[]>(this.apiUrl + '/grouped-by-subject');
+    return this.http.get<any[]>(this.apiUrl + '/grouped-by-subject', this.authOptions());
   }
 
 
@@ -136,7 +120,22 @@ loadQuestions() {
           page: 0,
           size: 1000,
           includeOptions: true
-        }
+        },
+        ...this.authOptions()
+      }
+    );
+  }
+
+  getQuestionPage(page = 0, size = 1000) {
+    return this.http.get<any>(
+      this.apiUrl,
+      {
+        params: {
+          page,
+          size,
+          includeOptions: true
+        },
+        ...this.authOptions()
       }
     );
   }

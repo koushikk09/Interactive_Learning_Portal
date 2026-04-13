@@ -23,7 +23,11 @@ public interface SmeTestRepository extends JpaRepository<SmeTest, Long> {
 
     Optional<SmeTest> findByIdAndDeletedAtIsNull(Long id);
 
+    Optional<SmeTest> findByIdAndDeletedAtIsNullAndCreatedBy(Long id, Long createdBy);
+
     List<SmeTest> findByDeletedAtIsNull();
+
+    Page<SmeTest> findByDeletedAtIsNullAndCreatedBy(Long createdBy, Pageable pageable);
 
     @Query("""
             select new com.interactive_learning_portal.backend.testgeneration.dto.SmeStudentTestSummaryView(
@@ -66,13 +70,29 @@ public interface SmeTestRepository extends JpaRepository<SmeTest, Long> {
 
     Page<SmeTest> findByDeletedAtIsNullAndStatus(SmeTestStatus status, Pageable pageable);
 
+    Page<SmeTest> findByDeletedAtIsNullAndCreatedByAndStatus(
+            Long createdBy,
+            SmeTestStatus status,
+            Pageable pageable);
+
     Page<SmeTest> findByDeletedAtIsNullAndExamCodeIgnoreCase(String examCode, Pageable pageable);
+
+    Page<SmeTest> findByDeletedAtIsNullAndCreatedByAndExamCodeIgnoreCase(
+            Long createdBy,
+            String examCode,
+            Pageable pageable);
 
     Page<SmeTest> findByDeletedAtIsNullAndStatusAndExamCodeIgnoreCase(
             SmeTestStatus status,
             String examCode,
             Pageable pageable
     );
+
+    Page<SmeTest> findByDeletedAtIsNullAndCreatedByAndStatusAndExamCodeIgnoreCase(
+            Long createdBy,
+            SmeTestStatus status,
+            String examCode,
+            Pageable pageable);
 
     long countByDeletedAtIsNullAndCreatedAtBetween(LocalDateTime start, LocalDateTime end);
 }

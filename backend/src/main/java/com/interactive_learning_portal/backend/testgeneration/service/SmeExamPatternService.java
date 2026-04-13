@@ -6,6 +6,7 @@
 package com.interactive_learning_portal.backend.testgeneration.service;
 
 import com.interactive_learning_portal.backend.testgeneration.dto.SmeExamPatternResponse;
+import com.interactive_learning_portal.backend.testgeneration.dto.SmeExamPatternUpsertRequest;
 import com.interactive_learning_portal.backend.testgeneration.dto.SmeExamSummaryDto;
 import com.interactive_learning_portal.backend.testgeneration.entity.SmeExamPattern;
 import com.interactive_learning_portal.backend.testgeneration.entity.SmeExamPatternSection;
@@ -24,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
@@ -57,22 +59,26 @@ public class SmeExamPatternService {
         for (String examName : supportedExamNames()) {
             SmeExamSummaryDto dto = new SmeExamSummaryDto();
             dto.setExamName(examName);
-            dto.setExamCode(toExamCode(examName));
+            dto.setExamCode(canonicalExamCode(examName));
             results.put(dto.getExamCode(), dto);
         }
 
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT id, name FROM exams ORDER BY name"
-        );
-        for (Map<String, Object> row : rows) {
-            String name = row.get("name") == null ? null : row.get("name").toString();
-            if (name == null || isHiddenLegacyExam(name)) {
-                continue;
+        try {
+            List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                    "SELECT id, name FROM exams ORDER BY name"
+            );
+            for (Map<String, Object> row : rows) {
+                String name = row.get("name") == null ? null : row.get("name").toString();
+                if (name == null || isHiddenLegacyExam(name)) {
+                    continue;
+                }
+                SmeExamSummaryDto dto = new SmeExamSummaryDto();
+                dto.setExamName(name);
+                dto.setExamCode(canonicalExamCode(name));
+                results.putIfAbsent(dto.getExamCode(), dto);
             }
-            SmeExamSummaryDto dto = new SmeExamSummaryDto();
-            dto.setExamName(name);
-            dto.setExamCode(toExamCode(name));
-            results.putIfAbsent(dto.getExamCode(), dto);
+        } catch (Exception ignored) {
+            // Older environments may not have the legacy exams table; fixed SME exams still work.
         }
         List<SmeExamSummaryDto> summaries = new ArrayList<>(results.values());
         examSummariesCache = List.copyOf(summaries);
@@ -91,11 +97,6 @@ public class SmeExamPatternService {
         if (cached != null) {
             return cached;
         }
-        SmeExamPatternResponse fixedPattern = buildFixedPattern(examCode.trim());
-        if (fixedPattern != null) {
-            patternCache.putIfAbsent(cacheKey, fixedPattern);
-            return fixedPattern;
-        }
         SmeExamPattern pattern;
         try {
             pattern = patternRepository
@@ -107,13 +108,79 @@ public class SmeExamPatternService {
         }
         if (pattern != null) {
             List<SmeExamPatternSection> sections = sectionRepository.findByPatternId(pattern.getId());
-            SmeExamPatternResponse response = toResponse(pattern, sections);
+            SmeExamPatternResponse response = toResponse(pattern, sections, Map.of());
             patternCache.putIfAbsent(cacheKey, response);
             return response;
+        }
+        SmeExamPatternResponse fixedPattern = buildFixedPattern(examCode.trim());
+        if (fixedPattern != null) {
+            patternCache.putIfAbsent(cacheKey, fixedPattern);
+            return fixedPattern;
         }
         SmeExamPatternResponse response = buildFallbackPattern(examCode.trim());
         patternCache.putIfAbsent(cacheKey, response);
         return response;
+    }
+
+    @Transactional
+    public SmeExamPatternResponse savePattern(String examCode, SmeExamPatternUpsertRequest request) {
+        if (examCode == null || examCode.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "examCode is required");
+        }
+        if (request == null || request.getSubjects() == null || request.getSubjects().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjects are required");
+        }
+
+        Long examId = resolveExamIdByCodeLenient(examCode);
+        if (examId == null && resolveFixedPatternSpec(examCode) == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid examCode: " + examCode);
+        }
+        SmeExamPattern pattern = patternRepository
+                .findFirstByExamCodeIgnoreCaseAndActiveTrue(examCode.trim())
+                .orElseGet(SmeExamPattern::new);
+
+        pattern.setExamId(examId);
+        pattern.setExamCode(examCode.trim().toUpperCase(Locale.ROOT));
+        pattern.setExamName(resolvePatternExamName(examId, request.getExamName(), examCode));
+        pattern.setVersion(resolvePatternVersion(pattern, request.getVersion()));
+        pattern.setDurationMinutes(request.getDurationMinutes());
+        pattern.setActive(Boolean.TRUE);
+
+        List<SmeExamPatternSection> sections = new ArrayList<>();
+        for (SmeExamPatternUpsertRequest.SubjectPattern subject : request.getSubjects()) {
+            if (subject == null || subject.getSubjectId() == null || subject.getSections() == null) {
+                continue;
+            }
+            for (SmeExamPatternUpsertRequest.SectionPattern section : subject.getSections()) {
+                if (section == null) {
+                    continue;
+                }
+                SmeExamPatternSection entity = new SmeExamPatternSection();
+                entity.setPattern(pattern);
+                entity.setSubjectId(subject.getSubjectId());
+                entity.setSectionName(section.getSectionName() == null ? null : section.getSectionName().trim());
+                entity.setQuestionType(normalizeQuestionType(section.getQuestionType()));
+                entity.setQuestionCount(section.getQuestionCount());
+                entity.setMarksPerQuestion(section.getMarksPerQuestion());
+                entity.setNegativeMarks(section.getNegativeMarks() == null ? null : section.getNegativeMarks().intValue());
+                sections.add(entity);
+            }
+        }
+
+        if (sections.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "at least one section is required");
+        }
+
+        pattern.setSections(sections);
+        SmeExamPattern saved = patternRepository.saveAndFlush(pattern);
+        clearPatternCache(examCode);
+        Map<Long, String> subjectNames = new HashMap<>();
+        for (SmeExamPatternUpsertRequest.SubjectPattern subject : request.getSubjects()) {
+            if (subject != null && subject.getSubjectId() != null && subject.getSubjectName() != null) {
+                subjectNames.put(subject.getSubjectId(), subject.getSubjectName());
+            }
+        }
+        return toResponse(saved, saved.getSections(), subjectNames);
     }
 
     // Purpose: Handles the resolveExamIdByCodeStrict operation for this feature.
@@ -135,21 +202,17 @@ public class SmeExamPatternService {
             return null;
         }
         String normalizedInput = normalizeExamToken(examCode);
-        List<Long> ids = jdbcTemplate.query(
-                "SELECT id FROM exams WHERE UPPER(REPLACE(name, ' ', '_')) = UPPER(?) LIMIT 1",
-                (rs, rowNum) -> rs.getLong("id"),
-                examCode.trim()
-        );
-        if (!ids.isEmpty()) {
-            return ids.get(0);
-        }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("SELECT id, name FROM exams");
-        for (Map<String, Object> row : rows) {
-            String name = row.get("name") == null ? "" : row.get("name").toString();
-            String normalized = normalizeExamToken(name);
-            if (normalized.equals(normalizedInput)) {
-                return ((Number) row.get("id")).longValue();
+        try {
+            List<Map<String, Object>> rows = jdbcTemplate.queryForList("SELECT id, name FROM exams");
+            for (Map<String, Object> row : rows) {
+                String name = row.get("name") == null ? "" : row.get("name").toString();
+                if (canonicalExamCode(name).equalsIgnoreCase(examCode.trim())
+                        || normalizeExamToken(name).equals(normalizedInput)) {
+                    return ((Number) row.get("id")).longValue();
+                }
             }
+        } catch (Exception ignored) {
+            // No legacy exams table in this environment; fixed SME exams can still be used.
         }
         return null;
     }
@@ -257,7 +320,9 @@ public class SmeExamPatternService {
     // Purpose: Handles the toResponse operation for this feature.
     // Inputs: SmeExamPattern pattern, List<SmeExamPatternSection> sections
     // Output: SmeExamPatternResponse
-    private SmeExamPatternResponse toResponse(SmeExamPattern pattern, List<SmeExamPatternSection> sections) {
+    private SmeExamPatternResponse toResponse(SmeExamPattern pattern,
+                                              List<SmeExamPatternSection> sections,
+                                              Map<Long, String> fallbackSubjectNames) {
         SmeExamPatternResponse response = new SmeExamPatternResponse();
         response.setExamCode(pattern.getExamCode());
         response.setExamName(pattern.getExamName());
@@ -280,6 +345,9 @@ public class SmeExamPatternService {
         for (Map.Entry<Long, List<SmeExamPatternSection>> entry : grouped.entrySet()) {
             Long subjectId = entry.getKey();
             String subjectName = subjectNames.get(subjectId);
+            if (subjectName == null && fallbackSubjectNames != null) {
+                subjectName = fallbackSubjectNames.get(subjectId);
+            }
             List<SmeExamPatternResponse.SectionPattern> sectionPatterns = entry.getValue().stream()
                     .sorted(Comparator.comparing(SmeExamPatternSection::getSectionName, Comparator.nullsFirst(String::compareToIgnoreCase)))
                     .map(section -> {
@@ -305,6 +373,22 @@ public class SmeExamPatternService {
         return response;
     }
 
+    private String resolvePatternExamName(Long examId, String requestedExamName, String examCode) {
+        if (requestedExamName != null && !requestedExamName.isBlank()) {
+            return requestedExamName.trim();
+        }
+        if (examId == null) {
+            FixedExamPatternSpec fixed = resolveFixedPatternSpec(examCode);
+            return fixed == null ? examCode : fixed.examName();
+        }
+        String resolved = jdbcTemplate.query(
+                "SELECT name FROM exams WHERE id = ?",
+                rs -> rs.next() ? rs.getString("name") : null,
+                examId
+        );
+        return resolved == null || resolved.isBlank() ? examCode : resolved;
+    }
+
     // Purpose: Handles the resolveSubjectNames operation for this feature.
     // Inputs: List<Long> subjectIds
     // Output: Map<Long, String>
@@ -312,6 +396,27 @@ public class SmeExamPatternService {
         if (subjectIds == null || subjectIds.isEmpty()) {
             return Map.of();
         }
+<<<<<<< HEAD
+        try {
+            String inClause = subjectIds.stream().map(id -> "?").collect(Collectors.joining(","));
+            List<Object> params = new ArrayList<>(subjectIds);
+            List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                    "SELECT id, name FROM subjects WHERE id IN (" + inClause + ")",
+                    params.toArray()
+            );
+            Map<Long, String> names = new HashMap<>();
+            for (Map<String, Object> row : rows) {
+                Long id = row.get("id") == null ? null : ((Number) row.get("id")).longValue();
+                String name = row.get("name") == null ? null : row.get("name").toString();
+                if (id != null) {
+                    names.put(id, name);
+                }
+            }
+            return names;
+        } catch (Exception ignored) {
+            return Map.of();
+        }
+=======
         String inClause = subjectIds.stream().map(id -> "?").collect(Collectors.joining(","));
         List<Object> params = new ArrayList<>(subjectIds);
         Map<Long, String> names = new HashMap<>();
@@ -326,6 +431,7 @@ public class SmeExamPatternService {
                 params.toArray()
         ));
         return names;
+>>>>>>> a67a92147eb51b49f8fc327a8cfbf6c83591c2fc
     }
 
     // Purpose: Handles the normalizeExamToken operation for this feature.
@@ -335,6 +441,27 @@ public class SmeExamPatternService {
         return value == null ? "" : value.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
     }
 
+    private String normalizeQuestionType(String value) {
+        return value == null || value.isBlank() ? null : value.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String resolvePatternVersion(SmeExamPattern existingPattern, String requestedVersion) {
+        if (requestedVersion != null && !requestedVersion.isBlank()) {
+            return requestedVersion.trim();
+        }
+        if (existingPattern != null && existingPattern.getVersion() != null && !existingPattern.getVersion().isBlank()) {
+            return existingPattern.getVersion();
+        }
+        return java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"));
+    }
+
+    private void clearPatternCache(String examCode) {
+        if (examCode == null || examCode.isBlank()) {
+            return;
+        }
+        patternCache.remove(normalizeExamToken(examCode.trim()));
+    }
+
     // Purpose: Handles the toExamCode operation for this feature.
     // Inputs: String name
     // Output: String
@@ -342,8 +469,51 @@ public class SmeExamPatternService {
         if (name == null) {
             return null;
         }
-        String normalized = name.trim().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
-        return normalized.startsWith("_") ? normalized.substring(1) : normalized;
+        return canonicalExamCode(name);
+    }
+
+    private String canonicalExamCode(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        String normalized = normalizeExamToken(name);
+        if (normalized.equals("JEEMAIN") || normalized.equals("JEEMAINS")) {
+            return "JEE_MAIN";
+        }
+        if (normalized.equals("NEET") || normalized.equals("NEETUG")) {
+            return "NEET_UG";
+        }
+        if (normalized.equals("MANIPALMET") || normalized.equals("MANIPAL")) {
+            return "MANIPAL_MET";
+        }
+        if (normalized.equals("TSAPEAPCET")) {
+            return "TS_AP_EAPCET";
+        }
+        if (normalized.equals("MHTCET")) {
+            return "MHT_CET";
+        }
+        if (normalized.equals("COMEDKUGET")) {
+            return "COMEDK_UGET";
+        }
+        if (normalized.equals("JEEADVANCED")) {
+            return "JEE_ADVANCED";
+        }
+        if (normalized.equals("AEEE")) {
+            return "AEEE";
+        }
+        if (normalized.equals("SRMJEE")) {
+            return "SRMJEE";
+        }
+        if (normalized.equals("KCET")) {
+            return "KCET";
+        }
+        if (normalized.equals("WBJEE")) {
+            return "WBJEE";
+        }
+        if (normalized.equals("CGPET")) {
+            return "CG_PET";
+        }
+        return name.trim().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("_+", "_").replaceAll("^_|_$", "");
     }
 
     // Purpose: Resolves subject ids for a fixed exam pattern from the subject master table.
@@ -353,15 +523,32 @@ public class SmeExamPatternService {
         if (examId == null) {
             return Map.of();
         }
+<<<<<<< HEAD
+        try {
+            List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                    "SELECT id, name FROM subjects WHERE exam_id = ?",
+                    examId
+            );
+            Map<String, Long> subjectIds = new HashMap<>();
+            for (Map<String, Object> row : rows) {
+                Long id = row.get("id") == null ? null : ((Number) row.get("id")).longValue();
+                String name = row.get("name") == null ? null : row.get("name").toString();
+                if (id != null && name != null) {
+                    subjectIds.put(normalizeExamToken(name), id);
+                }
+=======
         Map<String, Long> subjectIds = new HashMap<>();
         for (Map.Entry<Long, String> entry : loadSubjectLookupByExamId(examId).entrySet()) {
             Long id = entry.getKey();
             String name = entry.getValue();
             if (id != null && name != null) {
                 subjectIds.put(normalizeExamToken(name), id);
+>>>>>>> a67a92147eb51b49f8fc327a8cfbf6c83591c2fc
             }
+            return subjectIds;
+        } catch (Exception ignored) {
+            return Map.of();
         }
-        return subjectIds;
     }
 
     // Purpose: Loads the subjects available for a given exam across both the current and legacy schema shapes.
@@ -467,8 +654,20 @@ public class SmeExamPatternService {
     // Output: List<String>
     private List<String> supportedExamNames() {
         return List.of(
+                "JEE Mains",
+                "NEET (UG)",
+                "BITSAT",
                 "TS/AP EAPCET",
+                "VITEEE",
                 "AEEE",
+                "SRMJEE",
+                "Manipal MET",
+                "MHT CET",
+                "KCET",
+                "CG PET",
+                "WBJEE",
+                "JEE Advanced",
+                "COMEDK UGET",
                 "CPGET"
         );
     }

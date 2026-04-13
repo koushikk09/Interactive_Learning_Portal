@@ -114,6 +114,7 @@ public class QuestionController {
     // Output: ResponseEntity<PdfImportResponse>
     public ResponseEntity<PdfImportResponse> uploadQuestionsPdf(
             @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) Long courseId,
             @RequestParam String subjectName,
             @RequestParam String topicName,
             @RequestParam String chapterName,
@@ -154,6 +155,13 @@ public class QuestionController {
                 teacherId
         );
 
+        if (courseId != null) {
+            Integer resolvedCourseId = Math.toIntExact(courseId);
+            for (Question question : questions) {
+                question.setCourseId(resolvedCourseId);
+            }
+        }
+
         if (persist) {
             questions = questionService.saveQuestions(questions);
         }
@@ -179,23 +187,21 @@ public class QuestionController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         Long resolvedTeacherId = resolveTeacherIdOrThrow();
-
-        if (subjectId == null || topicId == null || chapterId == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "subjectId, topicId, and chapterId are required to view questions"
+        if (subjectId != null && topicId != null && chapterId != null) {
+            return ResponseEntity.ok(
+                    questionService.getTeacherQuestionsBySubjectTopicAndChapterPaged(
+                            resolvedTeacherId,
+                            subjectId,
+                            topicId,
+                            chapterId,
+                            includeOptions,
+                            page,
+                            size
+                    )
             );
         }
-
         return ResponseEntity.ok(
-                questionService.getTeacherQuestionsBySubjectTopicAndChapterPaged(
-                        resolvedTeacherId,
-                        subjectId,
-                        topicId,
-                        chapterId,
-                        includeOptions,
-                        page,
-                        size)
+                questionService.getAllTeacherQuestionsPaged(includeOptions, page, size)
         );
     }
  

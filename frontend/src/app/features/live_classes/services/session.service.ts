@@ -1,21 +1,13 @@
 import { Injectable } from '@angular/core';
-import { UserSession } from '../models/user.model';
+import { UserSession } from '../models/live-session.model';
 
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   private readonly storageKey = 'liveclass_session';
-  private readonly roleKey = 'role';
-  private readonly userIdKey = 'userId';
-  private readonly teacherIdKey = 'teacherId';
-  private readonly studentIdKey = 'studentId';
-  private readonly userNameKey = 'userName';
 
   private getStorage(): Storage | null {
     try {
-      if (typeof globalThis === 'undefined' || !('localStorage' in globalThis)) {
-        return null;
-      }
-      return globalThis.localStorage;
+      return typeof window !== 'undefined' ? window.localStorage : null;
     } catch {
       return null;
     }
@@ -28,16 +20,14 @@ export class SessionService {
     const raw = storage.getItem(this.storageKey);
     if (raw) {
       try {
-        return JSON.parse(raw) as UserSession;
-      } catch {
-        // fall through to sessionStorage recovery
-      }
+        const parsed = JSON.parse(raw) as UserSession;
+        if (parsed?.role && parsed?.userId) return parsed;
+      } catch { /* fall through */ }
     }
 
+    // Recovery fallback from sessionStorage (set by the main app on login)
     const recovered = this.recoverFromSessionStorage();
-    if (recovered) {
-      this.setSession(recovered);
-    }
+    if (recovered) this.setSession(recovered);
     return recovered;
   }
 
@@ -55,32 +45,19 @@ export class SessionService {
 
   private recoverFromSessionStorage(): UserSession | null {
     try {
-      if (typeof globalThis === 'undefined' || !('sessionStorage' in globalThis)) {
-        return null;
-      }
-      const roleRaw = globalThis.sessionStorage.getItem(this.roleKey) ?? '';
+      if (typeof window === 'undefined') return null;
+      const ss = window.sessionStorage;
+      const roleRaw = ss.getItem('role') ?? '';
       const role = this.normalizeRole(roleRaw)
-        ?? (globalThis.sessionStorage.getItem(this.teacherIdKey) ? 'teacher'
-          : globalThis.sessionStorage.getItem(this.studentIdKey) ? 'student' : null);
+        ?? (ss.getItem('teacherId') ? 'teacher' : ss.getItem('studentId') ? 'student' : null);
       if (!role) return null;
 
-      const roleIdRaw = role === 'teacher'
-        ? globalThis.sessionStorage.getItem(this.teacherIdKey)
-        : globalThis.sessionStorage.getItem(this.studentIdKey);
-      const fallbackId = globalThis.sessionStorage.getItem(this.userIdKey);
-      let userId = Number(roleIdRaw ?? 0);
-      if (!Number.isFinite(userId) || userId <= 0) {
-        userId = Number(fallbackId ?? 0);
-      }
+      const roleIdKey = role === 'teacher' ? 'teacherId' : 'studentId';
+      let userId = Number(ss.getItem(roleIdKey) || 0);
+      if (!userId || userId <= 0) userId = Number(ss.getItem('userId') || 0);
 
-      const userName = globalThis.sessionStorage.getItem(this.userNameKey)
-        ?? (role === 'teacher' ? 'Teacher' : 'Student');
-
-      if (!Number.isFinite(userId) || userId <= 0) {
-        return { role, userId: 0, userName };
-      }
-
-      return { role, userId, userName };
+      const userName = ss.getItem('userName') || (role === 'teacher' ? 'Teacher' : 'Student');
+      return { role, userId: Number.isFinite(userId) ? userId : 0, userName };
     } catch {
       return null;
     }
@@ -88,10 +65,9 @@ export class SessionService {
 
   private normalizeRole(raw: string | null): UserSession['role'] | null {
     if (!raw) return null;
-    const value = raw.trim().toLowerCase();
-    if (value === 'teacher') return 'teacher';
-    if (value === 'student') return 'student';
-    if (value === 'instructor') return 'teacher';
+    const v = raw.trim().toLowerCase();
+    if (v === 'teacher' || v === 'instructor') return 'teacher';
+    if (v === 'student') return 'student';
     return null;
   }
 }
