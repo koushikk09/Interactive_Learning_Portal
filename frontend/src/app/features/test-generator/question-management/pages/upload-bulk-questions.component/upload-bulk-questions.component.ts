@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { QuestionService } from '../../services/question.service';
 import { CourseService } from '../../services/course.service';
-import { TeacherSubjectAccessService } from '../../services/teacher-subject-access.service';
 
 @Component({
   selector: 'app-bulk-upload',
@@ -16,13 +15,11 @@ export class BulkUploadComponent implements OnInit {
   private fb = inject(FormBuilder);
   private questionService = inject(QuestionService);
   private courseService = inject(CourseService);
-  private teacherSubjectAccess = inject(TeacherSubjectAccessService);
 
   courses = signal<any[]>([]);
   subjects = signal<any[]>([]);
   topics = signal<any[]>([]);
   chapters = signal<any[]>([]);
-  assignedSubjectNames = signal<string[]>([]);
 
   form = this.fb.group({
     courseName: ['', Validators.required],
@@ -37,7 +34,6 @@ export class BulkUploadComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.loadAssignedSubject();
     this.loadCourses();
     this.handleCourseChanges();
     this.handleSubjectChanges();
@@ -72,9 +68,7 @@ export class BulkUploadComponent implements OnInit {
 
     this.courseService.getSubjectsByExam(id).subscribe({
       next: (data) => {
-        const filtered = this.filterSubjectsForTeacher(data);
-        this.subjects.set(filtered);
-        this.syncAssignedSubjectSelection(filtered);
+        this.subjects.set(data);
       }
     });
 
@@ -101,51 +95,6 @@ export class BulkUploadComponent implements OnInit {
   });
 
 }
-
-  private loadAssignedSubject(): void {
-    this.teacherSubjectAccess.getAssignedSubjectNames().subscribe({
-      next: (subjectNames) => {
-        this.assignedSubjectNames.set(subjectNames);
-        if (this.subjects().length) {
-          const filtered = this.filterSubjectsForTeacher(this.subjects());
-          this.subjects.set(filtered);
-          this.syncAssignedSubjectSelection(filtered);
-        }
-      },
-      error: () => {
-        this.assignedSubjectNames.set([]);
-      }
-    });
-  }
-
-  private filterSubjectsForTeacher(subjects: any[]): any[] {
-    const assigned = this.assignedSubjectNames();
-    if (!assigned.length) {
-      return subjects;
-    }
-
-    const normalizedAssigned = assigned.map(subject => this.normalizeText(subject));
-    return (subjects ?? []).filter(subject => normalizedAssigned.includes(this.normalizeText(subject?.name)));
-  }
-
-  private syncAssignedSubjectSelection(subjects: any[]): void {
-    const assigned = this.assignedSubjectNames();
-    if (!assigned.length) {
-      return;
-    }
-
-    const match = (subjects ?? []).find(subject => assigned.some(name => this.normalizeText(subject?.name) === this.normalizeText(name)));
-    if (match) {
-      this.form.patchValue({ subjectName: match.id });
-      return;
-    }
-
-    this.form.patchValue({ subjectName: '' });
-  }
-
-  private normalizeText(value: string | null | undefined): string {
-    return String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-  }
 
    
 
@@ -201,14 +150,11 @@ export class BulkUploadComponent implements OnInit {
 
     const course = this.courses().find(c => c.id == this.form.value.courseName);
     const subject = this.subjects().find(s => s.id == this.form.value.subjectName);
-    if (this.assignedSubjectNames().length && !subject) {
-      alert('You can only upload questions for your assigned subject.');
-      return;
-    }
     const topic = this.topics().find(t => t.id == this.form.value.topicName);
     const chapter = this.chapters().find(c => c.id == this.form.value.chapterName);
     const formData = new FormData();
 
+    formData.append('courseId', String(course?.id ?? this.form.value.courseName ?? ''));
     formData.append('courseName', course?.name || '');
     formData.append('subjectName', subject?.name || '');
     formData.append('topicName', topic?.name || '');
@@ -231,6 +177,12 @@ export class BulkUploadComponent implements OnInit {
       },
       error: err => {
         console.error("Upload error", err);
+        alert(
+          err?.error?.message ||
+          err?.error?.error ||
+          err?.message ||
+          'PDF upload failed'
+        );
       }
     });
 

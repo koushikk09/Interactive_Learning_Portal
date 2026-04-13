@@ -41,6 +41,11 @@
         {{ roomError }}
       </div>
     }
+    @if (roomNotice) {
+      <div class="rounded-2xl border border-blue-500/20 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">
+        {{ roomNotice }}
+      </div>
+    }
     @if (recordingStatus) {
       <div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
         {{ recordingStatus }}
@@ -115,6 +120,16 @@
               >
                 {{ screenSharing ? 'Stop Share' : 'Share Screen' }}
               </button>
+              @if (sessionPhase !== 'LIVE') {
+                <button
+                  type="button"
+                  class="rounded-full bg-emerald-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-400 disabled:opacity-50"
+                  [disabled]="!joined"
+                  (click)="startBroadcast()"
+                >
+                  Start Class
+                </button>
+              }
               @if (sessionPhase === 'LIVE') {
                 <button
                   type="button"
@@ -146,11 +161,11 @@
             @if (!isTeacher) {
               <button
                 type="button"
-                class="rounded-full border border-white/10 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
-                [disabled]="!joined"
-                (click)="toggleMic()"
+                class="rounded-full border border-white/10 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-100 opacity-60"
+                disabled
+                title="Students do not have microphone access"
               >
-                {{ micOn ? 'Mute' : 'Unmute' }}
+                Mic Disabled
               </button>
             }
 
@@ -342,7 +357,7 @@
                         Total responses: {{ totalVotes(poll) }}
                       </p>
                       <div class="mt-4 space-y-2">
-                        @for (option of poll.options; track option) {
+                        @for (option of poll.options; track $index) {
                           <button
                             type="button"
                             class="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-left text-sm text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"

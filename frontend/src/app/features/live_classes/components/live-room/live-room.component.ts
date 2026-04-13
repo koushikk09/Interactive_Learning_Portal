@@ -1,4 +1,5 @@
 ﻿import { CommonModule, isPlatformBrowser } from '@angular/common';
+
 import {
   ChangeDetectorRef,
   Component,
@@ -20,29 +21,9 @@ import { environment } from '../../../../../environments/environment';
 
 type SessionPhase = 'CREATED' | 'LOBBY' | 'LIVE' | 'ENDED';
 
-interface Participant {
-  socketId?: string;
-  userID: string;
-  userName: string;
-  host: boolean;
-}
-
-interface ChatItem {
-  id: string;
-  userName: string;
-  text: string;
-}
-
-interface PendingChatItem {
-  id: string;
-  expiresAt: number;
-}
-
-interface ReactionItem {
-  at: string;
-  userName: string;
-  emoji: string;
-}
+interface Participant { socketId?: string; userID: string; userName: string; host: boolean; }
+interface ChatItem { id: string; userName: string; text: string; }
+interface ReactionItem { at: string; userName: string; emoji: string; }
 
 @Component({
   selector: 'app-live-room',
@@ -59,85 +40,83 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   liveClass?: LiveClass;
   loadingRoom = true;
   roomError = '';
+  roomNotice = '';
   recordingStatus = '';
-
   isTeacher = false;
   joined = false;
   sessionPhase: SessionPhase = 'CREATED';
-
   displayName = '';
   roomId = '';
   participants: Participant[] = [];
-
-  micOn = true;
-  cameraOn = true;
+  micOn = false;
+  cameraOn = false;
   screenSharing = false;
-
   recording = false;
+
   private recorder?: MediaRecorder;
-  private recordingStream?: MediaStream;
-  private recordingVideoSourceStream?: MediaStream;
-  private recordingAudioStream?: MediaStream;
-  private recordingCanvas?: HTMLCanvasElement;
-  private recordingCanvasContext?: CanvasRenderingContext2D | null;
-  private recordingCanvasFrameHandle?: number;
-  private recordingMainPreview?: HTMLVideoElement;
-  private recordingThumbPreview?: HTMLVideoElement;
-  private chunks: Blob[] = [];
+  private recordingChunks: Blob[] = [];
   private recordingStarted = 0;
-  private liveStartedAt = 0;
 
   sidebarTab: 'chat' | 'students' | 'polls' = 'chat';
-
   polls: Poll[] = [];
   question = '';
   optionOne = '';
   optionTwo = '';
   optionThree = '';
   pollError = '';
-
   chatMessages: ChatItem[] = [];
   chatInput = '';
   reactionFeed: ReactionItem[] = [];
-  emojiOptions = ['Like', 'Clap', 'Love', 'Great', 'Celebrate', 'Support'];
+  emojiOptions = ['👍', '👏', '❤️', '🎉', '🔥', '💡'];
 
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
-
   private classId = 0;
-  private localStream?: any;
-  private screenShareStream?: any;
-  private remoteStream?: MediaStream;
-  private remoteCameraStream?: MediaStream;
-  private remoteScreenStream?: MediaStream;
-  private remoteTrackMap = new Map<string, { audio?: MediaStreamTrack; video?: MediaStreamTrack }>();
+  private currentUserId = 0;
+  private liveStartedAt = 0;
+
+  // ── Zego ─────────────────────────────────────────────────────────────────
   private zegoEngine?: any;
   private zegoEnginePromise?: Promise<any>;
   private zegoConfig?: ZegoConfigResponse;
   private zegoConfigPromise?: Promise<ZegoConfigResponse>;
-  private zegoLoggedIn = false;
+  private isZegoLoggedIn = false;
   private zegoLoginPromise?: Promise<void>;
   private lastZegoError = '';
+
+  // Stream IDs used for publishing
   private zegoCameraStreamId = '';
   private zegoScreenStreamId = '';
+
+  // Track all remote stream IDs we've subscribed to
   private zegoRemoteStreamIds = new Set<string>();
 
+  // Zego MediaStreams
+  private localCameraStream?: MediaStream;   // teacher camera+mic (via Zego)
+  private localScreenStream?: MediaStream;   // teacher screen share (via Zego)
+
+  // Remote streams received by students
+  private remoteVideoStream?: MediaStream;   // teacher camera feed
+  private remoteScreenStream?: MediaStream;  // teacher screen feed
+  private remoteAudioStream?: MediaStream;   // audio clone for <audio> element
+
+  private zegoCatchUpHandle?: number;
+  private zegoCatchUpAttempts = 0;
+  private audioPrimed = false;
+  private readonly primeOnce = () => { void this.primeAudioContext(); };
+
+  // ── WebSocket ─────────────────────────────────────────────────────────────
   private socket?: WebSocket;
   private socketId = '';
   private teacherSocketId = '';
-  private pendingChat = new Map<string, PendingChatItem>();
-  private pendingSignals: Array<{ event: string; payload: any }> = [];
-  private currentUserId = 0;
   private socketUrl = '';
   private autoJoinSent = false;
   private autoBroadcastTriggered = false;
   private broadcastInFlight = false;
-  private socketReconnectAttempts = 0;
+  private pendingSignals: { event: string; payload: any }[] = [];
   private socketReconnectHandle?: number;
+  private socketReconnectAttempts = 0;
   private liveClockHandle?: number;
-  private zegoCatchUpHandle?: number;
-  private zegoCatchUpAttempts = 0;
-  private audioUnlockContext?: AudioContext;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -148,70 +127,60 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     private readonly cdr: ChangeDetectorRef,
   ) {}
 
+  // ══════════════════════════════════════════════════════════════════════════
+  // LIFECYCLE
+  // ══════════════════════════════════════════════════════════════════════════
+
   ngOnInit(): void {
     const user = this.session.getSession();
-    if (!user) {
-      this.router.navigate(['/']);
-      return;
-    }
+    if (!user) { this.router.navigate(['/']); return; }
 
     this.classId = Number(this.route.snapshot.paramMap.get('id') || 0);
-    const routeRole = (this.route.snapshot.paramMap.get('role') || '').trim().toLowerCase();
-    this.isTeacher = routeRole === 'teacher' || routeRole === 'instructor' || user?.role === 'teacher';
-    this.displayName = user.userName;
-    if (!this.displayName || !this.displayName.trim()) {
-      this.displayName = this.isTeacher ? 'Teacher' : 'Student';
+    const routeRole = (this.route.snapshot.paramMap.get('role') || '').toLowerCase();
+    if (routeRole === 'teacher' || routeRole === 'instructor') {
+      this.isTeacher = true;
+    } else if (routeRole === 'student') {
+      this.isTeacher = false;
+    } else {
+      this.isTeacher = (user.role || '').toLowerCase() === 'teacher';
     }
+    this.displayName = user.userName?.trim() || (this.isTeacher ? 'Teacher' : 'Student');
     this.currentUserId = user.userId;
-    if (!this.currentUserId || this.currentUserId <= 0) {
-      const fallbackId = this.isTeacher
-        ? Number(sessionStorage.getItem('teacherId') || sessionStorage.getItem('userId') || 0)
-        : Number(sessionStorage.getItem('studentId') || sessionStorage.getItem('userId') || 0);
-      if (Number.isFinite(fallbackId) && fallbackId > 0) {
-        this.currentUserId = fallbackId;
-      }
-    }
 
-    if (!this.currentUserId || this.currentUserId <= 0 || !this.displayName.trim()) {
-      this.resolveIdentityFromProfile();
+    if (!this.currentUserId || this.currentUserId <= 0) {
+      const fb = Number(
+        sessionStorage.getItem(this.isTeacher ? 'teacherId' : 'studentId')
+        || sessionStorage.getItem('userId') || 0,
+      );
+      if (fb > 0) this.currentUserId = fb;
     }
 
     this.api.getClassById(this.classId).subscribe({
       next: (cls) => {
-      this.liveClass = cls;
-      this.roomId = cls.meetingLink || `class-${cls.id}`;
-      if (this.isBrowser) {
-        console.info('[LiveRoom][ZEGO] class meta', {
-          classId: cls.id,
-          meetingLink: cls.meetingLink,
-          resolvedRoomId: this.roomId,
-          status: cls.status,
-          teacherId: cls.teacherId,
-        });
-      }
-      const isLive = cls.status === 'ONGOING' || !!cls.isLive;
-      this.sessionPhase = isLive ? 'LIVE' : 'LOBBY';
+        this.liveClass = cls;
+        const teacherId = Number(cls?.teacherId || 0);
+        // If session storage is stale/missing, align IDs with the role and class data.
+        if (this.isTeacher && teacherId > 0 && this.currentUserId !== teacherId) {
+          this.currentUserId = teacherId;
+        } else if (!this.isTeacher && teacherId > 0 && this.currentUserId === teacherId) {
+          const studentId = Number(sessionStorage.getItem('studentId') || 0);
+          if (studentId > 0 && studentId !== teacherId) this.currentUserId = studentId;
+        }
+        this.roomId = (cls.meetingLink || `class-${cls.id}`).trim();
+        this.sessionPhase = (cls.status === 'ONGOING' || !!cls.isLive) ? 'LIVE' : 'LOBBY';
         this.loadingRoom = false;
         this.autoBroadcastTriggered = false;
-        if (this.isBrowser) {
-          console.info('[LiveRoom] class loaded', {
-            classId: this.classId,
-            roomId: this.roomId,
-            backendBaseUrl: this.getBackendBaseUrl(),
-            apiBaseUrl: this.getApiBaseUrl(),
-            websocketBaseUrl: this.getBackendSocketUrl(),
-            role: this.isTeacher ? 'teacher' : 'student',
-          });
-        }
         this.refreshPolls();
+
         if (this.isBrowser) {
+          window.addEventListener('pointerdown', this.primeOnce, { once: true });
+          window.addEventListener('keydown', this.primeOnce, { once: true });
           this.connectSocket();
           this.liveClockHandle = window.setInterval(() => {
-            if (this.sessionPhase === 'LIVE') {
-              this.cdr.detectChanges();
-            }
+            if (this.sessionPhase === 'LIVE') this.cdr.detectChanges();
           }, 1000);
         }
+
         this.tryAutoJoinRoom();
       },
       error: () => {
@@ -222,48 +191,50 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.leaveRoom(false);
-    this.socket?.close();
-    this.socket = undefined;
-    this.autoJoinSent = false;
-    if (this.liveClockHandle) {
-      clearInterval(this.liveClockHandle);
-      this.liveClockHandle = undefined;
+    if (this.isBrowser) {
+      window.removeEventListener('pointerdown', this.primeOnce);
+      window.removeEventListener('keydown', this.primeOnce);
     }
-    if (this.socketReconnectHandle) {
-      clearTimeout(this.socketReconnectHandle);
-      this.socketReconnectHandle = undefined;
-    }
-    this.stopZegoCatchUpPolling();
-    void this.leaveZegoRoom();
+    this.cleanupEverything(false);
   }
 
-  togglePollPanel(): void {
-    this.sidebarTab = 'polls';
+  // ══════════════════════════════════════════════════════════════════════════
+  // UI HELPERS
+  // ══════════════════════════════════════════════════════════════════════════
+
+  selectSidebarTab(tab: 'chat' | 'students' | 'polls'): void { this.sidebarTab = tab; }
+  isPollsActive(): boolean { return this.sessionPhase === 'LIVE'; }
+  totalVotes(p: Poll): number { return Object.values(p.votes || {}).reduce((s, v) => s + (Number(v) || 0), 0); }
+  optionVotes(p: Poll, opt: string): number { return Number(p.votes?.[opt] || 0); }
+  participantInitial(name: string): string { return (name || '?').charAt(0).toUpperCase(); }
+
+  shouldShowThumbnailTile(): boolean {
+    if (this.isTeacher) return this.screenSharing && !!this.localCameraStream;
+    return !!(this.remoteScreenStream && this.remoteVideoStream);
   }
 
-  toggleParticipantsPanel(): void {
-    this.sidebarTab = 'students';
+  hostLabel(): string {
+    const host = this.participants.find(p => p.host)?.userName;
+    return this.isTeacher ? `${this.displayName} – Host` : `${host || 'Host'} – Live`;
   }
 
-  toggleChatPanel(): void {
-    this.sidebarTab = 'chat';
+  liveTimerLabel(): string {
+    if (this.sessionPhase !== 'LIVE' || !this.liveStartedAt) return '00:00';
+    const e = Math.max(0, Math.floor((Date.now() - this.liveStartedAt) / 1000));
+    return `${String(Math.floor(e / 60)).padStart(2, '0')}:${String(e % 60).padStart(2, '0')}`;
   }
 
-  selectSidebarTab(tab: 'chat' | 'students' | 'polls'): void {
-    this.sidebarTab = tab;
-  }
+  // ══════════════════════════════════════════════════════════════════════════
+  // JOIN ROOM
+  // ══════════════════════════════════════════════════════════════════════════
 
   joinRoom(): void {
     if (!this.displayName.trim()) return;
+    if (!this.roomId?.trim()) this.roomId = this.liveClass?.meetingLink || `class-${this.classId}`;
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      this.roomError = 'Signaling websocket is not connected yet.';
+      this.roomError = 'Connecting to server…';
       return;
     }
-
-    const user = this.session.getSession();
-    if (!user) return;
-
     this.sendSignal('join-room', {
       roomId: this.roomId,
       userId: String(this.currentUserId),
@@ -271,386 +242,411 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       userName: this.displayName.trim(),
       role: this.isTeacher ? 'teacher' : 'student',
     });
-    if (this.isTeacher) {
-      this.api.teacherJoinClass(this.classId).subscribe();
-    } else {
-      this.api.studentJoinClass(this.classId, this.currentUserId).subscribe();
-    }
-    this.primePlayback();
-    void this.ensureZegoLogin();
+    if (this.isTeacher) this.api.teacherJoinClass(this.classId).subscribe();
+    else this.api.studentJoinClass(this.classId, this.currentUserId).subscribe();
   }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // BROADCAST (teacher)
+  // ══════════════════════════════════════════════════════════════════════════
 
   async startBroadcast(): Promise<void> {
     if (!this.isTeacher || this.broadcastInFlight) return;
     this.broadcastInFlight = true;
+    this.roomError = '';
+    this.roomNotice = '';
+
     try {
-      console.info('[LiveRoom] startBroadcast begin', {
-        classId: this.classId,
-        roomId: this.roomId,
-        userId: this.currentUserId,
-      });
+      if (!this.roomId?.trim()) this.roomId = this.liveClass?.meetingLink || `class-${this.classId}`;
+
+      // 1. WebSocket join — hard failure if this fails
       await this.ensureSocketConnected();
       await this.ensureJoined();
-      await this.ensureDevicePermissions();
-      await this.ensureZegoLogin();
-      await this.ensureLocalMedia();
-      await this.startZegoPublishing();
+
+      // 2. Acquire camera+mic via Zego createStream
+      const { notice } = await this.safeAcquireLocalMedia();
+      if (notice) this.roomNotice = notice;
+
+      // 3. Login to Zego room
+      const zegoReady = await this.safeZegoLogin();
+
+      // 4. Publish camera+mic stream to Zego
+      if (zegoReady && this.localCameraStream) {
+        this.zegoCameraStreamId = `liveclass-${this.classId}-${this.currentUserId}-camera`;
+        await this.safePublishStream(this.zegoCameraStreamId, this.localCameraStream);
+      }
+
+      // 5. Sync teacher preview
+      this.syncStageViews();
+
+      // 6. Mark LIVE in backend
       const updated = await firstValueFrom(this.api.startClass(this.classId));
       this.liveClass = updated;
-      this.liveClass.isLive = true;
       this.sessionPhase = 'LIVE';
       this.liveStartedAt = Date.now();
+
+      // 7. Notify all clients
       this.sendSignal('start-broadcast', { roomId: this.roomId });
-      console.info('[LiveRoom] broadcast started', {
-        classId: this.classId,
-        roomId: this.roomId,
-      });
+
+      console.info('[LiveRoom] broadcast started — camera:', this.cameraOn, 'mic:', this.micOn, 'zegoReady:', zegoReady);
+
     } catch (err: any) {
-      const msg = err?.error?.message || err?.message;
-      this.roomError = msg || 'Unable to start live broadcast.';
-      console.error('[LiveRoom] startBroadcast failed', err);
+      this.roomError = err?.error?.message || err?.message || 'Unable to start broadcast.';
+      console.error('[LiveRoom] startBroadcast critical error', err);
     } finally {
       this.broadcastInFlight = false;
+      this.cdr.detectChanges();
     }
   }
 
   async stopBroadcast(): Promise<void> {
     if (!this.isTeacher || !this.joined) return;
-    if (this.recording) {
-      this.stopRecording();
-    }
-    if (this.screenSharing) {
-      await this.stopTeacherScreenShare();
-    }
-    void this.stopZegoPublishing();
+    if (this.recording) this.stopRecording();
+    if (this.screenSharing) await this.stopTeacherScreenShare();
+    await this.stopZegoPublishing();
+    this.roomNotice = '';
     this.sessionPhase = 'LOBBY';
     this.liveStartedAt = 0;
     this.sendSignal('stop-broadcast', { roomId: this.roomId });
-    this.api.endClass(this.classId).subscribe({
-      next: (updated) => (this.liveClass = updated),
-    });
+    this.api.endClass(this.classId).subscribe({ next: u => (this.liveClass = u) });
     this.stopZegoCatchUpPolling();
-    this.cleanupRemoteVideo();
+    this.cdr.detectChanges();
   }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ZEGO MEDIA ACQUISITION — uses Zego createStream ONLY (no navigator.*)
+  // ══════════════════════════════════════════════════════════════════════════
+
+  private async safeAcquireLocalMedia(): Promise<{ notice: string }> {
+    const notices: string[] = [];
+
+    if (!this.isTeacher) {
+      // Students do not create or publish any local stream.
+      return { notice: '' };
+    }
+
+    // Case 1: Camera + Mic
+    this.localCameraStream = await this.safeCreateZegoStream({ camera: { audio: true, video: true } });
+    if (this.localCameraStream) {
+      this.cameraOn = true;
+      this.micOn = true;
+      return { notice: notices.join(' ') };
+    }
+
+    // Case 2: Mic only
+    this.localCameraStream = await this.safeCreateZegoStream({ camera: { audio: true, video: false } });
+    if (this.localCameraStream) {
+      this.cameraOn = false;
+      this.micOn = true;
+      notices.push('Camera unavailable — broadcasting audio only.');
+      return { notice: notices.join(' ') };
+    }
+
+    // Case 3: Nothing
+    this.cameraOn = false;
+    this.micOn = false;
+    notices.push('No camera or microphone detected. Chat, polls, and screen share still work.');
+    return { notice: notices.join(' ') };
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ZEGO PUBLISH — only after loginRoom completes
+  // ══════════════════════════════════════════════════════════════════════════
+
+  private async safePublishStream(streamId: string, stream: MediaStream | undefined): Promise<void> {
+    if (!this.isZegoLoggedIn) {
+      console.error('[Zego] not logged in — cannot publish');
+      return;
+    }
+    if (!stream) {
+      console.error('[Zego] invalid stream — cannot publish');
+      return;
+    }
+    const engine = await this.ensureZegoEngine();
+    await engine.startPublishingStream(streamId, stream);
+  }
+
+  private async safeCreateZegoStream(config: any): Promise<MediaStream | undefined> {
+    try {
+      const engine = await this.ensureZegoEngine();
+      if (typeof engine.createStream === 'function') {
+        return await engine.createStream(config);
+      }
+      if (typeof engine.createZegoStream === 'function') {
+        return await engine.createZegoStream(config);
+      }
+      console.error('[Zego] createStream not available on SDK');
+      return undefined;
+    } catch (err: any) {
+      console.warn('[Zego] createStream failed:', err?.message || err);
+      return undefined;
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // SAFE ZEGO LOGIN — never throws
+  // ══════════════════════════════════════════════════════════════════════════
+
+  private async safeZegoLogin(): Promise<boolean> {
+    try {
+      await this.ensureZegoLogin();
+      return true;
+    } catch (err: any) {
+      const extra = this.roomNotice ? ' ' + this.roomNotice : '';
+      this.roomNotice = 'Video connection unavailable — using chat only.' + extra;
+      console.warn('[LiveRoom] Zego login failed (non-fatal):', err?.message || err);
+      return false;
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // MEDIA CONTROLS
+  // ══════════════════════════════════════════════════════════════════════════
+
   async toggleMic(): Promise<void> {
     if (!this.joined) return;
 
-    if (this.isTeacher) {
-      if (!this.localStream) {
-        await this.ensureLocalMedia();
+    if (this.isTeacher && this.localCameraStream) {
+      const track = this.localCameraStream.getAudioTracks()[0];
+      if (!track) {
+        // Re-create stream with mic via Zego only
+        const next = await this.safeCreateZegoStream({ camera: { audio: true, video: this.cameraOn } });
+        if (!next) {
+          this.roomNotice = 'No microphone available.';
+          this.cdr.detectChanges();
+          return;
+        }
+        this.localCameraStream?.getTracks().forEach(t => t.stop());
+        this.localCameraStream = next;
+        this.micOn = true;
+        if (this.isZegoLoggedIn && this.zegoCameraStreamId) {
+          await this.safePublishStream(this.zegoCameraStreamId, this.localCameraStream);
+        }
+        this.cdr.detectChanges();
+        return;
       }
-      const track = this.localStream?.getAudioTracks()[0];
-      if (!track) return;
       track.enabled = !track.enabled;
       this.micOn = track.enabled;
-      return;
+    } else if (!this.isTeacher) {
+      this.roomNotice = 'Students cannot unmute.';
     }
 
-    if (!this.localStream) {
-      try {
-        this.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        this.localStream.getTracks().forEach((track: MediaStreamTrack) => {
-          track.enabled = true;
-        });
-        this.micOn = true;
-      } catch {
-        this.roomError = 'Microphone permission denied.';
-      }
-      return;
-    }
-
-    const track = this.localStream.getAudioTracks()[0];
-    if (!track) return;
-    track.enabled = !track.enabled;
-    this.micOn = track.enabled;
+    this.cdr.detectChanges();
   }
 
   async toggleCamera(): Promise<void> {
     if (!this.isTeacher || !this.joined) return;
-    await this.ensureLocalMedia();
-    const zegoStream = this.localStream as any;
-    if (!zegoStream) return;
 
-    try {
-      if (this.cameraOn) {
-        if (typeof zegoStream.stopCaptureVideo === 'function') {
-          await zegoStream.stopCaptureVideo();
-        }
-        this.cameraOn = false;
-      } else {
-        if (typeof zegoStream.startCaptureCameraAndMicrophone === 'function') {
-          await zegoStream.startCaptureCameraAndMicrophone();
-        } else if (typeof zegoStream.startCaptureCamera === 'function') {
-          await zegoStream.startCaptureCamera();
-        }
-        this.cameraOn = true;
-        this.micOn = true;
+    if (this.localCameraStream) {
+      const track = this.localCameraStream.getVideoTracks()[0];
+      if (!track) {
+        this.roomNotice = 'No camera available.';
+        this.cdr.detectChanges();
+        return;
       }
-
-      if (!this.screenSharing && this.zegoEngine?.updatePublishingStream) {
-        await this.zegoEngine.updatePublishingStream(
-          zegoStream,
-          this.cameraOn ? 2 : 0,
-        );
-      }
-      this.attachTeacherPreview();
-      if (this.screenSharing) {
-        this.attachTeacherScreenPreview();
-      }
-    } catch {
-      this.roomError = 'Unable to switch teacher camera.';
+      track.enabled = !track.enabled;
+      this.cameraOn = track.enabled;
     }
+
+    this.syncStageViews();
+    this.cdr.detectChanges();
   }
 
   async toggleScreenShare(): Promise<void> {
     if (!this.isTeacher || this.sessionPhase !== 'LIVE') return;
+    this.screenSharing ? await this.stopTeacherScreenShare() : await this.startTeacherScreenShare();
+  }
 
-    if (this.screenSharing) {
-      await this.stopTeacherScreenShare();
-      return;
-    }
+  // ══════════════════════════════════════════════════════════════════════════
+  // SCREEN SHARE
+  // ══════════════════════════════════════════════════════════════════════════
 
+  private async startTeacherScreenShare(): Promise<void> {
     try {
-      await this.ensureZegoLogin();
-      await this.ensureLocalMedia();
-      const cameraStream = this.localStream as any;
-      if (!cameraStream) return;
-
-      if (this.screenShareStream) {
-        await this.stopTeacherScreenShare();
+      // 1. Ensure Zego is ready
+      const zegoReady = this.isZegoLoggedIn || await this.safeZegoLogin();
+      if (!zegoReady) {
+        this.roomNotice = 'Video connection unavailable — screen share not started.';
+        return;
       }
 
-      const engine = await this.ensureZegoEngine();
-      const shareStream = await engine.createZegoStream();
-      this.screenShareStream = shareStream;
+      // 2. Create screen stream via Zego only
+      this.localScreenStream = await this.safeCreateZegoStream({ screen: true, audio: true });
+      if (!this.localScreenStream) {
+        this.roomError = 'Screen sharing cancelled.';
+        return;
+      }
+
+      // 3. Publish
       this.zegoScreenStreamId = `liveclass-${this.classId}-${this.currentUserId}-screen`;
+      await this.safePublishStream(this.zegoScreenStreamId, this.localScreenStream);
 
-      const result = typeof shareStream.startCaptureScreenWithAudio === 'function'
-        ? await shareStream.startCaptureScreenWithAudio()
-        : await shareStream.startCaptureScreen();
-
-      if (typeof result?.errorCode === 'number' && result.errorCode !== 0) {
-        throw new Error(result.extendedData || 'Unable to start screen sharing.');
-      }
-
-      shareStream.on?.('screenSharingEnded', async () => {
-        if (this.isTeacher) {
-          await this.stopTeacherScreenShare();
-        }
-      });
-
-      if (this.zegoEngine?.startPublishingStream) {
-        await this.zegoEngine.startPublishingStream(this.zegoScreenStreamId, shareStream);
-      }
       this.screenSharing = true;
-      this.cameraOn = true;
-      this.scheduleStageSync();
+      this.syncStageViews();
+      this.sendSignal('screen-share-started', { roomId: this.roomId });
+      this.cdr.detectChanges();
+
     } catch (err: any) {
-      const msg = err?.error?.message || err?.message;
-      this.roomError = msg || 'Screen sharing was cancelled or blocked.';
+      if (err?.name !== 'NotAllowedError') {
+        this.roomError = err?.message || 'Screen sharing failed.';
+      }
       this.screenSharing = false;
-      this.zegoScreenStreamId = '';
+      this.cdr.detectChanges();
     }
   }
 
+  private async stopTeacherScreenShare(): Promise<void> {
+    try {
+      if (this.zegoEngine && this.zegoScreenStreamId) {
+        await this.zegoEngine.stopPublishingStream(this.zegoScreenStreamId);
+      }
+    } catch { /* ignore */ }
+
+    // Stop all screen tracks
+    this.localScreenStream?.getTracks().forEach(t => t.stop());
+    this.localScreenStream = undefined;
+    this.zegoScreenStreamId = '';
+    this.screenSharing = false;
+
+    this.sendSignal('screen-share-stopped', { roomId: this.roomId });
+    this.syncStageViews();
+    this.cdr.detectChanges();
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // RECORDING
+  // ══════════════════════════════════════════════════════════════════════════
+
   async startRecording(): Promise<void> {
-    if (!this.isTeacher || this.recording || !this.joined || this.sessionPhase !== 'LIVE') return;
-    this.chunks = [];
+    if (!this.isTeacher || this.recording || this.sessionPhase !== 'LIVE') return;
+    this.recordingChunks = [];
     this.recordingStatus = '';
     this.recordingStarted = Date.now();
 
     try {
-      await this.ensureZegoLogin();
-      await this.ensureLocalMedia();
-      this.syncStageViews();
-      await this.syncStageRenderFrame();
+      // Record the currently published teacher media (no screen share prompt).
+      const tracks: MediaStreamTrack[] = [];
+      const videoSource = this.screenSharing ? this.localScreenStream : this.localCameraStream;
+      const videoTrack = videoSource?.getVideoTracks()[0];
+      if (videoTrack) tracks.push(videoTrack);
 
-      const stageStream = await this.buildRecordingStageStream();
-      if (!stageStream || !stageStream.getVideoTracks().length) {
-        this.recordingStatus = 'No video track available for recording.';
+      const audioTrack = this.localCameraStream?.getAudioTracks()[0];
+      if (audioTrack) tracks.push(audioTrack);
+
+      if (!tracks.length) {
+        this.recordingStatus = 'No media available to record.';
         return;
       }
 
-      this.recordingVideoSourceStream = stageStream;
-      const recordStream = new MediaStream(stageStream.getVideoTracks().map((track: MediaStreamTrack) => track.clone()));
-
-      const audioSource = this.getRecordingAudioSource();
-      const audioTrack = audioSource?.getAudioTracks()[0];
-      if (audioTrack) {
-        recordStream.addTrack(audioTrack.clone());
-      }
-
-      this.recordingStream = recordStream;
-
+      const recordStream = new MediaStream(tracks);
       const mimeTypes = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'];
-      const supported = mimeTypes.find((m) => (window as any).MediaRecorder?.isTypeSupported?.(m));
-      const recorderOptions: MediaRecorderOptions = supported
-        ? { mimeType: supported, videoBitsPerSecond: 450000, audioBitsPerSecond: 64000 }
-        : { videoBitsPerSecond: 450000, audioBitsPerSecond: 64000 };
-      this.recorder = new MediaRecorder(recordStream, recorderOptions);
+      const supported = mimeTypes.find(m => (window as any).MediaRecorder?.isTypeSupported?.(m));
+      const opts: MediaRecorderOptions = supported
+        ? { mimeType: supported, videoBitsPerSecond: 1_500_000, audioBitsPerSecond: 128_000 }
+        : {};
 
-      this.recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) this.chunks.push(e.data);
-      };
-
+      this.recorder = new MediaRecorder(recordStream, opts);
+      this.recorder.ondataavailable = e => { if (e.data.size > 0) this.recordingChunks.push(e.data); };
       this.recorder.onstop = () => {
-        const blob = new Blob(this.chunks, { type: 'video/webm' });
+        recordStream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(this.recordingChunks, { type: supported || 'video/webm' });
+        if (!blob.size) { this.recordingStatus = 'Recording empty.'; return; }
         const duration = Math.max(1, Math.floor((Date.now() - this.recordingStarted) / 1000));
-        if (!blob || blob.size === 0) {
-          this.recordingStatus = 'Recording stopped, but file is empty.';
-          this.recordingStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-          this.recordingVideoSourceStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-          this.recordingAudioStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-          this.recordingStream = undefined;
-          this.recordingVideoSourceStream = undefined;
-          this.recordingAudioStream = undefined;
-          return;
-        }
-        this.recordingStatus = 'Recording stopped. Saving...';
+        this.recordingStatus = 'Saving…';
         this.api.uploadRecording(this.classId, blob, duration).subscribe({
-          next: () => (this.recordingStatus = 'Recording saved to database.'),
-          error: (err) => {
-            const msg = err?.error?.message || err?.message || 'Upload failed';
-            this.recordingStatus = `Recording upload failed: ${msg}`;
-          },
+          next: () => (this.recordingStatus = 'Recording saved ✓'),
+          error: e => (this.recordingStatus = `Upload failed: ${e?.error?.message || e?.message}`),
         });
-        this.recordingStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-        this.recordingVideoSourceStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-        this.recordingAudioStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-        if (this.recordingCanvasFrameHandle) {
-          clearTimeout(this.recordingCanvasFrameHandle);
-          this.recordingCanvasFrameHandle = undefined;
-        }
-        this.recordingMainPreview = undefined;
-        this.recordingThumbPreview = undefined;
-        this.recordingStream = undefined;
-        this.recordingVideoSourceStream = undefined;
-        this.recordingAudioStream = undefined;
       };
 
       this.recorder.start(1000);
       this.recording = true;
-      this.recordingStatus = 'Recording started...';
+      this.recordingStatus = 'Recording…';
+      this.cdr.detectChanges();
+
     } catch (err: any) {
-      const msg = err?.error?.message || err?.message;
-      this.recordingStatus = msg || 'Unable to start recording.';
-      this.recording = false;
-      this.recorder = undefined;
-      this.recordingStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-      this.recordingVideoSourceStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-      this.recordingAudioStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-      if (this.recordingCanvasFrameHandle) {
-        clearTimeout(this.recordingCanvasFrameHandle);
-        this.recordingCanvasFrameHandle = undefined;
-      }
-      this.recordingMainPreview = undefined;
-      this.recordingThumbPreview = undefined;
-      this.recordingStream = undefined;
-      this.recordingVideoSourceStream = undefined;
-      this.recordingAudioStream = undefined;
+      this.recordingStatus = err?.message || 'Unable to start recording.';
+      this.cdr.detectChanges();
     }
   }
+
   stopRecording(): void {
     if (!this.recording || !this.recorder) return;
-    const recorder = this.recorder;
+    const rec = this.recorder;
     this.recorder = undefined;
     this.recording = false;
-    this.recordingStatus = 'Stopping recording...';
     try {
-      if (recorder.state === 'recording') {
-        recorder.requestData();
-        recorder.stop();
-      }
-    } catch {
-      this.recordingStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-      this.recordingVideoSourceStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-      this.recordingAudioStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-      if (this.recordingCanvasFrameHandle) {
-        clearTimeout(this.recordingCanvasFrameHandle);
-        this.recordingCanvasFrameHandle = undefined;
-      }
-      this.recordingMainPreview = undefined;
-      this.recordingThumbPreview = undefined;
-      this.recordingStream = undefined;
-      this.recordingVideoSourceStream = undefined;
-      this.recordingAudioStream = undefined;
-      this.recordingStatus = 'Recording stopped.';
-    }
+      if (rec.state === 'recording' || rec.state === 'paused') { rec.requestData(); rec.stop(); }
+    } catch { this.recordingStatus = 'Recording stopped.'; }
+    this.cdr.detectChanges();
   }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // CHAT + REACTIONS
+  // ══════════════════════════════════════════════════════════════════════════
 
   sendChat(): void {
     const text = this.chatInput.trim();
     if (!text || !this.joined || this.sessionPhase !== 'LIVE') return;
-
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     this.chatMessages = [...this.chatMessages, { id, userName: this.displayName, text }].slice(-200);
-    this.pendingChat.set(id, { id, expiresAt: Date.now() + 10000 });
-
-    this.sendSignal('chat-message', {
-      id,
-      roomId: this.roomId,
-      userName: this.displayName,
-      text,
-      at: Date.now(),
-    });
+    this.sendSignal('chat-message', { id, roomId: this.roomId, userName: this.displayName, text, at: Date.now() });
     this.chatInput = '';
+    this.cdr.detectChanges();
   }
 
   sendReaction(emoji: string): void {
     if (!this.joined || this.sessionPhase !== 'LIVE') return;
-    this.sendSignal('reaction', {
-      roomId: this.roomId,
-      userName: this.displayName,
-      emoji,
-      at: Date.now(),
-    });
+    this.reactionFeed = [
+      { at: String(Date.now()), userName: this.displayName, emoji },
+      ...this.reactionFeed,
+    ].slice(0, 20);
+    this.sendSignal('reaction', { roomId: this.roomId, userName: this.displayName, emoji, at: Date.now() });
+    this.cdr.detectChanges();
   }
 
-  copyStudentLink(): void {
-    if (!this.liveClass) return;
-    const link = `${window.location.origin}/student/live-sessions/live-room/${this.liveClass.id}`;
-    navigator.clipboard?.writeText(link);
-  }
+  // ══════════════════════════════════════════════════════════════════════════
+  // POLLS
+  // ══════════════════════════════════════════════════════════════════════════
 
   refreshPolls(): void {
     this.api.getPollsByClass(this.classId).subscribe({
-      next: (list) => (this.polls = list ?? []),
-      error: () => (this.pollError = 'Unable to load polls.'),
+      next: list => (this.polls = list ?? []),
+      error: () => {},
     });
   }
 
   createPoll(): void {
     this.pollError = '';
     if (!this.isTeacher || !this.isPollsActive()) return;
-
-    const options = [this.optionOne.trim(), this.optionTwo.trim(), this.optionThree.trim()].filter(Boolean);
+    const options = [this.optionOne, this.optionTwo, this.optionThree].map(o => o.trim()).filter(Boolean);
+    const unique = Array.from(new Map(options.map(o => [o.toLowerCase(), o])).values());
     if (!this.question.trim() || options.length < 2) {
       this.pollError = 'Question and at least two options are required.';
       return;
     }
-
+    if (unique.length !== options.length) {
+      this.pollError = 'Poll options must be unique.';
+      return;
+    }
     this.api.createPoll({ liveClassId: this.classId, question: this.question.trim(), options }).subscribe({
-      next: (poll) => {
+      next: poll => {
         this.polls = [poll, ...this.polls];
         this.sendSignal('poll-updated', { roomId: this.roomId, poll });
-        this.question = '';
-        this.optionOne = '';
-        this.optionTwo = '';
-        this.optionThree = '';
+        this.question = ''; this.optionOne = ''; this.optionTwo = ''; this.optionThree = '';
+        this.cdr.detectChanges();
       },
-      error: (err) => {
-        this.pollError = err?.error?.message || 'Unable to create poll.';
-      },
+      error: err => (this.pollError = err?.error?.message || 'Unable to create poll.'),
     });
   }
 
   vote(pollId: number, option: string): void {
-    if (this.isTeacher) return;
-    if (!this.currentUserId) return;
+    if (this.isTeacher || !this.currentUserId) return;
     this.api.votePoll(pollId, { studentId: this.currentUserId, option }).subscribe({
-      next: (updated) => {
+      next: updated => {
         this.replacePoll(updated);
         this.sendSignal('poll-updated', { roomId: this.roomId, poll: updated });
+        this.cdr.detectChanges();
       },
     });
   }
@@ -658,181 +654,200 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   closePoll(pollId: number): void {
     if (!this.isTeacher) return;
     this.api.closePoll(pollId).subscribe({
-      next: (updated) => {
+      next: updated => {
         this.replacePoll(updated);
         this.sendSignal('poll-updated', { roomId: this.roomId, poll: updated });
+        this.cdr.detectChanges();
       },
     });
   }
 
-  isPollsActive(): boolean {
-    return this.sessionPhase === 'LIVE';
+  private replacePoll(updated: Poll): void {
+    const idx = this.polls.findIndex(p => p.id === updated.id);
+    if (idx === -1) { this.polls = [updated, ...this.polls]; return; }
+    const copy = [...this.polls]; copy[idx] = updated; this.polls = copy;
   }
 
-  totalVotes(poll: Poll): number {
-    return Object.values(poll.votes || {}).reduce((sum, v) => sum + (Number(v) || 0), 0);
-  }
-
-  optionVotes(poll: Poll, option: string): number {
-    return Number(poll.votes?.[option] || 0);
-  }
-
-  participantInitial(name: string): string {
-    return (name || '?').charAt(0).toUpperCase();
-  }
-
-  goBack(): void {
-    this.leaveRoom(false);
-    this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
-  }
+  // ══════════════════════════════════════════════════════════════════════════
+  // LEAVE / CLEANUP
+  // ══════════════════════════════════════════════════════════════════════════
 
   leaveRoom(navigate = true): void {
     if (this.joined) {
-      if (this.isTeacher) {
-        this.api.teacherLeaveClass(this.classId).subscribe();
-      } else {
-        this.api.studentLeaveClass(this.classId, this.currentUserId || 0).subscribe();
-      }
+      if (this.isTeacher) this.api.teacherLeaveClass(this.classId).subscribe();
+      else this.api.studentLeaveClass(this.classId, this.currentUserId || 0).subscribe();
     }
+    this.cleanupEverything(navigate);
+  }
 
+  private cleanupEverything(navigate: boolean): void {
+    if (this.recording) this.stopRecording();
+    this.cleanupMedia();
+    void this.leaveZegoRoom();
+    this.socket?.close(); this.socket = undefined;
+    if (this.liveClockHandle) { clearInterval(this.liveClockHandle); this.liveClockHandle = undefined; }
+    if (this.socketReconnectHandle) { clearTimeout(this.socketReconnectHandle); this.socketReconnectHandle = undefined; }
+    this.stopZegoCatchUpPolling();
     this.joined = false;
     this.sessionPhase = 'ENDED';
     this.liveStartedAt = 0;
-    if (this.recording) {
-      this.stopRecording();
-    }
-    this.cleanupMedia();
-    this.cleanupRemoteVideo();
-    void this.leaveZegoRoom();
+    if (navigate) this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
+  }
 
-    this.socket?.close();
-    this.socket = undefined;
-    if (this.liveClockHandle) {
-      clearInterval(this.liveClockHandle);
-      this.liveClockHandle = undefined;
-    }
+  private cleanupMedia(): void {
+    this.localCameraStream?.getTracks().forEach(t => t.stop());
+    this.localScreenStream?.getTracks().forEach(t => t.stop());
+    this.remoteVideoStream?.getTracks().forEach(t => t.stop());
+    this.remoteScreenStream?.getTracks().forEach(t => t.stop());
+    this.remoteAudioStream?.getTracks().forEach(t => t.stop());
 
-    if (navigate) {
-      this.router.navigate([this.isTeacher ? '/instructor/live-sessions' : '/student/live-sessions']);
+    this.localCameraStream = undefined;
+    this.localScreenStream = undefined;
+    this.remoteVideoStream = undefined;
+    this.remoteScreenStream = undefined;
+    this.remoteAudioStream = undefined;
+
+    this.micOn = false; this.cameraOn = false; this.screenSharing = false;
+
+    if (this.localVideo?.nativeElement) this.localVideo.nativeElement.srcObject = null;
+    if (this.remoteVideo?.nativeElement) this.remoteVideo.nativeElement.srcObject = null;
+    if (this.cameraAudio?.nativeElement) {
+      this.cameraAudio.nativeElement.srcObject = null;
+      this.cameraAudio.nativeElement.pause();
     }
   }
 
-  private connectSocket(): void {
-    this.socketUrl = this.getBackendSocketUrl();
-    this.socket = new WebSocket(this.socketUrl);
+  // ══════════════════════════════════════════════════════════════════════════
+  // WEBSOCKET
+  // ══════════════════════════════════════════════════════════════════════════
 
-    this.socket.onopen = () => {
+  private connectSocket(): void {
+    this.socketUrl = `${environment.apiUrl.replace(/^http/, 'ws')}/ws/live-classes`;
+    try { this.socket?.close(); } catch { /* ignore */ }
+    this.socket = undefined;
+
+    const ws = new WebSocket(this.socketUrl);
+    this.socket = ws;
+
+    ws.onopen = () => {
       this.roomError = '';
       this.socketReconnectAttempts = 0;
-      if (this.socketReconnectHandle) {
-        clearTimeout(this.socketReconnectHandle);
-        this.socketReconnectHandle = undefined;
-      }
+      if (this.socketReconnectHandle) { clearTimeout(this.socketReconnectHandle); this.socketReconnectHandle = undefined; }
       this.flushPendingSignals();
       this.tryAutoJoinRoom();
     };
 
-    this.socket.onerror = () => {
+    ws.onerror = () => {
       this.ngZone.run(() => {
-        this.roomError = `Unable to connect Spring Boot websocket (${this.socketUrl}).`;
-        this.joined = false;
-        this.sessionPhase = 'LOBBY';
-        this.autoJoinSent = false;
+        this.roomError = 'Connection error — retrying…';
         this.scheduleSocketReconnect();
         this.cdr.detectChanges();
       });
     };
 
-    this.socket.onclose = () => {
+    ws.onclose = () => {
       this.ngZone.run(() => {
         if (this.sessionPhase !== 'ENDED') {
-          this.joined = false;
-          this.sessionPhase = 'LOBBY';
-          this.roomError = 'Connection lost. Reconnecting...';
+          this.joined = false; this.autoJoinSent = false;
+          this.roomError = 'Connection lost — reconnecting…';
           this.scheduleSocketReconnect();
         }
-        this.autoJoinSent = false;
         this.cdr.detectChanges();
       });
     };
 
-    this.socket.onmessage = (event: MessageEvent<string>) => {
+    ws.onmessage = (event: MessageEvent<string>) => {
       this.ngZone.run(() => {
         let packet: any;
-        try {
-          packet = JSON.parse(event.data || '{}');
-        } catch {
-          return;
-        }
-
+        try { packet = JSON.parse(event.data || '{}'); } catch { return; }
         const type = packet?.event;
         const payload = packet?.payload ?? {};
-        if (!type) {
-          return;
-        }
+        if (!type) return;
 
         switch (type) {
-          case 'room-error': {
+          case 'room-error':
             this.roomError = payload?.message ?? 'Room join failed.';
-            this.joined = false;
-            this.sessionPhase = 'LOBBY';
-            this.autoJoinSent = false;
+            this.joined = false; this.autoJoinSent = false;
             break;
-          }
-          case 'room-joined': {
+
+          case 'room-joined':
             this.socketId = payload?.socketId || this.socketId;
             this.joined = true;
             this.sessionPhase = payload?.broadcastStarted ? 'LIVE' : 'LOBBY';
+            if (payload?.broadcastStarted && !this.liveStartedAt) this.liveStartedAt = Date.now();
+
             if (this.isTeacher && !this.autoBroadcastTriggered) {
               this.autoBroadcastTriggered = true;
               void this.startBroadcast();
-            } else {
-              this.maybeAutoStartBroadcast();
+            } else if (!this.isTeacher) {
+              // Students should login to Zego immediately (even before broadcast)
+              void this.safeZegoLogin().then(() => {
+                if (payload?.broadcastStarted) void this.catchUpZegoRoomStreams();
+              });
             }
             break;
-          }
+
           case 'broadcast-status': {
             this.teacherSocketId = payload?.teacherSocketId || this.teacherSocketId;
             const started = !!payload?.started;
+            if (started && !this.liveStartedAt) this.liveStartedAt = Date.now();
+            if (!started) this.liveStartedAt = 0;
             this.sessionPhase = started ? 'LIVE' : 'LOBBY';
-            if (started && !this.liveStartedAt) {
-              this.liveStartedAt = Date.now();
+
+            if (!this.isTeacher) {
+              void this.safeZegoLogin().then(() => {
+                if (started) void this.catchUpZegoRoomStreams();
+              });
             }
+
             if (!started && !this.isTeacher) {
-              this.cleanupRemoteVideo();
-            } else if (started && !this.isTeacher) {
-              void this.catchUpZegoRoomStreams();
+              this.remoteVideoStream?.getTracks().forEach(t => t.stop());
+              this.remoteScreenStream?.getTracks().forEach(t => t.stop());
+              this.remoteAudioStream?.getTracks().forEach(t => t.stop());
+              this.remoteVideoStream = this.remoteScreenStream = this.remoteAudioStream = undefined;
+              this.syncStageViews();
             }
             break;
           }
-          case 'participants-update': {
+
+          case 'participants-update':
             this.participants = payload?.participants ?? [];
             this.teacherSocketId = payload?.teacherSocketId || this.teacherSocketId;
             break;
-          }
+
           case 'chat-message': {
-            const id = payload?.id || `${Date.now()}`;
-            this.chatMessages = [...this.chatMessages, { id, userName: payload.userName, text: payload.text }].slice(-200);
+            const msgId = payload?.id || `${Date.now()}`;
+            if (this.chatMessages.some(m => m.id === msgId)) break;
+            this.chatMessages = [
+              ...this.chatMessages,
+              { id: msgId, userName: payload.userName || 'User', text: payload.text || '' },
+            ].slice(-200);
             break;
           }
-          case 'reaction': {
+
+          case 'reaction':
             this.reactionFeed = [
-              {
-                at: String(payload?.at || Date.now()),
-                userName: payload?.userName || 'User',
-                emoji: payload?.emoji || '',
-              },
+              { at: String(payload?.at || Date.now()), userName: payload?.userName || 'User', emoji: payload?.emoji || '' },
               ...this.reactionFeed,
             ].slice(0, 20);
             break;
-          }
-          case 'poll-updated': {
-            if (payload?.poll) {
-              this.replacePoll(payload.poll as Poll);
+
+          case 'poll-updated':
+            if (payload?.poll) this.replacePoll(payload.poll as Poll);
+            break;
+
+          case 'screen-share-started':
+            if (!this.isTeacher) {
+              void this.ensureZegoLogin().then(() => void this.catchUpZegoRoomStreams());
             }
             break;
-          }
-          default:
+
+          case 'screen-share-stopped':
+            if (!this.isTeacher) {
+              this.remoteScreenStream?.getTracks().forEach(t => t.stop());
+              this.remoteScreenStream = undefined;
+              this.syncStageViews();
+            }
             break;
         }
 
@@ -842,1382 +857,511 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   }
 
   private scheduleSocketReconnect(): void {
-    if (!this.isBrowser || this.sessionPhase === 'ENDED') {
-      return;
-    }
-    if (this.socketReconnectHandle) {
-      return;
-    }
-    this.socketReconnectAttempts += 1;
-    const delay = Math.min(3000, 500 + this.socketReconnectAttempts * 500);
+    if (!this.isBrowser || this.sessionPhase === 'ENDED' || this.socketReconnectHandle) return;
+    this.socketReconnectAttempts++;
+    const delay = Math.min(5000, 500 + this.socketReconnectAttempts * 500);
     this.socketReconnectHandle = window.setTimeout(() => {
       this.socketReconnectHandle = undefined;
       this.connectSocket();
     }, delay);
   }
 
-  private getBackendSocketUrl(): string {
-    return `${environment.apiUrl.replace(/^http/, 'ws')}/ws/live-classes`;
-  }
-
-  private getBackendBaseUrl(): string {
-    return environment.apiUrl;
-  }
-
-  private getApiBaseUrl(): string {
-    return `${environment.apiUrl}/api`;
-  }
   private sendSignal(event: string, payload: any): void {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      this.pendingSignals.push({ event, payload });
-      return;
+      this.pendingSignals.push({ event, payload }); return;
     }
     this.socket.send(JSON.stringify({ event, payload }));
   }
 
   private flushPendingSignals(): void {
-    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      return;
-    }
-    const queue = [...this.pendingSignals];
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    const q = [...this.pendingSignals];
     this.pendingSignals = [];
-    for (const item of queue) {
-      try {
-        this.socket.send(JSON.stringify({ event: item.event, payload: item.payload }));
-      } catch {
-        this.pendingSignals.push(item);
-      }
+    for (const item of q) {
+      try { this.socket.send(JSON.stringify({ event: item.event, payload: item.payload })); }
+      catch { this.pendingSignals.push(item); }
     }
   }
 
   private tryAutoJoinRoom(): void {
-    if (this.joined || this.autoJoinSent) {
-      return;
-    }
-    if (!this.displayName.trim() || !this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      return;
-    }
-
+    if (this.joined || this.autoJoinSent) return;
+    if (!this.displayName.trim() || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
     this.autoJoinSent = true;
     this.joinRoom();
   }
 
-  private maybeAutoStartBroadcast(): void {
-    if (!this.isTeacher || this.autoBroadcastTriggered || !this.joined) {
-      return;
-    }
-    if (!this.liveClass || this.liveClass.status !== 'ONGOING') {
-      return;
-    }
-    if (this.sessionPhase === 'LIVE') {
-      return;
-    }
-
-    this.autoBroadcastTriggered = true;
-    void this.startBroadcast();
-  }
-
-  private async joinZegoRoom(): Promise<void> {
-    try {
-      if (!this.liveClass || !this.isBrowser || this.zegoLoggedIn) {
-        return;
-      }
-      this.lastZegoError = '';
-
-      if (!this.roomId || !this.roomId.trim()) {
-        this.roomId = this.liveClass?.meetingLink || `class-${this.classId}`;
-      }
-      if (!this.roomId || !this.roomId.trim()) {
-        throw new Error('Room ID is missing for ZEGOCLOUD login.');
-      }
-      if (!this.currentUserId || this.currentUserId <= 0) {
-        throw new Error('Invalid user ID for ZEGOCLOUD login.');
-      }
-
-      const baseConfig = await this.ensureZegoConfig();
-      console.info('[LiveRoom][ZEGO] config', {
-        appId: baseConfig.appId,
-        serverUrl: baseConfig.serverUrl,
-        roomId: this.roomId,
-        userId: this.currentUserId,
-      });
-
-      const engine = await this.ensureZegoEngine();
-      try {
-        await engine.logoutRoom?.(this.roomId);
-      } catch {
-        // ignore logout errors
-      }
-      console.info('[LiveRoom][ZEGO] requesting token', {
-        roomId: this.roomId,
-        userId: this.currentUserId,
-        role: this.isTeacher ? 'teacher' : 'student',
-        displayName: this.displayName.trim() || 'User',
-      });
-      const tokenResponse = await firstValueFrom(
-        this.api.getZegoToken({
-          roomId: this.roomId,
-          userId: String(this.currentUserId),
-          userName: this.displayName.trim() || 'User',
-          role: this.isTeacher ? 'teacher' : 'student',
-          effectiveTimeInSeconds: 3600,
-        }),
-      );
-      console.info('[LiveRoom][ZEGO] token received', {
-        roomId: this.roomId,
-        userId: this.currentUserId,
-        role: this.isTeacher ? 'teacher' : 'student',
-        tokenLength: tokenResponse?.token?.length ?? 0,
-        tokenPrefix: tokenResponse?.token ? tokenResponse.token.slice(0, 6) : 'none',
-      });
-      if (!tokenResponse?.token) {
-        throw new Error('ZEGOCLOUD token is empty or missing.');
-      }
-
-      const user = {
-        userID: String(this.currentUserId),
-        userName: this.displayName.trim() || 'User',
-      };
-      const config = {
-        token: tokenResponse.token,
-        maxMemberCount: 1000,
-        userUpdate: true,
-        isUserStatusNotify: true,
-      };
-
-      engine.on?.('roomStreamUpdate', async (_roomId: string, updateType: string, streamList: any[]) => {
-        console.info('[LiveRoom][ZEGO] roomStreamUpdate', {
-          roomId: _roomId,
-          updateType,
-          streams: (streamList ?? []).map((item) => item?.streamID || item?.streamId || item?.stream_id || item?.id_name || item?.user_id),
-        });
-        if (updateType === 'ADD') {
-          for (const item of streamList ?? []) {
-            const streamID = item?.streamID || item?.streamId || item?.stream_id || item?.id_name || item?.user_id;
-            if (!streamID || this.isOwnStreamId(streamID) || this.zegoRemoteStreamIds.has(streamID)) {
-              continue;
-            }
-            try {
-              const remoteStream = await engine.startPlayingStream(streamID);
-              this.zegoRemoteStreamIds.add(streamID);
-              this.assignRemoteStream(streamID, remoteStream);
-              this.syncStageViews();
-            } catch {
-              // ignore
-            }
-          }
-        } else if (updateType === 'DELETE') {
-          for (const item of streamList ?? []) {
-            const streamID = item?.streamID || item?.streamId || item?.stream_id || item?.id_name || item?.user_id;
-            if (!streamID) continue;
-            try {
-              engine.stopPlayingStream(streamID);
-            } catch {
-              // ignore
-            }
-            this.zegoRemoteStreamIds.delete(streamID);
-            this.clearRemoteStream(streamID);
-            this.syncStageViews();
-          }
-        }
-      });
-
-      engine.on?.('playerVideoTrackUpdate', (streamID: string, track: MediaStreamTrack) => {
-        if (!streamID || this.isOwnStreamId(streamID) || !track) {
-          return;
-        }
-        const state = this.remoteTrackMap.get(streamID) || {};
-        state.video = track;
-        this.remoteTrackMap.set(streamID, state);
-        this.updateRemoteStreamFromTracks(streamID);
-      });
-
-      engine.on?.('playerAudioTrackUpdate', (streamID: string, track: MediaStreamTrack) => {
-        if (!streamID || this.isOwnStreamId(streamID) || !track) {
-          return;
-        }
-        const state = this.remoteTrackMap.get(streamID) || {};
-        state.audio = track;
-        this.remoteTrackMap.set(streamID, state);
-        this.updateRemoteStreamFromTracks(streamID);
-      });
-
-      engine.on?.('roomTokenWillExpire', async () => {
-        try {
-          const refreshed = await firstValueFrom(
-            this.api.getZegoToken({
-              roomId: this.roomId,
-              userId: String(this.currentUserId),
-              userName: this.displayName.trim() || 'User',
-              role: this.isTeacher ? 'teacher' : 'student',
-              effectiveTimeInSeconds: 3600,
-            }),
-          );
-          await engine.renewToken?.(this.roomId, refreshed.token);
-        } catch {
-          // ignore
-        }
-      });
-
-      engine.on?.('screenSharingEnded', async () => {
-        if (!this.isTeacher) {
-          return;
-        }
-        try {
-          await this.stopTeacherScreenShare();
-        } catch {
-          // ignore
-        }
-      });
-
-      console.info('[LiveRoom][ZEGO] loginRoom start', {
-        roomId: this.roomId,
-        userId: user.userID,
-        tokenLength: tokenResponse.token.length,
-      });
-      let loginResult: any;
-      try {
-        loginResult = await this.withTimeout(
-          engine.loginRoom(this.roomId, tokenResponse.token, user, config),
-          10000,
-          'ZEGOCLOUD login timed out.',
-        );
-      } catch (err) {
-        console.error('[LiveRoom][ZEGO] loginRoom failed', err);
-        throw err;
-      }
-      const loginError = typeof loginResult?.errorCode === 'number' ? loginResult.errorCode : 0;
-      if (loginError !== 0) {
-        console.error('[LiveRoom][ZEGO] loginRoom error', {
-          errorCode: loginError,
-          result: loginResult,
-          roomId: this.roomId,
-          userId: user.userID,
-        });
-        throw new Error(`ZEGO login failed (${loginError})`);
-      }
-      this.zegoLoggedIn = true;
-      console.info('[LiveRoom][ZEGO] login success', {
-        roomId: this.roomId,
-        userID: user.userID,
-        isTeacher: this.isTeacher,
-      });
-      await this.catchUpZegoRoomStreams();
-      if (!this.isTeacher && !this.remoteCameraStream && !this.remoteScreenStream) {
-        this.startZegoCatchUpPolling();
-      }
-    } catch (err: any) {
-      if (!this.zegoLoggedIn) {
-        this.lastZegoError = err?.error?.message || err?.message || 'Unable to connect to ZEGOCLOUD.';
-        this.roomError = this.lastZegoError;
-      }
-      throw err;
+  private async ensureSocketConnected(timeoutMs = 8000): Promise<void> {
+    if (this.socket?.readyState === WebSocket.OPEN) return;
+    if (!this.socket || this.socket.readyState === WebSocket.CLOSED) this.connectSocket();
+    const start = Date.now();
+    while (this.socket?.readyState !== WebSocket.OPEN) {
+      if (Date.now() - start > timeoutMs) throw new Error('Unable to connect to signaling server.');
+      await this.sleep(200);
     }
   }
+
+  private async ensureJoined(timeoutMs = 8000): Promise<void> {
+    if (this.joined) return;
+    await this.ensureSocketConnected();
+    if (!this.autoJoinSent) this.joinRoom();
+    const start = Date.now();
+    while (!this.joined) {
+      if (Date.now() - start > timeoutMs) throw new Error('Unable to join the live room.');
+      await this.sleep(200);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ZEGO ENGINE + ROOM
+  // ══════════════════════════════════════════════════════════════════════════
 
   private async ensureZegoEngine(): Promise<any> {
-    if (this.zegoEngine) {
-      return this.zegoEngine;
-    }
-
-    if (this.zegoEnginePromise) {
-      return this.zegoEnginePromise;
-    }
+    if (this.zegoEngine) return this.zegoEngine;
+    if (this.zegoEnginePromise) return this.zegoEnginePromise;
 
     this.zegoEnginePromise = (async () => {
-      if (!this.isBrowser) {
-        throw new Error('ZEGOCLOUD SDK cannot be initialized on the server.');
-      }
-
-      const config = await this.ensureZegoConfig();
+      if (!this.isBrowser) throw new Error('ZEGOCLOUD SDK cannot run server-side.');
+      const cfg = await this.ensureZegoConfig();
       const { ZegoExpressEngine } = await import('zego-express-engine-webrtc');
-      this.zegoEngine = new ZegoExpressEngine(config.appId, config.serverUrl);
+      this.zegoEngine = new ZegoExpressEngine(cfg.appId, cfg.serverUrl);
+
+      // Set up room stream event listeners once at engine creation
+      this.setupZegoStreamListeners(this.zegoEngine);
+
       return this.zegoEngine;
     })();
 
     return this.zegoEnginePromise;
   }
 
-  private async ensureZegoConfig(): Promise<ZegoConfigResponse> {
-    if (this.zegoConfig) {
-      return this.zegoConfig;
-    }
+  /**
+   * Wire up roomStreamUpdate ONCE at engine creation.
+   * This handles ADD/DELETE for both camera and screen streams.
+   */
+  private setupZegoStreamListeners(engine: any): void {
+    engine.on?.('roomStreamUpdate', async (roomId: string, updateType: string, streamList: any[]) => {
+      if (updateType === 'ADD') {
+        for (const item of (streamList ?? [])) {
+          const sid: string = item?.streamID || item?.streamId || '';
+          if (!sid || this.isOwnStreamId(sid) || this.zegoRemoteStreamIds.has(sid)) continue;
 
-    if (this.zegoConfigPromise) {
-      return this.zegoConfigPromise;
-    }
+          console.info('[Zego] New remote stream added:', sid);
 
-    this.zegoConfigPromise = firstValueFrom(this.api.getZegoConfig()).then((config) => {
-      if (!config?.appId || !config?.serverUrl) {
-        throw new Error('Invalid Zego config returned from backend.');
+          try {
+            // startPlayingStream returns a MediaStream directly in Zego Web SDK
+            const rs: MediaStream = await engine.startPlayingStream(sid);
+            this.zegoRemoteStreamIds.add(sid);
+
+            this.ngZone.run(() => {
+              this.assignRemoteStream(sid, rs);
+              this.syncStageViews();
+              this.cdr.detectChanges();
+            });
+          } catch (e) {
+            console.warn('[Zego] startPlayingStream failed for', sid, e);
+          }
+        }
+      } else if (updateType === 'DELETE') {
+        for (const item of (streamList ?? [])) {
+          const sid: string = item?.streamID || item?.streamId || '';
+          if (!sid) continue;
+
+          try { engine.stopPlayingStream(sid); } catch { /* ignore */ }
+          this.zegoRemoteStreamIds.delete(sid);
+
+          this.ngZone.run(() => {
+            this.clearRemoteStream(sid);
+            this.syncStageViews();
+            this.cdr.detectChanges();
+          });
+        }
       }
-      this.zegoConfig = config;
-      return config;
     });
 
+    engine.on?.('roomTokenWillExpire', async () => {
+      try {
+        const r = await firstValueFrom(this.api.getZegoToken({
+          roomId: this.roomId, userId: String(this.currentUserId),
+          userName: this.displayName, role: this.isTeacher ? 'teacher' : 'student',
+          effectiveTimeInSeconds: 3600,
+        }));
+        await engine.renewToken?.(this.roomId, r.token);
+      } catch { /* ignore */ }
+    });
+  }
+
+  private async ensureZegoConfig(): Promise<ZegoConfigResponse> {
+    if (this.zegoConfig) return this.zegoConfig;
+    if (this.zegoConfigPromise) return this.zegoConfigPromise;
+    this.zegoConfigPromise = firstValueFrom(this.api.getZegoConfig()).then(cfg => {
+      if (!cfg?.appId || !cfg?.serverUrl) throw new Error('Invalid Zego config from backend.');
+      this.zegoConfig = cfg;
+      return cfg;
+    });
     return this.zegoConfigPromise;
   }
 
-  private async startZegoPublishing(): Promise<void> {
-    if (!this.isTeacher) {
-      return;
+  async ensureZegoLogin(): Promise<void> {
+    if (this.isZegoLoggedIn) return;
+    if (!this.zegoLoginPromise) {
+      this.zegoLoginPromise = this.joinZegoRoom()
+        .finally(() => { this.zegoLoginPromise = undefined; });
     }
-    if (!this.zegoLoggedIn) {
-      throw new Error('ZEGOCLOUD login is not completed yet.');
-    }
-    if (!this.localStream) {
-      throw new Error('Camera stream is not ready yet.');
-    }
-
-    this.zegoCameraStreamId = `liveclass-${this.classId}-${this.currentUserId}-camera`;
-    const engine = await this.ensureZegoEngine();
-    console.info('[LiveRoom][ZEGO] start publishing camera', {
-      streamId: this.zegoCameraStreamId,
-      roomId: this.roomId,
-      cameraOn: this.cameraOn,
-      micOn: this.micOn,
-      screenSharing: this.screenSharing,
-    });
-    await engine.startPublishingStream(this.zegoCameraStreamId, this.localStream);
-    console.info('[LiveRoom][ZEGO] camera publishing started', { streamId: this.zegoCameraStreamId });
-    this.syncStageViews();
+    await this.withTimeout(this.zegoLoginPromise, 14000, 'ZEGOCLOUD login timed out.');
+    if (!this.isZegoLoggedIn) throw new Error(this.lastZegoError || 'ZEGOCLOUD login failed.');
   }
+
+  private async joinZegoRoom(): Promise<void> {
+    try {
+      if (!this.isBrowser || this.isZegoLoggedIn) return;
+      if (!this.roomId?.trim()) this.roomId = this.liveClass?.meetingLink || `class-${this.classId}`;
+      if (!this.roomId?.trim()) throw new Error('Room ID is missing.');
+      if (!this.currentUserId || this.currentUserId <= 0) throw new Error('Invalid user ID.');
+
+      const engine = await this.ensureZegoEngine();
+
+      const tokenResp = await firstValueFrom(this.api.getZegoToken({
+        roomId: this.roomId,
+        userId: String(this.currentUserId),
+        userName: this.displayName.trim() || 'User',
+        role: this.isTeacher ? 'teacher' : 'student',
+        effectiveTimeInSeconds: 3600,
+      }));
+
+      if (!tokenResp?.token) throw new Error('Empty Zego token.');
+
+      const loginResult: any = await this.withTimeout(
+        engine.loginRoom(
+          this.roomId,
+          tokenResp.token,
+          { userID: String(this.currentUserId), userName: this.displayName.trim() || 'User' },
+          { maxMemberCount: 1000, userUpdate: true, isUserStatusNotify: true },
+        ),
+        12000,
+        'ZEGOCLOUD login timed out.'
+      );
+
+      const code = typeof loginResult?.errorCode === 'number' ? loginResult.errorCode : 0;
+      if (code !== 0) throw new Error(`Zego loginRoom failed with code ${code}`);
+
+      this.isZegoLoggedIn = true;
+      console.info('[Zego] logged in roomId=', this.roomId, 'userId=', this.currentUserId);
+
+      // Catch up with any streams already in the room
+      await this.catchUpZegoRoomStreams();
+
+    } catch (err: any) {
+      this.lastZegoError = err?.message || 'ZEGOCLOUD connection failed.';
+      throw err;
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // STREAM CATCH-UP (student joining mid-class)
+  // ══════════════════════════════════════════════════════════════════════════
 
   private async catchUpZegoRoomStreams(): Promise<void> {
-    if (!this.zegoEngine || !this.zegoLoggedIn || !this.roomId) {
-      return;
-    }
-
-    const roomModules = this.zegoEngine?.rtm?.getRoomModules?.(this.roomId);
-    const liveRoomHandler = roomModules?.liveRoomHandler;
-    if (!roomModules || !liveRoomHandler?.getStreamList) {
-      return;
-    }
-
-    await new Promise<void>((resolve) => {
-      const applyStreams = async (payload: any) => {
-        const rawList =
-          payload?.body?.stream_info_list ||
-          payload?.body?.streamList ||
-          payload?.body?.stream_list ||
-          payload?.stream_info_list ||
-          payload?.streamList ||
-          payload?.stream_list ||
-          [];
-
-        const streams = Array.isArray(rawList) ? rawList : [];
-        console.info('[LiveRoom][ZEGO] catchUp room streams', {
-          roomId: this.roomId,
-          count: streams.length,
-          raw: streams.map((item) => item?.stream_id || item?.streamID || item?.streamId || item?.id_name || item?.user_id),
-        });
-        for (const item of streams) {
-          const streamID =
-            item?.stream_id ||
-            item?.streamID ||
-            item?.streamId ||
-            item?.id_name ||
-            item?.user_id;
-
-          if (!streamID || this.isOwnStreamId(streamID) || this.zegoRemoteStreamIds.has(streamID)) {
-            continue;
-          }
-
-          try {
-            const remoteStream = await this.zegoEngine.startPlayingStream(streamID);
-            this.zegoRemoteStreamIds.add(streamID);
-            this.assignRemoteStream(streamID, remoteStream);
-            console.info('[LiveRoom][ZEGO] started playing remote stream', { streamID });
-          } catch {
-            // ignore and keep trying through live updates
-          }
-        }
-
-        this.syncStageViews();
-        if (!this.remoteCameraStream && !this.remoteScreenStream) {
-          this.startZegoCatchUpPolling();
-        } else {
-          this.stopZegoCatchUpPolling();
-        }
-        resolve();
-      };
-
-      try {
-        liveRoomHandler.getStreamList({}, (msg: any) => void applyStreams(msg), () => resolve(), roomModules);
-      } catch {
-        resolve();
-      }
-    });
-  }
-
-  private async stopZegoPublishing(): Promise<void> {
-    if (!this.zegoEngine) {
-      return;
-    }
+    if (!this.zegoEngine || !this.isZegoLoggedIn) return;
 
     try {
-      if (this.zegoCameraStreamId) {
-        await this.zegoEngine.stopPublishingStream(this.zegoCameraStreamId);
+      const streams: any[] = await (
+        this.zegoEngine.getRoomStreamList?.(this.roomId) ?? Promise.resolve([])
+      );
+
+      console.info('[Zego] catchUp: found', streams?.length ?? 0, 'streams in room');
+
+      for (const item of (streams ?? [])) {
+        const sid: string = item?.streamID || item?.streamId || '';
+        if (!sid || this.isOwnStreamId(sid) || this.zegoRemoteStreamIds.has(sid)) continue;
+
+        try {
+          const rs: MediaStream = await this.zegoEngine.startPlayingStream(sid);
+          this.zegoRemoteStreamIds.add(sid);
+          this.assignRemoteStream(sid, rs);
+          console.info('[Zego] catchUp: subscribed to stream', sid);
+        } catch (e) {
+          console.warn('[Zego] catchUp: failed to play stream', sid, e);
+        }
       }
-      if (this.zegoScreenStreamId) {
-        await this.zegoEngine.stopPublishingStream(this.zegoScreenStreamId);
-      }
-    } catch {
-      // ignore
+
+      this.syncStageViews();
+      this.cdr.detectChanges();
+
+    } catch (e) {
+      console.warn('[Zego] getRoomStreamList not available, will poll:', e);
     }
+
+    if (!this.remoteVideoStream && !this.remoteScreenStream && !this.isTeacher) {
+      this.startZegoCatchUpPolling();
+    } else {
+      this.stopZegoCatchUpPolling();
+    }
+  }
+
+  private startZegoCatchUpPolling(): void {
+    if (this.isTeacher || !this.isBrowser || this.zegoCatchUpHandle) return;
+    this.zegoCatchUpAttempts = 0;
+    this.zegoCatchUpHandle = window.setInterval(() => {
+      if (this.remoteVideoStream || this.remoteScreenStream) { this.stopZegoCatchUpPolling(); return; }
+      this.zegoCatchUpAttempts++;
+      void this.catchUpZegoRoomStreams();
+      if (this.zegoCatchUpAttempts >= 30) this.stopZegoCatchUpPolling();
+    }, 2000);
+  }
+
+  private stopZegoCatchUpPolling(): void {
+    if (this.zegoCatchUpHandle) { clearInterval(this.zegoCatchUpHandle); this.zegoCatchUpHandle = undefined; }
+    this.zegoCatchUpAttempts = 0;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ZEGO STOP + LOGOUT
+  // ══════════════════════════════════════════════════════════════════════════
+
+  private async stopZegoPublishing(): Promise<void> {
+    if (!this.zegoEngine) return;
+    try {
+      if (this.zegoCameraStreamId) await this.zegoEngine.stopPublishingStream(this.zegoCameraStreamId);
+      if (this.zegoScreenStreamId) await this.zegoEngine.stopPublishingStream(this.zegoScreenStreamId);
+    } catch { /* ignore */ }
     this.zegoCameraStreamId = '';
     this.zegoScreenStreamId = '';
   }
 
   private async leaveZegoRoom(): Promise<void> {
-    if (!this.zegoEngine) {
-      return;
-    }
-
+    if (!this.zegoEngine) return;
     try {
       await this.stopZegoPublishing();
       await this.zegoEngine.logoutRoom(this.roomId);
-    } catch {
-      // ignore
-    } finally {
-      this.zegoLoggedIn = false;
+    } catch { /* ignore */ } finally {
+      this.isZegoLoggedIn = false;
       this.zegoRemoteStreamIds.clear();
       this.stopZegoCatchUpPolling();
     }
   }
 
-  private async ensureLocalMedia(forceRefresh = false): Promise<void> {
-    if (this.localStream && !forceRefresh) {
-      if (this.isTeacher) {
-        this.attachTeacherPreview();
-      }
-      return;
-    }
-
-    if (this.localStream) {
-      try {
-        if (typeof this.localStream.destroy === 'function') {
-          this.localStream.destroy();
-        } else if (typeof this.localStream.getTracks === 'function') {
-          this.localStream.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-        }
-      } catch {
-        // ignore
-      }
-      this.localStream = undefined;
-    }
-
-    if (!this.isTeacher) {
-      this.localStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
-      this.micOn = true;
-      this.cameraOn = false;
-      return;
-    }
-
-    const engine = await this.ensureZegoEngine();
-    const localStream = await engine.createZegoStream();
-    this.localStream = localStream;
-
-    try {
-      const devices = await this.getPreferredDevices();
-      const cameraOptions = devices.videoInputId ? { input: devices.videoInputId } : undefined;
-      const micOptions = devices.audioInputId ? { input: devices.audioInputId } : undefined;
-      if (!devices.videoInputId) {
-        throw new Error('No camera device found.');
-      }
-      if (!devices.audioInputId) {
-        throw new Error('No microphone device found.');
-      }
-      if (typeof localStream.startCaptureCameraAndMicrophone === 'function') {
-        const captureResult = await localStream.startCaptureCameraAndMicrophone(cameraOptions, micOptions);
-        if (typeof captureResult?.errorCode === 'number' && captureResult.errorCode !== 0) {
-          throw new Error(captureResult.extendedData || 'Unable to access camera and microphone.');
-        }
-      } else if (typeof localStream.startCaptureCamera === 'function') {
-        const captureResult = await localStream.startCaptureCamera(cameraOptions);
-        if (typeof captureResult?.errorCode === 'number' && captureResult.errorCode !== 0) {
-          throw new Error(captureResult.extendedData || 'Unable to access camera.');
-        }
-      } else {
-        throw new Error('ZEGOCLOUD camera capture is not available in this browser.');
-      }
-    } catch (err: any) {
-      const msg = err?.error?.message || err?.message;
-      this.roomError = msg || 'Camera or microphone permission denied. Please allow access and refresh.';
-      throw err;
-    }
-
-    this.micOn = true;
-    this.cameraOn = true;
-    this.attachTeacherPreview();
+  private isOwnStreamId(id: string): boolean {
+    return id === this.zegoCameraStreamId
+      || id === this.zegoScreenStreamId
+      || id === `liveclass-${this.classId}-${this.currentUserId}-camera`
+      || id === `liveclass-${this.classId}-${this.currentUserId}-screen`;
   }
 
-  private async getPreferredDevices(): Promise<{ videoInputId?: string; audioInputId?: string }> {
-    if (!this.isBrowser || !navigator.mediaDevices?.enumerateDevices) {
-      return {};
-    }
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const video = devices.find((d) => d.kind === 'videoinput');
-    const audio = devices.find((d) => d.kind === 'audioinput');
-    return {
-      videoInputId: video?.deviceId,
-      audioInputId: audio?.deviceId,
-    };
-  }
+  /**
+   * Assign a received MediaStream to the correct slot based on stream ID.
+   * Screen streams go to remoteScreenStream; camera streams go to remoteVideoStream.
+   */
+  private assignRemoteStream(sid: string, stream: MediaStream): void {
+    console.info('[Zego] assignRemoteStream', sid,
+      '| video tracks:', stream.getVideoTracks().length,
+      '| audio tracks:', stream.getAudioTracks().length);
 
-  private async ensureDevicePermissions(): Promise<void> {
-    if (!this.isBrowser) {
-      return;
-    }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error('Media permissions are not supported in this browser.');
-    }
-    try {
-      const devices = navigator.mediaDevices.enumerateDevices ? await navigator.mediaDevices.enumerateDevices() : [];
-      const hasVideo = devices.some((d) => d.kind === 'videoinput');
-      const hasAudio = devices.some((d) => d.kind === 'audioinput');
-      if (devices.length > 0 && !hasVideo) {
-        throw new Error('No camera device found.');
-      }
-      if (devices.length > 0 && !hasAudio) {
-        throw new Error('No microphone device found.');
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      stream.getTracks().forEach((track) => track.stop());
-    } catch (err: any) {
-      const msg = err?.name === 'NotAllowedError'
-        ? 'Camera or microphone permission denied. Please allow access and refresh.'
-        : err?.message;
-      throw new Error(msg || 'Unable to access camera or microphone.');
-    }
-  }
-
-  private async withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
-    let timeoutHandle: number | undefined;
-    const timeoutPromise = new Promise<T>((_, reject) => {
-      timeoutHandle = window.setTimeout(() => reject(new Error(message)), timeoutMs);
-    });
-    try {
-      return await Promise.race([promise, timeoutPromise]);
-    } finally {
-      if (timeoutHandle) {
-        clearTimeout(timeoutHandle);
-      }
-    }
-  }
-
-  private async ensureZegoLogin(): Promise<void> {
-    if (this.zegoLoggedIn) {
-      return;
-    }
-    if (!this.zegoLoginPromise) {
-      this.zegoLoginPromise = this.joinZegoRoom()
-        .finally(() => {
-          this.zegoLoginPromise = undefined;
-        });
-    }
-    await this.withTimeout(this.zegoLoginPromise, 12000, this.lastZegoError || 'ZEGOCLOUD login timed out.');
-    if (!this.zegoLoggedIn) {
-      throw new Error(this.lastZegoError || 'ZEGOCLOUD login did not complete.');
-    }
-  }
-
-  private async ensureSocketConnected(timeoutMs = 6000): Promise<void> {
-    if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-      return;
-    }
-    if (!this.socket || this.socket.readyState === WebSocket.CLOSED) {
-      this.connectSocket();
-    }
-    const start = Date.now();
-    while (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      if (Date.now() - start > timeoutMs) {
-        throw new Error('Unable to connect signaling websocket.');
-      }
-      await new Promise<void>((resolve) => setTimeout(resolve, 200));
-    }
-  }
-
-  private async ensureJoined(timeoutMs = 6000): Promise<void> {
-    if (this.joined) {
-      return;
-    }
-    await this.ensureSocketConnected();
-    if (!this.autoJoinSent) {
-      this.joinRoom();
-    }
-    const start = Date.now();
-    while (!this.joined) {
-      if (Date.now() - start > timeoutMs) {
-        throw new Error('Unable to join the live room.');
-      }
-      await new Promise<void>((resolve) => setTimeout(resolve, 200));
-    }
-  }
-
-  private attachTeacherPreview(): void {
-    this.syncStageViews();
-  }
-
-  private attachTeacherScreenPreview(): void {
-    this.syncStageViews();
-  }
-
-  private async stopTeacherScreenShare(): Promise<void> {
-    if (!this.isTeacher || !this.screenShareStream) {
-      return;
-    }
-
-    const shareStream = this.screenShareStream as any;
-    try {
-      const streamId = this.zegoScreenStreamId;
-      this.stopLocalStreamPlayback(shareStream);
-      if (typeof shareStream.destroy === 'function') {
-        shareStream.destroy();
-      }
-      if (this.zegoEngine && streamId) {
-        await this.zegoEngine.stopPublishingStream(streamId);
-      }
-      this.zegoScreenStreamId = '';
-      this.screenSharing = false;
-      this.cameraOn = !!this.localStream;
-      this.screenShareStream = undefined;
-      this.scheduleStageSync();
-    } catch {
-      this.roomError = 'Unable to stop screen sharing.';
-      this.screenSharing = true;
-    }
-  }
-
-  private replaceVideoTrack(track: MediaStreamTrack): void {
-  }
-
-  private cleanupMedia(): void {
-    if (this.zegoEngine && this.localStream && typeof this.zegoEngine.destroyStream === 'function') {
-      try {
-        this.stopLocalStreamPlayback(this.localStream as any);
-        void this.zegoEngine.destroyStream(this.localStream);
-      } catch {
-        // ignore
-      }
-    }
-    if (this.screenShareStream && typeof this.screenShareStream.destroy === 'function') {
-      try {
-        this.stopLocalStreamPlayback(this.screenShareStream as any);
-        this.screenShareStream.destroy();
-      } catch {
-        // ignore
-      }
-    }
-    this.localStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-    this.localStream = undefined;
-    this.screenShareStream = undefined;
-    this.remoteCameraStream = undefined;
-    this.remoteScreenStream = undefined;
-    this.remoteTrackMap.clear();
-    this.micOn = false;
-    this.cameraOn = false;
-    this.screenSharing = false;
-    if (this.localVideo?.nativeElement) this.localVideo.nativeElement.srcObject = null;
-    if (this.remoteVideo?.nativeElement) this.remoteVideo.nativeElement.srcObject = null;
-    if (this.recordingCanvasFrameHandle) {
-      clearTimeout(this.recordingCanvasFrameHandle);
-      this.recordingCanvasFrameHandle = undefined;
-    }
-    this.recordingMainPreview?.pause();
-    this.recordingMainPreview?.removeAttribute('src');
-    this.recordingMainPreview?.load();
-    this.recordingThumbPreview?.pause();
-    this.recordingThumbPreview?.removeAttribute('src');
-    this.recordingThumbPreview?.load();
-    this.recordingMainPreview = undefined;
-    this.recordingThumbPreview = undefined;
-    this.recordingCanvasContext = null;
-  }
-
-  private cleanupRemoteVideo(): void {
-    this.remoteStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-    this.remoteStream = undefined;
-    if (this.remoteVideo?.nativeElement) {
-      this.remoteVideo.nativeElement.srcObject = null;
-    }
-  }
-
-  private isOwnStreamId(streamID: string): boolean {
-    if (!streamID) return false;
-    return (
-      streamID === this.zegoCameraStreamId ||
-      streamID === this.zegoScreenStreamId ||
-      streamID === `liveclass-${this.classId}-${this.currentUserId}-camera` ||
-      streamID === `liveclass-${this.classId}-${this.currentUserId}-screen`
-    );
-  }
-
-  private assignRemoteStream(streamID: string, stream: MediaStream): void {
-    if (streamID.includes('-screen')) {
+    if (this.isScreenStreamId(sid)) {
+      // Stop old screen stream tracks
+      this.remoteScreenStream?.getTracks().forEach(t => t.stop());
       this.remoteScreenStream = stream;
-      this.screenSharing = true;
     } else {
-      this.remoteCameraStream = stream;
+      // Camera stream — separate audio for <audio> element
+      this.remoteVideoStream?.getTracks().forEach(t => t.stop());
+      this.remoteAudioStream?.getTracks().forEach(t => t.stop());
+
+      this.remoteVideoStream = stream;
+
+      // Clone audio tracks for the dedicated <audio> element
+      const audioTracks = stream.getAudioTracks();
+      if (audioTracks.length) {
+        try {
+          this.remoteAudioStream = new MediaStream(audioTracks.map(t => t.clone()));
+        } catch {
+          this.remoteAudioStream = new MediaStream(audioTracks);
+        }
+      }
     }
-    this.remoteStream = stream;
-    this.scheduleStageSync();
+
+    this.syncStageViews();
+    this.stopZegoCatchUpPolling();
   }
 
-  private updateRemoteStreamFromTracks(streamID: string): void {
-    const state = this.remoteTrackMap.get(streamID);
-    if (!state) {
-      return;
-    }
-
-    const tracks = [state.video, state.audio].filter((track): track is MediaStreamTrack => !!track);
-    if (!tracks.length) {
-      return;
-    }
-
-    try {
-      this.assignRemoteStream(streamID, new MediaStream(tracks));
-    } catch {
-      // ignore
-    }
-  }
-
-  private clearRemoteStream(streamID: string): void {
-    this.remoteTrackMap.delete(streamID);
-    if (streamID.includes('-screen')) {
-      this.remoteScreenStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
+  private clearRemoteStream(sid: string): void {
+    if (this.isScreenStreamId(sid)) {
+      this.remoteScreenStream?.getTracks().forEach(t => t.stop());
       this.remoteScreenStream = undefined;
-      this.screenSharing = false;
-      this.zegoScreenStreamId = '';
     } else {
-      this.remoteCameraStream?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-      this.remoteCameraStream = undefined;
-      if (this.isTeacher) {
-        this.zegoCameraStreamId = '';
-      }
+      this.remoteVideoStream?.getTracks().forEach(t => t.stop());
+      this.remoteAudioStream?.getTracks().forEach(t => t.stop());
+      this.remoteVideoStream = undefined;
+      this.remoteAudioStream = undefined;
     }
   }
 
-  private startZegoCatchUpPolling(): void {
-    if (this.isTeacher || !this.isBrowser || this.zegoCatchUpHandle) {
-      return;
-    }
-
-    this.zegoCatchUpAttempts = 0;
-    this.zegoCatchUpHandle = window.setInterval(() => {
-      if (!this.zegoLoggedIn || this.remoteCameraStream || this.remoteScreenStream) {
-        this.stopZegoCatchUpPolling();
-        return;
-      }
-
-      this.zegoCatchUpAttempts += 1;
-      void this.catchUpZegoRoomStreams();
-
-      if (this.zegoCatchUpAttempts >= 15) {
-        this.stopZegoCatchUpPolling();
-      }
-    }, 1000);
+  private isScreenStreamId(streamID: string): boolean {
+    const id = (streamID || '').toLowerCase();
+    return id.endsWith('-screen')
+      || id.includes('screenshare')
+      || id.includes('screen-share')
+      || id.includes('presentation');
   }
 
-  private stopZegoCatchUpPolling(): void {
-    if (this.zegoCatchUpHandle) {
-      clearInterval(this.zegoCatchUpHandle);
-      this.zegoCatchUpHandle = undefined;
-    }
-    this.zegoCatchUpAttempts = 0;
-  }
+  // ══════════════════════════════════════════════════════════════════════════
+  // STAGE / VIDEO SYNC
+  //
+  // Teacher:
+  //   remoteVideo = screen share (if sharing), else camera preview
+  //   localVideo  = camera PiP (only while screen sharing)
+  //   cameraAudio = null (never hear yourself)
+  //
+  // Student:
+  //   remoteVideo = teacher screen (if sharing), else teacher camera
+  //   localVideo  = teacher camera PiP (while teacher screen shares)
+  //   cameraAudio = teacher audio — UNMUTED so students hear teacher
+  // ══════════════════════════════════════════════════════════════════════════
 
-  private scheduleStageSync(): void {
-    if (!this.isBrowser) {
-      return;
+  private syncStageViews(): void {
+    const mainEl = this.remoteVideo?.nativeElement;
+    const thumbEl = this.localVideo?.nativeElement;
+    const audioEl = this.cameraAudio?.nativeElement;
+
+    if (this.isTeacher) {
+      // Teacher sees their own streams as preview
+      const mainStream = this.screenSharing ? this.localScreenStream : this.localCameraStream;
+      const thumbStream = this.screenSharing ? this.localCameraStream : undefined;
+
+      this.setVideoEl(mainEl, mainStream, true);
+      this.setVideoEl(thumbEl, thumbStream, true);
+
+      // Teacher never hears themselves
+      if (audioEl) { audioEl.srcObject = null; audioEl.pause(); }
+
+    } else {
+      // Student: show teacher's streams
+      const mainStream = this.remoteScreenStream ?? this.remoteVideoStream;
+      const thumbStream = this.remoteScreenStream ? this.remoteVideoStream : undefined;
+
+      // Video-only on video elements (muted) to prevent double audio
+      if (mainEl) {
+        if (mainStream) {
+          const videoTracks = mainStream.getVideoTracks();
+          const videoOnlyStream = videoTracks.length
+            ? new MediaStream(videoTracks)
+            : mainStream;
+          if (mainEl.srcObject !== videoOnlyStream) {
+            mainEl.srcObject = videoOnlyStream;
+          }
+          mainEl.muted = true;
+          mainEl.volume = 0;
+          if (mainEl.paused) void mainEl.play().catch(() => {});
+        } else {
+          mainEl.srcObject = null;
+        }
+      }
+
+      if (thumbEl) {
+        if (thumbStream) {
+          const videoTracks = thumbStream.getVideoTracks();
+          const videoOnlyStream = videoTracks.length
+            ? new MediaStream(videoTracks)
+            : thumbStream;
+          if (thumbEl.srcObject !== videoOnlyStream) {
+            thumbEl.srcObject = videoOnlyStream;
+          }
+          thumbEl.muted = true;
+          thumbEl.volume = 0;
+          if (thumbEl.paused) void thumbEl.play().catch(() => {});
+        } else {
+          thumbEl.srcObject = null;
+        }
+      }
+
+      // Audio via dedicated <audio> element — MUST NOT be muted for students to hear teacher
+      if (audioEl) {
+        // Prefer dedicated audio stream; fall back to extracting from video stream
+        const audioSrc = this.remoteAudioStream
+          ?? this.extractAudio(this.remoteVideoStream)
+          ?? this.extractAudio(this.remoteScreenStream);
+
+        if (audioSrc && audioSrc.getAudioTracks().some(t => t.readyState === 'live')) {
+          if (audioEl.srcObject !== audioSrc) {
+            audioEl.srcObject = audioSrc;
+          }
+          audioEl.muted = false;
+          audioEl.volume = 1.0;
+          if (audioEl.paused) void audioEl.play().catch(e => {
+            console.warn('[Audio] autoplay blocked:', e);
+          });
+        } else {
+          audioEl.srcObject = null;
+          audioEl.pause();
+        }
+      }
     }
 
     this.cdr.detectChanges();
-    requestAnimationFrame(() => {
-      this.syncStageViews();
-      requestAnimationFrame(() => this.syncStageViews());
+  }
+
+  private setVideoEl(
+    el: HTMLVideoElement | undefined,
+    stream: MediaStream | undefined,
+    muted: boolean,
+  ): void {
+    if (!el) return;
+    if (stream) {
+      if (el.srcObject !== stream) el.srcObject = stream;
+      el.muted = muted;
+      el.volume = muted ? 0 : 1;
+      if (el.paused) void el.play().catch(() => {});
+    } else {
+      el.srcObject = null;
+    }
+  }
+
+  private extractAudio(src?: MediaStream): MediaStream | undefined {
+    if (!src) return undefined;
+    const tracks = src.getAudioTracks().filter(t => t.readyState === 'live');
+    if (!tracks.length) return undefined;
+    try { return new MediaStream(tracks.map(t => t.clone())); } catch { return undefined; }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // UTILITIES
+  // ══════════════════════════════════════════════════════════════════════════
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise<void>(r => setTimeout(r, ms));
+  }
+
+  private async withTimeout<T>(p: Promise<T>, ms: number, msg: string): Promise<T> {
+    let h: number | undefined;
+    const t = new Promise<T>((_, rej) => {
+      h = window.setTimeout(() => rej(new Error(msg)), ms);
     });
+    try { return await Promise.race([p, t]); }
+    finally { if (h !== undefined) clearTimeout(h); }
   }
 
-  private syncStageViews(): void {
-    const mainVideo = this.remoteVideo?.nativeElement;
-    const thumbVideo = this.localVideo?.nativeElement;
-    const cameraAudio = this.cameraAudio?.nativeElement;
-
-    const mainSource = this.getMainStageSource();
-    const thumbSource = this.getThumbnailStageSource();
-    const audioSource = this.getStageAudioSource();
-    const mainMuted = true;
-    const thumbMuted = true;
-
-    if (mainVideo) {
-      if (mainSource) {
-        const rendered = this.playStreamOnVideoElement(mainSource, mainVideo);
-        if (!rendered) {
-          const fallbackStream = this.resolveMediaStream(mainSource);
-          if (fallbackStream instanceof MediaStream) {
-            mainVideo.srcObject = fallbackStream;
-            mainVideo.muted = mainMuted;
-            mainVideo.volume = mainMuted ? 0 : 1;
-            void mainVideo.play().catch(() => {});
-          }
-        }
-        mainVideo.muted = mainMuted;
-        mainVideo.volume = mainMuted ? 0 : 1;
-      } else {
-        mainVideo.pause();
-        mainVideo.srcObject = null;
-      }
-    }
-
-    if (thumbVideo) {
-      if (thumbSource) {
-        const thumbRendered = this.playStreamOnVideoElement(thumbSource, thumbVideo);
-        if (!thumbRendered) {
-          const fallbackStream = this.resolveMediaStream(thumbSource);
-          if (fallbackStream instanceof MediaStream) {
-            thumbVideo.srcObject = fallbackStream;
-          }
-        }
-        thumbVideo.muted = thumbMuted;
-        thumbVideo.volume = 0;
-        void thumbVideo.play().catch(() => {});
-      } else {
-        thumbVideo.pause();
-        thumbVideo.srcObject = null;
-      }
-    }
-
-    if (cameraAudio) {
-      if (!this.isTeacher && audioSource) {
-        cameraAudio.srcObject = this.extractAudioOnlyStream(audioSource) || null;
-        cameraAudio.muted = false;
-        cameraAudio.volume = 1;
-        void cameraAudio.play().catch(() => {});
-      } else {
-        cameraAudio.pause();
-        cameraAudio.srcObject = null;
-      }
-    }
-  }
-
-  private getLocalCameraVideoTrack(): MediaStreamTrack | undefined {
-    const localStream = this.resolveMediaStream(this.localStream);
-    return localStream?.getVideoTracks()[0];
-  }
-
-  private getMainStageSource(): any {
-    if (this.screenSharing) {
-      return this.isTeacher ? this.screenShareStream : this.remoteScreenStream || this.remoteCameraStream;
-    }
-    return this.isTeacher ? this.localStream : this.remoteCameraStream;
-  }
-
-  private getThumbnailStageSource(): any {
-    if (!this.screenSharing) {
-      return undefined;
-    }
-    return this.isTeacher ? this.localStream : this.remoteCameraStream;
-  }
-
-  shouldShowThumbnailTile(): boolean {
-    return !!this.getThumbnailStageSource();
-  }
-
-  private getStageAudioSource(): MediaStream | undefined {
-    const source = this.screenSharing
-      ? (this.isTeacher ? this.localStream : this.remoteScreenStream || this.remoteCameraStream || this.remoteStream)
-      : (this.isTeacher ? this.localStream : this.remoteCameraStream || this.remoteStream);
-    return this.resolveMediaStream(source);
-  }
-
-  private getRecordingAudioSource(): MediaStream | undefined {
-    if (this.screenSharing && this.isTeacher) {
-      return this.resolveMediaStream(this.localStream) ?? this.resolveMediaStream(this.screenShareStream);
-    }
-
-    return this.getStageAudioSource();
-  }
-
-  private async syncStageRenderFrame(): Promise<void> {
-    this.syncStageViews();
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  }
-
-  private async buildRecordingStageStream(): Promise<MediaStream | undefined> {
-    const visibleStage = await this.captureRecordingCanvasStream();
-    if (visibleStage?.getVideoTracks().length) {
-      return visibleStage;
-    }
-
-    return this.captureRecordingFromSources();
-  }
-
-  private async captureRecordingCanvasStream(): Promise<MediaStream | undefined> {
-    const mainVideo = this.remoteVideo?.nativeElement;
-    if (!mainVideo) {
-      return undefined;
-    }
-
-    await this.waitForVideoFrame(mainVideo);
-    if (!mainVideo.videoWidth || !mainVideo.videoHeight) {
-      return undefined;
-    }
-
-    if (!this.recordingCanvas) {
-      this.recordingCanvas = document.createElement('canvas');
-    }
-
-    const canvas = this.recordingCanvas;
-    const width = mainVideo.videoWidth || mainVideo.clientWidth || 1280;
-    const height = mainVideo.videoHeight || mainVideo.clientHeight || 720;
-    if (!width || !height) {
-      return undefined;
-    }
-
-    canvas.width = width;
-    canvas.height = height;
-    this.recordingCanvasContext = canvas.getContext('2d');
-    if (!this.recordingCanvasContext) {
-      return undefined;
-    }
-
-    const drawFrame = () => {
-      const ctx = this.recordingCanvasContext;
-      const canvasEl = this.recordingCanvas;
-      const stage = this.remoteVideo?.nativeElement;
-      const thumb = this.localVideo?.nativeElement;
-      if (!ctx || !canvasEl || !stage) {
-        this.recordingCanvasFrameHandle = window.setTimeout(drawFrame, 66) as unknown as number;
-        return;
-      }
-
-      const stageWidth = stage.videoWidth || stage.clientWidth || canvasEl.width;
-      const stageHeight = stage.videoHeight || stage.clientHeight || canvasEl.height;
-      if (!stageWidth || !stageHeight) {
-        this.recordingCanvasFrameHandle = window.setTimeout(drawFrame, 66) as unknown as number;
-        return;
-      }
-
-      if (canvasEl.width !== stageWidth || canvasEl.height !== stageHeight) {
-        canvasEl.width = stageWidth;
-        canvasEl.height = stageHeight;
-      }
-
-      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
-      try {
-        ctx.drawImage(stage, 0, 0, canvasEl.width, canvasEl.height);
-        if (this.screenSharing && thumb && thumb.videoWidth && thumb.videoHeight) {
-          const insetWidth = Math.max(220, Math.floor(canvasEl.width * 0.24));
-          const insetHeight = Math.max(124, Math.floor(insetWidth * (thumb.videoHeight / Math.max(1, thumb.videoWidth))));
-          const insetX = canvasEl.width - insetWidth - 24;
-          const insetY = canvasEl.height - insetHeight - 24;
-          ctx.save();
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-          ctx.shadowBlur = 16;
-          ctx.fillStyle = 'rgba(10, 18, 34, 0.92)';
-          ctx.fillRect(insetX - 6, insetY - 6, insetWidth + 12, insetHeight + 12);
-          ctx.restore();
-          ctx.drawImage(thumb, insetX, insetY, insetWidth, insetHeight);
-        }
-      } catch {
-        // ignore draw errors while the video is switching sources
-      }
-
-      this.recordingCanvasFrameHandle = window.setTimeout(drawFrame, 33) as unknown as number;
-    };
-
-    if (this.recordingCanvasFrameHandle) {
-      clearTimeout(this.recordingCanvasFrameHandle);
-    }
-    drawFrame();
-
-    const canvasStream = canvas.captureStream?.(30);
-    if (canvasStream instanceof MediaStream && canvasStream.getVideoTracks().length > 0) {
-      return canvasStream;
-    }
-
-    return undefined;
-  }
-
-  private async captureRecordingFromSources(): Promise<MediaStream | undefined> {
-    const mainSource = this.getMainStageSource();
-    if (!mainSource) {
-      return undefined;
-    }
-
-    const mainPreview = this.recordingMainPreview ?? this.createDetachedVideoElement();
-    this.recordingMainPreview = mainPreview;
-    const thumbSource = this.getThumbnailStageSource();
-    const thumbPreview = thumbSource ? (this.recordingThumbPreview ?? this.createDetachedVideoElement()) : undefined;
-    if (thumbPreview) {
-      this.recordingThumbPreview = thumbPreview;
-    }
-
-    const mainAttached = this.playStreamOnVideoElement(mainSource, mainPreview);
-    if (!mainAttached) {
-      const mainStream = this.resolveMediaStream(mainSource);
-      if (mainStream) {
-        mainPreview.srcObject = this.cloneMediaStream(mainStream) || null;
-      }
-    }
-
-    if (thumbPreview && thumbSource) {
-      const thumbAttached = this.playStreamOnVideoElement(thumbSource, thumbPreview);
-      if (!thumbAttached) {
-        const thumbStream = this.resolveMediaStream(thumbSource);
-        if (thumbStream) {
-          thumbPreview.srcObject = this.cloneMediaStream(thumbStream) || null;
-        }
-      }
-    }
-
-    await this.waitForVideoFrame(mainPreview);
-    if (!mainPreview.videoWidth || !mainPreview.videoHeight) {
-      return undefined;
-    }
-
-    if (!this.recordingCanvas) {
-      this.recordingCanvas = document.createElement('canvas');
-    }
-    this.recordingCanvas.width = mainPreview.videoWidth;
-    this.recordingCanvas.height = mainPreview.videoHeight;
-    this.recordingCanvasContext = this.recordingCanvas.getContext('2d');
-    if (!this.recordingCanvasContext) {
-      return undefined;
-    }
-
-    const drawFrame = () => {
-      const ctx = this.recordingCanvasContext;
-      const canvas = this.recordingCanvas;
-      if (!ctx || !canvas) {
-        this.recordingCanvasFrameHandle = window.setTimeout(drawFrame, 66) as unknown as number;
-        return;
-      }
-
-      const stageWidth = mainPreview.videoWidth || canvas.width;
-      const stageHeight = mainPreview.videoHeight || canvas.height;
-      if (canvas.width !== stageWidth || canvas.height !== stageHeight) {
-        canvas.width = stageWidth;
-        canvas.height = stageHeight;
-      }
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      try {
-        ctx.drawImage(mainPreview, 0, 0, canvas.width, canvas.height);
-        if (this.screenSharing && thumbPreview && thumbPreview.videoWidth && thumbPreview.videoHeight) {
-          const insetWidth = Math.max(220, Math.floor(canvas.width * 0.24));
-          const insetHeight = Math.max(124, Math.floor(insetWidth * (thumbPreview.videoHeight / Math.max(1, thumbPreview.videoWidth))));
-          const insetX = canvas.width - insetWidth - 24;
-          const insetY = canvas.height - insetHeight - 24;
-          ctx.save();
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-          ctx.shadowBlur = 16;
-          ctx.fillStyle = 'rgba(10, 18, 34, 0.92)';
-          ctx.fillRect(insetX - 6, insetY - 6, insetWidth + 12, insetHeight + 12);
-          ctx.restore();
-          ctx.drawImage(thumbPreview, insetX, insetY, insetWidth, insetHeight);
-        }
-      } catch {
-        // ignore draw errors while the video is switching sources
-      }
-
-      this.recordingCanvasFrameHandle = window.setTimeout(drawFrame, 33) as unknown as number;
-    };
-
-    if (this.recordingCanvasFrameHandle) {
-      clearTimeout(this.recordingCanvasFrameHandle);
-    }
-    drawFrame();
-
-    const canvasStream = this.recordingCanvas.captureStream?.(30);
-    if (canvasStream instanceof MediaStream && canvasStream.getVideoTracks().length > 0) {
-      return canvasStream;
-    }
-
-    return undefined;
-  }
-
-  private createDetachedVideoElement(): HTMLVideoElement {
-    const video = document.createElement('video');
-    video.autoplay = true;
-    video.playsInline = true;
-    video.muted = true;
-    video.preload = 'auto';
-    return video;
-  }
-
-  private async waitForVideoFrame(video: HTMLVideoElement): Promise<void> {
-    if (!video) {
-      return;
-    }
-
-    for (let i = 0; i < 30 && (!video.videoWidth || !video.videoHeight); i++) {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    }
-  }
-
-  private resolveMediaStream(candidate: any): MediaStream | undefined {
-    if (!candidate) {
-      return undefined;
-    }
-    if (candidate instanceof MediaStream) {
-      return candidate;
-    }
-    const nestedCandidates = [
-      candidate?.stream,
-      candidate?.mediaStream,
-      candidate?.audioCaptureStream,
-      candidate?.videoCaptureStream,
-      candidate?.zegoStream,
-      candidate?.zegoStream?.stream,
-      candidate?.zegoStream?.mediaStream,
-      candidate?.zegoStream?.audioCaptureStream,
-      candidate?.zegoStream?.videoCaptureStream,
-    ];
-
-    for (const nested of nestedCandidates) {
-      if (nested instanceof MediaStream) {
-        return nested;
-      }
-    }
-
-    if (typeof candidate.getTracks === 'function') {
-      return candidate as MediaStream;
-    }
-
-    return undefined;
-  }
-
-  private cloneMediaStream(stream?: MediaStream): MediaStream | undefined {
-    if (!stream) {
-      return undefined;
-    }
-    try {
-      return new MediaStream(stream.getTracks().map((track: MediaStreamTrack) => track.clone()));
-    } catch {
-      return stream;
-    }
-  }
-
-  private extractAudioOnlyStream(stream?: any): MediaStream | undefined {
-    if (!stream) {
-      return undefined;
-    }
-
-    const resolved = this.resolveMediaStream(stream) ?? stream;
-    const tracks = typeof resolved.getAudioTracks === 'function' ? resolved.getAudioTracks() : [];
-    if (!tracks.length) {
-      return undefined;
-    }
+  private async primeAudioContext(): Promise<void> {
+    if (!this.isBrowser || this.audioPrimed) return;
+    this.audioPrimed = true;
 
     try {
-      return new MediaStream(tracks.map((track: MediaStreamTrack) => track.clone()));
-    } catch {
-      return undefined;
-    }
-  }
-
-  private stopLocalStreamPlayback(source?: any): void {
-    if (!source) {
-      return;
-    }
+      const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (AC) {
+        const ctx = new AC() as AudioContext;
+        await ctx.resume();
+        ctx.close();
+      }
+    } catch { /* ignore */ }
 
     try {
-      if (typeof source.stopPlayCaptureVideo === 'function') {
-        source.stopPlayCaptureVideo();
+      const el = this.cameraAudio?.nativeElement;
+      if (el) {
+        const prev = el.muted;
+        el.muted = true;
+        await el.play().catch(() => {});
+        el.muted = prev;
+        // Retry audio sync after priming
+        this.syncStageViews();
       }
-      if (typeof source.stopVideo === 'function') {
-        source.stopVideo();
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  private playStreamOnVideoElement(source: any, element: HTMLVideoElement): boolean {
-    if (!source || !element) {
-      return false;
-    }
-
-    try {
-      const resolved = this.resolveMediaStream(source);
-      if (resolved instanceof MediaStream) {
-        element.srcObject = resolved;
-        element.muted = true;
-        element.volume = 0;
-        void element.play().catch(() => {});
-        return true;
-      }
-
-      if (typeof source.playVideo === 'function') {
-        source.playVideo(element, { mirror: false, objectFit: 'cover' });
-        element.muted = true;
-        element.volume = 0;
-        void element.play().catch(() => {});
-        return true;
-      }
-
-      if (typeof source.zegoStream?.playVideo === 'function') {
-        source.zegoStream.playVideo(element, { mirror: false, objectFit: 'cover' });
-        element.muted = true;
-        element.volume = 0;
-        void element.play().catch(() => {});
-        return true;
-      }
-
-      if (typeof source.playCaptureVideo === 'function') {
-        source.playCaptureVideo(element, { mirror: false, objectFit: 'cover' });
-        element.muted = true;
-        element.volume = 0;
-        void element.play().catch(() => {});
-        return true;
-      }
-
-      if (typeof source.zegoStream?.playCaptureVideo === 'function') {
-        source.zegoStream.playCaptureVideo(element, { mirror: false, objectFit: 'cover' });
-        element.muted = true;
-        element.volume = 0;
-        void element.play().catch(() => {});
-        return true;
-      }
-    } catch {
-      // fall back to srcObject
-    }
-
-    const fallbackStream = this.resolveMediaStream(source);
-    if (fallbackStream instanceof MediaStream) {
-      element.srcObject = fallbackStream;
-      element.muted = true;
-      element.volume = 0;
-      void element.play().catch(() => {});
-      return true;
-    }
-
-    return false;
-  }
-
-  hostLabel(): string {
-    const host = this.participants.find((participant) => participant.host)?.userName;
-    if (this.isTeacher) {
-      return `${this.displayName} - Host`;
-    }
-    return `${host || 'Host'} - Live`;
-  }
-
-  liveTimerLabel(): string {
-    if (this.sessionPhase !== 'LIVE' || !this.liveStartedAt) {
-      return '00:00';
-    }
-
-    const elapsedSeconds = Math.max(0, Math.floor((Date.now() - this.liveStartedAt) / 1000));
-    const minutes = Math.floor(elapsedSeconds / 60);
-    const seconds = elapsedSeconds % 60;
-    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  }
-
-  private replacePoll(updated: Poll): void {
-    const idx = this.polls.findIndex((p) => p.id === updated.id);
-    if (idx === -1) {
-      this.polls = [updated, ...this.polls];
-      return;
-    }
-    const copy = [...this.polls];
-    copy[idx] = updated;
-    this.polls = copy;
-  }
-
-  private primePlayback(): void {
-    if (!this.isBrowser || this.isTeacher) {
-      return;
-    }
-
-    try {
-      this.audioUnlockContext?.close().catch(() => {});
-      this.audioUnlockContext = new AudioContext();
-      const oscillator = this.audioUnlockContext.createOscillator();
-      const gain = this.audioUnlockContext.createGain();
-      const destination = this.audioUnlockContext.createMediaStreamDestination();
-
-      gain.gain.value = 0;
-      oscillator.connect(gain);
-      gain.connect(destination);
-      oscillator.start();
-      void this.audioUnlockContext.resume().catch(() => {});
-      setTimeout(() => {
-        try {
-          oscillator.stop();
-          oscillator.disconnect();
-          gain.disconnect();
-          this.audioUnlockContext?.close().catch(() => {});
-        } catch {
-          // ignore
-        }
-      }, 300);
-    } catch {
-      // ignore
-    }
-  }
-
-  private resolveIdentityFromProfile(): void {
-    this.api.getCurrentProfile().subscribe({
-      next: (profile) => {
-        if (!profile) return;
-        const role = (profile.role || '').toLowerCase();
-        if (!this.displayName || !this.displayName.trim()) {
-          this.displayName = profile.fullName || (this.isTeacher ? 'Teacher' : 'Student');
-        }
-        const resolvedId = profile.id
-          || (role === 'teacher' ? profile.teacherId : null)
-          || (role === 'student' ? profile.studentId : null);
-        if (resolvedId && resolvedId > 0) {
-          this.currentUserId = resolvedId;
-        }
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        // keep session storage fallback
-      },
-    });
+    } catch { /* ignore */ }
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { liveClassesGuard } from './live-classes.guard';
 
+// ── Student routes (nested under /student/live-sessions or /student/live-classes) ──
 export const STUDENT_LIVE_CLASSES_ROUTES: Routes = [
   {
     path: '',
@@ -8,16 +9,9 @@ export const STUDENT_LIVE_CLASSES_ROUTES: Routes = [
       import('./pages/student-dashboard/student-dashboard.component')
         .then(m => m.StudentDashboardComponent),
   },
-  {
-    path: 'live-room/:id',
-    canActivate: [liveClassesGuard],
-    data: { roles: ['student'] },
-    loadComponent: () =>
-      import('./components/live-room/live-room.component')
-        .then(m => m.LiveRoomComponent),
-  },
 ];
 
+// ── Teacher routes (nested under /instructor/live-sessions or /instructor/live-classes) ──
 export const TEACHER_LIVE_CLASSES_ROUTES: Routes = [
   {
     path: '',
@@ -37,31 +31,9 @@ export const TEACHER_LIVE_CLASSES_ROUTES: Routes = [
       import('./components/schedule-live-class/schedule-live-class.component')
         .then(m => m.ScheduleLiveClassComponent),
   },
-  {
-    path: 'live-room/:id',
-    canActivate: [liveClassesGuard],
-    data: { roles: ['teacher'] },
-    loadComponent: () =>
-      import('./components/live-room/live-room.component')
-        .then(m => m.LiveRoomComponent),
-  },
 ];
 
-export const LIVE_CLASSES_ROUTES: Routes = [
-  {
-    path: 'student/live-sessions/live-room/:id',
-    canActivate: [liveClassesGuard],
-    data: { roles: ['student'] },
-    loadComponent: () =>
-      import('./components/live-room/live-room.component')
-        .then(m => m.LiveRoomComponent),
-  },
-  {
-    path: 'instructor/live-sessions/live-room/:id',
-    canActivate: [liveClassesGuard],
-    data: { roles: ['teacher'] },
-    loadComponent: () =>
-      import('./components/live-room/live-room.component')
-        .then(m => m.LiveRoomComponent),
-  },
-];
+// ── Standalone live room routes (top-level, full-screen, no layout wrapper) ──
+// These are loaded via the /live/:id/:role route in app.routes.ts
+// No separate LIVE_CLASSES_ROUTES needed — app.routes.ts handles /live/:id/:role directly.
+export const LIVE_CLASSES_ROUTES: Routes = [];

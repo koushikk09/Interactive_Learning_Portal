@@ -2,10 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { forkJoin, Observable, of } from 'rxjs';
 import {
+  SmeCreateQuestionRequest,
   LookupOption,
   SmeQuestionPreviewView,
   SmeQuestionSearchFilters,
   SmeQuestionSearchResponse,
+  CreateQuestionResponse,
 } from '../models/sme-test.models';
 
 @Injectable({
@@ -13,7 +15,12 @@ import {
 })
 export class QuestionsService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:8080/api/admin/sme/questions';
+  private readonly adminQuestionsUrl = 'http://localhost:8080/api/admin/questions';
+  private get baseUrl() {
+    return this.isTeacherRole()
+      ? 'http://localhost:8080/api/teacher/sme/questions'
+      : 'http://localhost:8080/api/admin/sme/questions';
+  }
 
   searchQuestions(filters: SmeQuestionSearchFilters): Observable<SmeQuestionSearchResponse> {
     let params = new HttpParams();
@@ -59,6 +66,18 @@ export class QuestionsService {
 
   getChaptersByTopic(topicId: number): Observable<LookupOption[]> {
     return this.http.get<LookupOption[]>(`http://localhost:8080/api/chapters/topic/${topicId}`);
+  }
+
+  createAdminQuestion(payload: SmeCreateQuestionRequest): Observable<CreateQuestionResponse> {
+    return this.http.post<CreateQuestionResponse>(this.adminQuestionsUrl, payload);
+  }
+
+  uploadAdminQuestionsPdf(formData: FormData): Observable<any> {
+    return this.http.post(`${this.adminQuestionsUrl}/upload-pdf`, formData);
+  }
+
+  private isTeacherRole(): boolean {
+    return (sessionStorage.getItem('role') || '').toUpperCase() === 'TEACHER';
   }
 }
 

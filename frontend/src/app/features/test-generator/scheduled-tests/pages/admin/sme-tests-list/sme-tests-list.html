@@ -1,266 +1,557 @@
-<div class="page-shell bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.12),transparent_24%),radial-gradient(circle_at_top_right,_rgba(249,115,22,0.11),transparent_18%),linear-gradient(180deg,#f8fbff_0%,#f8fafc_100%)] px-4 py-4 sm:px-6 sm:py-6">
-  <section class="rounded-[34px] border border-slate-200 bg-white/90 px-5 py-6 shadow-[0_30px_80px_-40px_rgba(15,23,42,0.45)] backdrop-blur sm:p-6">
-    <div class="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-      <div class="max-w-3xl">
-        <p class="text-xs font-semibold uppercase tracking-[0.35em] text-blue-500">
-          Admin SME Exam Builder
-        </p>
-        <h1 class="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-          Keep SME test creation focused, not cluttered.
-        </h1>
-        <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
-          Draft, validate, schedule, preview, and publish pattern-driven tests from one workspace.
-          The layout keeps the create flow prominent while the active list stays easy to scan.
-        </p>
-      </div>
-
-      <div class="flex flex-wrap gap-3">
-        <button
-          type="button"
-          class="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-          (click)="openCreate()"
-        >
-          Create SME test
-        </button>
-      </div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">eGrad<span>Tutor</span></div>
+      <div class="brand-sub">Admin Dashboard</div>
     </div>
-
-    <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <article class="rounded-[24px] border border-slate-200 bg-slate-50 px-4 py-4">
-        <p class="text-xs uppercase tracking-[0.26em] text-slate-400">Total drafts</p>
-        <p class="mt-2 text-3xl font-semibold text-slate-950">{{ result().total }}</p>
-        <p class="mt-1 text-sm text-slate-500">Currently visible in the workspace.</p>
-      </article>
-      <article class="rounded-[24px] border border-slate-200 bg-slate-50 px-4 py-4">
-        <p class="text-xs uppercase tracking-[0.26em] text-slate-400">Scheduled</p>
-        <p class="mt-2 text-3xl font-semibold text-slate-950">{{ metricCount('SCHEDULED') }}</p>
-        <p class="mt-1 text-sm text-slate-500">Ready for exam window setup.</p>
-      </article>
-      <article class="rounded-[24px] border border-slate-200 bg-slate-50 px-4 py-4">
-        <p class="text-xs uppercase tracking-[0.26em] text-slate-400">Published</p>
-        <p class="mt-2 text-3xl font-semibold text-slate-950">{{ metricCount('PUBLISHED') }}</p>
-        <p class="mt-1 text-sm text-slate-500">Locked and available to students.</p>
-      </article>
-      <article class="rounded-[24px] border border-slate-200 bg-slate-950 px-4 py-4 text-white">
-        <p class="text-xs uppercase tracking-[0.26em] text-sky-200">Workflow</p>
-        <p class="mt-2 text-lg font-semibold">Create first, then refine in the builder</p>
-        <p class="mt-1 text-sm text-slate-300">The test list stays secondary to the drafting flow.</p>
-      </article>
-    </div>
-  </section>
-
-  <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,2fr)]">
-    <div class="space-y-6">
-      <app-exam-selector
-        [compact]="true"
-        title="Filter by exam"
-        description="Narrow the list to one exam family without touching the creation flow."
-        [loading]="examsLoading()"
-        [exams]="exams()"
-        [selectedExamCode]="filterForm.getRawValue().examCode"
-        (selectedExamCodeChange)="selectExam($event)"
-      />
-
-      <section class="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_24px_70px_-48px_rgba(15,23,42,0.45)]">
-        <form [formGroup]="filterForm" class="space-y-4" (ngSubmit)="applyFilters()">
-          <div>
-            <label class="mb-2 block text-sm font-medium text-slate-700">Status</label>
-            <select
-              formControlName="status"
-              class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
-            >
-              <option *ngFor="let status of statusOptions" [value]="status">{{ status }}</option>
-            </select>
-          </div>
-
-          <div class="flex flex-wrap gap-3">
-            <button type="submit" class="rounded-2xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800">
-              Apply filters
-            </button>
-            <button
-              type="button"
-              class="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-              (click)="clearFilters()"
-            >
-              Clear
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <div *ngIf="validationMessage()" class="rounded-[24px] border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-        {{ validationMessage() }}
+    <div class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <div class="nav-item" (click)="showMain('dashboard')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" (click)="showMain('users')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+        Users
+      </div>
+      <div class="nav-item" (click)="showMain('courses')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v10H2z"/><path d="M5 3V1M11 3V1M2 7h12"/></svg>
+        Courses
+      </div>
+      <div class="nav-item active" (click)="toggleTestMenu()">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h10v12H3z"/><path d="M6 6h4M6 9h4M6 12h2"/><circle cx="4.5" cy="6" r=".7" fill="currentColor"/><circle cx="4.5" cy="9" r=".7" fill="currentColor"/></svg>
+        Tests
+      </div>
+      <div class="nav-sub" *ngIf="testMenuOpen">
+        <div class="nav-sub-item" [class.active]="mainPage === 'create-test'" (click)="showPage('create-test')">Create test</div>
+        <div class="nav-sub-item" [class.active]="mainPage === 'schedule-test'" (click)="showPage('schedule-test')">Schedule test</div>
+      </div>
+      <div class="nav-section">Finance</div>
+      <div class="nav-item" (click)="showMain('revenue')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+        Revenue
+      </div>
+      <div class="nav-item" (click)="showMain('feedback')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12L6 8l3 3 5-6"/></svg>
+        Feedback
+        <span class="nav-badge">3</span>
       </div>
     </div>
+  </aside>
 
-    <section class="rounded-[30px] border border-slate-200 bg-white p-5 shadow-[0_24px_70px_-48px_rgba(15,23,42,0.45)] sm:p-6">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
         <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-500">Workspace</p>
-          <h2 class="mt-2 text-2xl font-semibold text-slate-900">SME tests</h2>
-          <p class="mt-1 text-sm text-slate-600">
-            Drafts, schedules, and published tests are grouped here with quick actions.
-          </p>
+          <div class="topbar-title">{{ topbarTitle }}</div>
+          <div class="topbar-crumb">Admin SME test workflow</div>
         </div>
-        <p class="text-sm text-slate-500">Page {{ result().page + 1 }} of {{ result().totalPages || 1 }}</p>
       </div>
-
-      <div *ngIf="loading()" class="mt-6 rounded-[24px] border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center text-sm text-slate-500">
-        Loading SME tests...
-      </div>
-
-      <div *ngIf="!loading()" class="mt-6 grid gap-4">
-        <article
-          *ngFor="let test of result().items; trackBy: trackByTest"
-          class="rounded-[28px] border border-slate-200 bg-slate-50/80 p-5 transition hover:border-sky-200 hover:bg-sky-50/40"
-        >
-          <div class="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">#{{ test.testId }}</span>
-                <span class="rounded-full bg-slate-950 px-2.5 py-1 text-xs font-semibold text-white">{{ friendlyStatus(test.status) }}</span>
-                <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">{{ test.examCode }}</span>
-              </div>
-
-              <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div class="min-w-0">
-                  <h3 class="text-xl font-semibold text-slate-900">{{ test.testName }}</h3>
-                  <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                    {{ test.instructions || 'No instructions added yet. Open the builder to shape the paper and schedule.' }}
-                  </p>
-                </div>
-                <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
-                  <p class="text-xs uppercase tracking-[0.22em] text-slate-400">Completion</p>
-                  <p class="mt-2 text-lg font-semibold text-slate-900">{{ totalAdded(test) }}/{{ totalRequired(test) }}</p>
-                </div>
-              </div>
-
-              <div class="mt-4 grid gap-3 md:grid-cols-3">
-                <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
-                  <p class="text-xs uppercase tracking-[0.22em] text-slate-400">Duration</p>
-                  <p class="mt-2 text-lg font-semibold text-slate-900">{{ test.durationMinutes }} mins</p>
-                </div>
-                <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
-                  <p class="text-xs uppercase tracking-[0.22em] text-slate-400">Schedule</p>
-                  <p class="mt-2 text-sm font-semibold text-slate-900">{{ formatDateTime(test.schedule?.startAt) }}</p>
-                </div>
-                <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
-                  <p class="text-xs uppercase tracking-[0.22em] text-slate-400">Progress</p>
-                  <p class="mt-2 text-lg font-semibold text-slate-900">{{ completion(test) }}%</p>
-                </div>
-              </div>
-
-              <div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-200">
-                <div class="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-500" [style.width.%]="completion(test)"></div>
-              </div>
-            </div>
-
-            <div class="grid gap-2 sm:grid-cols-2 xl:w-[250px] xl:grid-cols-1">
-              <button
-                type="button"
-                class="rounded-2xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
-                (click)="openBuilder(test.testId)"
-              >
-                Open builder
-              </button>
-              <button
-                type="button"
-                class="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                (click)="openSchedule(test.testId)"
-              >
-                Schedule
-              </button>
-              <button
-                type="button"
-                class="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                (click)="openPreview(test.testId)"
-              >
-                Preview
-              </button>
-              <button
-                type="button"
-                class="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition disabled:opacity-50 hover:bg-slate-50"
-                [disabled]="isBusy(test.testId)"
-                (click)="cloneTest(test)"
-              >
-                {{ isBusy(test.testId) ? 'Working...' : 'Clone' }}
-              </button>
-              <button
-                type="button"
-                class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 transition disabled:opacity-50 hover:bg-amber-100"
-                [disabled]="isBusy(test.testId)"
-                (click)="validateTest(test)"
-              >
-                Validate
-              </button>
-              <button
-                type="button"
-                class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 transition disabled:opacity-50 hover:bg-rose-100"
-                [disabled]="isBusy(test.testId)"
-                (click)="deleteTest(test)"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <div *ngIf="!loading() && !result().items.length" class="mt-6 rounded-[24px] border border-dashed border-slate-300 bg-slate-50 px-5 py-14 text-center">
-        <h3 class="text-lg font-semibold text-slate-900">No SME tests found</h3>
-        <p class="mt-2 text-sm text-slate-500">
-          Create the first draft and the builder will take over the structured workflow from pattern load to publish.
-        </p>
-        <button type="button" class="mt-5 rounded-2xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800" (click)="openCreate()">
+      <div class="topbar-actions">
+        <button class="btn" type="button" (click)="showPage('create-test')">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;margin-right:5px;vertical-align:-1px"><path d="M3 2h10v12H3z"/><path d="M8 5v6M5 8h6"/></svg>
           Create test
         </button>
-      </div>
-
-      <div class="mt-6 flex flex-wrap items-center gap-2" *ngIf="result().totalPages > 1">
-        <button
-          type="button"
-          class="rounded-2xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition disabled:opacity-50 hover:bg-slate-50"
-          [disabled]="result().page === 0"
-          (click)="loadTests(result().page - 1)"
-        >
-          Previous
-        </button>
-
-        <button
-          *ngFor="let page of pageNumbers()"
-          type="button"
-          class="rounded-2xl px-3 py-2 text-sm font-semibold transition"
-          [class.bg-slate-950]="page === result().page"
-          [class.text-white]="page === result().page"
-          [class.border]="page !== result().page"
-          [class.border-slate-200]="page !== result().page"
-          [class.text-slate-700]="page !== result().page"
-          [class.bg-white]="page !== result().page"
-          (click)="loadTests(page)"
-        >
-          {{ page + 1 }}
-        </button>
-
-        <button
-          type="button"
-          class="rounded-2xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition disabled:opacity-50 hover:bg-slate-50"
-          [disabled]="result().page >= result().totalPages - 1"
-          (click)="loadTests(result().page + 1)"
-        >
-          Next
+        <button class="btn btn-primary" type="button" (click)="showPage('schedule-test')">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;margin-right:5px;vertical-align:-1px"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+          Schedule test
         </button>
       </div>
-    </section>
-  </div>
+    </header>
 
-  <div
-    *ngIf="toast()"
-    class="fixed bottom-6 right-6 z-50 max-w-sm rounded-[24px] px-5 py-4 text-sm font-medium shadow-2xl"
-    [class.bg-emerald-600]="toast()?.tone === 'success'"
-    [class.text-white]="toast()?.tone === 'success'"
-    [class.bg-rose-600]="toast()?.tone === 'error'"
-    [class.text-white]="toast()?.tone === 'error'"
-  >
-    {{ toast()?.message }}
+    <div class="content">
+      <section class="page active" *ngIf="mainPage === 'create-test'">
+        <div class="step-nav">
+          <div class="step" [class.active]="createStep === 1" [class.done]="createStep > 1"><div class="step-num">1</div>Choose pattern</div>
+          <div class="step-arrow">›</div>
+          <div class="step" [class.active]="createStep === 2" [class.done]="createStep > 2"><div class="step-num">2</div>Test details</div>
+          <div class="step-arrow">›</div>
+          <div class="step" [class.active]="createStep === 3"><div class="step-num">3</div>Done</div>
+        </div>
+        <div class="progress-wrap"><div class="progress-fill" [style.width.%]="createStep * 33"></div></div>
+
+        <div *ngIf="createStep === 1">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Choose a pattern type</div>
+              <div class="card-sub">How do you want to structure this test?</div>
+            </div>
+            <div class="two-col">
+              <div class="option-card" [class.selected]="createMode === 'existing'" (click)="selectPattern('existing')">
+                <div class="opt-icon">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M5 8h6"/><path d="M8 5v6"/></svg>
+                </div>
+                <div class="opt-title">Use existing pattern</div>
+                <div class="opt-desc">Pick a pre-saved exam structure with subjects, marks &amp; durations already defined.</div>
+              </div>
+              <div class="option-card" [class.selected]="createMode === 'new'" (click)="selectPattern('new')">
+                <div class="opt-icon">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 8h6M8 5v6"/></svg>
+                </div>
+                <div class="opt-title">Create new pattern</div>
+                <div class="opt-desc">Define subjects, number of questions, marks per question, and total duration from scratch.</div>
+              </div>
+            </div>
+          </div>
+          <div class="page-actions right">
+            <button class="btn btn-primary" type="button" [disabled]="!createMode" (click)="goCreateStep2()">Continue →</button>
+          </div>
+        </div>
+
+        <div *ngIf="createStep === 2 && createMode === 'existing'">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Test details - existing pattern</div>
+              <div class="card-sub">Select a pattern and fill in the basic info.</div>
+            </div>
+            <div class="two-col">
+              <div class="form-row">
+                <label class="form-label">Exam *</label>
+                <select class="form-select" [(ngModel)]="createExisting.examCode" (ngModelChange)="selectExam($event)">
+                  <option *ngFor="let exam of exams" [value]="exam.examCode">{{ exam.examName }}</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label class="form-label">Pattern *</label>
+                  <select class="form-select" [(ngModel)]="createExisting.patternLabel" (ngModelChange)="onExistingPatternChange($event)">
+                  <option *ngFor="let pattern of patternOptions" [value]="pattern.label">{{ pattern.label }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">Test name *</label>
+              <input class="form-input" type="text" [(ngModel)]="createExisting.testName" placeholder="e.g. JEE Mains Mock Test #1" />
+            </div>
+            <div class="form-row">
+              <label class="form-label">Instructions</label>
+              <textarea class="form-textarea" [(ngModel)]="createExisting.instructions"></textarea>
+            </div>
+            <div class="sub-section">
+              <div class="sub-section-title">Pattern preview</div>
+              <div class="three-col">
+                <div><div class="stat-label">Total questions</div><div class="stat-num">{{ selectedPatternStats.totalQuestions }}</div></div>
+                <div><div class="stat-label">Total marks</div><div class="stat-num">{{ selectedPatternStats.totalMarks }}</div></div>
+                <div><div class="stat-label">Duration</div><div class="stat-num">{{ selectedPatternStats.durationMinutes }} <span class="unit">min</span></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="page-actions split">
+              <button class="btn" type="button" (click)="goCreateStep1()">← Back</button>
+            <button class="btn btn-success" type="button" [disabled]="creatingBusy" (click)="createTest()">Create test ✓</button>
+          </div>
+        </div>
+
+        <div *ngIf="createStep === 2 && createMode === 'new'">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Define new pattern</div>
+              <div class="card-sub">Set the structure for each subject in the exam.</div>
+            </div>
+            <div class="two-col">
+              <div class="form-row">
+                <label class="form-label">Exam *</label>
+                <select class="form-select" [(ngModel)]="createNew.examCode" (ngModelChange)="selectExam($event)">
+                  <option *ngFor="let exam of exams" [value]="exam.examCode">{{ exam.examName }}</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label class="form-label">Test name *</label>
+                <input class="form-input" type="text" [(ngModel)]="createNew.testName" placeholder="e.g. Custom Mock Test #3" />
+              </div>
+            </div>
+                <div class="form-row" style="max-width:180px">
+                  <label class="form-label">Duration (minutes) *</label>
+                  <input class="form-input" type="number" [(ngModel)]="createNew.durationMinutes" (ngModelChange)="refreshNewPatternStats()" />
+                </div>
+            <div class="divider"></div>
+            <div class="sub-section-title">Subject-wise breakdown</div>
+            <div class="sub-section" *ngFor="let row of newPatternRows">
+              <div class="three-col">
+                <div class="form-row" style="margin-bottom:0"><label class="form-label">Subject</label><select class="form-select" [(ngModel)]="row.subjectName" (ngModelChange)="refreshNewPatternStats()"><option *ngFor="let subject of subjectOptions" [value]="subject.name">{{ subject.name }}</option></select></div>
+                <div class="form-row" style="margin-bottom:0"><label class="form-label">No. of questions</label><input class="form-input" type="number" [(ngModel)]="row.questionCount" (ngModelChange)="refreshNewPatternStats()" /></div>
+                <div class="form-row" style="margin-bottom:0"><label class="form-label">Marks / question</label><input class="form-input" type="number" [(ngModel)]="row.marksPerQuestion" (ngModelChange)="refreshNewPatternStats()" /></div>
+              </div>
+            </div>
+            <button class="btn btn-sm" type="button" style="margin-top:4px" (click)="addSubjectRow()">+ Add subject</button>
+            <div class="divider"></div>
+            <div class="form-row">
+              <label class="form-label">Instructions</label>
+              <textarea class="form-textarea" [(ngModel)]="createNew.instructions"></textarea>
+            </div>
+          </div>
+          <div class="page-actions split">
+              <button class="btn" type="button" (click)="goCreateStep1()">← Back</button>
+            <button class="btn btn-success" type="button" [disabled]="savingPatternBusy || creatingBusy" (click)="createTest()">Create test ✓</button>
+          </div>
+        </div>
+
+        <div *ngIf="createStep === 3">
+          <div class="card done-card">
+            <div class="success-circle">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="done-title">Test created successfully!</div>
+            <div class="done-sub">You can now schedule this test and add questions from the question bank.</div>
+            <div class="done-actions">
+              <button class="btn" type="button" (click)="goCreateStep1()">Create another</button>
+              <button class="btn btn-primary" type="button" (click)="showPage('schedule-test')">Go to Schedule test →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="page active" *ngIf="mainPage === 'schedule-test'">
+        <div class="step-nav">
+          <div class="step" [class.active]="scheduleStep === 1" [class.done]="scheduleStep > 1"><div class="step-num">1</div>Select test</div>
+          <div class="step-arrow">›</div>
+          <div class="step" [class.active]="scheduleStep === 2" [class.done]="scheduleStep > 2"><div class="step-num">2</div>Add questions</div>
+          <div class="step-arrow">›</div>
+          <div class="step" [class.active]="scheduleStep === 3" [class.done]="scheduleStep > 3"><div class="step-num">3</div>Validate</div>
+          <div class="step-arrow">›</div>
+          <div class="step" [class.active]="scheduleStep === 4"><div class="step-num">4</div>Schedule</div>
+        </div>
+        <div class="progress-wrap"><div class="progress-fill" [style.width.%]="scheduleStep * 25"></div></div>
+
+        <div *ngIf="scheduleStep === 1">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Select a test to schedule</div>
+              <div class="card-sub">Choose a test you have created. You'll add questions and set a schedule in the next steps.</div>
+            </div>
+            <div class="two-col">
+              <div class="form-row">
+                <label class="form-label">Exam *</label>
+                <select class="form-select" [(ngModel)]="bankFilters.examCode" (ngModelChange)="onBankExamChange($event)">
+                  <option *ngFor="let exam of exams" [value]="exam.examCode">{{ exam.examName }}</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label class="form-label">Test name *</label>
+                <select class="form-select" [(ngModel)]="selectedScheduleTestId" (ngModelChange)="setScheduleTest($event)">
+                  <option [ngValue]="null">- choose -</option>
+                  <option *ngFor="let test of tests" [ngValue]="test.testId">{{ test.testName }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="sub-section" *ngIf="selectedScheduleTest">
+              <div class="sub-section-title">Test summary</div>
+              <div class="three-col">
+                <div><div class="stat-label">Questions required</div><div class="stat-num">{{ totalRequired(selectedScheduleTest) }}</div></div>
+                <div><div class="stat-label">Questions added</div><div class="stat-num">{{ totalAdded(selectedScheduleTest) }}</div></div>
+                <div><div class="stat-label">Duration</div><div class="stat-num">{{ selectedScheduleTest.durationMinutes }} <span class="unit">min</span></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="page-actions right">
+            <button class="btn btn-primary" type="button" (click)="goSchedStep2()">Continue →</button>
+          </div>
+        </div>
+
+        <div *ngIf="scheduleStep === 2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Add questions</div>
+              <div class="card-sub">Choose a method to add questions to each subject in the test.</div>
+            </div>
+            <div class="tabs">
+              <div class="tab" [class.active]="qTab === 'bank'" (click)="switchQTab('bank')">Question bank</div>
+              <div class="tab" [class.active]="qTab === 'manual'" (click)="switchQTab('manual')">Add manually</div>
+            </div>
+
+            <div *ngIf="qTab === 'bank'">
+              <div class="info-box">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6" />
+                  <path d="M8 7v4M8 5.5v.5" />
+                </svg>
+                <span>Filters are independent — apply any combination. Questions update as you change filters.</span>
+              </div>
+              <div class="filter-row">
+                <div>
+                  <label class="form-label">Exam</label>
+                  <select class="form-select" [(ngModel)]="bankFilters.examCode" (ngModelChange)="onBankExamChange($event)">
+                    <option *ngFor="let exam of exams" [value]="exam.examCode">{{ exam.examName }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Subject</label>
+                  <select class="form-select" [(ngModel)]="bankFilters.subjectId" (ngModelChange)="onBankSubjectChange($event)">
+                    <option [ngValue]="null">All subjects</option>
+                    <option *ngFor="let subject of subjectOptions" [ngValue]="subject.id">{{ subject.name }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Topic</label>
+                  <select class="form-select" [(ngModel)]="bankFilters.topicId" (ngModelChange)="onTopicChange($event)">
+                    <option [ngValue]="null">All topics</option>
+                    <option *ngFor="let topic of topics" [ngValue]="topic.id">{{ topic.name }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="filter-row">
+                <div>
+                  <label class="form-label">Chapter</label>
+                  <select class="form-select" [(ngModel)]="bankFilters.chapterId" (ngModelChange)="onChapterChange($event)">
+                    <option [ngValue]="null">All chapters</option>
+                    <option *ngFor="let chapter of chapters" [ngValue]="chapter.id">{{ chapter.name }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Difficulty</label>
+                  <select class="form-select" [(ngModel)]="bankFilters.difficulty" (ngModelChange)="onDifficultyChange($event)">
+                    <option value="">All levels</option>
+                    <option>Easy</option>
+                    <option>Medium</option>
+                    <option>Hard</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Question type</label>
+                  <select class="form-select" [(ngModel)]="bankFilters.questionType" (ngModelChange)="onQuestionTypeChange($event)">
+                    <option value="">All types</option>
+                    <option>MCQ single</option>
+                    <option>MCQ multiple</option>
+                    <option>Integer</option>
+                    <option>Assertion-Reason</option>
+                  </select>
+                </div>
+              </div>
+              <div class="sel-count">{{ selectedQuestionIds.length }} question{{ selectedQuestionIds.length === 1 ? '' : 's' }} selected</div>
+              <div class="ques-list" *ngIf="!questionBankBusy">
+                <div class="ques-item" *ngFor="let question of bank.items" [class.checked]="isBankQuestionSelected(question.questionId)" (click)="toggleQ(question)">
+                  <div class="ques-check" [class.on]="isBankQuestionSelected(question.questionId)"></div>
+                  <div class="ques-text">
+                    {{ question.questionText }}
+                    <div class="ques-meta">
+                      <span class="badge badge-blue">{{ question.subjectName || 'Subject' }}</span>
+                      <span class="tag">{{ question.topicName || 'Topic' }}</span>
+                      <span class="badge badge-amber">{{ question.difficulty || 'Medium' }}</span>
+                      <span class="tag">{{ question.questionType || 'MCQ' }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="empty-state" *ngIf="questionBankBusy">Loading question bank...</div>
+              <div class="bank-footer">
+                <span>Showing {{ bank.items.length }} of {{ bank.total || 0 }} questions</span>
+                <button class="btn btn-primary btn-sm" type="button" (click)="addSelectedQs()">Add selected to test</button>
+              </div>
+            </div>
+
+            <div *ngIf="qTab === 'manual'">
+              <div class="two-col">
+                <div>
+                  <label class="form-label">Subject *</label>
+                  <select class="form-select" [(ngModel)]="manualDraft.subjectId">
+                    <option [ngValue]="null">Select subject</option>
+                    <option *ngFor="let subject of subjectOptions" [ngValue]="subject.id">{{ subject.name }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Topic *</label>
+                  <select class="form-select" [(ngModel)]="manualDraft.topicId">
+                    <option [ngValue]="null">Select topic</option>
+                    <option *ngFor="let topic of topics" [ngValue]="topic.id">{{ topic.name }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="two-col">
+                <div>
+                  <label class="form-label">Chapter</label>
+                  <select class="form-select" [(ngModel)]="manualDraft.chapterId">
+                    <option [ngValue]="null">Select chapter</option>
+                    <option *ngFor="let chapter of chapters" [ngValue]="chapter.id">{{ chapter.name }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Difficulty</label>
+                  <select class="form-select" [(ngModel)]="manualDraft.difficulty">
+                    <option>Easy</option>
+                    <option>Medium</option>
+                    <option>Hard</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <label class="form-label">Question type</label>
+                <select class="form-select" style="width:220px" [(ngModel)]="manualDraft.questionType">
+                  <option>MCQ</option>
+                  <option>MSQ</option>
+                  <option>NUMERICAL</option>
+                  <option>SUBJECTIVE</option>
+                  <option>BOOLEAN</option>
+                </select>
+              </div>
+              <div class="divider"></div>
+              <div class="tabs" style="margin-bottom:14px">
+                <div class="tab" [class.active]="inputMode === 'type'" (click)="switchInputMode('type')">Type question</div>
+                <div class="tab" [class.active]="inputMode === 'upload'" (click)="switchInputMode('upload')">Upload PDF</div>
+              </div>
+              <div *ngIf="inputMode === 'type'">
+                <div class="form-row">
+                  <label class="form-label">Question *</label>
+                  <textarea class="form-textarea" [(ngModel)]="manualDraft.questionText"></textarea>
+                </div>
+                <div class="two-col">
+                  <div class="form-row"><label class="form-label">Option A *</label><input class="form-input" type="text" [(ngModel)]="manualDraft.optionA" /></div>
+                  <div class="form-row"><label class="form-label">Option B *</label><input class="form-input" type="text" [(ngModel)]="manualDraft.optionB" /></div>
+                  <div class="form-row"><label class="form-label">Option C</label><input class="form-input" type="text" [(ngModel)]="manualDraft.optionC" /></div>
+                  <div class="form-row"><label class="form-label">Option D</label><input class="form-input" type="text" [(ngModel)]="manualDraft.optionD" /></div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">Correct answer *</label>
+                  <select class="form-select" style="width:160px" [(ngModel)]="manualDraft.correctOption">
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                  </select>
+                </div>
+                <button class="btn btn-primary btn-sm" type="button" [disabled]="manualBusy" (click)="submitManualQuestion()">+ Save question</button>
+              </div>
+              <div *ngIf="inputMode === 'upload'">
+                <div class="info-box">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6" />
+                    <path d="M8 7v4M8 5.5v.5" />
+                  </svg>
+                  <span
+                    >Upload a PDF with questions and options. Each page should have one question. The system will parse and import them automatically.</span
+                  >
+                </div>
+                <div class="upload-zone" (click)="fileInput.click()">
+                  <input #fileInput type="file" accept="application/pdf" hidden (change)="onPdfSelected($event)" />
+                  <svg class="upload-zone-icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  <div class="upload-zone-title">Click to upload PDF</div>
+                  <span class="upload-zone-hint">or drag and drop · PDF only · max 10 MB</span>
+                </div>
+                <button class="btn btn-primary btn-sm" type="button" [disabled]="uploadBusy" style="margin-top:12px" (click)="uploadPdfQuestions()">Upload and add</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="card-header" style="margin-bottom:12px">
+              <div class="card-title">Questions added to test</div>
+            </div>
+            <table class="table">
+              <thead>
+                <tr><th>Subject</th><th>Required</th><th>Added</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let subject of progress">
+                  <td>{{ subject.subjectName }}</td>
+                  <td>{{ subjectRequiredCount(subject) }}</td>
+                  <td>{{ subjectAddedCount(subject) }}</td>
+                  <td>
+                    <span class="badge" [class.badge-green]="isSubjectComplete(subject)" [class.badge-amber]="!isSubjectComplete(subject)">
+                      {{ isSubjectComplete(subject) ? 'Complete' : 'Incomplete' }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="page-actions split">
+            <button class="btn" type="button" (click)="goSchedStep1()">← Back</button>
+            <button class="btn btn-primary" type="button" (click)="goSchedStep3()">Validate test →</button>
+          </div>
+        </div>
+
+        <div *ngIf="scheduleStep === 3">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Validate test</div>
+              <div class="card-sub">Ensure all subjects have the required number of questions before scheduling.</div>
+            </div>
+            <div class="validate-row" *ngFor="let row of validationRows" [class.ok]="row.ok" [class.fail]="!row.ok">
+              <div class="validate-icon" [class.ok]="row.ok" [class.fail]="!row.ok">{{ row.ok ? '✓' : '✗' }}</div>
+              <div class="validate-text" [class.ok]="row.ok" [class.fail]="!row.ok">{{ row.text }}</div>
+            </div>
+            <div class="divider"></div>
+            <div class="page-actions split">
+              <button class="btn" type="button" (click)="goSchedStep2()">← Go back and fix</button>
+              <button class="btn btn-success" type="button" (click)="forceValidate()">Mark as valid & continue</button>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="scheduleStep === 4 && selectedScheduleTest?.status !== 'PUBLISHED'">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Set schedule</div>
+              <div class="card-sub">Define when students can access this test.</div>
+            </div>
+            <div class="two-col">
+              <div class="form-row">
+                <label class="form-label">Start date & time *</label>
+                <input class="form-input" type="datetime-local" [(ngModel)]="scheduleDraft.startAt" />
+              </div>
+              <div class="form-row">
+                <label class="form-label">End date & time *</label>
+                <input class="form-input" type="datetime-local" [(ngModel)]="scheduleDraft.endAt" />
+              </div>
+            </div>
+            <div class="form-row" style="max-width:200px">
+              <label class="form-label">Duration (minutes) *</label>
+              <input class="form-input" type="number" [(ngModel)]="scheduleDraft.durationMinutes" />
+            </div>
+            <div class="form-row">
+              <label class="form-label">Assign to batch / class</label>
+              <select class="form-select" style="max-width:320px" [(ngModel)]="scheduleDraft.batch">
+                <option>All enrolled students</option>
+                <option>Batch A - JEE 2025</option>
+                <option>Batch B - JEE 2026</option>
+                <option>NEET Batch 2025</option>
+              </select>
+            </div>
+            <div class="page-actions split">
+              <button class="btn" type="button" (click)="goSchedStep3()">← Back</button>
+              <button class="btn btn-success" type="button" [disabled]="scheduleBusy" (click)="finalSchedule()">Publish & schedule ✓</button>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="scheduleStep === 4 && selectedScheduleTest?.status === 'PUBLISHED'">
+          <div class="card done-card">
+            <div class="success-circle">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="done-title">Test scheduled successfully!</div>
+            <div class="done-sub">Students will be able to access this test during the scheduled window.</div>
+            <div class="done-actions">
+              <button class="btn" type="button" (click)="resetSched()">Schedule another</button>
+              <button class="btn btn-primary" type="button" (click)="showPage('create-test')">Back to dashboard</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div *ngIf="previewQuestion" class="modal-shell">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-kicker">Question preview</div>
+        <div class="modal-title">Question #{{ previewQuestion.questionId }}</div>
+      </div>
+      <button class="btn" type="button" (click)="closePreviewDialog()">Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="preview-question">{{ previewQuestion.questionText }}</div>
+      <div class="preview-meta">
+        <span class="badge badge-blue">{{ previewQuestion.subjectName || 'Subject' }}</span>
+        <span class="tag">{{ previewQuestion.topicName || 'Topic' }}</span>
+        <span class="badge badge-amber">{{ previewQuestion.difficulty || 'Medium' }}</span>
+      </div>
+    </div>
   </div>
+</div>
+
+<div *ngIf="toast" class="toast" [class.warn]="toast.tone === 'warn'" [class.error]="toast.tone === 'error'" [class.success]="toast.tone === 'success'">
+  {{ toast.message }}
 </div>

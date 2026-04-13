@@ -63,6 +63,10 @@ private restoreProfile() {
 
   toggleDarkMode() { this.themeService.toggle(); }
 
+  isFullScreenTestPage(): boolean {
+    return this.router.url.startsWith('/admin/test-generator/scheduled-tests');
+  }
+
   toggleUserDropdown(event: Event) {
     event.stopPropagation();
     this.showUserDropdown = !this.showUserDropdown;

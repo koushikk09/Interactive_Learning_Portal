@@ -1,4 +1,5 @@
 <div class="dashboard" [class.dark]="darkMode">
+  <ng-container *ngIf="!isFullScreenTestPage(); else fullScreenRoute">
 
   <!-- ── SIDEBAR ── -->
   <aside class="sidebar">
@@ -203,4 +204,8 @@
     </div>
 
   </main>
+  </ng-container>
+  <ng-template #fullScreenRoute>
+    <router-outlet></router-outlet>
+  </ng-template>
 </div>
