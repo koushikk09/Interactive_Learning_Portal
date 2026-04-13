@@ -6,7 +6,7 @@ import { liveClassesGuard } from './features/live_classes/live-classes.guard';
 export const routes: Routes = [
 
   // ───────── DEFAULT ─────────
-  { path: '', redirectTo: 'home', pathMatch: 'full' },
+  { path: '', redirectTo: 'student/live-classes', pathMatch: 'full' },
   { path: 'student-dashboard', redirectTo: 'student/live-classes', pathMatch: 'full' },
 
   // ───────── LANDING ─────────
@@ -105,7 +105,10 @@ export const routes: Routes = [
         .then(m => m.PracticeTestResults)
   },
 
-  // ───────── LIVE ROOM (full-screen, outside any layout) ─────────
+  // ───────── LIVE SESSIONS (outside layout, full-screen) ─────────
+  { path: 'live-classes', redirectTo: 'student/live-classes', pathMatch: 'full' },
+  { path: 'live-sessions', redirectTo: 'student/live-classes', pathMatch: 'full' },
+
   // Pattern: /live/:id/teacher  OR  /live/:id/student
   {
     path: 'live/:id/:role',
@@ -192,23 +195,12 @@ export const routes: Routes = [
       { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.ADMIN_TEST_GENERATOR_ROUTES) },
       { path: 'feedback', loadChildren: () => import('./features/feedback/feedback.routes').then(m => m.feedbackRoutes) },
       { path: 'courses', loadChildren: () => import('./features/course-management/admin/admin.routes').then(m => m.ADMIN_ROUTES) },
-      {
-        path: 'users',
-        loadComponent: () =>
-          import('./features/user-management/pages/user-management/user-management.component')
-            .then(m => m.UserManagementComponent)
-      },
-      {
-        path: 'revenue-analytics',
-        loadComponent: () =>
-          import('./features/performance-analytics/features/revenue-analytics/pages/revenue-analytics/revenue-analytics')
-            .then(m => m.RevenueAnalytics)
-      },
     ]
   },
 
   // ───────── GLOBAL FEATURES ─────────
   { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
+  { path: 'live', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.LIVE_CLASSES_ROUTES) },
   { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
   {
     path: 'dashboard-instructor',

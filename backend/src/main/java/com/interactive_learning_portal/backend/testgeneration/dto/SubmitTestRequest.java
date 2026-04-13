@@ -23,6 +23,7 @@ public class SubmitTestRequest {
         private Long attemptQuestionId;
         private Long selectedOptionId;
         private List<Long> selectedOptionIds;
+        private String numericalAnswer;
 
         public Long getAttemptQuestionId() {
             return attemptQuestionId;
@@ -46,6 +47,14 @@ public class SubmitTestRequest {
 
         public void setSelectedOptionIds(List<Long> selectedOptionIds) {
             this.selectedOptionIds = selectedOptionIds;
+        }
+
+        public String getNumericalAnswer() {
+            return numericalAnswer;
+        }
+
+        public void setNumericalAnswer(String numericalAnswer) {
+            this.numericalAnswer = numericalAnswer;
         }
     }
 }

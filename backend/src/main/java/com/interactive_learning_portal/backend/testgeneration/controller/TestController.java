@@ -34,7 +34,7 @@ public class TestController {
 
     private final TestGenerationService testGenerationService;
     private final TestAttemptService testAttemptService;
-
+      
     public TestController(TestGenerationService testGenerationService,
                           TestAttemptService testAttemptService) {
         this.testGenerationService = testGenerationService;
@@ -122,9 +122,17 @@ public class TestController {
     // Purpose: Handles the startTest operation for this feature.
     // Inputs: Long testId, CustomUserDetails userDetails
     // Output: ResponseEntity<TestAttempt>
-    public ResponseEntity<TestAttempt> startTest(
+    public ResponseEntity<?> startTest(
             @PathVariable Long testId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return ResponseEntity.ok(testAttemptService.startTestAttempt(testId, userDetails));
+       System.out.println("Starting test with ID: " + testId + " for user: " + (userDetails != null ? userDetails.getUsername() : "anonymous"));
+        try {
+            TestAttempt attempt = testAttemptService.startTestAttempt(testId, userDetails);
+            return ResponseEntity.ok(testAttemptService.toStudentAttemptResponse(attempt));
+        } catch (Exception e) {
+            System.err.println("Error starting test attempt: " + e.getMessage());
+            e.printStackTrace();
+            throw e; // Re-throw to let Spring handle the response
+        }
     }
 }

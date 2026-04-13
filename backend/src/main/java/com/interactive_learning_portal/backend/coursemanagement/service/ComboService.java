@@ -1,5 +1,5 @@
 package com.interactive_learning_portal.backend.coursemanagement.service;
-
+import java.util.Objects;
 import com.interactive_learning_portal.backend.authnotes.entity.User;
 import com.interactive_learning_portal.backend.coursemanagement.dto.ComboCreateRequestDTO;
 import com.interactive_learning_portal.backend.coursemanagement.dto.ComboResponseDTO;
@@ -93,10 +93,10 @@ public class ComboService {
     // ✅ GET COURSES IN COMBO
     public List<CourseResponseDTO> getCoursesInCombo(Long comboId) {
 
-        Course combo = courseRepository.findById(comboId).orElseThrow();
+        List<CourseBundle> bundles =
+                bundleRepository.findByBundleCourseIdWithCourse(comboId);
 
-        return bundleRepository.findByBundleCourse(combo)
-                .stream()
+        return bundles.stream()
                 .map(bundle -> {
                     Course c = bundle.getIncludedCourse();
 
@@ -104,9 +104,17 @@ public class ComboService {
                     dto.setId(c.getId());
                     dto.setTitle(c.getTitle());
                     dto.setDescription(c.getDescription());
+                    dto.setPrice(c.getPrice());
+                    dto.setValidityDays(c.getValidityDays());
+
+                    // ✅ Subject ID
+                    if (c.getSubject() != null) {
+                        dto.setSubjectId(c.getSubject().getId());
+                    }
 
                     return dto;
-                }).toList();
+                })
+                .toList();
     }
 
     // ✅ GET SINGLE COMBO
@@ -119,7 +127,10 @@ public class ComboService {
     // ✅ GET ALL COMBOS
     public List<ComboResponseDTO> getAllCombos() {
 
-        return courseRepository.findAll()
+        Long COMBO_TYPE_ID = 4L;
+
+        return courseRepository
+                .findByCourseTypeIdAndIsDeletedFalse(COMBO_TYPE_ID)
                 .stream()
                 .map(this::mapToDTO)
                 .toList();
@@ -177,18 +188,29 @@ public class ComboService {
         dto.setPrice(combo.getPrice());
         dto.setValidityDays(combo.getValidityDays());
 
-        dto.setExamName(combo.getExam().getName());
-        dto.setCourseTypeName(combo.getCourseType().getName());
-
-        dto.setTeacherName(
-                combo.getTeacher().getUser().getFullName()
+        dto.setExamName(
+                combo.getExam() != null ? combo.getExam().getName() : null
         );
 
-        List<String> includedCourses = bundleRepository
-                .findByBundleCourse(combo)
-                .stream()
-                .map(b -> b.getIncludedCourse().getTitle())
-                .toList();
+        dto.setCourseTypeName(
+                combo.getCourseType() != null ? combo.getCourseType().getName() : null
+        );
+
+        dto.setTeacherName(
+                combo.getTeacher() != null &&
+                        combo.getTeacher().getUser() != null
+                        ? combo.getTeacher().getUser().getFullName()
+                        : null
+        );
+
+        List<String> includedCourses =
+                bundleRepository.findByBundleCourse(combo)
+                        .stream()
+                        .map(b -> b.getIncludedCourse() != null
+                                ? b.getIncludedCourse().getTitle()
+                                : null)
+                        .filter(Objects::nonNull)
+                        .toList();
 
         dto.setIncludedCourses(includedCourses);
 

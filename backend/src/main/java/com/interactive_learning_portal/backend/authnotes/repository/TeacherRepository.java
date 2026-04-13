@@ -65,6 +65,24 @@ public interface TeacherRepository
            WHERE LOWER(t.user.email) = LOWER(:email)
            """)
     Optional<Long> findUserIdByEmail(String email);
+//    Optional<Teacher> findByUserId(Long userId);
     List<Teacher> findByVerificationStatus(VerificationStatus verificationStatus);
+    @Query("""
+       SELECT DISTINCT t
+       FROM Teacher t
+       JOIN FETCH t.user u
+       JOIN t.subjects s
+       WHERE s.id = :subjectId
+       """)
+    List<Teacher> findTeachersBySubjectId(@Param("subjectId") Long subjectId);
+    @Query("""
+       SELECT DISTINCT t
+       FROM Teacher t
+       JOIN FETCH t.user
+       JOIN t.subjects s
+       WHERE s.id = :subjectId
+       AND t.verificationStatus = com.interactive_learning_portal.backend.authnotes.enums.VerificationStatus.APPROVED
+       """)
+    List<Teacher> findApprovedTeachersBySubjectId(@Param("subjectId") Long subjectId);
 
 }
