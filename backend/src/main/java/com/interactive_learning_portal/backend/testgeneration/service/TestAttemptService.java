@@ -5,6 +5,7 @@
 
 package com.interactive_learning_portal.backend.testgeneration.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -14,7 +15,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.interactive_learning_portal.backend.authnotes.entity.Student;
 import com.interactive_learning_portal.backend.authnotes.repository.StudentRepository;
 import com.interactive_learning_portal.backend.authnotes.service.CustomUserDetails;
+import com.interactive_learning_portal.backend.testgeneration.dto.ExamWritingAttemptResponse;
 import com.interactive_learning_portal.backend.testgeneration.dto.StudentAttemptSummaryResponse;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
 import com.interactive_learning_portal.backend.testgeneration.entity.Test;
@@ -37,25 +38,23 @@ import com.interactive_learning_portal.backend.testgeneration.repository.TestRep
 
 @Service
 public class TestAttemptService {
+    private static final Long NUMERICAL_RESPONSE_SENTINEL = -1L;
 
     private final TestAttemptRepository testAttemptRepository;
     private final TestAttemptQuestionRepository attemptQuestionRepository;
     private final TestRepository testRepository;
     private final StudentRepository studentRepository;
-    private final JdbcTemplate jdbcTemplate;
 
     public TestAttemptService(
             TestAttemptRepository testAttemptRepository,
             TestAttemptQuestionRepository attemptQuestionRepository,
             TestRepository testRepository,
-            StudentRepository studentRepository,
-            JdbcTemplate jdbcTemplate) {
+            StudentRepository studentRepository) {
 
         this.testAttemptRepository = testAttemptRepository;
         this.attemptQuestionRepository = attemptQuestionRepository;
         this.testRepository = testRepository;
         this.studentRepository = studentRepository;
-        this.jdbcTemplate = jdbcTemplate;
     }
 
     // Purpose: Handles the getAttemptById operation for this feature.
@@ -120,9 +119,10 @@ public class TestAttemptService {
     public TestAttemptQuestion submitAnswer(
             Long attemptId,
             Long attemptQuestionId,
-            List<Long> selectedOptionIds) {
+            List<Long> selectedOptionIds,
+            String numericalAnswer) {
 
-        return applySubmittedAnswer(attemptId, attemptQuestionId, selectedOptionIds, true);
+        return applySubmittedAnswer(attemptId, attemptQuestionId, selectedOptionIds, numericalAnswer, true);
     }
 
     // Purpose: Handles the applySubmittedAnswer operation for this feature.
@@ -132,6 +132,7 @@ public class TestAttemptService {
             Long attemptId,
             Long attemptQuestionId,
             List<Long> selectedOptionIds,
+            String numericalAnswer,
             boolean updateRunningScore) {
 
         TestAttemptQuestion attemptQuestion = attemptQuestionRepository.findById(attemptQuestionId)
@@ -146,6 +147,27 @@ public class TestAttemptService {
 
         validateDurationForAnswer(attemptQuestion.getTestAttempt(), test);
 
+        if (isNumericalQuestion(attemptQuestion.getQuestion())) {
+            String normalizedNumericalAnswer = normalizeNumericalAnswer(numericalAnswer);
+            if (normalizedNumericalAnswer == null) {
+                if (updateRunningScore) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "numericalAnswer is required");
+                }
+                return clearStoredResponse(attemptQuestion);
+            }
+
+            attemptQuestion.setSelectedOptionIds(List.of());
+            attemptQuestion.setSelectedOptionId(null);
+            attemptQuestion.setNumericalAnswer(normalizedNumericalAnswer);
+            attemptQuestion.setCorrect(
+                    isNumericalAnswerCorrect(attemptQuestion.getQuestion(), normalizedNumericalAnswer));
+
+            if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
+                updatePracticeRunningScore(attemptQuestion.getTestAttempt().getId());
+            }
+
+            return attemptQuestionRepository.save(attemptQuestion);
+        }
         if (attemptQuestion.getQuestion() == null
                 || attemptQuestion.getQuestion().getOptions() == null
                 || attemptQuestion.getQuestion().getOptions().isEmpty()) {
@@ -154,7 +176,10 @@ public class TestAttemptService {
 
         List<Long> normalizedSelections = normalizeSelectedOptionIds(selectedOptionIds);
         if (normalizedSelections.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "selectedOptionId is required");
+            if (updateRunningScore) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "selectedOptionId is required");
+            }
+            return clearStoredResponse(attemptQuestion);
         }
 
         validateSelectedOptionsBelongToQuestion(attemptQuestion.getQuestion(), normalizedSelections);
@@ -166,6 +191,7 @@ public class TestAttemptService {
 
         attemptQuestion.setSelectedOptionIds(effectiveSelections);
         attemptQuestion.setSelectedOptionId(effectiveSelections.isEmpty() ? null : effectiveSelections.get(0));
+        attemptQuestion.setNumericalAnswer(null);
         attemptQuestion.setCorrect(isAnswerCorrect(attemptQuestion));
 
         if (updateRunningScore && test.getTestType() == TestType.PRACTICE) {
@@ -200,6 +226,7 @@ public class TestAttemptService {
                                 : (answer.getSelectedOptionId() == null
                                     ? List.of()
                                     : List.of(answer.getSelectedOptionId())),
+                        answer.getNumericalAnswer(),
                         false
                 );
             }
@@ -290,6 +317,17 @@ public class TestAttemptService {
         return questions;
     }
 
+    // Purpose: Builds the student-facing attempt response without exposing exam-writing-only restricted fields.
+    // Inputs: TestAttempt attempt
+    // Output: Object
+    public Object toStudentAttemptResponse(TestAttempt attempt) {
+        if (!shouldSanitizeExamWritingAttempt(attempt)) {
+            return attempt;
+        }
+
+        return ExamWritingAttemptResponse.from(attempt);
+    }
+
     // Purpose: Handles the getHint operation for this feature.
     // Inputs: Long attemptQuestionId
     // Output: String
@@ -372,7 +410,10 @@ public class TestAttemptService {
         List<TestAttemptQuestion> questions = attemptQuestionRepository.findDetailedByTestAttemptId(attemptId);
 
         for (TestAttemptQuestion question : questions) {
-            question.setCorrect(isAnswerCorrect(question));
+            boolean correct = isNumericalQuestion(question.getQuestion())
+                    ? question.isCorrect()
+                    : isAnswerCorrect(question);
+            question.setCorrect(correct);
             question.setMarksObtained(question.isCorrect()
                     ? (question.getQuestion() != null && question.getQuestion().getMarks() != null
                     ? question.getQuestion().getMarks() : 1)
@@ -430,11 +471,28 @@ public class TestAttemptService {
         return false;
     }
 
+    private TestAttemptQuestion clearStoredResponse(TestAttemptQuestion attemptQuestion) {
+        attemptQuestion.setSelectedOptionIds(List.of());
+        attemptQuestion.setSelectedOptionId(null);
+        attemptQuestion.setNumericalAnswer(null);
+        attemptQuestion.setCorrect(false);
+        attemptQuestion.setMarksObtained(null);
+        return attemptQuestionRepository.save(attemptQuestion);
+    }
+
     private boolean isMultiSelectQuestion(com.interactive_learning_portal.backend.testgeneration.entity.Question question) {
         if (question == null || question.getQuestionType() == null) {
             return false;
         }
         return "MSQ".equalsIgnoreCase(question.getQuestionType());
+    }
+
+    private boolean isNumericalQuestion(com.interactive_learning_portal.backend.testgeneration.entity.Question question) {
+        if (question == null || question.getQuestionType() == null) {
+            return false;
+        }
+        String type = question.getQuestionType().trim().toUpperCase();
+        return "NAT".equals(type) || "NUMERICAL".equals(type);
     }
 
     private List<Long> normalizeSelectedOptionIds(List<Long> selectedOptionIds) {
@@ -445,6 +503,32 @@ public class TestAttemptService {
                 .filter(id -> id != null && id > 0)
                 .distinct()
                 .collect(Collectors.toList());
+    }
+
+    private String normalizeNumericalAnswer(String numericalAnswer) {
+        if (numericalAnswer == null) {
+            return null;
+        }
+
+        String normalized = numericalAnswer.trim();
+        return normalized.isEmpty() ? null : normalized;
+    }
+
+    private boolean isNumericalAnswerCorrect(
+            com.interactive_learning_portal.backend.testgeneration.entity.Question question,
+            String numericalAnswer) {
+        if (question == null || question.getNumericalMin() == null || question.getNumericalMax() == null) {
+            return false;
+        }
+
+        try {
+            BigDecimal submitted = new BigDecimal(numericalAnswer.trim());
+            BigDecimal minimum = BigDecimal.valueOf(question.getNumericalMin());
+            BigDecimal maximum = BigDecimal.valueOf(question.getNumericalMax());
+            return submitted.compareTo(minimum) >= 0 && submitted.compareTo(maximum) <= 0;
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid numericalAnswer");
+        }
     }
 
     private void validateSelectedOptionsBelongToQuestion(
@@ -488,22 +572,15 @@ public class TestAttemptService {
     // Inputs: None
     // Output: Long
     private Long resolveActiveStudentId(CustomUserDetails userDetails) {
-        if (userDetails != null && userDetails.getId() != null) {
-            Student student = studentRepository.findByUserId(userDetails.getId())
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.FORBIDDEN,
-                            "Student profile not found for the logged in user"));
-            return student.getId();
+        if (userDetails == null || userDetails.getId() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
         }
 
-        List<Long> studentIds = jdbcTemplate.query(
-                "SELECT id FROM students ORDER BY id LIMIT 1",
-                (rs, rowNum) -> rs.getLong("id")
-        );
-        if (studentIds.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No student found to start attempt");
-        }
-        return studentIds.get(0);
+        Student student = studentRepository.findByUserId(userDetails.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Student profile not found for the logged in user"));
+        return student.getId();
     }
 
     private Long mapTestTypeId(TestType testType) {
@@ -512,6 +589,15 @@ public class TestAttemptService {
             case CUSTOM -> 2L;
             case EXAM -> 3L;
         };
+    }
+
+    private boolean shouldSanitizeExamWritingAttempt(TestAttempt attempt) {
+        if (attempt == null || attempt.getTestId() == null || attempt.getStatus() != Status.IN_PROGRESS) {
+            return false;
+        }
+
+        Test test = testRepository.findById(attempt.getTestId()).orElse(null);
+        return test != null && test.getTestType() == TestType.EXAM;
     }
 
     private void populateAttemptDuration(TestAttempt attempt) {

@@ -1,5 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+<<<<<<< HEAD
 :root { }
+=======
+
+>>>>>>> a67a92147eb51b49f8fc327a8cfbf6c83591c2fc
 * { margin: 0; padding: 0; box-sizing: border-box; }
 :host { display: block; }
 

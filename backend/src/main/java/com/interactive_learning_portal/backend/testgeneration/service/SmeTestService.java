@@ -133,7 +133,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "UPDATE", "Updated test details");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -187,7 +187,7 @@ public class SmeTestService {
     // Output: SmeTestView
     public SmeTestView getTest(Long testId) {
         SmeTest test = resolveActiveTest(testId);
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     // Purpose: Exposes test-to-view mapping for controllers that already resolved access.
@@ -235,8 +235,15 @@ public class SmeTestService {
         }
 
         Map<String, SmeExamPatternResponse> patternCache = new HashMap<>();
-        return results.map(test -> toView(test, patternCache.computeIfAbsent(
-                test.getExamCode(), patternService::getPatternByExamCode)));
+        return results.map(test -> {
+            String cacheKey = test == null ? null : test.getExamCode();
+            SmeExamPatternResponse pattern = patternCache.get(cacheKey);
+            if (pattern == null) {
+                pattern = resolvePatternForView(test);
+                patternCache.put(cacheKey, pattern);
+            }
+            return toView(test, pattern);
+        });
     }
 
     // Purpose: Handles the listStudentVisibleTests operation for this feature.
@@ -420,7 +427,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "REMOVE_QUESTIONS", "Removed " + ids.size() + " questions");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -436,7 +443,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "RESET_QUESTIONS", "Cleared all questions");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -475,7 +482,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "REORDER", "Reordered questions");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
     // Purpose: Handles the validateTest operation for this feature.
     // Inputs: Long testId
@@ -516,7 +523,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "PUBLISH", "Published test schedule");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -534,7 +541,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "RESCHEDULE", "Updated publish schedule");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -551,7 +558,7 @@ public class SmeTestService {
         test.setUpdatedAt(LocalDateTime.now());
         test = testRepository.saveAndFlush(test);
         logAction(test, adminUserId, "UNPUBLISH", "Unpublished test");
-        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+        return toView(test, resolvePatternForView(test));
     }
 
     @Transactional
@@ -1168,6 +1175,38 @@ public class SmeTestService {
             subjects.add(subjectView);
         }
         return subjects;
+    }
+
+    // Purpose: Resolves the exam pattern used for admin list/detail views without letting one
+    // malformed legacy SME test row break the entire admin page.
+    // Inputs: SmeTest test
+    // Output: SmeExamPatternResponse
+    private SmeExamPatternResponse resolvePatternForView(SmeTest test) {
+        if (test == null || test.getExamCode() == null || test.getExamCode().isBlank()) {
+            return buildViewFallbackPattern(test);
+        }
+
+        try {
+            return patternService.getPatternByExamCode(test.getExamCode());
+        } catch (Exception ex) {
+            return buildViewFallbackPattern(test);
+        }
+    }
+
+    // Purpose: Builds a lightweight fallback pattern for admin view rendering when pattern lookup fails.
+    // Inputs: SmeTest test
+    // Output: SmeExamPatternResponse
+    private SmeExamPatternResponse buildViewFallbackPattern(SmeTest test) {
+        SmeExamPatternResponse response = new SmeExamPatternResponse();
+        response.setExamCode(test == null ? null : test.getExamCode());
+        response.setExamName(test == null ? null : test.getExamCode());
+        response.setVersion(
+                test != null && test.getPatternVersion() != null && !test.getPatternVersion().isBlank()
+                        ? test.getPatternVersion()
+                        : "UNKNOWN");
+        response.setDurationMinutes(test == null ? null : test.getDurationMinutes());
+        response.setSubjects(List.of());
+        return response;
     }
 
     // Purpose: Handles the toView operation for this feature.

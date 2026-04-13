@@ -44,6 +44,9 @@ public class TestAttemptQuestion {
     @Column(name = "selected_option_ids", columnDefinition = "json")
     private java.util.List<Long> selectedOptionIds;
 
+    @Column(name = "numerical_answer")
+    private String numericalAnswer;
+
     @Column(name = "is_correct")
     private Boolean correct = false;
 
@@ -90,6 +93,14 @@ public class TestAttemptQuestion {
 
     public void setSelectedOptionIds(java.util.List<Long> selectedOptionIds) {
         this.selectedOptionIds = selectedOptionIds;
+    }
+
+    public String getNumericalAnswer() {
+        return numericalAnswer;
+    }
+
+    public void setNumericalAnswer(String numericalAnswer) {
+        this.numericalAnswer = numericalAnswer;
     }
 
     public boolean isCorrect() {

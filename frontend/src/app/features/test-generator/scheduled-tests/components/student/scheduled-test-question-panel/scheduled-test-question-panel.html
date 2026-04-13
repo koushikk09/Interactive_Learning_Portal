@@ -69,8 +69,12 @@
       <div class="numerical-wrap">
         <input
           type="number"
+          step="any"
+          inputmode="decimal"
           class="numerical-input"
-          placeholder="Enter your answer">
+          placeholder="Enter your answer"
+          [value]="numericalAnswer"
+          (input)="onNumericalAnswerInput($event)">
       </div>
     }
     @else {
@@ -114,6 +118,16 @@
     </div>
 
     <div class="footer-row">
+      <div class="text-sm text-slate-500">
+        @if (hasSelection) {
+          <span>Your response is ready for submission.</span>
+        } @else if (isNumerical(question)) {
+          <span>No numerical response entered for this question yet.</span>
+        } @else {
+          <span>No option selected for this question yet.</span>
+        }
+      </div>
+
       <div class="nav-group">
         <button
           type="button"
@@ -132,16 +146,16 @@
           [class.button-disabled]="isLastQuestion">
           NEXT &gt;&gt;
         </button>
-      </div>
 
-      <button
-        type="button"
-        (click)="submitTest.emit()"
-        [disabled]="submitting"
-        class="nav-button nav-button-submit"
-        [class.button-disabled]="submitting">
-        {{ submitting ? 'SUBMITTING...' : 'SUBMIT' }}
-      </button>
+        <button
+          type="button"
+          (click)="submitTest.emit()"
+          [disabled]="submitting"
+          class="nav-button nav-button-submit"
+          [class.button-disabled]="submitting">
+          {{ submitting ? 'SUBMITTING...' : 'SUBMIT' }}
+        </button>
+      </div>
     </div>
   </div>
 </section>

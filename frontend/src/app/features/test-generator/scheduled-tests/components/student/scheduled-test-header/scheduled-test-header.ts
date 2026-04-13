@@ -7,8 +7,10 @@ export interface ScheduledTestHeaderSubject {
   count: number;
 }
 
+export type ScheduledTestHeaderSectionId = 'other' | 'nat';
+
 export interface ScheduledTestHeaderSection {
-  id: number;
+  id: ScheduledTestHeaderSectionId;
   label: string;
   count: number;
   disabled: boolean;
@@ -30,10 +32,10 @@ export class ScheduledTestHeaderComponent {
   @Input() subjects: ScheduledTestHeaderSubject[] = [];
   @Input() activeSubjectId: number | null = null;
   @Input() sections: ScheduledTestHeaderSection[] = [];
-  @Input() activeSectionId: number | null = null;
+  @Input() activeSectionId: ScheduledTestHeaderSectionId | null = null;
 
   @Output() subjectSelected = new EventEmitter<number | null>();
-  @Output() sectionSelected = new EventEmitter<number>();
+  @Output() sectionSelected = new EventEmitter<ScheduledTestHeaderSectionId>();
 
   get brandText(): string {
     return (this.examCode || this.title || 'Assessment').trim();
@@ -69,7 +71,7 @@ export class ScheduledTestHeaderComponent {
     this.subjectSelected.emit(subjectId);
   }
 
-  onSectionSelect(sectionId: number): void {
+  onSectionSelect(sectionId: ScheduledTestHeaderSectionId): void {
     this.sectionSelected.emit(sectionId);
   }
 }

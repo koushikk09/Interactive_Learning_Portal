@@ -14,53 +14,46 @@ import { SessionService } from '../../services/session.service';
   styleUrl: './teacher-dashboard.component.css',
 })
 export class TeacherDashboardComponent implements OnInit {
-  teacherId = 0;
+  teacherId   = 0;
   teacherName = 'Teacher';
   classes: LiveClass[] = [];
-  searchText = '';
+  searchText   = '';
   statusFilter = '';
   loading = false;
-  instantModalOpen = false;
-  instantTitle = '';
-  instantSubjectName = '';
-  instantTopic = '';
+
+  instantModalOpen       = false;
+  instantTitle           = '';
+  instantSubjectName     = '';
+  instantTopic           = '';
   instantDurationMinutes = 60;
-  instantAllowRecording = true;
+  instantAllowRecording  = true;
 
   constructor(
-    private readonly api: ApiService,
+    private readonly api:     ApiService,
     private readonly session: SessionService,
-    private readonly router: Router,
+    private readonly router:  Router,
   ) {}
 
   ngOnInit(): void {
     const user = this.session.getSession();
-    if (!user || user.role !== 'teacher') {
-      this.router.navigate(['/']);
-      return;
-    }
-
-    this.teacherId = user.userId;
+    if (!user || (user.role as string).toLowerCase() !== 'teacher') { this.router.navigate(['/']); return; }
+    this.teacherId   = user.userId;
     this.teacherName = user.userName;
     if (!this.teacherId || this.teacherId <= 0) {
-      const fallbackId = Number(sessionStorage.getItem('teacherId') || sessionStorage.getItem('userId') || 0);
-      if (Number.isFinite(fallbackId) && fallbackId > 0) {
-        this.teacherId = fallbackId;
-      }
+      const fallback = Number(sessionStorage.getItem('teacherId') || sessionStorage.getItem('userId') || 0);
+      if (fallback > 0) this.teacherId = fallback;
     }
     this.refresh();
   }
 
   refresh(): void {
     this.loading = true;
-    this.api.getAllClasses().subscribe({
+    this.api.getTeacherClasses(this.teacherId).subscribe({
       next: (classes) => {
         const all = classes ?? [];
-        const filtered = this.teacherId > 0
-          ? all.filter((item) => item.teacherId === this.teacherId)
-          : all;
-        this.classes = filtered
-          .sort((a, b) => new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime());
+        this.classes = all.sort((a, b) =>
+          new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime()
+        );
         this.loading = false;
       },
       error: () => (this.loading = false),
@@ -73,65 +66,52 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   matches(item: LiveClass, status: LiveClassStatus): boolean {
-    const q = this.searchText.trim().toLowerCase();
-    const byText = !q || item.title.toLowerCase().includes(q);
+    const q        = this.searchText.trim().toLowerCase();
+    const byText   = !q || item.title.toLowerCase().includes(q);
     const byStatus = this.normalizedStatus(item) === status;
     const byFilter = !this.statusFilter || this.normalizedStatus(item) === (this.statusFilter as LiveClassStatus);
     return byText && byStatus && byFilter;
   }
 
-  upcoming(): LiveClass[] { return this.classes.filter((it) => this.matches(it, 'UPCOMING')); }
-  ongoing(): LiveClass[] { return this.classes.filter((it) => this.matches(it, 'ONGOING')); }
-  completed(): LiveClass[] { return this.classes.filter((it) => this.matches(it, 'COMPLETED')); }
+  upcoming():  LiveClass[] { return this.classes.filter(it => this.matches(it, 'UPCOMING'));  }
+  ongoing():   LiveClass[] { return this.classes.filter(it => this.matches(it, 'ONGOING'));   }
+  completed(): LiveClass[] { return this.classes.filter(it => this.matches(it, 'COMPLETED')); }
 
   openInstantModal(): void {
-    this.instantModalOpen = true;
-    this.instantTitle = '';
-    this.instantSubjectName = '';
-    this.instantTopic = '';
+    this.instantModalOpen       = true;
+    this.instantTitle           = '';
+    this.instantSubjectName     = '';
+    this.instantTopic           = '';
     this.instantDurationMinutes = 60;
-    this.instantAllowRecording = true;
+    this.instantAllowRecording  = true;
   }
-
-  closeInstantModal(): void {
-    this.instantModalOpen = false;
-  }
+  closeInstantModal(): void { this.instantModalOpen = false; }
 
   submitInstantClass(): void {
+    if (!this.instantTitle.trim())       { alert('Please enter a session title.'); return; }
+    if (!this.instantSubjectName.trim()) { alert('Please enter a subject.'); return; }
+
     const payload: Partial<LiveClass> = {
-      teacherId: this.teacherId,
-      title: this.instantTitle.trim(),
-      subjectName: this.instantSubjectName.trim(),
-      topic: this.instantTopic.trim(),
+      teacherId:       this.teacherId,
+      title:           this.instantTitle.trim(),
+      subjectName:     this.instantSubjectName.trim(),
+      topic:           this.instantTopic.trim(),
       durationMinutes: Number(this.instantDurationMinutes) || 60,
-      allowRecording: this.instantAllowRecording,
+      allowRecording:  this.instantAllowRecording,
     };
-    if (!payload.title) {
-      alert('Please enter a session title.');
-      return;
-    }
-    if (!payload.subjectName) {
-      alert('Please enter a subject.');
-      return;
-    }
+
     this.api.createInstantClass(payload).subscribe({
       next: (created) => {
         this.instantModalOpen = false;
+        // Navigate to full-screen live room: /live/:id/teacher
         this.router.navigate(['/live', created.id, 'teacher']);
       },
-      error: (err) => {
-        alert(this.extractErrorMessage(err, 'Unable to create instant class.'));
-      },
+      error: (err) => alert(this.extractErrorMessage(err, 'Unable to create instant class.')),
     });
   }
 
-  openSchedule(): void {
-    this.router.navigate(['/instructor/live-sessions/schedule']);
-  }
-
-  editClass(item: LiveClass): void {
-    this.router.navigate(['/instructor/live-sessions/schedule', item.id]);
-  }
+  openSchedule(): void { this.router.navigate(['/instructor/live-sessions/schedule']); }
+  editClass(item: LiveClass): void { this.router.navigate(['/instructor/live-sessions/schedule', item.id]); }
 
   deleteClass(item: LiveClass): void {
     if (!confirm(`Delete "${item.title}"?`)) return;
@@ -141,25 +121,27 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
+  /**
+   * Start a scheduled class then navigate to live room.
+   */
   startClass(item: LiveClass): void {
     this.api.startClass(item.id).subscribe({
-      next: (updated) => {
-        this.router.navigate(['/live', updated.id, 'teacher']);
-      },
+      next: (updated) => this.router.navigate(['/live', updated.id, 'teacher']),
       error: (err) => alert(err?.error?.message || 'Unable to start class.'),
     });
   }
 
+  /**
+   * Join an already-ongoing class directly.
+   */
   joinClass(item: LiveClass): void {
-    const alreadyLive = item.status === 'ONGOING' || !!item.isLive;
-    if (alreadyLive) {
+    if (this.normalizedStatus(item) === 'ONGOING') {
       this.router.navigate(['/live', item.id, 'teacher']);
       return;
     }
+    // Still scheduled — start it first
     this.api.startClass(item.id).subscribe({
-      next: (updated) => {
-        this.router.navigate(['/live', updated.id, 'teacher']);
-      },
+      next: (updated) => this.router.navigate(['/live', updated.id, 'teacher']),
       error: (err) => alert(err?.error?.message || 'Unable to start class.'),
     });
   }
@@ -171,29 +153,11 @@ export class TeacherDashboardComponent implements OnInit {
     });
   }
 
-  logout(): void {
-    this.session.clear();
-    this.router.navigate(['/home']);
-  }
+  logout(): void { this.session.clear(); this.router.navigate(['/home']); }
 
   private extractErrorMessage(err: any, fallback: string): string {
-    const error = err?.error;
-    if (typeof error === 'string' && error.trim()) {
-      return error;
-    }
-    if (error?.message) {
-      return error.message;
-    }
-    if (error?.detail) {
-      return error.detail;
-    }
-    if (error?.error) {
-      return error.error;
-    }
-    if (err?.message) {
-      return err.message;
-    }
-    return fallback;
+    const e = err?.error;
+    if (typeof e === 'string' && e.trim()) return e;
+    return e?.message || e?.detail || e?.error || err?.message || fallback;
   }
-
 }

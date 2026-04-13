@@ -16,6 +16,10 @@ export interface LiveClass {
   isLive?: boolean;
   recordingUrl?: string | null;
   recordingDurationMinutes?: number | null;
+  totalAttended?: number;
+  attendancePercentage?: number;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface Attendance {
@@ -80,4 +84,11 @@ export interface UserProfileResponse {
   role?: string;
   teacherId?: number;
   studentId?: number;
+}
+
+// FIX: UserSession defined here AND re-exported from user.model to avoid split-brain
+export interface UserSession {
+  role: 'teacher' | 'student';
+  userId: number;
+  userName: string;
 }
