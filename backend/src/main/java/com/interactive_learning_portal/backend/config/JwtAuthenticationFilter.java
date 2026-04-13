@@ -37,6 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.userRepo = userRepo;
     }
 
+
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -44,6 +45,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain)
             throws ServletException, IOException {
 
+//        if (request.getMethod().equalsIgnoreCase("OPTIONS")) {
+//            filterChain.doFilter(request, response);
+//            return;
+//        }
         String authHeader = request.getHeader("Authorization");
 
         // If token not present, continue (Spring Security will handle protected routes)
