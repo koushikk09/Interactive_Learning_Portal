@@ -43,7 +43,11 @@
             <a
               class="inline-flex shrink-0 items-center justify-center rounded-2xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
               [routerLink]="getJoinLink(test)">
-              Open test
+              @if (isFutureTest(test)) {
+                Starts in {{ formatStartsIn(test) }}
+              } @else {
+                Open test
+              }
             </a>
           </div>
         </article>

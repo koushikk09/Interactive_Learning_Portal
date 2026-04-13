@@ -65,13 +65,21 @@
             </form>
           </div>
 
+          @if (!isTestStarted()) {
+            <div class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
+              <p class="font-semibold">Test not started yet</p>
+              <p class="mt-1">It will open when the countdown reaches zero.</p>
+              <p class="mt-3 text-lg font-semibold">{{ countdown() || 'calculating...' }}</p>
+            </div>
+          }
+
           <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"
               (click)="startExam()"
-              [disabled]="form.invalid || loading()"
+              [disabled]="form.invalid || loading() || !isTestStarted()"
               class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
-              {{ loading() ? 'Starting...' : 'Start Test' }}
+              {{ startButtonLabel }}
             </button>
           </div>
         </section>
