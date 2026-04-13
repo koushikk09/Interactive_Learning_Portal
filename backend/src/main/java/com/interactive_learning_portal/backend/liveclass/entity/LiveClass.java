@@ -2,6 +2,7 @@ package com.interactive_learning_portal.backend.liveclass.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.interactive_learning_portal.backend.liveclass.converter.LiveClassStatusConverter;
 import com.interactive_learning_portal.backend.liveclass.enums.LiveClassStatus;
 import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
@@ -70,12 +71,14 @@ public class LiveClass {
     @Column(name = "attendance_percentage", precision = 5, scale = 2)
     private BigDecimal attendancePercentage = BigDecimal.ZERO;
 
-    @Transient
+    // FIX: Was @Transient — these must be real columns to persist
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
-    @Transient
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    // These remain transient (not persisted) — used only for instant-class resolution
     @Transient
     private String subjectName;
 
@@ -102,15 +105,17 @@ public class LiveClass {
         updatedAt = LocalDateTime.now();
     }
 
+    // ── Scalar getters / setters ──────────────────────────────────────────────
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
+    // FIX: @JsonProperty ensures Jackson serializes these as "courseId", "subjectId", "teacherId"
+    @JsonProperty("courseId")
     public Long getCourseId() { return course != null ? course.getId() : null; }
+
     public void setCourseId(Long courseId) {
-        if (courseId == null) {
-            this.course = null;
-            return;
-        }
+        if (courseId == null) { this.course = null; return; }
         Course ref = new Course();
         ref.setId(courseId);
         this.course = ref;
@@ -119,12 +124,11 @@ public class LiveClass {
     public Course getCourse() { return course; }
     public void setCourse(Course course) { this.course = course; }
 
+    @JsonProperty("subjectId")
     public Long getSubjectId() { return subject != null ? subject.getId() : null; }
+
     public void setSubjectId(Long subjectId) {
-        if (subjectId == null) {
-            this.subject = null;
-            return;
-        }
+        if (subjectId == null) { this.subject = null; return; }
         Subject ref = new Subject();
         ref.setId(subjectId);
         this.subject = ref;
@@ -133,12 +137,11 @@ public class LiveClass {
     public Subject getSubject() { return subject; }
     public void setSubject(Subject subject) { this.subject = subject; }
 
+    @JsonProperty("teacherId")
     public Long getTeacherId() { return teacher != null ? teacher.getId() : null; }
+
     public void setTeacherId(Long teacherId) {
-        if (teacherId == null) {
-            this.teacher = null;
-            return;
-        }
+        if (teacherId == null) { this.teacher = null; return; }
         Teacher ref = new Teacher();
         ref.setId(teacherId);
         this.teacher = ref;
@@ -165,7 +168,9 @@ public class LiveClass {
     public LiveClassStatus getStatus() { return status; }
     public void setStatus(LiveClassStatus status) { this.status = status; }
 
+    // FIX: @Transient here is fine — it's a computed property, not a DB column
     @Transient
+    @JsonProperty("isLive")
     public Boolean getIsLive() { return status == LiveClassStatus.ONGOING; }
 
     public String getRecordingUrl() { return recordingUrl; }
@@ -184,36 +189,16 @@ public class LiveClass {
         this.attendancePercentage = attendancePercentage;
     }
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
+    // Transient helpers used during instant-class creation only
+    public String getSubjectName() { return subjectName; }
+    public void setSubjectName(String subjectName) { this.subjectName = subjectName; }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    public String getSubjectName() {
-        return subjectName;
-    }
-
-    public void setSubjectName(String subjectName) {
-        this.subjectName = subjectName;
-    }
-
-    public String getTopic() {
-        return topic;
-    }
-
-    public void setTopic(String topic) {
-        this.topic = topic;
-    }
+    public String getTopic() { return topic; }
+    public void setTopic(String topic) { this.topic = topic; }
 }
-

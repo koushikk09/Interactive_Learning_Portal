@@ -84,6 +84,8 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
             case "chat-message" -> onChatMessage(session, payload);
             case "poll-updated" -> onPollUpdated(session, payload);
             case "reaction" -> onReaction(session, payload);
+            case "screen-share-started" -> onScreenShareEvent(session, payload, true);
+            case "screen-share-stopped" -> onScreenShareEvent(session, payload, false);
             default -> {
                 // ignore unknown events
             }
@@ -99,10 +101,10 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void onJoinRoom(WebSocketSession session, JsonNode payload) {
-        String roomId = trim(text(payload, "roomId"));
-        String userId = trim(text(payload, "userId"));
+        String roomId = normalizeId(text(payload, "roomId"));
+        String userId = normalizeId(text(payload, "userId"));
         String userName = trim(text(payload, "userName"));
-        String teacherId = trim(text(payload, "teacherId"));
+        String teacherId = normalizeId(text(payload, "teacherId"));
         String role = "teacher".equalsIgnoreCase(text(payload, "role")) ? "teacher" : "student";
 
         if (roomId == null || roomId.isBlank() || userId == null || userId.isBlank() || userName == null || userName.isBlank()) {
@@ -130,6 +132,10 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
             }
             room.teacherSocketId = session.getId();
             room.teacherId = incomingTeacherId;
+            boolean broadcastStarted = payload.path("broadcastStarted").asBoolean(false);
+            if (broadcastStarted) {
+                room.broadcastStarted = true;
+            }
         }
 
         session.getAttributes().put("roomId", roomId);
@@ -250,14 +256,33 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
         ));
     }
 
+    private void onScreenShareEvent(WebSocketSession session, JsonNode payload, boolean started) {
+        String roomId = trim(text(payload, "roomId"));
+        if (roomId == null || roomId.isBlank()) {
+            roomId = asText(session.getAttributes().get("roomId"));
+        }
+        if (roomId == null || roomId.isBlank()) {
+            return;
+        }
+        RoomState room = rooms.get(roomId);
+        if (room == null || !session.getId().equals(room.teacherSocketId)) {
+            return;
+        }
+        emitToRoom(roomId, started ? "screen-share-started" : "screen-share-stopped", mapOf(
+                "started", started
+        ));
+    }
+
     private void emitParticipants(String roomId, RoomState room) {
         List<Map<String, Object>> participants = new ArrayList<>();
         for (ClientInfo client : room.clients.values()) {
+            boolean isHost = "teacher".equalsIgnoreCase(client.role)
+                    || (room.teacherId != null && room.teacherId.equals(client.userId));
             participants.add(mapOf(
                     "socketId", client.socketId,
                     "userID", client.userId,
                     "userName", client.userName,
-                    "host", room.teacherId != null && room.teacherId.equals(client.userId)
+                    "host", isHost
             ));
         }
 
@@ -316,6 +341,17 @@ public class LiveClassWebSocketHandler extends TextWebSocketHandler {
 
     private static String trim(String value) {
         return value == null ? null : value.trim();
+    }
+
+    private static String normalizeId(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        if (trimmed.isBlank()) return null;
+        String lower = trimmed.toLowerCase();
+        if ("null".equals(lower) || "undefined".equals(lower) || "0".equals(lower)) {
+            return null;
+        }
+        return trimmed;
     }
 
     private static String asText(Object value) {
