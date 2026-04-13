@@ -189,11 +189,11 @@
               <p class="text-sm font-medium text-slate-900">Correct Answer</p>
               <label class="flex items-center justify-between rounded-lg bg-white px-4 py-3 text-sm">
                 <span>True</span>
-                <input type="radio" [value]="true" formControlName="correctAnswer">
+                <input type="radio" value="true" formControlName="correctAnswer">
               </label>
               <label class="flex items-center justify-between rounded-lg bg-white px-4 py-3 text-sm">
                 <span>False</span>
-                <input type="radio" [value]="false" formControlName="correctAnswer">
+                <input type="radio" value="false" formControlName="correctAnswer">
               </label>
             </div>
           } @else if (form.get('questionType')?.value === 'NUMERICAL') {

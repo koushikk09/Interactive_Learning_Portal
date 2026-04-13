@@ -1,13 +1,15 @@
 import { Component, inject } from '@angular/core'
+import { RouterLink } from '@angular/router'
 import { TeacherTestDashboardService } from '../../services/teacher-test-dashboard.service'
 import { DashboardHeader } from '../../components/dashboard-header/dashboard-header'
 import { DashboardStats } from '../../components/dashboard-stats/dashboard-stats'
 import { ScheduledTests } from '../../components/scheduled-tests/scheduled-tests'
+import { scheduledTestsLink } from '../../../scheduled-tests/services/sme-route.helper'
 
 @Component({
   selector: 'app-teacher-test-dashboard',
   standalone: true,
-  imports: [DashboardHeader, DashboardStats, ScheduledTests],
+  imports: [DashboardHeader, DashboardStats, ScheduledTests, RouterLink],
 
   templateUrl: './teacher-test-dashboard.page.html',
   styleUrl: './teacher-test-dashboard.page.css',
@@ -15,6 +17,7 @@ import { ScheduledTests } from '../../components/scheduled-tests/scheduled-tests
 export class TeacherTestDashboardPage {
 
   service = inject(TeacherTestDashboardService)
+  scheduledTestsLink = scheduledTestsLink
 
   get tests() {
     return this.service.tests();

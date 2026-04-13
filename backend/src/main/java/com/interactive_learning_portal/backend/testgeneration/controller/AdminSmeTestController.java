@@ -55,6 +55,30 @@ public class AdminSmeTestController {
         return patternService.getPatternByExamCode(examCode);
     }
 
+    @PostMapping("/exams/{examCode}/pattern")
+    // Purpose: Handles the saveExamPattern operation for this feature.
+    // Inputs: HttpServletRequest request, String examCode, SmeExamPatternUpsertRequest body
+    // Output: SmeExamPatternResponse
+    public SmeExamPatternResponse saveExamPattern(
+            HttpServletRequest request,
+            @PathVariable String examCode,
+            @RequestBody SmeExamPatternUpsertRequest body) {
+        adminAuthGuard.requireAdmin(request);
+        return patternService.savePattern(examCode, body);
+    }
+
+    @PutMapping("/exams/{examCode}/pattern")
+    // Purpose: Handles the updateExamPattern operation for this feature.
+    // Inputs: HttpServletRequest request, String examCode, SmeExamPatternUpsertRequest body
+    // Output: SmeExamPatternResponse
+    public SmeExamPatternResponse updateExamPattern(
+            HttpServletRequest request,
+            @PathVariable String examCode,
+            @RequestBody SmeExamPatternUpsertRequest body) {
+        adminAuthGuard.requireAdmin(request);
+        return patternService.savePattern(examCode, body);
+    }
+
     @GetMapping("/questions/search")
     // Purpose: Handles the searchQuestions operation for this feature.
     // Inputs: HttpServletRequest request, String examCode, Long subjectId, Long topicId, Long chapterId, String difficulty, String questionType, Integer page, Integer size, boolean patternOnly

@@ -6,6 +6,7 @@ import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import { ProgressTrackerComponent } from '../../../components/admin/progress-tracker/progress-tracker';
 import { QuestionCardComponent } from '../../../components/admin/question-card/question-card';
 import { ExamsService } from '../../../services/exams.service';
+import { scheduledTestsLink } from '../../../services/sme-route.helper';
 import { SmeTestsService } from '../../../services/sme-tests.service';
 import {
   SmeAuditLogView,
@@ -46,6 +47,7 @@ export class TestPreviewPage {
   readonly pattern = signal<any>(null);
   readonly auditLogs = signal<SmeAuditLogView[]>([]);
   readonly previewGroups = signal<PreviewGroup[]>([]);
+  scheduledTestsLink = scheduledTestsLink;
 
   constructor() {
     this.loadWorkspace();

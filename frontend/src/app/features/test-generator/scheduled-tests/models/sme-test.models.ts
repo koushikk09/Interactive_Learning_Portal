@@ -44,6 +44,27 @@ export interface SmeExamPattern {
   subjects: SmeExamPatternSubject[];
 }
 
+export interface SmeExamPatternSectionDraft {
+  sectionName: string | null;
+  questionType: string;
+  questionCount: number;
+  marksPerQuestion: number;
+  negativeMarks: number | null;
+}
+
+export interface SmeExamPatternSubjectDraft {
+  subjectId: number;
+  subjectName: string;
+  sections: SmeExamPatternSectionDraft[];
+}
+
+export interface SmeExamPatternUpsertRequest {
+  examName?: string | null;
+  version?: string | null;
+  durationMinutes?: number | null;
+  subjects: SmeExamPatternSubjectDraft[];
+}
+
 export interface SmeTestSchedule {
   startAt: string | null;
   endAt: string | null;
@@ -170,6 +191,55 @@ export interface LookupOption {
   name: string;
   displayOrder?: number | null;
   description?: string | null;
+}
+
+export interface SmeQuestionOptionDraft {
+  optionText?: string | null;
+  optionImageUrl?: string | null;
+  correct?: boolean;
+}
+
+export interface SmeCreateQuestionRequest {
+  examName?: string | null;
+  examId?: number | null;
+  courseId?: number | null;
+  subjectName?: string | null;
+  subjectId?: number | null;
+  chapterName?: string | null;
+  chapterId?: number | null;
+  topicName?: string | null;
+  topicId?: number | null;
+  teacherId?: number | null;
+  questionText: string;
+  contentFormat?: string | null;
+  questionType: string;
+  difficulty: string;
+  marks: number;
+  hint?: string | null;
+  solution?: string | null;
+  status?: string | null;
+  options?: SmeQuestionOptionDraft[];
+}
+
+export interface CreateQuestionResponse {
+  questionId: number | null;
+  courseName?: string | null;
+  subjectName?: string | null;
+  chapterName?: string | null;
+  topicName?: string | null;
+  questionText?: string | null;
+  contentFormat?: string | null;
+  marks?: number | null;
+  difficulty?: string | null;
+  questionType?: string | null;
+  hint?: string | null;
+  solution?: string | null;
+  status?: string | null;
+  options?: Array<{
+    optionText?: string | null;
+    optionImageUrl?: string | null;
+    correct?: boolean;
+  }>;
 }
 
 export interface SmeTestCreateRequest {

@@ -5,7 +5,8 @@ import {
   FormGroup,
   FormArray,
   Validators,
-  ReactiveFormsModule
+  ReactiveFormsModule,
+  FormsModule
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -13,13 +14,12 @@ import { map, switchMap } from 'rxjs/operators';
 
 import { QuestionService } from '../../services/question.service';
 import { CourseService } from '../../services/course.service';
-import { TeacherSubjectAccessService } from '../../services/teacher-subject-access.service';
 import { LatexComponent } from '../../../shared/components/latex.component/latex.component';
 
 @Component({
   standalone: true,
   selector: 'app-update-question',
-  imports: [CommonModule, ReactiveFormsModule, LatexComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, LatexComponent],
   templateUrl: './update-question.component.html'
 })
 export class UpdateQuestionComponent implements OnInit {
@@ -28,7 +28,6 @@ export class UpdateQuestionComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private questionService = inject(QuestionService);
   private courseService = inject(CourseService);
-  private teacherSubjectAccess = inject(TeacherSubjectAccessService);
   private router=inject(Router);
 
   questionId!: number;
@@ -38,7 +37,6 @@ export class UpdateQuestionComponent implements OnInit {
   subjects = signal<any[]>([]);
   topics = signal<any[]>([]);
   chapters = signal<any[]>([]);
-  assignedSubjectNames = signal<string[]>([]);
   questionPreview: string | null = null;
   solutionPreview: string | null = null;
   optionPreviews: { [key: number]: string | null } = {};
@@ -78,7 +76,6 @@ export class UpdateQuestionComponent implements OnInit {
       this.route.snapshot.paramMap.get('questionId')
     );
 
-    this.loadAssignedSubject();
     this.loadQuestion();
 
   }
@@ -173,8 +170,7 @@ export class UpdateQuestionComponent implements OnInit {
       .subscribe({
         next: ({ q, courses, subjects, topics, chapters }) => {
           this.courses.set(courses);
-          const filteredSubjects = this.filterSubjectsForTeacher(subjects);
-          this.subjects.set(filteredSubjects);
+          this.subjects.set(subjects);
           this.topics.set(topics);
           this.chapters.set(chapters);
 
@@ -188,8 +184,6 @@ export class UpdateQuestionComponent implements OnInit {
             topicName: q.topicId,
             chapterName: q.chapterId
           });
-
-          this.syncAssignedSubjectSelection(filteredSubjects, q.subjectId);
 
           this.options.clear();
           this.optionPreviews = {};
@@ -214,52 +208,6 @@ export class UpdateQuestionComponent implements OnInit {
 
   }
 
-  private loadAssignedSubject(): void {
-    this.teacherSubjectAccess.getAssignedSubjectNames().subscribe({
-      next: (subjectNames) => {
-        this.assignedSubjectNames.set(subjectNames);
-        if (this.subjects().length) {
-          const filtered = this.filterSubjectsForTeacher(this.subjects());
-          this.subjects.set(filtered);
-          this.syncAssignedSubjectSelection(filtered, this.form.value.subjectName);
-        }
-      },
-      error: () => {
-        this.assignedSubjectNames.set([]);
-      }
-    });
-  }
-
-  private filterSubjectsForTeacher(subjects: any[]): any[] {
-    const assigned = this.assignedSubjectNames();
-    if (!assigned.length) {
-      return subjects;
-    }
-
-    const normalizedAssigned = assigned.map(subject => this.normalizeText(subject));
-    return (subjects ?? []).filter(subject => normalizedAssigned.includes(this.normalizeText(subject?.name)));
-  }
-
-  private syncAssignedSubjectSelection(subjects: any[], currentSubjectId?: number | string | null): void {
-    const assigned = this.assignedSubjectNames();
-    if (!assigned.length) {
-      return;
-    }
-
-    const match = (subjects ?? []).find(subject => assigned.some(name => this.normalizeText(subject?.name) === this.normalizeText(name)));
-    if (match) {
-      this.form.patchValue({ subjectName: match.id });
-      return;
-    }
-
-    if (currentSubjectId != null && String(currentSubjectId) !== '') {
-      this.form.patchValue({ subjectName: '' });
-    }
-  }
-
-  private normalizeText(value: string | null | undefined): string {
-    return String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-  }
   /* ---------------- PATCH BASIC FIELDS ---------------- */
 
   patchQuestionFields(q: any) {
@@ -340,6 +288,8 @@ export class UpdateQuestionComponent implements OnInit {
     //if (this.form.invalid) return;
 
     const type = this.form.value.questionType;
+    const rawCorrectAnswer = this.form.value.correctAnswer;
+    const normalizedCorrectAnswer = rawCorrectAnswer === true || rawCorrectAnswer === 'true';
 
     const course = this.courses().find(
       c => c.id == this.form.value.courseName
@@ -348,10 +298,6 @@ export class UpdateQuestionComponent implements OnInit {
     const subject = this.subjects().find(
       s => s.id == this.form.value.subjectName
     );
-    if (this.assignedSubjectNames().length && !subject) {
-      alert('You can only update questions for your assigned subject.');
-      return;
-    }
 
     const topic = this.topics().find(
       t => t.id == this.form.value.topicName
@@ -363,6 +309,7 @@ export class UpdateQuestionComponent implements OnInit {
 
     const payload: any = {
       courseId: course?.id ?? Number(this.form.value.courseName),
+      examId: course?.id ?? Number(this.form.value.courseName),
       subjectId: subject?.id ?? Number(this.form.value.subjectName),
       topicId: topic?.id ?? Number(this.form.value.topicName),
       chapterId: chapter?.id ?? Number(this.form.value.chapterName),
@@ -395,7 +342,7 @@ export class UpdateQuestionComponent implements OnInit {
       }
 
       if (type === 'BOOLEAN') {
-        const answer = this.form.value.correctAnswer;
+        const answer = normalizedCorrectAnswer;
         return [
           { optionText: 'True', correct: answer === true },
           { optionText: 'False', correct: answer === false }

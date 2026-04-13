@@ -9,6 +9,7 @@ import { SelectedQuestionsComponent } from '../../../components/admin/selected-q
 import { SubjectSectionsComponent } from '../../../components/admin/subject-sections/subject-sections';
 import { ExamsService } from '../../../services/exams.service';
 import { QuestionsService } from '../../../services/questions.service';
+import { scheduledTestsLink } from '../../../services/sme-route.helper';
 import { SmeTestsService } from '../../../services/sme-tests.service';
 import {
   LookupOption,
@@ -53,6 +54,7 @@ export class QuestionBankPage {
   readonly previewQuestion = signal<SmeQuestionPreviewView | null>(null);
   readonly previewCache = signal<Record<number, SmeQuestionPreviewView>>({});
   readonly activeSelection = signal<SectionSelection | null>(null);
+  scheduledTestsLink = scheduledTestsLink;
   readonly bank = signal<SmeQuestionSearchResponse>({
     page: 0,
     size: 12,
@@ -253,7 +255,10 @@ export class QuestionBankPage {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: response => this.bank.set(response),
+        next: response => {
+          this.bank.set(response);
+          this.applyLookupFallbacks(response.items ?? [], this.filtersForm.getRawValue().topicId);
+        },
         error: error => this.showToast('error', parseApiError(error)),
       });
   }
@@ -264,19 +269,87 @@ export class QuestionBankPage {
       .getTopicsBySubject(subjectId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: topics => this.topics.set(topics),
-        error: () => this.topics.set([]),
+        next: topics => {
+          this.topics.set(this.normalizeLookupOptions(topics, 'Topic'));
+          if (!this.topics().length) {
+            this.applyLookupFallbacks(this.bank().items ?? [], this.filtersForm.getRawValue().topicId);
+          }
+        },
+        error: () => this.applyLookupFallbacks(this.bank().items ?? [], this.filtersForm.getRawValue().topicId),
       });
   }
 
   private loadChapters(topicId: number): void {
+    this.chapters.set([]);
     this.questionsService
       .getChaptersByTopic(topicId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: chapters => this.chapters.set(chapters),
-        error: () => this.chapters.set([]),
+        next: chapters => {
+          this.chapters.set(this.normalizeLookupOptions(chapters, 'Chapter'));
+          if (!this.chapters().length) {
+            this.applyLookupFallbacks(this.bank().items ?? [], topicId);
+          }
+        },
+        error: () => this.applyLookupFallbacks(this.bank().items ?? [], topicId),
       });
+  }
+
+  private applyLookupFallbacks(items: SmeQuestionPreviewView[], selectedTopicId: number | null | undefined): void {
+    if (!this.topics().length) {
+      this.topics.set(this.buildTopicOptions(items));
+    }
+
+    if (!this.chapters().length) {
+      this.chapters.set(this.buildChapterOptions(items, selectedTopicId));
+    }
+  }
+
+  private buildTopicOptions(items: SmeQuestionPreviewView[]): LookupOption[] {
+    const map = new Map<number, LookupOption>();
+
+    for (const item of items) {
+      const topicId = item.topicId ?? null;
+      if (topicId == null || map.has(topicId)) {
+        continue;
+      }
+      map.set(topicId, {
+        id: topicId,
+        name: item.topicName?.trim() || `Topic ${topicId}`,
+      });
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private buildChapterOptions(items: SmeQuestionPreviewView[], selectedTopicId: number | null | undefined): LookupOption[] {
+    const map = new Map<number, LookupOption>();
+
+    for (const item of items) {
+      const chapterId = item.chapterId ?? null;
+      if (chapterId == null || map.has(chapterId)) {
+        continue;
+      }
+      if (selectedTopicId != null && item.topicId !== selectedTopicId) {
+        continue;
+      }
+      map.set(chapterId, {
+        id: chapterId,
+        name: item.chapterName?.trim() || `Chapter ${chapterId}`,
+      });
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private normalizeLookupOptions(options: LookupOption[], prefix: 'Topic' | 'Chapter'): LookupOption[] {
+    return (options ?? [])
+      .filter(option => option != null && option.id != null)
+      .map(option => ({
+        ...option,
+        name: option.name?.trim() || `${prefix} ${option.id}`,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   private showToast(tone: 'success' | 'error', message: string): void {

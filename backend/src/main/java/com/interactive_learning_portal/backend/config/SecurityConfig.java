@@ -100,6 +100,8 @@ public class SecurityConfig {
                         // Test generation APIs: require authentication
                         .requestMatchers("/api/feedback/**").authenticated()
                         .requestMatchers("/api/notes/**").authenticated()
+                        .requestMatchers("/api/admin/questions/**").authenticated()
+                        .requestMatchers("/api/teacher/sme/**").authenticated()
                         .requestMatchers("/api/teacher/questions/**").authenticated()
                         .requestMatchers("/api/teacher/tests/**").authenticated()
                         .requestMatchers("/api/profile/me").authenticated()
