@@ -1,20 +1,54 @@
-<div *ngIf="data">
-  <select [(ngModel)]="selectedSubjectId" class="border p-2 mb-4">
-    <option [ngValue]="null" disabled>Select a subject</option>
-    <option *ngFor="let s of data.subjects" [ngValue]="s.id">
-      {{ s.name }}
-    </option>
-  </select>
+<div class="p-6">
 
+  <!-- Subject Dropdown -->
+  <div class="mb-6">
+    <select
+      [(ngModel)]="selectedSubjectId"
+      (change)="onSubjectChange()"
+      class="border p-2 rounded w-64">
+
+      <option [ngValue]="null" disabled>Select a subject</option>
+
+      <option *ngFor="let s of subjects" [ngValue]="s.id">
+        {{ s.name }}
+      </option>
+
+    </select>
+  </div>
+
+  <!-- Buttons -->
   <div class="flex gap-4">
-    <button [disabled]="!data.hasVideos" (click)="goToVideos()">Videos</button>
 
-    <button [disabled]="!data.hasTests">
+    <button
+      (click)="goToVideos()"
+      [disabled]="!hasVideos"
+      class="px-4 py-2 rounded-lg font-medium
+             bg-blue-500 text-white
+             disabled:bg-gray-300 disabled:text-gray-500">
+
+      Videos
+    </button>
+
+    <button
+      (click)="goToTests()"
+      [disabled]="!hasTests"
+      class="px-4 py-2 rounded-lg font-medium
+             bg-green-500 text-white
+             disabled:bg-gray-300 disabled:text-gray-500">
+
       Tests
     </button>
 
-    <button [disabled]="!data.hasWorksheets">
+    <button
+      (click)="goToWorksheets()"
+      [disabled]="!hasWorksheets"
+      class="px-4 py-2 rounded-lg font-medium
+             bg-purple-500 text-white
+             disabled:bg-gray-300 disabled:text-gray-500">
+
       Worksheets
     </button>
+
   </div>
+
 </div>

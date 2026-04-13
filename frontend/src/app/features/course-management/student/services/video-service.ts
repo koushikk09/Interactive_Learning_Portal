@@ -9,13 +9,14 @@ import { Video } from '../models/models/video';
 })
 export class VideoService {
 
-  private baseUrl = 'http://localhost:8080/api/videos';
+  private baseUrl = 'http://localhost:8080/api';
 
   constructor(private http: HttpClient) {}
 
+  // ✅ Get videos by chapter
   getVideosByChapter(chapterId: number): Observable<Video[]> {
     return this.http.get<Video[]>(
-      `${this.baseUrl}/chapter/${chapterId}`
+      `${this.baseUrl}/videos/chapter/${chapterId}`
     );
   }
 }

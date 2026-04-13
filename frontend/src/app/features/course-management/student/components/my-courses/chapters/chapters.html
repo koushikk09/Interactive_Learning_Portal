@@ -1,3 +1,42 @@
-<div *ngFor="let c of chapters" class="p-4 border mb-2 cursor-pointer" (click)="open(c)">
-  {{ c.name }}
+<div class="p-6">
+   <button
+  (click)="goBack()"
+  class="mb-4 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">
+  ← Back
+</button>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="text-center text-gray-500 py-10">
+    Loading chapters...
+  </div>
+
+  <!-- Chapters -->
+  <div *ngIf="!loading && chapters.length" class="space-y-3">
+
+    <div
+      *ngFor="let c of chapters; trackBy: trackById"
+      (click)="open(c)"
+      class="flex items-center justify-between
+             p-4 rounded-xl border bg-white shadow-sm
+             hover:shadow-md cursor-pointer transition">
+
+      <span class="font-medium text-gray-800">
+        {{ c.name }}
+      </span>
+
+      <button
+        class="text-sm px-3 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100">
+        Open
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && !chapters.length"
+       class="text-center text-gray-500 py-10">
+    No chapters found
+  </div>
+
 </div>

@@ -136,7 +136,6 @@ export const routes: Routes = [
       { path: 'my-courses', loadChildren: () => import('./features/course-management/student/my-courses.routes').then(m => m.MY_COURSES_ROUTES) },
      { path: 'live-sessions', canActivate: [liveClassesSessionGuard], data: { roles: ['student'] }, loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
       { path: 'live-classes', canActivate: [liveClassesSessionGuard], data: { roles: ['student'] }, loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
-      { path: 'my-courses', loadChildren: () => import('./features/course-management/student/my-courses.routes').then(m => m.MY_COURSES_ROUTES) },
       { path: 'live-classes', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
       { path: 'live-sessions', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.STUDENT_LIVE_CLASSES_ROUTES) },
 

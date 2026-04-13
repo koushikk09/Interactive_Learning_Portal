@@ -1,9 +1,130 @@
-<video *ngIf="video" controls class="w-full">
-  <source [src]="video.videoUrl" type="video/mp4">
+<video *ngIf="selectedVideo" controls class="w-full">
+  <source [src]="selectedVideo.videoUrl" type="video/mp4">
 </video>
+ <button
+  (click)="goBack()"
+  class="mb-4 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">
+  ← Back
+</button>
 
 <div class="mt-4 flex gap-3">
   <button (click)="bookmark()">Bookmark</button>
   <button (click)="openNotes()">Notes</button>
-  <button (click)="download(video?.studyMaterialUrl!)">Resources</button>
+  <button (click)="download(selectedVideo?.studyMaterialUrl!)">Resources</button>
+</div><div class="p-6">
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="text-center text-gray-500 py-10">
+    Loading videos...
+  </div>
+
+  <div *ngIf="!loading && selectedVideo">
+
+    <!-- 🎥 VIDEO PLAYER -->
+    <div class="w-full bg-black rounded-xl overflow-hidden shadow">
+      <video controls class="w-full h-[400px] bg-black">
+        <source [src]="selectedVideo.videoUrl" type="video/mp4" />
+      </video>
+    </div>
+
+    <!-- 📌 ACTION BUTTONS -->
+    <div class="mt-4 flex gap-3">
+
+      <button
+        (click)="bookmark()"
+        class="px-4 py-2 rounded-lg bg-yellow-400 text-black font-medium">
+        Bookmark
+      </button>
+
+      <button
+        (click)="openNotes()"
+        class="px-4 py-2 rounded-lg bg-blue-500 text-white">
+        Notes
+      </button>
+
+      <button
+        (click)="download(selectedVideo.studyMaterialUrl)"
+        class="px-4 py-2 rounded-lg bg-green-500 text-white">
+        Resources
+      </button>
+
+    </div>
+
+    <!-- 📑 TABS -->
+    <div class="mt-6 border-b flex gap-6 text-sm font-medium">
+
+      <button
+        (click)="setTab('bookmarks')"
+        [class.text-blue-600]="activeTab === 'bookmarks'">
+        Bookmarks
+      </button>
+
+      <button
+        (click)="setTab('notes')"
+        [class.text-blue-600]="activeTab === 'notes'">
+        Notes
+      </button>
+
+      <button
+        (click)="setTab('resources')"
+        [class.text-blue-600]="activeTab === 'resources'">
+        Resources
+      </button>
+
+    </div>
+
+    <!-- 📦 TAB CONTENT -->
+    <div class="mt-4 text-sm text-gray-600">
+
+      <div *ngIf="activeTab === 'bookmarks'">
+        Bookmarked videos will appear here
+      </div>
+
+      <div *ngIf="activeTab === 'notes'">
+        Notes feature coming soon
+      </div>
+
+      <div *ngIf="activeTab === 'resources'">
+        <button
+          (click)="download(selectedVideo.studyMaterialUrl)"
+          class="text-blue-600 underline">
+          Download Study Material
+        </button>
+      </div>
+
+    </div>
+
+    <!-- 📚 VIDEO LIST -->
+    <div class="mt-8">
+
+      <h3 class="font-semibold mb-3">All Videos</h3>
+
+      <div class="space-y-2">
+
+        <div
+          *ngFor="let v of videos; trackBy: trackById"
+          (click)="selectVideo(v)"
+          class="p-3 border rounded-lg cursor-pointer
+                 hover:bg-gray-50 flex justify-between">
+
+          <span>{{ v.title }}</span>
+
+          <span class="text-xs text-gray-400">
+            {{ v.durationSeconds }} sec
+          </span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && !videos.length"
+       class="text-center text-gray-500 py-10">
+    No videos found
+  </div>
+
 </div>
