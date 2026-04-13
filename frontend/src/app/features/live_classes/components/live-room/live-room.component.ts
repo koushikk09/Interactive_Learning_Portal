@@ -137,8 +137,13 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
 
     this.classId = Number(this.route.snapshot.paramMap.get('id') || 0);
     const routeRole = (this.route.snapshot.paramMap.get('role') || '').toLowerCase();
-    this.isTeacher = routeRole === 'teacher' || routeRole === 'instructor'
-      || (user.role || '').toLowerCase() === 'teacher';
+    if (routeRole === 'teacher' || routeRole === 'instructor') {
+      this.isTeacher = true;
+    } else if (routeRole === 'student') {
+      this.isTeacher = false;
+    } else {
+      this.isTeacher = (user.role || '').toLowerCase() === 'teacher';
+    }
     this.displayName = user.userName?.trim() || (this.isTeacher ? 'Teacher' : 'Student');
     this.currentUserId = user.userId;
 
@@ -153,6 +158,14 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
     this.api.getClassById(this.classId).subscribe({
       next: (cls) => {
         this.liveClass = cls;
+        const teacherId = Number(cls?.teacherId || 0);
+        // If session storage is stale/missing, align IDs with the role and class data.
+        if (this.isTeacher && teacherId > 0 && this.currentUserId !== teacherId) {
+          this.currentUserId = teacherId;
+        } else if (!this.isTeacher && teacherId > 0 && this.currentUserId === teacherId) {
+          const studentId = Number(sessionStorage.getItem('studentId') || 0);
+          if (studentId > 0 && studentId !== teacherId) this.currentUserId = studentId;
+        }
         this.roomId = (cls.meetingLink || `class-${cls.id}`).trim();
         this.sessionPhase = (cls.status === 'ONGOING' || !!cls.isLive) ? 'LIVE' : 'LOBBY';
         this.loadingRoom = false;

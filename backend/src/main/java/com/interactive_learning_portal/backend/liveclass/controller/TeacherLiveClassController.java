@@ -42,6 +42,11 @@ public class TeacherLiveClassController {
         this.recordingService = recordingService;
     }
 
+    @GetMapping
+    public List<LiveClass> list(@RequestParam(value = "teacherId", required = false) Long teacherId) {
+        return teacherId != null ? liveClassService.getByTeacherId(teacherId) : liveClassService.getAll();
+    }
+
     // ── Class lifecycle ────────────────────────────────────────────────────
 
     @PostMapping("/instant")

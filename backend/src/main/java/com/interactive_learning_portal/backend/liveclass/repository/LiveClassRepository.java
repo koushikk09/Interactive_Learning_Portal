@@ -13,4 +13,6 @@ public interface LiveClassRepository extends JpaRepository<LiveClass, Long> {
     List<LiveClass> findByStatus(LiveClassStatus status);
 
     List<LiveClass> findByCourse_Id(Long courseId);
+
+    List<LiveClass> findByTeacher_Id(Long teacherId);
 }

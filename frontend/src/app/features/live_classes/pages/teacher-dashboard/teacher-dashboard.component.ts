@@ -48,11 +48,10 @@ export class TeacherDashboardComponent implements OnInit {
 
   refresh(): void {
     this.loading = true;
-    this.api.getAllClasses().subscribe({
+    this.api.getTeacherClasses(this.teacherId).subscribe({
       next: (classes) => {
         const all = classes ?? [];
-        const filtered = this.teacherId > 0 ? all.filter(c => c.teacherId === this.teacherId) : all;
-        this.classes = filtered.sort((a, b) =>
+        this.classes = all.sort((a, b) =>
           new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime()
         );
         this.loading = false;

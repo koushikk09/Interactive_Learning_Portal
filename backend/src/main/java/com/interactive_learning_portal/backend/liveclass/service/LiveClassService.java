@@ -188,6 +188,7 @@ public class LiveClassService {
     public List<LiveClass> getUpcoming() { return liveRepo.findByStatus(LiveClassStatus.UPCOMING); }
     public List<LiveClass> getOngoing()  { return liveRepo.findByStatus(LiveClassStatus.ONGOING); }
     public List<LiveClass> getCompleted(){ return liveRepo.findByStatus(LiveClassStatus.COMPLETED); }
+    public List<LiveClass> getByTeacherId(Long teacherId) { return liveRepo.findByTeacher_Id(teacherId); }
 
     // ── Private helpers ────────────────────────────────────────────────────────
 
