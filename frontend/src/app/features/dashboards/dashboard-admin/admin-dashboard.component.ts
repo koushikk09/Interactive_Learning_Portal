@@ -80,13 +80,13 @@ export class AdminDashboardComponent {
         transformOrigin: 'top left'
       }
     })
-    .then((dataUrl) => {
+    .then((dataUrl :string) => {
       const link = document.createElement('a');
       link.download = `admin-dashboard-report-${new Date().toISOString().split('T')[0]}.png`;
       link.href = dataUrl;
       link.click();
     })
-    .catch((error) => {
+    .catch((error: Error) => {
       console.error('oops, something went wrong!', error);
     });
   }
