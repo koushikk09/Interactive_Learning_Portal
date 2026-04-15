@@ -51,11 +51,11 @@ public class Test {
     @Column(name = "test_type_id")
     private Long testTypeId;
 
-    @Column(name = "title")
+    @Column(name = "title", length = 255)
     private String title;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status")
+    @Column(name = "status", length = 20)
     private Status status;
 
     @Column(name = "total_questions")
@@ -70,7 +70,7 @@ public class Test {
     @Column(name = "created_by")
     private Long createdBy;
 
-    @Column(name = "created_role")
+    @Column(name = "created_role", length = 50)
     private String createdRole;
 
     @Column(name = "created_at")

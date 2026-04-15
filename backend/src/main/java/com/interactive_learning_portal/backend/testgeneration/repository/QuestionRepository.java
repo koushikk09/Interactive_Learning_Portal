@@ -25,6 +25,8 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     List<Question> findByCreatedBy(Long createdBy);
 
+    List<Question> findByExamIdAndExamSubjectMapping_Subject_Id(Integer examId, Long subjectId);
+
     List<Question> findByExamSubjectMapping_Subject_IdIn(Collection<Long> subjectIds);
 
     List<Question> findByCreatedByAndExamSubjectMapping_Subject_IdIn(Long createdBy, Collection<Long> subjectIds);

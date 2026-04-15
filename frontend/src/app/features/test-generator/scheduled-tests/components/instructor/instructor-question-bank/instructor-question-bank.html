@@ -1,0 +1,74 @@
+<div class="rounded-[26px] border border-slate-200 bg-white p-5 shadow-[0_18px_60px_-42px_rgba(15,23,42,0.35)]">
+  <div class="flex items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Question bank</p>
+      <h3 class="mt-2 text-lg font-semibold text-slate-950">Available questions</h3>
+    </div>
+    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+      {{ questions.length }} loaded
+    </span>
+  </div>
+
+  <div *ngIf="loading" class="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-500">
+    Loading questions for the selected subject...
+  </div>
+
+  <div *ngIf="!loading && !questions.length" class="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-500">
+    Pick an exam and subject to load matching questions.
+  </div>
+
+  <div *ngIf="!loading && questions.length" class="mt-6 space-y-3">
+    <article
+      *ngFor="let question of questions; trackBy: trackByQuestion"
+      class="rounded-[22px] border border-slate-200 bg-slate-50 p-4"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">{{ question.questionType || 'UNKNOWN' }}</span>
+          <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">{{ question.marks || 0 }} marks</span>
+          <span *ngIf="question.difficulty" class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">
+            {{ question.difficulty }}
+          </span>
+        </div>
+        <button
+          type="button"
+          class="rounded-2xl px-4 py-2 text-xs font-semibold transition"
+          [class.bg-slate-950]="!isSelected(question.questionId)"
+          [class.text-white]="!isSelected(question.questionId)"
+          [class.bg-emerald-100]="isSelected(question.questionId)"
+          [class.text-emerald-700]="isSelected(question.questionId)"
+          (click)="toggleQuestion.emit(question)"
+        >
+          {{ isSelected(question.questionId) ? 'Remove' : 'Add question' }}
+        </button>
+      </div>
+
+      <div class="mt-4 text-sm leading-6 text-slate-700">
+        <app-latex [content]="getTextWithoutImage(question.questionText ?? '')"></app-latex>
+      </div>
+
+      @if (hasImage(question.questionText ?? '')) {
+        <div class="mt-4">
+          <img
+            [src]="getQuestionImageUrl(question.questionText ?? '')"
+            alt="Question Image"
+            class="max-h-72 rounded-xl border border-slate-200 object-contain"
+          />
+        </div>
+      }
+
+      <div *ngIf="question.options.length" class="mt-4 grid gap-2 sm:grid-cols-2">
+        <div
+          *ngFor="let option of question.options"
+          class="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
+        >
+          {{ option.optionText || 'Option available in image form' }}
+        </div>
+      </div>
+
+      <div *ngIf="!question.options.length && question.questionType === 'NUMERICAL'" class="mt-4 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
+        Acceptable answer range: {{ question.numericalMin ?? '-' }} to {{ question.numericalMax ?? '-' }}
+      </div>
+    </article>
+  </div>
+</div>

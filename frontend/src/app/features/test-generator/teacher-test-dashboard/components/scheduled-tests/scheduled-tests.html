@@ -26,6 +26,8 @@
       @for(test of tests; track test.id){
         <app-test-card
           [test]="test"
+          (view)="onViewTest($event)"
+          (edit)="onEditTest($event)"
         />
       }
     </div>

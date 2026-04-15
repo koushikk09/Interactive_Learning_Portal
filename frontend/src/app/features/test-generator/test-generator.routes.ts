@@ -29,7 +29,7 @@ export const INSTRUCTOR_TEST_GENERATOR_ROUTES: Routes = [
     data: { breadcrumb: 'Scheduled Tests' },
     loadChildren: () =>
       import('./scheduled-tests/scheduled-tests.routes')
-        .then(m => m.SME_SCHEDULED_TESTS_ROUTES),
+        .then(m => m.INSTRUCTOR_SCHEDULED_TESTS_ROUTES),
   },
   {
     path: 'teacher-dashboard',
