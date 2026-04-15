@@ -6,7 +6,7 @@ export class CourseService {
 
   base = 'http://localhost:8080/api';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   private getHeaders() {
     const token = sessionStorage.getItem('token') || '';
@@ -32,11 +32,13 @@ export class CourseService {
 
   // ✅ GET TEACHERS BASED ON SUBJECT ID
   getTeachersBySubject(subjectId: number) {
-    return this.http.get<any[]>(`${this.base}/subjects/${subjectId}/teachers`, {
-      headers: this.getHeaders()
-    });
+    return this.http.get<any[]>(
+      `${this.base}/courses/subject/${subjectId}/teachers`,
+      {
+        headers: this.getHeaders()
+      }
+    );
   }
-
   // ✅ CREATE COURSE (FINAL API)
   createCourse(data: any) {
     return this.http.post(`${this.base}/courses`, data, {

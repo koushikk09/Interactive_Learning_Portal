@@ -1,0 +1,101 @@
+<div class="page-shell bg-[radial-gradient(circle_at_top_left,#e0f2fe_0%,#f8fafc_45%,#f8fafc_100%)] px-4 py-4 sm:px-6 sm:py-6">
+  <section class="rounded-[32px] border border-slate-200 bg-white/95 p-5 shadow-[0_28px_90px_-55px_rgba(15,23,42,0.45)] backdrop-blur sm:p-6">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.32em] text-sky-600">Instructor scheduled tests</p>
+        <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Build subject-wise exams from your question bank</h1>
+        <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+          Create, schedule, and revisit subject-specific tests with MCQ, MSQ, and numerical questions in one place.
+        </p>
+      </div>
+
+      <a
+        routerLink="/instructor/test-generator/scheduled-tests/create"
+        class="inline-flex items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+      >
+        Create subject test
+      </a>
+    </div>
+
+    <div *ngIf="loading()" class="mt-8 rounded-[26px] border border-dashed border-slate-200 bg-slate-50 px-5 py-8 text-sm text-slate-500">
+      Loading scheduled tests...
+    </div>
+
+    <div *ngIf="!loading() && !tests().length" class="mt-8 rounded-[26px] border border-dashed border-slate-200 bg-slate-50 px-5 py-8 text-sm text-slate-500">
+      No instructor tests yet. Create your first subject-wise scheduled test.
+    </div>
+
+    <div *ngIf="!loading() && tests().length" class="mt-8 grid gap-4 xl:grid-cols-2">
+      <article
+        *ngFor="let test of tests(); trackBy: trackByTest"
+        class="rounded-[26px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-5 shadow-[0_18px_60px_-42px_rgba(15,23,42,0.35)]"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">{{ test.subjectName || 'Subject' }}</p>
+            <h2 class="mt-2 text-xl font-semibold text-slate-950">{{ test.testName }}</h2>
+            <p class="mt-2 text-sm text-slate-500">{{ test.examName || ('Exam #' + test.examId) }}</p>
+          </div>
+
+          <span class="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
+            {{ friendlyStatusLabel(test.status) }}
+          </span>
+        </div>
+
+        <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+            <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Questions</p>
+            <p class="mt-1 text-sm font-semibold text-slate-900">{{ test.totalQuestions || 0 }}</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+            <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Marks</p>
+            <p class="mt-1 text-sm font-semibold text-slate-900">{{ test.totalMarks || 0 }}</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+            <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Duration</p>
+            <p class="mt-1 text-sm font-semibold text-slate-900">{{ test.durationMinutes || 0 }} mins</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+            <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Creator</p>
+            <p class="mt-1 text-sm font-semibold text-slate-900">#{{ test.creatorId }}</p>
+          </div>
+        </div>
+
+        <div class="mt-5 rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-4">
+          <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Schedule window</p>
+          <p class="mt-2 text-sm font-medium text-slate-800">{{ formatDateTime(test.startTime) }}</p>
+          <p class="mt-1 text-sm text-slate-500">to {{ formatDateTime(test.endTime) }}</p>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button
+            type="button"
+            class="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            (click)="openEdit(test.testId)"
+          >
+            Edit test
+          </button>
+          <button
+            type="button"
+            class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+            [disabled]="deletingId() === test.testId"
+            (click)="deleteTest(test.testId)"
+          >
+            {{ deletingId() === test.testId ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div
+    *ngIf="toast()"
+    class="fixed bottom-6 right-6 z-50 max-w-sm rounded-[24px] px-5 py-4 text-sm font-medium shadow-2xl"
+    [class.bg-emerald-600]="toast()?.tone === 'success'"
+    [class.text-white]="toast()?.tone === 'success'"
+    [class.bg-rose-600]="toast()?.tone === 'error'"
+    [class.text-white]="toast()?.tone === 'error'"
+  >
+    {{ toast()?.message }}
+  </div>
+</div>

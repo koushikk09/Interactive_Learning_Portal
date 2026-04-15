@@ -4,6 +4,7 @@ import { Router, RouterOutlet, RouterModule } from '@angular/router';
 import { ThemeService } from '../dashboard-student/theme.service';
 import { ProfileService } from '../profile/profile.service';
 import { HttpClient } from '@angular/common/http';
+import { BreadcrumbComponent } from '../../../layouts/components/breadcrumb.component/breadcrumb.component';
 import { NotificationDropdownComponent } from '../../notifications/components/notification-dropdown/notification-dropdown';
 import { NotificationService } from '../../notifications/services/notification.service';
 import { MockAuthService } from '../../notifications/services/mock-auth.service';
@@ -12,9 +13,14 @@ import { MockAuthService } from '../../notifications/services/mock-auth.service'
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterModule, NotificationDropdownComponent],
+
+  imports: [CommonModule, RouterOutlet, RouterModule, BreadcrumbComponent, NotificationDropdownComponent],
   templateUrl: './admin-layout.component.html',
   styleUrls: ['./admin-layout.component.css']
+
+  imports: [CommonModule, RouterOutlet, RouterModule, NotificationDropdownComponent],
+  templateUrl: './admin-layout.component.html'
+
 })
 export class AdminLayoutComponent implements OnInit, OnDestroy {
 

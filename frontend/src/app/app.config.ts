@@ -15,9 +15,11 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     importProvidersFrom(FormsModule),
-    provideHttpClient(
+
+provideHttpClient(
       withInterceptors([authInterceptor])
     ),
+    provideAnimations(),
     provideCharts(withDefaultRegisterables())
   ]
 };

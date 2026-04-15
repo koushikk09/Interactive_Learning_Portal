@@ -4,6 +4,14 @@ public class LookupOption {
     private Long id;
     private String name;
 
+    public LookupOption() {
+    }
+
+    public LookupOption(Long id, String name) {
+        this.id = id;
+        this.name = name;
+    }
+
     public Long getId() {
         return id;
     }

@@ -35,6 +35,7 @@ import com.interactive_learning_portal.backend.testgeneration.dto.SubmitTestRequ
 import com.interactive_learning_portal.backend.testgeneration.repository.TestAttemptQuestionRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.TestAttemptRepository;
 import com.interactive_learning_portal.backend.testgeneration.repository.TestRepository;
+import com.interactive_learning_portal.backend.testgeneration.repository.TestScheduleRepository;
 
 @Service
 public class TestAttemptService {
@@ -44,17 +45,20 @@ public class TestAttemptService {
     private final TestAttemptQuestionRepository attemptQuestionRepository;
     private final TestRepository testRepository;
     private final StudentRepository studentRepository;
+    private final TestScheduleRepository testScheduleRepository;
 
     public TestAttemptService(
             TestAttemptRepository testAttemptRepository,
             TestAttemptQuestionRepository attemptQuestionRepository,
             TestRepository testRepository,
-            StudentRepository studentRepository) {
+            StudentRepository studentRepository,
+            TestScheduleRepository testScheduleRepository) {
 
         this.testAttemptRepository = testAttemptRepository;
         this.attemptQuestionRepository = attemptQuestionRepository;
         this.testRepository = testRepository;
         this.studentRepository = studentRepository;
+        this.testScheduleRepository = testScheduleRepository;
     }
 
     // Purpose: Handles the getAttemptById operation for this feature.
@@ -78,6 +82,7 @@ public class TestAttemptService {
         if (test.getTestQuestions() == null || test.getTestQuestions().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test has no questions");
         }
+        validateScheduledWindowForStart(test);
 
         Long studentId = resolveActiveStudentId(userDetails);
 
@@ -357,6 +362,7 @@ public class TestAttemptService {
     // Inputs: TestAttempt attempt, Test test
     // Output: void
     private void validateDurationForAnswer(TestAttempt attempt, Test test) {
+        validateScheduledWindowForRunningTest(test);
         Integer durationMinutes = test.getDurationMinutes();
         if (durationMinutes == null || attempt.getStartedAt() == null) {
             return;
@@ -371,6 +377,7 @@ public class TestAttemptService {
     // Inputs: TestAttempt attempt, Test test
     // Output: void
     private void validateDurationForSubmission(TestAttempt attempt, Test test) {
+        validateScheduledWindowForRunningTest(test);
         Integer durationMinutes = test.getDurationMinutes();
         if (durationMinutes == null || attempt.getStartedAt() == null) {
             return;
@@ -607,6 +614,36 @@ public class TestAttemptService {
         Test test = testRepository.findById(attempt.getTestId()).orElse(null);
         if (test != null) {
             attempt.setDurationMinutes(test.getDurationMinutes());
+        }
+    }
+
+    private void validateScheduledWindowForStart(Test test) {
+        if (test == null || test.getTestType() != TestType.EXAM) {
+            return;
+        }
+        if (test.getStatus() != Status.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This scheduled test is not published yet");
+        }
+        validateScheduledWindowForRunningTest(test);
+    }
+
+    private void validateScheduledWindowForRunningTest(Test test) {
+        if (test == null || test.getTestType() != TestType.EXAM || test.getId() == null) {
+            return;
+        }
+
+        TestScheduleRepository.TestScheduleWindow schedule = testScheduleRepository.findByTestId(test.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "This scheduled test is missing its start and end time"
+                ));
+
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isBefore(schedule.startTime())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This scheduled test has not started yet");
+        }
+        if (now.isAfter(schedule.endTime())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This scheduled test has already ended");
         }
     }
 }

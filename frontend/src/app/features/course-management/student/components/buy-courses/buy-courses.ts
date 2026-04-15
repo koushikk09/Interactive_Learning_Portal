@@ -19,44 +19,44 @@ export class BuyCoursesComponent implements OnInit {
       id: 1,
       name: 'Video Lectures',
       desc: [
-        '📹 High-quality recorded video classes',
-        '📘 Complete syllabus coverage',
-        '🧠 Easy concept explanations',
-        '📂 Study materials included',
-        '⏱ Learn anytime at your own pace'
+        ' High-quality recorded video classes',
+        ' Complete syllabus coverage',
+        ' Easy concept explanations',
+        ' Study materials included',
+        ' Learn anytime at your own pace'
       ]
     },
     {
       id: 3,
       name: 'Test Series',
       desc: [
-        '📝 Full-length mock tests',
-        '🎯 Real exam-like experience',
-        '📊 Performance analysis reports',
-        '✅ Detailed solutions provided',
-        '📈 Track your progress easily'
+        ' Full-length mock tests',
+        ' Real exam-like experience',
+        ' Performance analysis reports',
+        ' Detailed solutions provided',
+        ' Track your progress easily'
       ]
     },
     {
       id: 2,
       name: 'Worksheets',
       desc: [
-        '📄 Topic-wise practice sheets',
-        '🧩 Concept-based questions',
-        '🧠 Improves problem-solving skills',
-        '✅ Step-by-step solutions',
-        '📚 Strengthen weak areas'
+        ' Topic-wise practice sheets',
+        ' Concept-based questions',
+        ' Improves problem-solving skills',
+        ' Step-by-step solutions',
+        ' Strengthen weak areas'
       ]
     },
     {
       id: 4,
       name: 'Combo Pack',
       desc: [
-        '📹 Video lectures included',
-        '📝 Test series access',
-        '📄 Worksheets for practice',
-        '🚀 Complete preparation package',
-        '🎓 Additional Feature: Live classes included when all are taken'
+        ' Video lectures included',
+        ' Test series access',
+        ' Worksheets for practice',
+        ' Complete preparation package',
+        ' Additional Feature: Live classes included when all are taken'
       ]
     }
   ];
@@ -70,36 +70,40 @@ export class BuyCoursesComponent implements OnInit {
     this.examService.getExams().subscribe(data => {
       this.exams.set(data);
 
-      
-
-      // ✅ Default: JEE Main
-      const defaultExam = data.find((e: any) =>
-        e.name.toLowerCase().includes('jee main')
-      );
+      // Default: JEE Main / JEE Mains
+      const defaultExam = data.find((e: any) => {
+        const examName = String(e?.name ?? '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '');
+        return examName === 'jeemain' || examName === 'jeemains';
+      });
 
       if (defaultExam) {
         this.selectedExam.set(defaultExam);
       }
-
-      
     });
   }
 
-  // ✅ Select Exam from dropdown
+  //  Select Exam from dropdown
   selectExam(event: any) {
-    const examId = Number(event.target.value);
+    const examId = Number(event.target.value ?? 0);
     const exam = this.exams().find(e => e.id === examId);
     this.selectedExam.set(exam);
   }
 
-  // ✅ Navigate to course list
+  //  Navigate to course list
   explore(typeId: number) {
     const exam = this.selectedExam();
-    if (!exam) return;
+    const examId = Number(exam?.id ?? 0);
+    if (!examId) {
+      return;
+    }
 
     this.router.navigate([
-      'student/buy-courses/course-list',
-      exam.id,
+      '/student',
+      'buy-courses',
+      'course-list',
+      examId,
       typeId
     ]);
   }

@@ -1,4 +1,4 @@
 export const environment = {
-  production: false,
-   apiUrl: 'http://backend:8080'
+  production: true,
+   apiUrl: 'https://ilp-backend-299485335708.asia-south1.run.app/'
 };

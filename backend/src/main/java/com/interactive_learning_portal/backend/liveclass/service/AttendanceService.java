@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -57,11 +58,62 @@ public class AttendanceService {
     }
 
     public Attendance markJoin(Long liveClassId, Long studentId, LocalDateTime joinedAt) {
-        return markAttendance(liveClassId, studentId, AttendanceStatus.PRESENT);
+        if (studentId == null || studentId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Student ID is required");
+        }
+        if (!studentRepository.existsById(studentId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found");
+        }
+        LiveClass liveClass = getLiveClass(liveClassId);
+        Attendance attendance = attendanceRepo
+                .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
+                .orElse(new Attendance());
+
+        attendance.setLiveClass(liveClass);
+        attendance.setStudentId(studentId);
+        attendance.setStatus(AttendanceStatus.PRESENT);
+
+        if (attendance.getFirstJoinedAt() == null) {
+            attendance.setFirstJoinedAt(joinedAt);
+        }
+        if (attendance.getLastJoinedAt() == null) {
+            attendance.setLastJoinedAt(joinedAt);
+        }
+        if (attendance.getTotalAttendedSeconds() == null) {
+            attendance.setTotalAttendedSeconds(0L);
+        }
+        return attendanceRepo.save(attendance);
     }
 
     public Attendance markLeave(Long liveClassId, Long studentId, LocalDateTime leftAt) {
-        return markAttendance(liveClassId, studentId, AttendanceStatus.LEFT);
+        if (studentId == null || studentId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Student ID is required");
+        }
+        if (!studentRepository.existsById(studentId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found");
+        }
+        LiveClass liveClass = getLiveClass(liveClassId);
+        Attendance attendance = attendanceRepo
+                .findByLiveClass_IdAndStudent_Id(liveClassId, studentId)
+                .orElse(new Attendance());
+
+        attendance.setLiveClass(liveClass);
+        attendance.setStudentId(studentId);
+        attendance.setStatus(AttendanceStatus.LEFT);
+
+        long total = attendance.getTotalAttendedSeconds() != null ? attendance.getTotalAttendedSeconds() : 0L;
+        LocalDateTime lastJoin = attendance.getLastJoinedAt();
+        if (lastJoin != null && leftAt != null) {
+            long delta = Duration.between(lastJoin, leftAt).getSeconds();
+            if (delta > 0) total += delta;
+        }
+        attendance.setTotalAttendedSeconds(total);
+        attendance.setLastLeftAt(leftAt);
+        attendance.setLastJoinedAt(null);
+        if (attendance.getFirstJoinedAt() == null) {
+            attendance.setFirstJoinedAt(lastJoin != null ? lastJoin : leftAt);
+        }
+        return attendanceRepo.save(attendance);
     }
 
     public Attendance updateFinalStatus(Long liveClassId,
@@ -115,6 +167,24 @@ public class AttendanceService {
     }
 
     public AttendanceReportResponse finalizeAttendanceForClass(Long liveClassId, LocalDateTime endTime) {
+        LiveClass liveClass = getLiveClass(liveClassId);
+        long classSeconds = resolveClassDurationSeconds(liveClass, endTime);
+        if (classSeconds <= 0) classSeconds = 1L;
+
+        List<Attendance> list = attendanceRepo.findByLiveClass_Id(liveClassId);
+        for (Attendance attendance : list) {
+            long total = computeTotalAttendedSeconds(attendance, endTime);
+            attendance.setTotalAttendedSeconds(total);
+            attendance.setLastLeftAt(endTime);
+            attendance.setLastJoinedAt(null);
+
+            AttendanceStatus finalStatus = total >= classSeconds
+                    ? AttendanceStatus.PRESENT
+                    : AttendanceStatus.ABSENT;
+            attendance.setStatus(finalStatus);
+            attendanceRepo.save(attendance);
+        }
+
         return buildAttendanceReport(liveClassId);
     }
 
@@ -128,6 +198,11 @@ public class AttendanceService {
         if (attendance.getStatus() == null) {
             attendance.setStatus(AttendanceStatus.ABSENT);
         }
+        long classSeconds = resolveClassDurationSeconds(liveClass, LocalDateTime.now());
+        if (classSeconds <= 0) classSeconds = 1L;
+        long total = computeTotalAttendedSeconds(attendance, LocalDateTime.now());
+        attendance.setTotalAttendedSeconds(total);
+        attendance.setStatus(total >= classSeconds ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT);
         return attendanceRepo.save(attendance);
     }
 
@@ -136,5 +211,33 @@ public class AttendanceService {
                 .orElseThrow(() -> new RuntimeException("Live class not found"));
     }
 
+    private long computeTotalAttendedSeconds(Attendance attendance, LocalDateTime endTime) {
+        long total = attendance.getTotalAttendedSeconds() != null ? attendance.getTotalAttendedSeconds() : 0L;
+        LocalDateTime lastJoin = attendance.getLastJoinedAt();
+        if (lastJoin != null && endTime != null) {
+            long delta = Duration.between(lastJoin, endTime).getSeconds();
+            if (delta > 0) total += delta;
+        }
+        return total;
+    }
+
+    private long resolveClassDurationSeconds(LiveClass liveClass, LocalDateTime endTime) {
+        if (liveClass == null) return 0L;
+        Long actualSeconds = liveClass.getActualDurationSeconds();
+        if (actualSeconds != null && actualSeconds > 0) return actualSeconds;
+
+        LocalDateTime start = liveClass.getActualStartAt();
+        if (start != null && endTime != null) {
+            long delta = Duration.between(start, endTime).getSeconds();
+            if (delta > 0) return delta;
+        }
+
+        Integer scheduledMinutes = liveClass.getDurationMinutes();
+        if (scheduledMinutes != null && scheduledMinutes > 0) {
+            return scheduledMinutes * 60L;
+        }
+
+        return 0L;
+    }
 }
 

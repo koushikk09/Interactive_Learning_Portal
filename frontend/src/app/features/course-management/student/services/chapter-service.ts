@@ -1,17 +1,22 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+
 import { Chapter } from '../models/models/chapter';
 
-@Injectable({ providedIn:'root' })
+@Injectable({
+  providedIn: 'root'
+})
 export class ChapterService {
 
-  private api='http://localhost:8080/api/chapters';
+  private baseUrl = 'http://localhost:8080/api';
 
-  constructor(private http:HttpClient){}
+  constructor(private http: HttpClient) {}
 
-  getChapters(topicId:number):Observable<Chapter[]>{
-    return this.http.get<Chapter[]>(`${this.api}?topicId=${topicId}`);
+  // ✅ Get chapters by topic
+  getChaptersByTopic(topicId: number): Observable<Chapter[]> {
+    return this.http.get<Chapter[]>(
+      `${this.baseUrl}/chapters/topic/${topicId}`
+    );
   }
-
 }

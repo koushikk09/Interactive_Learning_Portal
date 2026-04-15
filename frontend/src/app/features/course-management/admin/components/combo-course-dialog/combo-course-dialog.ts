@@ -35,8 +35,7 @@ export class ComboCourseDialogComponent implements OnInit {
   }
 
   create(): void {
-    if (!this.form.title || !this.form.description || !this.form.examId ||
-        !this.form.price || !this.form.validityDays || this.selectedCourses.length < 2) {
+    if (!this.form.title || !this.form.description ||  !this.form.price || !this.form.validityDays || this.selectedCourses.length < 2) {
       alert('Please fill all required fields and select at least 2 courses');
       return;
     }

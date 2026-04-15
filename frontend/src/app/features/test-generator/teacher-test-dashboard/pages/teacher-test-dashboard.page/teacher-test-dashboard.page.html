@@ -3,29 +3,48 @@
   <div class="dashboard-orb dashboard-orb-right"></div>
 
   <div class="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-    <div class="mb-6 flex justify-end">
-      <a
-        class="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"
-        [routerLink]="scheduledTestsLink('create')">
-        Create Scheduled Test
-      </a>
-    </div>
+    @if (loading) {
+      <div class="flex items-center justify-center py-20">
+        <div class="text-center">
+          <div class="mb-4 inline-block h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-slate-900"></div>
+          <p class="text-sm text-slate-600">Loading dashboard data...</p>
+        </div>
+      </div>
+    } @else if (error) {
+      <div class="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+        <p class="text-sm font-medium text-rose-800">Failed to load dashboard data. Please try again.</p>
+        <button
+          type="button"
+          (click)="service.loadTests().subscribe()"
+          class="mt-4 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">
+          Retry
+        </button>
+      </div>
+    } @else {
+      <div class="mb-6 flex justify-end">
+        <a
+          class="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+          [routerLink]="scheduledTestsLink('create')">
+          Create Scheduled Test
+        </a>
+      </div>
 
-    <app-dashboard-header
-      [totalTests]="totalTests"
-      [upcomingCount]="upcomingCount"
-      [scheduledCount]="scheduledCount"
-      [totalQuestions]="totalQuestions"
-    />
+      <app-dashboard-header
+        [totalTests]="totalTests"
+        [upcomingCount]="upcomingCount"
+        [scheduledCount]="scheduledCount"
+        [totalQuestions]="totalQuestions"
+      />
 
-    <app-dashboard-stats
-      [tests]="tests"
-      [totalEnrolled]="totalEnrolled"
-      [averageDuration]="averageDuration"
-    />
+      <app-dashboard-stats
+        [tests]="tests"
+        [totalEnrolled]="totalEnrolled"
+        [averageDuration]="averageDuration"
+      />
 
-    <app-scheduled-tests
-      [tests]="tests"
-    />
+      <app-scheduled-tests
+        [tests]="tests"
+      />
+    }
   </div>
 </div>

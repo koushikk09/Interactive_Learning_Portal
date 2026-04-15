@@ -186,42 +186,7 @@ public class CourseService {
         return mapToResponse(updatedCourse);
     }
 
-    private CourseResponseDTO mapToResponse(Course course) {
 
-        CourseResponseDTO dto = new CourseResponseDTO();
-
-        dto.setId(course.getId());
-        dto.setTitle(course.getTitle());
-        dto.setDescription(course.getDescription());
-        dto.setThumbnailUrl(course.getThumbnailUrl());
-        dto.setPrice(course.getPrice());
-        dto.setValidityDays(course.getValidityDays());
-
-        dto.setExamId(
-                course.getExam() != null ? course.getExam().getId() : null
-        );
-
-        dto.setSubjectId(
-                course.getSubject() != null ? course.getSubject().getId() : null
-        );
-
-        dto.setCourseTypeId(
-                course.getCourseType() != null ? course.getCourseType().getId() : null
-        );
-
-        dto.setCreatedBy(
-                course.getCreatedBy() != null ? course.getCreatedBy().getId() : null
-        );
-
-        dto.setTeacherId(
-                course.getTeacher() != null ? course.getTeacher().getId() : null
-        );
-
-        dto.setIsActive(Boolean.TRUE.equals(course.getIsActive()));
-        dto.setEnrollmentCount(course.getEnrollmentCount());
-
-        return dto;
-    }
 
     public List<CourseResponseDTO> getCoursesBySubject(Long subjectId) {
 
@@ -240,11 +205,41 @@ public class CourseService {
     }
 
 
+    private CourseResponseDTO mapToResponse(Course course) {
+        CourseResponseDTO dto = new CourseResponseDTO();
+
+        dto.setId(course.getId());
+        dto.setTitle(course.getTitle());
+        dto.setDescription(course.getDescription());
+        dto.setThumbnailUrl(course.getThumbnailUrl());
+        dto.setPrice(course.getPrice());
+        dto.setValidityDays(course.getValidityDays());
+        dto.setIsActive(Boolean.TRUE.equals(course.getIsActive()));
+        dto.setEnrollmentCount(course.getEnrollmentCount());
+
+        // IDs (keep as before)
+        dto.setExamId(course.getExam() != null ? course.getExam().getId() : null);
+        dto.setSubjectId(course.getSubject() != null ? course.getSubject().getId() : null);
+        dto.setCourseTypeId(course.getCourseType() != null ? course.getCourseType().getId() : null);
+        dto.setCreatedBy(course.getCreatedBy() != null ? course.getCreatedBy().getId() : null);
+        dto.setTeacherId(course.getTeacher() != null ? course.getTeacher().getId() : null);
+
+        // Names (new)
+        dto.setExamName(course.getExam() != null ? course.getExam().getName() : null);
+        dto.setSubjectName(course.getSubject() != null ? course.getSubject().getName() : null);
+        dto.setCourseTypeName(course.getCourseType() != null ? course.getCourseType().getName() : null);
+        dto.setTeacherName(course.getTeacher() != null && course.getTeacher().getUser() != null
+                ? course.getTeacher().getUser().getFullName() : null);
+
+        return dto;
+    }
 
 
-
-    public List<Course> getCoursesByExamAndCourseType(Long examId, Long courseTypeId) {
-        return courseRepository.findByExamIdAndCourseTypeId(examId, courseTypeId);
+    public List<CourseResponseDTO> getCoursesByExamAndCourseType(Long examId, Long courseTypeId) {
+        return courseRepository.findByExamIdAndCourseTypeId(examId, courseTypeId)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
     }
     public void deleteCourse(Long id) {
 

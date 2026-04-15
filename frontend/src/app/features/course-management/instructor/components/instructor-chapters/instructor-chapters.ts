@@ -1,14 +1,13 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
-
-import { ChapterService } from '../../services/instructor-chapter.service';
-import { VideoService } from '../../services/instructor-video.service';
-import { TopicService } from '../../services/instructor-topic.service';
-import { CourseService } from '../../services/instructor-course.service';
 
 import { Chapter } from '../../models/chapter.model';
 import { Video } from '../../models/video.model';
+import { ChapterService } from '../../services/instructor-chapter.service';
+import { CourseService } from '../../services/instructor-course.service';
+import { TopicService } from '../../services/instructor-topic.service';
+import { VideoService } from '../../services/instructor-video.service';
 import { ChapterDialogComponent } from '../instructor-chapter-dialog/instructor-chapter-dialog';
 
 @Component({
@@ -17,10 +16,9 @@ import { ChapterDialogComponent } from '../instructor-chapter-dialog/instructor-
   templateUrl: './instructor-chapters.html'
 })
 export class ChaptersComponent implements OnInit {
-
+  subjectId!: number;
   topicId!: number;
 
-  // ✅ Breadcrumb
   examName = signal<string>('...');
   subjectName = signal<string>('...');
   topicName = signal<string>('...');
@@ -37,55 +35,52 @@ export class ChaptersComponent implements OnInit {
     private chapterService: ChapterService,
     private videoService: VideoService,
     private topicService: TopicService,
-    private courseService: CourseService   // ✅ ONLY THIS
+    private courseService: CourseService
   ) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
+    this.subjectId = Number(this.route.snapshot.parent?.paramMap.get('subjectId'));
     this.topicId = Number(this.route.snapshot.paramMap.get('topicId'));
 
     this.load();
     this.loadBreadcrumb();
   }
 
-  load() {
+  load(): void {
     this.chapterService.getChapters(this.topicId).subscribe(res => {
       this.chapters.set(res);
     });
   }
 
-  // ✅ Breadcrumb using CourseService APIs
-  loadBreadcrumb() {
+  loadBreadcrumb(): void {
     this.topicService.getTopicById(this.topicId).subscribe(topic => {
-
       this.topicName.set(topic.name);
 
       const subjectId = topic.subjectId;
-
-      // ⚠️ Assuming examId stored earlier (same as Topics page)
       const examId = Number(sessionStorage.getItem('examId'));
-      if (!examId) return;
 
-      // 🔹 Get Exam Name
+      if (!examId) {
+        return;
+      }
+
       this.courseService.getExamById(examId).subscribe(exam => {
         this.examName.set(exam.name);
       });
 
-      // 🔹 Get Subject Name
       this.courseService.getSubjectsByExam(examId).subscribe(subjects => {
         const subject = subjects.find(s => s.id === subjectId);
         this.subjectName.set(subject?.name || '...');
       });
-
     });
   }
 
-  openAdd() {
+  openAdd(): void {
     this.selectedChapter.set(null);
     this.existingVideo = [];
     this.showDialog.set(true);
   }
 
-  openEdit(chapter: Chapter) {
+  openEdit(chapter: Chapter): void {
     this.selectedChapter.set({ ...chapter });
 
     this.videoService.getByChapter(chapter.id).subscribe(videos => {
@@ -97,28 +92,24 @@ export class ChaptersComponent implements OnInit {
     });
   }
 
-  save(data: any) {
-
+  save(data: any): void {
     const videos = data.videos || [];
 
     if (this.selectedChapter()) {
-
       const id = this.selectedChapter()!.id;
 
       this.chapterService.updateChapter(id, data.chapter).subscribe(() => {
-
         this.videoService.getByChapter(id).subscribe(oldVideos => {
-
           oldVideos.forEach(v => {
             this.videoService.deleteVideo(v.id!).subscribe();
           });
 
-          videos.forEach((v: any) => {
-            if (v.videoUrl || v.studyMaterialUrl) {
+          videos.forEach((video: any) => {
+            if (video.videoUrl || video.studyMaterialUrl) {
               this.videoService.addVideo({
                 title: data.chapter.name,
-                videoUrl: v.videoUrl,
-                studymaterialUrl: v.studyMaterialUrl,
+                videoUrl: video.videoUrl,
+                studymaterialUrl: video.studyMaterialUrl,
                 chapterId: id
               }).subscribe();
             }
@@ -126,19 +117,15 @@ export class ChaptersComponent implements OnInit {
 
           this.load();
         });
-
       });
-
     } else {
-
       this.chapterService.createChapter(data.chapter).subscribe((res: any) => {
-
-        videos.forEach((v: any) => {
-          if (v.videoUrl || v.studyMaterialUrl) {
+        videos.forEach((video: any) => {
+          if (video.videoUrl || video.studyMaterialUrl) {
             this.videoService.addVideo({
               title: data.chapter.name,
-              videoUrl: v.videoUrl,
-              studymaterialUrl: v.studyMaterialUrl,
+              videoUrl: video.videoUrl,
+              studymaterialUrl: video.studyMaterialUrl,
               chapterId: res.id
             }).subscribe();
           }
@@ -151,13 +138,15 @@ export class ChaptersComponent implements OnInit {
     this.showDialog.set(false);
   }
 
-  delete(id: number) {
-    if (!confirm('Delete this chapter?')) return;
+  delete(id: number): void {
+    if (!confirm('Delete this chapter?')) {
+      return;
+    }
 
     this.chapterService.deleteChapter(id).subscribe(() => this.load());
   }
 
-  goBack() {
-    this.router.navigate(['/instructor/courses/topics', this.topicId]);
+  goBack(): void {
+    this.router.navigate(['/instructor/courses/topics', this.subjectId]);
   }
 }

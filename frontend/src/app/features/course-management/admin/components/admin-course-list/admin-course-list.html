@@ -6,7 +6,7 @@
     <div class="flex justify-between items-center mb-10">
       <div class="space-y-2">
         <h1 class="text-4xl font-bold text-black">
-          📚 Course Management
+           Course Management
         </h1>
         <p class="text-gray-600 text-lg">
           Manage and organize your learning content..
@@ -18,8 +18,8 @@
       <div class="relative" #dropdownContainer>
 
         <button (click)="toggleCreateDropdown(); $event.stopPropagation()"
-          class="bg-gradient-to-r from-blue-600 via-blue-700 to-blue-800 text-white px-6 py-3 rounded-2xl shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 font-semibold flex items-center gap-2">
-          ➕ Create Course
+          class="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-2xl shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 font-semibold">
+          + Create Course
         </button>
 
         <!-- Dropdown -->
@@ -62,7 +62,7 @@
     </div>
 
     <!-- Main Content -->
-    <div *ngIf="!showComboPage">
+    <div>
 
       <!-- STAT CARDS (UNCHANGED) -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
@@ -233,20 +233,12 @@
         No courses available
       </div>
 
-      <!-- ✅ CREATE MODAL (IMPORTANT FIX) -->
-      <app-create-course *ngIf="showCreateDialog" [exams]="exams" (close)="closeDialog()">
-      </app-create-course>
-
     </div>
-
-    <!-- COMBO -->
-    <app-combo-course-list *ngIf="showComboPage" (close)="closeCombo()">
-    </app-combo-course-list>
 
   </div>
 </div>
 
 <!-- EDIT -->
-<app-edit-course *ngIf="showEditDialog" [course]="selectedCourse" [teachers]="teachers" (close)="closeEdit()"
+<app-edit-course *ngIf="showEditDialog" [course]="selectedCourse" [teacherMap]="teacherMap" (close)="closeEdit()"
   (updated)="refreshAfterUpdate()">
 </app-edit-course>
