@@ -2,7 +2,7 @@
 import { Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExamsService } from '../../../services/exams.service';
 import { QuestionsService } from '../../../services/questions.service';
@@ -68,9 +68,9 @@ export class SmeTestsListPage implements OnInit {
   readonly percentage = percentage;
   readonly bankPageSize = 12;
   readonly patternOptions: PatternOption[] = [
-    { label: 'Full Syllabus â€“ 180 ques', totalQuestions: 180, totalMarks: 360, durationMinutes: 180 },
-    { label: 'Chapter Wise â€“ 45 ques', totalQuestions: 45, totalMarks: 90, durationMinutes: 45 },
-    { label: 'Mock Test â€“ 90 ques', totalQuestions: 90, totalMarks: 180, durationMinutes: 90 },
+    { label: 'Full Syllabus – 180 ques', totalQuestions: 180, totalMarks: 360, durationMinutes: 180 },
+    { label: 'Chapter Wise – 45 ques', totalQuestions: 45, totalMarks: 90, durationMinutes: 45 },
+    { label: 'Mock Test – 90 ques', totalQuestions: 90, totalMarks: 180, durationMinutes: 90 },
   ];
 
   mainPage: MainPage = 'create-test';
@@ -140,7 +140,7 @@ export class SmeTestsListPage implements OnInit {
     chapterId: null as number | null,
     difficulty: '',
     questionType: '',
-    patternOnly: true,
+    patternOnly: false,
   };
 
   readonly manualDraft = {
@@ -418,30 +418,47 @@ export class SmeTestsListPage implements OnInit {
     const test = this.selectedScheduleTest;
     const selection = this.activeSelection;
     if (!test || !selection) {
+      console.log('loadQuestionBank: missing test or selection', { test, selection });
       return;
     }
     const examCode = this.bankFilters.examCode || test.examCode;
     const questionType = this.normalizeQuestionTypeForSearch(this.bankFilters.questionType || selection.questionType);
 
+    console.log('loadQuestionBank: starting', { examCode, subjectId: this.bankFilters.subjectId ?? selection.subjectId, questionType });
     this.questionBankBusy = true;
+    
     try {
+      const searchParams = {
+        examCode,
+        subjectId: this.bankFilters.subjectId ?? selection.subjectId,
+        questionType,
+        topicId: this.bankFilters.topicId,
+        chapterId: this.bankFilters.chapterId,
+        difficulty: this.bankFilters.difficulty || null,
+        patternOnly: this.bankFilters.patternOnly ?? true,
+        page,
+        size: this.bankPageSize,
+      };
+      console.log('loadQuestionBank: calling API with params', searchParams);
+      
       const response = await firstValueFrom(
-        this.questionsService.searchQuestions({
-          examCode,
-          subjectId: this.bankFilters.subjectId ?? selection.subjectId,
-          questionType,
-          topicId: this.bankFilters.topicId,
-          chapterId: this.bankFilters.chapterId,
-          difficulty: this.bankFilters.difficulty || null,
-          patternOnly: this.bankFilters.patternOnly,
-          page,
-          size: this.bankPageSize,
-        }),
+        this.questionsService.searchQuestions(searchParams).pipe(
+          timeout(10000),
+          catchError(error => {
+            if (error.name === 'TimeoutError') {
+              throw new Error('Request timed out after 10 seconds');
+            }
+            throw error;
+          })
+        ),
       );
+      
+      console.log('loadQuestionBank: API response received', { itemsCount: response.items?.length, total: response.total });
       this.bank = { ...response, size: response.size || this.bankPageSize };
       this.applyLookupFallbacks(response.items ?? [], this.bankFilters.topicId);
 
       if (!response.items?.length && this.bankFilters.patternOnly) {
+        console.log('loadQuestionBank: no items with patternOnly, trying fallback');
         const fallbackResponse = await firstValueFrom(
           this.questionsService.searchQuestions({
             examCode,
@@ -453,14 +470,16 @@ export class SmeTestsListPage implements OnInit {
             patternOnly: false,
             page,
             size: this.bankPageSize,
-          }),
+          }).pipe(timeout(10000)),
         );
         this.bank = { ...fallbackResponse, size: fallbackResponse.size || this.bankPageSize };
         this.applyLookupFallbacks(fallbackResponse.items ?? [], this.bankFilters.topicId);
       }
     } catch (error) {
-      this.showToast('error', parseApiError(error));
+      console.error('loadQuestionBank: error occurred', error);
+      this.showToast('error', parseApiError(error) || 'Failed to load questions');
     } finally {
+      console.log('loadQuestionBank: setting questionBankBusy to false');
       this.questionBankBusy = false;
     }
   }
@@ -491,6 +510,37 @@ export class SmeTestsListPage implements OnInit {
     await this.loadQuestionBank(0);
   }
 
+  // New bank-specific filter methods (don't auto-load questions)
+  async onBankTopicChange(value: string | number | null): Promise<void> {
+    this.bankFilters.topicId = value ? Number(value) : null;
+    this.bankFilters.chapterId = null;
+    if (this.bankFilters.topicId != null) {
+      await this.loadChapters(this.bankFilters.topicId);
+    } else {
+      this.chapters = [];
+    }
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
+  }
+
+  onBankChapterChange(value: string | number | null): void {
+    this.bankFilters.chapterId = value ? Number(value) : null;
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
+  }
+
+  onBankDifficultyChange(value: string): void {
+    this.bankFilters.difficulty = value;
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
+  }
+
+  onBankQuestionTypeChange(value: string): void {
+    this.bankFilters.questionType = value;
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
+  }
+
+  async applyBankFilters(): Promise<void> {
+    await this.loadQuestionBank(0);
+  }
+
   onPatternOnlyToggle(): void {
     this.bankFilters.patternOnly = !this.bankFilters.patternOnly;
     void this.loadQuestionBank(0);
@@ -510,9 +560,7 @@ export class SmeTestsListPage implements OnInit {
     if (!this.selectedScheduleTest || this.selectedScheduleTest.testId !== this.selectedScheduleTestId || !this.progress.length) {
       await this.loadSelectedTest(this.selectedScheduleTestId, false);
     }
-    if (this.qTab === 'bank') {
-      await this.loadQuestionBank(0);
-    }
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
   }
 
   async goSchedStep3(): Promise<void> {
@@ -979,6 +1027,14 @@ export class SmeTestsListPage implements OnInit {
       return;
     }
 
+    if (path.includes('create')) {
+      this.mainPage = 'create-test';
+      this.topbarTitle = 'Create Test';
+      this.createStep = 1;
+      this.createMode = null;
+      return;
+    }
+
     this.mainPage = 'create-test';
     this.topbarTitle = 'Create Test';
   }
@@ -1031,7 +1087,7 @@ export class SmeTestsListPage implements OnInit {
       if (goToSchedulePage) {
         this.mainPage = 'schedule-test';
         this.topbarTitle = 'Schedule Test';
-        await this.loadQuestionBank(0);
+        // Note: loadQuestionBank is now only called when Apply Filters button is clicked
         this.preloadSelectedPreviews();
       }
     } catch (error) {
@@ -1296,7 +1352,7 @@ export class SmeTestsListPage implements OnInit {
       await this.loadTopics(this.bankFilters.subjectId);
       this.syncActiveSelection(this.bankFilters.subjectId);
     }
-    await this.loadQuestionBank(0);
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
   }
 
   async onBankExamChange(value: string): Promise<void> {
@@ -1306,7 +1362,8 @@ export class SmeTestsListPage implements OnInit {
     this.bankFilters.chapterId = null;
     this.topics = [];
     this.chapters = [];
-    await this.loadQuestionBank(0);
+    this.refreshSubjectOptions();
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
   }
 
   async onManualSubjectChange(value: string | number | null): Promise<void> {

@@ -33,8 +33,8 @@ export class QuestionsService {
       difficulty: filters.difficulty ?? undefined,
       questionType: filters.questionType ?? undefined,
       page: filters.page ?? 0,
-      size: filters.size ?? 12,
-      patternOnly: filters.patternOnly ?? true,
+      size: filters.size ?? 5,
+      patternOnly: filters.patternOnly ?? false,
     };
 
     Object.entries(filterEntries).forEach(([key, value]) => {

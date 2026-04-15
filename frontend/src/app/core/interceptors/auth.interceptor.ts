@@ -23,7 +23,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
     catchError((err) => {
 
-      if (err.status === 401) {
+      if (err.status === 401 || (err.status === 403 && !token)) {
         router.navigate(['/login']);
       }
 

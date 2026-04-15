@@ -13,6 +13,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -37,6 +39,12 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                )
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) ->
+                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized"))
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden"))
                 )
                 .authorizeHttpRequests(auth -> auth
 
@@ -63,10 +71,6 @@ public class SecurityConfig {
                                 "/api/student/subjects",
                                 "/api/student/topics",
                                 "/api/student/chapters"
-                        ).permitAll()
-                        .requestMatchers(
-                                "/api/student/tests/**",
-                                "/api/student/attempts/**"
                         ).permitAll()
                         .requestMatchers("/swagger-ui/**", "v3/api-docs/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/subjects/**").permitAll()
@@ -108,8 +112,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/notes/**").authenticated()
                         .requestMatchers("/api/admin/questions/**").authenticated()
                         .requestMatchers("/api/teacher/sme/**").authenticated()
-                        .requestMatchers("/api/student/tests/**").authenticated()
-                        .requestMatchers("/api/student/attempts/**").authenticated()
+                        .requestMatchers("/api/student/tests/**").hasAuthority("STUDENT")
+                        .requestMatchers("/api/student/attempts/**").hasAuthority("STUDENT")
                         .requestMatchers("/api/teacher/questions/**").authenticated()
                         .requestMatchers("/api/teacher/tests/**").authenticated()
                         .requestMatchers("/api/profile/me").authenticated()

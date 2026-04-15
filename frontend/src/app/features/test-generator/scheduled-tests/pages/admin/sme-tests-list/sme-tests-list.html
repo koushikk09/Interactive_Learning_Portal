@@ -63,9 +63,9 @@
       <section class="page active" *ngIf="mainPage === 'create-test'">
         <div class="step-nav">
           <div class="step" [class.active]="createStep === 1" [class.done]="createStep > 1"><div class="step-num">1</div>Choose pattern</div>
-          <div class="step-arrow">â€º</div>
+          <div class="step-arrow">›</div>
           <div class="step" [class.active]="createStep === 2" [class.done]="createStep > 2"><div class="step-num">2</div>Test details</div>
-          <div class="step-arrow">â€º</div>
+          <div class="step-arrow">›</div>
           <div class="step" [class.active]="createStep === 3"><div class="step-num">3</div>Done</div>
         </div>
         <div class="progress-wrap"><div class="progress-fill" [style.width.%]="createStep * 33"></div></div>
@@ -94,7 +94,7 @@
             </div>
           </div>
           <div class="page-actions right">
-            <button class="btn btn-primary" type="button" [disabled]="!createMode" (click)="goCreateStep2()">Continue â†’</button>
+            <button class="btn btn-primary" type="button" [disabled]="!createMode" (click)="goCreateStep2()">Continue →</button>
           </div>
         </div>
 
@@ -136,8 +136,8 @@
             </div>
           </div>
           <div class="page-actions split">
-              <button class="btn" type="button" (click)="goCreateStep1()">â† Back</button>
-            <button class="btn btn-success" type="button" [disabled]="creatingBusy" (click)="createTest()">Create test âœ“</button>
+              <button class="btn" type="button" (click)="goCreateStep1()">← Back</button>
+            <button class="btn btn-success" type="button" [disabled]="creatingBusy" (click)="createTest()">Create test ✓</button>
           </div>
         </div>
 
@@ -180,8 +180,8 @@
             </div>
           </div>
           <div class="page-actions split">
-              <button class="btn" type="button" (click)="goCreateStep1()">â† Back</button>
-            <button class="btn btn-success" type="button" [disabled]="savingPatternBusy || creatingBusy" (click)="createTest()">Create test âœ“</button>
+              <button class="btn" type="button" (click)="goCreateStep1()">← Back</button>
+            <button class="btn btn-success" type="button" [disabled]="savingPatternBusy || creatingBusy" (click)="createTest()">Create test →</button>
           </div>
         </div>
 
@@ -194,7 +194,7 @@
             <div class="done-sub">You can now schedule this test and add questions from the question bank.</div>
             <div class="done-actions">
               <button class="btn" type="button" (click)="goCreateStep1()">Create another</button>
-              <button class="btn btn-primary" type="button" (click)="showPage('schedule-test')">Go to Schedule test â†’</button>
+              <button class="btn btn-primary" type="button" (click)="showPage('schedule-test')">Go to Schedule test →</button>
             </div>
           </div>
         </div>
@@ -202,11 +202,11 @@
       <section class="page active" *ngIf="mainPage === 'schedule-test'">
         <div class="step-nav">
           <div class="step" [class.active]="scheduleStep === 1" [class.done]="scheduleStep > 1"><div class="step-num">1</div>Select test</div>
-          <div class="step-arrow">â€º</div>
+          <div class="step-arrow">›</div>
           <div class="step" [class.active]="scheduleStep === 2" [class.done]="scheduleStep > 2"><div class="step-num">2</div>Add questions</div>
-          <div class="step-arrow">â€º</div>
+          <div class="step-arrow">›</div>
           <div class="step" [class.active]="scheduleStep === 3" [class.done]="scheduleStep > 3"><div class="step-num">3</div>Validate</div>
-          <div class="step-arrow">â€º</div>
+          <div class="step-arrow">›</div>
           <div class="step" [class.active]="scheduleStep === 4"><div class="step-num">4</div>Schedule</div>
         </div>
         <div class="progress-wrap"><div class="progress-fill" [style.width.%]="scheduleStep * 25"></div></div>
@@ -242,7 +242,7 @@
             </div>
           </div>
           <div class="page-actions right">
-            <button class="btn btn-primary" type="button" (click)="goSchedStep2()">Continue â†’</button>
+            <button class="btn btn-primary" type="button" (click)="goSchedStep2()">Continue →</button>
           </div>
         </div>
 
@@ -263,7 +263,7 @@
                   <circle cx="8" cy="8" r="6" />
                   <path d="M8 7v4M8 5.5v.5" />
                 </svg>
-                <span>Filters are independent â€” apply any combination. Questions update as you change filters.</span>
+                <span>Select filters and click "Apply Filters" to search for questions.</span>
               </div>
               <div class="filter-row">
                 <div>
@@ -281,7 +281,7 @@
                 </div>
                 <div>
                   <label class="form-label">Topic</label>
-                  <select class="form-select" [(ngModel)]="bankFilters.topicId" (ngModelChange)="onTopicChange($event)">
+                  <select class="form-select" [(ngModel)]="bankFilters.topicId" (ngModelChange)="onBankTopicChange($event)">
                     <option [ngValue]="null">All topics</option>
                     <option *ngFor="let topic of topics" [ngValue]="topic.id">{{ topic.name }}</option>
                   </select>
@@ -290,14 +290,14 @@
               <div class="filter-row">
                 <div>
                   <label class="form-label">Chapter</label>
-                  <select class="form-select" [(ngModel)]="bankFilters.chapterId" (ngModelChange)="onChapterChange($event)">
+                  <select class="form-select" [(ngModel)]="bankFilters.chapterId" (ngModelChange)="onBankChapterChange($event)">
                     <option [ngValue]="null">All chapters</option>
                     <option *ngFor="let chapter of chapters" [ngValue]="chapter.id">{{ chapter.name }}</option>
                   </select>
                 </div>
                 <div>
                   <label class="form-label">Difficulty</label>
-                  <select class="form-select" [(ngModel)]="bankFilters.difficulty" (ngModelChange)="onDifficultyChange($event)">
+                  <select class="form-select" [(ngModel)]="bankFilters.difficulty" (ngModelChange)="onBankDifficultyChange($event)">
                     <option value="">All levels</option>
                     <option>Easy</option>
                     <option>Medium</option>
@@ -306,13 +306,18 @@
                 </div>
                 <div>
                   <label class="form-label">Question type</label>
-                  <select class="form-select" [(ngModel)]="bankFilters.questionType" (ngModelChange)="onQuestionTypeChange($event)">
+                  <select class="form-select" [(ngModel)]="bankFilters.questionType" (ngModelChange)="onBankQuestionTypeChange($event)">
                     <option value="">All types</option>
                     <option>MCQ single</option>
                     <option>MCQ multiple</option>
                     <option>Integer</option>
                     <option>Assertion-Reason</option>
                   </select>
+                </div>
+                <div style="display:flex;align-items:flex-end;">
+                  <button class="btn btn-primary" type="button" [disabled]="questionBankBusy" (click)="applyBankFilters()">
+                    {{ questionBankBusy ? 'Loading...' : 'Apply Filters' }}
+                  </button>
                 </div>
               </div>
               <div class="sel-count">{{ selectedQuestionIds.length }} question{{ selectedQuestionIds.length === 1 ? '' : 's' }} selected</div>
@@ -422,9 +427,7 @@
                     <circle cx="8" cy="8" r="6" />
                     <path d="M8 7v4M8 5.5v.5" />
                   </svg>
-                  <span
-                    >Upload a PDF with questions and options. Each page should have one question. The system will parse and import them automatically.</span
-                  >
+                  <span>Upload a PDF with questions and options. Each page should have one question. The system will parse and import them automatically.</span>
                 </div>
                 <div class="upload-zone" (click)="fileInput.click()">
                   <input #fileInput type="file" accept="application/pdf" hidden (change)="onPdfSelected($event)" />
@@ -434,7 +437,7 @@
                     <line x1="12" y1="3" x2="12" y2="15" />
                   </svg>
                   <div class="upload-zone-title">Click to upload PDF</div>
-                  <span class="upload-zone-hint">or drag and drop Â· PDF only Â· max 10 MB</span>
+                  <span class="upload-zone-hint">or drag and drop • PDF only • max 10 MB</span>
                 </div>
                 <button class="btn btn-primary btn-sm" type="button" [disabled]="uploadBusy" style="margin-top:12px" (click)="uploadPdfQuestions()">Upload and add</button>
               </div>
@@ -463,8 +466,8 @@
             </table>
           </div>
           <div class="page-actions split">
-            <button class="btn" type="button" (click)="goSchedStep1()">â† Back</button>
-            <button class="btn btn-primary" type="button" (click)="goSchedStep3()">Validate test â†’</button>
+            <button class="btn" type="button" (click)="goSchedStep1()">← Back</button>
+            <button class="btn btn-primary" type="button" (click)="goSchedStep3()">Validate test →</button>
           </div>
         </div>
 
@@ -475,12 +478,12 @@
               <div class="card-sub">Ensure all subjects have the required number of questions before scheduling.</div>
             </div>
             <div class="validate-row" *ngFor="let row of validationRows" [class.ok]="row.ok" [class.fail]="!row.ok">
-              <div class="validate-icon" [class.ok]="row.ok" [class.fail]="!row.ok">{{ row.ok ? 'âœ“' : 'âœ—' }}</div>
+              <div class="validate-icon" [class.ok]="row.ok" [class.fail]="!row.ok">{{ row.ok ? '✔' : '✗' }}</div>
               <div class="validate-text" [class.ok]="row.ok" [class.fail]="!row.ok">{{ row.text }}</div>
             </div>
             <div class="divider"></div>
             <div class="page-actions split">
-              <button class="btn" type="button" (click)="goSchedStep2()">â† Go back and fix</button>
+              <button class="btn" type="button" (click)="goSchedStep2()">← Go back and fix</button>
               <button class="btn btn-success" type="button" (click)="forceValidate()">Mark as valid & continue</button>
             </div>
           </div>
@@ -516,8 +519,8 @@
               </select>
             </div>
             <div class="page-actions split">
-              <button class="btn" type="button" (click)="goSchedStep3()">â† Back</button>
-              <button class="btn btn-success" type="button" [disabled]="scheduleBusy" (click)="finalSchedule()">Publish & schedule âœ“</button>
+              <button class="btn" type="button" (click)="goSchedStep3()">← Back</button>
+              <button class="btn btn-success" type="button" [disabled]="scheduleBusy" (click)="finalSchedule()">Publish & schedule ✔</button>
             </div>
           </div>
         </div>

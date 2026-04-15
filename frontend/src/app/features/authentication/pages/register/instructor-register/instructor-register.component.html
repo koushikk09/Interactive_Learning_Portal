@@ -4,12 +4,15 @@
   <div class="left-panel">
     <div class="brand" (click)="goToHome()">
       <div class="brand-icon">🎓</div>
-      <div><h2>eGradTutor</h2><span>Learning Platform</span></div>
+      <div>
+        <h2>eGradTutor</h2><span>Learning Platform</span>
+      </div>
     </div>
 
     <div class="hero-text">
-      <h1>Transform Your<br/>Learning Experience</h1>
-      <p>Access courses, live classes, tests, and interactive tools designed to help you achieve your educational goals.</p>
+      <h1>Transform Your<br />Learning Experience</h1>
+      <p>Access courses, live classes, tests, and interactive tools designed to help you achieve your educational goals.
+      </p>
     </div>
 
     <div class="steps">
@@ -56,11 +59,8 @@
 
         <div class="input-group full">
           <label>Email Address</label>
-          <div class="input-wrap"
-            [class.input-error]="emailError"
-            [class.input-success]="emailTouched && emailValid">
-            <input type="email" placeholder="yourname@gmail.com"
-                   [(ngModel)]="email" (blur)="emailTouched = true" />
+          <div class="input-wrap" [class.input-error]="emailError" [class.input-success]="emailTouched && emailValid">
+            <input type="email" placeholder="yourname@gmail.com" [(ngModel)]="email" (blur)="emailTouched = true" />
             <span class="field-icon" *ngIf="emailTouched && emailValid">✅</span>
             <span class="field-icon error" *ngIf="emailError">❌</span>
           </div>
@@ -86,12 +86,12 @@
               <!-- Show selected subject names -->
               <mat-select-trigger>
                 {{
-                  selectedSubjectIds.length
-                    ? subjects
-                        .filter(s => selectedSubjectIds.includes(s.id))
-                        .map(s => s.name)
-                        .join(', ')
-                    : 'Select Subjects'
+                selectedSubjectIds.length
+                ? subjects
+                .filter(s => selectedSubjectIds.includes(s.id))
+                .map(s => s.name)
+                .join(', ')
+                : 'Select Subjects'
                 }}
               </mat-select-trigger>
 
@@ -120,26 +120,23 @@
 
       </div>
       <div class="register-error" *ngIf="registerError">
-         {{ registerError }}
-       </div>
-      <button class="primary-btn"
-        type="button"
-        [disabled]="isSubmitting"
-        (click)="onRegister()">
-      {{ isSubmitting ? 'Creating...' : 'Create Account →' }}
+        {{ registerError }}
+      </div>
+      <button class="primary-btn" type="button" [disabled]="isSubmitting" (click)="onRegister()">
+        {{ isSubmitting ? 'Creating...' : 'Create Account →' }}
       </button>
 
-       <button class="secondary-btn" (click)="changeRole()">← Change Role</button>
+      <button class="secondary-btn" (click)="changeRole()">← Change Role</button>
     </div>
 
 
-     <div class="email-sent-box" *ngIf="emailSent">
+    <div class="email-sent-box" *ngIf="emailSent">
       <div class="envelope-anim">
         <svg viewBox="0 0 80 80" fill="none" width="80" height="80">
-          <rect x="4" y="16" width="72" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/>
-          <path d="M4 24l36 26 36-26" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
-          <circle cx="62" cy="18" r="10" fill="#16a34a"/>
-          <path d="M57 18l3 3 6-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="4" y="16" width="72" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5" />
+          <path d="M4 24l36 26 36-26" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="62" cy="18" r="10" fill="#16a34a" />
+          <path d="M57 18l3 3 6-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </div>
       <h2>Check Your Email!</h2>
@@ -154,4 +151,5 @@
       <button class="secondary-btn" (click)="emailSent = false">← Edit Details</button>
     </div>
 
-  </div> </div>
+  </div>
+</div>
