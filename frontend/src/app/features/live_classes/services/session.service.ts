@@ -7,7 +7,7 @@ export class SessionService {
 
   private getStorage(): Storage | null {
     try {
-      return typeof window !== 'undefined' ? window.localStorage : null;
+      return typeof window !== 'undefined' ? window.sessionStorage : null;
     } catch {
       return null;
     }

@@ -3,6 +3,7 @@ export type LiveClassStatus = 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'CANCELLED'
 export interface LiveClass {
   id: number;
   courseId?: number | null;
+  courseName?: string | null;
   subjectId?: number | null;
   subjectName?: string | null;
   topic?: string | null;

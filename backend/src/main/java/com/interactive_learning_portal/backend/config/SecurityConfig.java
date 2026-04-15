@@ -82,20 +82,20 @@ public class SecurityConfig {
                         .requestMatchers("/api/worksheets/**").permitAll()
                         .requestMatchers("/api/files/**").permitAll()
 
-                        // Live class endpoints — all public (auth handled at service layer if needed)
-                        .requestMatchers("/api/live-classes/**").permitAll()
-                        .requestMatchers("/api/teacher/live-classes/**").permitAll()
-                        .requestMatchers("/api/student/live-classes/**").permitAll()
+                        // Live class endpoints — require authentication
+                        .requestMatchers("/api/live-classes/**").authenticated()
+                        .requestMatchers("/api/teacher/live-classes/**").hasAuthority("TEACHER")
+                        .requestMatchers("/api/student/live-classes/**").hasAuthority("STUDENT")
 
                         // Polls
-                        .requestMatchers("/api/polls/**").permitAll()
-                        .requestMatchers("/api/teacher/polls/**").permitAll()
-                        .requestMatchers("/api/student/polls/**").permitAll()
+                        .requestMatchers("/api/polls/**").authenticated()
+                        .requestMatchers("/api/teacher/polls/**").hasAuthority("TEACHER")
+                        .requestMatchers("/api/student/polls/**").hasAuthority("STUDENT")
 
                         // Attendance
-                        .requestMatchers("/api/v1/attendance/**").permitAll()
-                        .requestMatchers("/api/student/attendance/**").permitAll()
-                        .requestMatchers("/api/teacher/attendance/**").permitAll()
+                        .requestMatchers("/api/v1/attendance/**").authenticated()
+                        .requestMatchers("/api/student/attendance/**").hasAuthority("STUDENT")
+                        .requestMatchers("/api/teacher/attendance/**").hasAuthority("TEACHER")
 
                         .requestMatchers("/api/payments/webhook").permitAll()
 
