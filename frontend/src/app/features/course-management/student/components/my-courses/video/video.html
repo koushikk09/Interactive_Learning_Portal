@@ -1,130 +1,52 @@
-<video *ngIf="selectedVideo" controls class="w-full">
-  <source [src]="selectedVideo.videoUrl" type="video/mp4">
-</video>
- <button
-  (click)="goBack()"
-  class="mb-4 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">
-  ← Back
-</button>
+<div class="video-lectures-page">
+  <header class="page-header">
+    <button type="button" class="back-button" (click)="goBack()">
+      <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+      </svg>
+      Back
+    </button>
 
-<div class="mt-4 flex gap-3">
-  <button (click)="bookmark()">Bookmark</button>
-  <button (click)="openNotes()">Notes</button>
-  <button (click)="download(selectedVideo?.studyMaterialUrl!)">Resources</button>
-</div><div class="p-6">
+    <button type="button" class="bookmark-button" (click)="bookmark()">
+      <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+      </svg>
+      Bookmarks
+    </button>
+  </header>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="text-center text-gray-500 py-10">
-    Loading videos...
-  </div>
+  <main class="page-content">
+    <section class="video-box" aria-label="Video placeholder">
+      <p>Video block will be shown here</p>
+    </section>
 
-  <div *ngIf="!loading && selectedVideo">
+    <h2 class="lecture-title" *ngIf="!loadingTitle">{{ lectureTitle }}</h2>
+    <h2 class="lecture-title" *ngIf="loadingTitle">Loading title...</h2>
 
-    <!-- 🎥 VIDEO PLAYER -->
-    <div class="w-full bg-black rounded-xl overflow-hidden shadow">
-      <video controls class="w-full h-[400px] bg-black">
-        <source [src]="selectedVideo.videoUrl" type="video/mp4" />
-      </video>
-    </div>
-
-    <!-- 📌 ACTION BUTTONS -->
-    <div class="mt-4 flex gap-3">
-
+    <div class="tabs-row">
       <button
-        (click)="bookmark()"
-        class="px-4 py-2 rounded-lg bg-yellow-400 text-black font-medium">
-        Bookmark
-      </button>
-
-      <button
-        (click)="openNotes()"
-        class="px-4 py-2 rounded-lg bg-blue-500 text-white">
+        type="button"
+        class="tab-button"
+        [class.active]="activeTab === 'notes'"
+        (click)="setTab('notes')">
         Notes
       </button>
 
       <button
-        (click)="download(selectedVideo.studyMaterialUrl)"
-        class="px-4 py-2 rounded-lg bg-green-500 text-white">
-        Resources
+        type="button"
+        class="tab-button"
+        [class.active]="activeTab === 'resourses'"
+        (click)="setTab('resourses')">
+        Resourses
       </button>
-
     </div>
 
-    <!-- 📑 TABS -->
-    <div class="mt-6 border-b flex gap-6 text-sm font-medium">
+    <section class="tab-panel" *ngIf="activeTab === 'notes'">
+      <p>Notes content box (empty for now)</p>
+    </section>
 
-      <button
-        (click)="setTab('bookmarks')"
-        [class.text-blue-600]="activeTab === 'bookmarks'">
-        Bookmarks
-      </button>
-
-      <button
-        (click)="setTab('notes')"
-        [class.text-blue-600]="activeTab === 'notes'">
-        Notes
-      </button>
-
-      <button
-        (click)="setTab('resources')"
-        [class.text-blue-600]="activeTab === 'resources'">
-        Resources
-      </button>
-
-    </div>
-
-    <!-- 📦 TAB CONTENT -->
-    <div class="mt-4 text-sm text-gray-600">
-
-      <div *ngIf="activeTab === 'bookmarks'">
-        Bookmarked videos will appear here
-      </div>
-
-      <div *ngIf="activeTab === 'notes'">
-        Notes feature coming soon
-      </div>
-
-      <div *ngIf="activeTab === 'resources'">
-        <button
-          (click)="download(selectedVideo.studyMaterialUrl)"
-          class="text-blue-600 underline">
-          Download Study Material
-        </button>
-      </div>
-
-    </div>
-
-    <!-- 📚 VIDEO LIST -->
-    <div class="mt-8">
-
-      <h3 class="font-semibold mb-3">All Videos</h3>
-
-      <div class="space-y-2">
-
-        <div
-          *ngFor="let v of videos; trackBy: trackById"
-          (click)="selectVideo(v)"
-          class="p-3 border rounded-lg cursor-pointer
-                 hover:bg-gray-50 flex justify-between">
-
-          <span>{{ v.title }}</span>
-
-          <span class="text-xs text-gray-400">
-            {{ v.durationSeconds }} sec
-          </span>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  </div>
-
-  <!-- Empty -->
-  <div *ngIf="!loading && !videos.length"
-       class="text-center text-gray-500 py-10">
-    No videos found
-  </div>
-
+    <section class="tab-panel" *ngIf="activeTab === 'resourses'">
+      <p>Resourses content box (empty for now)</p>
+    </section>
+  </main>
 </div>

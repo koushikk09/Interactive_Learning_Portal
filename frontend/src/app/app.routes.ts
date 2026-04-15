@@ -191,9 +191,9 @@ export const routes: Routes = [
 
       { path: 'courses', loadChildren: () => import('./features/course-management/instructor/instructor.routes').then(m => m.routes) },
 
-      { path: 'live-sessions', canActivate: [liveClassesSessionGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/pages/teacher-dashboard/teacher-dashboard.component').then(m => m.TeacherDashboardComponent) },
-      { path: 'live-sessions/schedule', canActivate: [liveClassesSessionGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/components/schedule-live-class/schedule-live-class.component').then(m => m.ScheduleLiveClassComponent) },
-      { path: 'live-sessions/schedule/:id', canActivate: [liveClassesSessionGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/components/schedule-live-class/schedule-live-class.component').then(m => m.ScheduleLiveClassComponent) },
+      { path: 'live-sessions', canActivate: [liveClassesGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/pages/teacher-dashboard/teacher-dashboard.component').then(m => m.TeacherDashboardComponent) },
+      { path: 'live-sessions/schedule', canActivate: [liveClassesGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/components/schedule-live-class/schedule-live-class.component').then(m => m.ScheduleLiveClassComponent) },
+      { path: 'live-sessions/schedule/:id', canActivate: [liveClassesGuard], data: { roles: ['teacher'] }, loadComponent: () => import('./features/live_classes/components/schedule-live-class/schedule-live-class.component').then(m => m.ScheduleLiveClassComponent) },
 
 
       { path: 'live-sessions', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.TEACHER_LIVE_CLASSES_ROUTES) },

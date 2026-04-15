@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-
+import { Location } from '@angular/common';
 import { CourseService } from '../../../services/course-service';
 import { Course } from '../../../models/models/course';
 
@@ -28,7 +28,8 @@ export class ComboCourseComponent implements OnInit {
   constructor(
     private service: CourseService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private location: Location
   ) {}
 
   ngOnInit(): void {
@@ -100,5 +101,9 @@ export class ComboCourseComponent implements OnInit {
 
     // TODO: add worksheet route
     console.log('Navigate to Worksheets');
+  }
+
+  goBack(): void {
+    this.location.back();
   }
 }

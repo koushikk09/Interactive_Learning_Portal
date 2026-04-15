@@ -1,0 +1,113 @@
+.video-lectures-page {
+  min-height: 100vh;
+  background: #f7f8fc;
+  padding: 24px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.back-button,
+.bookmark-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #d6dae6;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1f2937;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back-button:hover,
+.bookmark-button:hover {
+  background: #f1f5ff;
+}
+
+.page-content {
+  max-width: 980px;
+}
+
+.video-box {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 2px solid #cfd6ea;
+  border-radius: 14px;
+  background: #eef2ff;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+}
+
+.lecture-title {
+  margin: 14px 0 18px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.tabs-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tab-button {
+  border: 1px solid #d6dae6;
+  border-radius: 9px;
+  padding: 8px 14px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab-button.active {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #eff6ff;
+}
+
+.tab-panel {
+  min-height: 170px;
+  border: 1px dashed #b8c4e0;
+  border-radius: 12px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  padding: 16px;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 640px) {
+  .video-lectures-page {
+    padding: 16px;
+  }
+
+  .page-header {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .back-button,
+  .bookmark-button {
+    font-size: 13px;
+  }
+}

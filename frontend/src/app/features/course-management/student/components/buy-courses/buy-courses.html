@@ -3,7 +3,7 @@
   <!-- HEADER -->
   <div class="mb-10">
     <h1 class="text-4xl font-extrabold text-gray-800 mb-2">
-      🎓 Buy Courses
+       Buy Courses
     </h1>
     <p class="text-gray-500 text-lg">
       Select your target exam and start your learning journey
@@ -34,7 +34,7 @@
 
   </div>
 
-  <!-- ✨ INFO BANNER -->
+  <!--  INFO BANNER -->
   <div class="mb-10 bg-white/80 backdrop-blur border border-blue-100 rounded-xl p-5 shadow-sm flex items-center justify-between">
 
     <div>
@@ -47,7 +47,7 @@
     </div>
 
     <span class="text-blue-600 font-semibold text-sm">
-      Best Value 🚀
+      Best Value 
     </span>
 
   </div>
@@ -68,30 +68,49 @@
 
       <div
         *ngFor="let type of courseTypes"
-        class="buy-course-card relative bg-white/90 backdrop-blur rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 hover:scale-105 transition duration-300 border border-gray-200 flex flex-col justify-between group h-[540px] min-h-[540px] max-h-[540px] overflow-hidden"
+        class="buy-course-card relative bg-white rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-2 transition-all duration-300 border border-gray-100 flex flex-col h-[480px] overflow-hidden"
       >
 
         <!-- Glow -->
         <div class="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition bg-gradient-to-r from-blue-100 to-transparent blur-xl"></div>
 
-        <!-- Badge -->
-        <div *ngIf="type.name === 'Combo Pack'"
-             class="absolute top-3 right-3 bg-white text-blue-600 text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
-          ★ Best Value
-        </div>
-
         <!-- Content -->
         <div class="relative z-10 flex flex-col flex-1 overflow-hidden">
 
-          <!-- Icon Section -->
-          <div class="flex justify-center py-6 flex-shrink-0">
-            <div class="w-16 h-16 flex items-center justify-center rounded-full text-white text-4xl bg-gradient-to-r from-blue-500 to-blue-700 shadow-lg">
-              📘
+          <!-- Thumbnail Section -->
+          <div class="relative h-48 overflow-hidden bg-gray-50">
+            <div *ngIf="type.name === 'Combo Pack'"
+                 class="absolute top-3 right-3 z-20 bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">
+              Best Value
             </div>
+            <img 
+              *ngIf="type.name === 'Video Lectures'"
+              src="https://thumbs.dreamstime.com/z/e-learning-platform-distance-professor-connecting-online-streaming-her-video-course-website-183032959.jpg"
+              alt="Video Lectures"
+              class="w-full h-full object-cover"
+            >
+            <img 
+              *ngIf="type.name === 'Test Series'"
+              src="https://c8.alamy.com/comp/2RN3W6P/online-education-or-business-training-concept-pile-of-booksgraduate-hat-and-laptop-with-video-coursementor-on-screen-e-learningskills-improvement-2RN3W6P.jpg"   
+              alt="Test Series"
+              class="w-full h-full object-cover"
+            >
+            <img 
+              *ngIf="type.name === 'Worksheets'"
+              src="https://static.vecteezy.com/system/resources/previews/042/355/117/large_2x/cartoon-online-learning-and-education-concept-vector.jpg"
+              alt="Worksheets"
+              class="w-full h-full object-cover"
+            >
+            <img 
+              *ngIf="type.name === 'Combo Pack'"
+              src="https://media.istockphoto.com/id/1302099691/vector/online-webinars-trainings-and-work-e-learning-set-flat-cartoon-vector-video-tutorials-tests.jpg?s=170667a&w=0&k=20&c=jgI8FExu3WA-is5CPdzuP17bM3fsd2wzUT-7YepquQE="
+              alt="Combo Pack"
+              class="w-full h-full object-cover"
+            >
           </div>
 
           <!-- Title -->
-          <h3 class="text-xl font-bold text-gray-800 mb-4 text-center line-clamp-1 group-hover:text-blue-600 transition">
+          <h3 class="text-xl font-bold text-gray-800 mb-3 text-center">
             {{ type.name }}
           </h3>
 
@@ -106,7 +125,7 @@
                  }">
 
               <span *ngIf="!point.includes('Live classes')" class="text-blue-500 font-bold mt-0.5">✔</span>
-              <span *ngIf="point.includes('Live classes')" class="mt-0.5">🎓</span>
+              <span *ngIf="point.includes('Live classes')" class="mt-0.5"></span>
 
               <span class="line-clamp-2">{{ point }}</span>
             </div>
@@ -118,9 +137,9 @@
         <!-- Button -->
         <button
           (click)="explore(type.id)"
-          class="relative z-10 w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold hover:opacity-90 transition mt-auto shadow-md"
+          class="w-full py-2.5 bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors duration-200 mt-auto"
         >
-          Explore →
+          Explore
         </button>
 
       </div>

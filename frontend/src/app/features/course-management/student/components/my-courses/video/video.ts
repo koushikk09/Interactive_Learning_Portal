@@ -9,15 +9,13 @@ import { VideoService } from '../../../services/video-service';
   standalone: true,
   selector: 'app-video-player',
   imports: [CommonModule],
-  templateUrl: './video.html'
+  templateUrl: './video.html',
+  styleUrl: './video.css'
 })
 export class VideoPlayerComponent implements OnInit {
-
-  videos: Video[] = [];
-  selectedVideo?: Video;
-
-  loading = true;
-  activeTab: 'bookmarks' | 'notes' | 'resources' = 'resources';
+  lectureTitle = '';
+  loadingTitle = true;
+  activeTab: 'notes' | 'resourses' = 'notes';
 
   constructor(
     private route: ActivatedRoute,
@@ -30,7 +28,8 @@ export class VideoPlayerComponent implements OnInit {
 
     if (!chapterIdParam) {
       console.error('Chapter ID missing');
-      this.loading = false;
+      this.loadingTitle = false;
+      this.lectureTitle = 'Video Lecture';
       return;
     }
 
@@ -38,49 +37,25 @@ export class VideoPlayerComponent implements OnInit {
 
     this.videoService.getVideosByChapter(chapterId).subscribe({
       next: (res: Video[]) => {
-        this.videos = (res ?? []).sort(
-          (a, b) => a.displayOrder - b.displayOrder
-        );
-        this.selectedVideo = this.videos[0];
-        this.loading = false;
+        const videos = (res ?? []).sort((a, b) => a.displayOrder - b.displayOrder);
+        this.lectureTitle = videos[0]?.title ?? 'Video Lecture';
+        this.loadingTitle = false;
       },
       error: (err) => {
-        console.error('Error fetching videos', err);
-        this.loading = false;
+        console.error('Error fetching lecture title', err);
+        this.lectureTitle = 'Video Lecture';
+        this.loadingTitle = false;
       }
     });
   }
 
-  // ✅ SELECT VIDEO
-  selectVideo(video: Video): void {
-    this.selectedVideo = video;
-  }
-
-  // ✅ DOWNLOAD RESOURCE
-  download(url?: string): void {
-    if (!url) return;
-    window.open(url, '_blank');
-  }
-
-  // ✅ NOTES (ROUTE LATER)
-  openNotes(): void {
-    // TODO: route to notes dialog/page
-    console.log('Open notes');
-  }
-
-  // ✅ BOOKMARK (API LATER)
   bookmark(): void {
-    // TODO: integrate bookmark API
-    console.log('Bookmarked video', this.selectedVideo?.id);
+    // Placeholder until bookmark API integration is added.
+    console.log('Bookmarked lecture');
   }
 
-  // ✅ TAB SWITCH
-  setTab(tab: 'bookmarks' | 'notes' | 'resources'): void {
+  setTab(tab: 'notes' | 'resourses'): void {
     this.activeTab = tab;
-  }
-
-  trackById(index: number, item: Video): number {
-    return item.id;
   }
 
   goBack(): void {
