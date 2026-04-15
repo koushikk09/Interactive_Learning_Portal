@@ -117,6 +117,18 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   private socketReconnectHandle?: number;
   private socketReconnectAttempts = 0;
   private liveClockHandle?: number;
+  private zegoStorageShimInstalled = false;
+  private zegoStorageOriginals?: {
+    setItem: (this: Storage, key: string, value: string) => void;
+    getItem: (this: Storage, key: string) => string | null;
+    removeItem: (this: Storage, key: string) => void;
+    clear: (this: Storage) => void;
+  };
+  private readonly zegoStoragePrefixes = [
+    'z_',
+    'setting_online_',
+    'zego_',
+  ];
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -170,6 +182,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         this.sessionPhase = (cls.status === 'ONGOING' || !!cls.isLive) ? 'LIVE' : 'LOBBY';
         this.loadingRoom = false;
         this.autoBroadcastTriggered = false;
+        this.installZegoSessionStorageShim();
         this.refreshPolls();
 
         if (this.isBrowser) {
@@ -195,6 +208,7 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
       window.removeEventListener('pointerdown', this.primeOnce);
       window.removeEventListener('keydown', this.primeOnce);
     }
+    this.uninstallZegoSessionStorageShim();
     this.cleanupEverything(false);
   }
 
@@ -1362,6 +1376,96 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
         this.syncStageViews();
       }
     } catch { /* ignore */ }
+  }
+
+  private installZegoSessionStorageShim(): void {
+    if (!this.isBrowser || this.zegoStorageShimInstalled) return;
+
+    const local = window.localStorage;
+    const session = window.sessionStorage;
+    const prefixes = this.zegoStoragePrefixes;
+
+    const shouldRedirect = (key: string): boolean =>
+      prefixes.some(prefix => key.startsWith(prefix));
+
+    const storageProto = Storage.prototype as Storage & Record<string, any>;
+    const originalSetItem = storageProto.setItem;
+    const originalGetItem = storageProto.getItem;
+    const originalRemoveItem = storageProto.removeItem;
+    const originalClear = storageProto.clear;
+
+    this.zegoStorageOriginals = {
+      setItem: originalSetItem,
+      getItem: originalGetItem,
+      removeItem: originalRemoveItem,
+      clear: originalClear,
+    };
+
+    for (const key of [...Array(local.length).keys()].map(i => local.key(i)).filter((k): k is string => !!k)) {
+      if (shouldRedirect(key)) {
+        const value = local.getItem(key);
+        if (value !== null) {
+          session.setItem(key, value);
+          local.removeItem(key);
+        }
+      }
+    }
+
+    storageProto.setItem = function (this: Storage, key: string, value: string): void {
+      const k = String(key);
+      if (this === local && shouldRedirect(k)) {
+        session.setItem(k, String(value));
+        return;
+      }
+      originalSetItem.call(this, k, String(value));
+    };
+
+    storageProto.getItem = function (this: Storage, key: string): string | null {
+      const k = String(key);
+      if (this === local && shouldRedirect(k)) {
+        return session.getItem(k);
+      }
+      return originalGetItem.call(this, k);
+    };
+
+    storageProto.removeItem = function (this: Storage, key: string): void {
+      const k = String(key);
+      if (this === local && shouldRedirect(k)) {
+        session.removeItem(k);
+        return;
+      }
+      originalRemoveItem.call(this, k);
+    };
+
+    storageProto.clear = function (this: Storage): void {
+      if (this === local) {
+        const keysToClear: string[] = [];
+        for (let i = 0; i < local.length; i++) {
+          const actualKey = local.key(i);
+          if (actualKey && shouldRedirect(actualKey)) keysToClear.push(actualKey);
+        }
+        for (const key of keysToClear) session.removeItem(key);
+        return;
+      }
+      originalClear.call(this);
+    };
+
+    this.zegoStorageShimInstalled = true;
+  }
+
+  private uninstallZegoSessionStorageShim(): void {
+    if (!this.isBrowser || !this.zegoStorageShimInstalled) return;
+
+    if (this.zegoStorageOriginals) {
+      const storageProto = Storage.prototype as Storage & Record<string, any>;
+      storageProto.setItem = this.zegoStorageOriginals.setItem;
+      storageProto.getItem = this.zegoStorageOriginals.getItem;
+      storageProto.removeItem = this.zegoStorageOriginals.removeItem;
+      storageProto.clear = this.zegoStorageOriginals.clear;
+      this.zegoStorageOriginals = undefined;
+    }
+
+    this.zegoStorageShimInstalled = false;
   }
 }
 

@@ -1,17 +1,22 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+
 import { Topic } from '../models/models/topic';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({
+  providedIn: 'root'
+})
 export class TopicService {
 
-  private api='http://localhost:8080/api/topics';
+  private baseUrl = 'http://localhost:8080/api';
 
-  constructor(private http:HttpClient){}
+  constructor(private http: HttpClient) {}
 
-  getTopics(subjectId:number):Observable<Topic[]>{
-    return this.http.get<Topic[]>(`${this.api}?subjectId=${subjectId}`);
+  // ✅ Get topics by subject
+  getTopicsBySubject(subjectId: number): Observable<Topic[]> {
+    return this.http.get<Topic[]>(
+      `${this.baseUrl}/topics/subject/${subjectId}`
+    );
   }
-
 }

@@ -128,7 +128,7 @@ export class AnalyticsSignalStore {
     if (this.isSubjectView()) {
       const rep = this.reportSignal()
       const selected = this.selectedSubject()
-      const rawSubject = rep?.subjects.find(s => s.subjectName === selected)
+      const rawSubject = rep?.subjects.find(s => (s.subjectName || (s as any).subject) === selected)
       if (rawSubject) {
         let acc = rawSubject.accuracy || 0
         if (acc <= 1 && acc > 0) acc = acc * 100
@@ -165,15 +165,24 @@ export class AnalyticsSignalStore {
 
   subjects = computed<SubjectPerformance[]>(() => {
     const rawSubjects = this.reportSignal()?.subjects ?? []
-    return rawSubjects.map(s => ({
-      subject: s.subjectName,
-      correct: s.correct,
-      wrong: s.wrong,  // Backend sends 'wrong', not 'incorrect'
-      unattempted: s.unattempted,
-      accuracy: s.accuracy,
-      timeTaken: Math.round(s.timeTakenSeconds / 60),
-      questions: s.questions
-    }))
+    return rawSubjects.map(s => {
+      // Try all possible field names backend might use
+      const subjectName = s.subjectName 
+        || (s as any).subject 
+        || (s as any).name 
+        || (s as any).subject_name
+        || (s as any).title
+        || 'Unknown'
+      return {
+        subject: subjectName,
+        correct: s.correct,
+        wrong: s.wrong,
+        unattempted: s.unattempted,
+        accuracy: s.accuracy,
+        timeTaken: Math.round(s.timeTakenSeconds / 60),
+        questions: s.questions
+      }
+    })
   })
 
 
@@ -182,20 +191,40 @@ export class AnalyticsSignalStore {
   ================================= */
 
   subjectList = computed(() => {
-
     const report = this.reportSignal()
-    if (report) {
-      if (report.availableSubjects && report.availableSubjects.length > 0) {
-        return report.availableSubjects
-      }
-      const mapKeys = Object.keys(this.subjectIdMap)
-      if (mapKeys.length > 0) {
-        return ['ALL', ...mapKeys]
+    
+    if (report?.subjects?.length) {
+      // Derive subject names directly from subjects array
+      // This is more reliable than availableSubjects which may be incomplete
+      const subjectNames = report.subjects
+        .map(s => s.subjectName 
+          || (s as any).subject 
+          || (s as any).name 
+          || (s as any).subject_name
+          || (s as any).title
+        )
+        .filter((name): name is string => !!name && name !== 'Unknown')
+      
+      if (subjectNames.length > 0) {
+        return ['ALL', ...subjectNames]
       }
     }
 
-    // Prefer overall analytics subjects
-    const overallSubjects = this.overallSubjects().map(s => s.subject)
+    // Fallback to availableSubjects if it has valid data
+    if (report && report.availableSubjects && report.availableSubjects.length > 1) {
+      return report.availableSubjects!
+    }
+
+    // Fallback to subjectIdMap
+    const mapKeys = Object.keys(this.subjectIdMap)
+    if (mapKeys.length > 0) {
+      return ['ALL', ...mapKeys]
+    }
+
+    // Fallback to overall analytics subjects
+    const overallSubjects = this.overallSubjects()
+      .map(s => s.subject)
+      .filter(s => s && s !== 'Unknown')
 
     if (overallSubjects.length) {
       return overallSubjects.length === 1
@@ -203,18 +232,16 @@ export class AnalyticsSignalStore {
         : ['ALL', ...overallSubjects]
     }
 
-    // fallback (only if overall not loaded yet)
-    const reportSubjects = this.subjects().map(s => s.subject)
+    // Last resort - use computed subjects (may contain 'Unknown')
+    const reportSubjects = this.subjects()
+      .map(s => s.subject)
+      .filter(s => s && s !== 'Unknown')
 
-    if (reportSubjects.length === 1 && this.selectedSubject() !== 'ALL') {
-       // if we are filtered to 1 subject but ALL is not selected, we still want ALL.
-       return ['ALL', ...reportSubjects]
-    } else if (reportSubjects.length === 1) {
-       return reportSubjects
+    if (reportSubjects.length === 0) {
+      return ['ALL']
     }
 
     return ['ALL', ...reportSubjects]
-
   })
 
 
@@ -286,7 +313,7 @@ export class AnalyticsSignalStore {
   avgTimePerQuestionValues = computed(() => {
     const rawSubjects = this.reportSignal()?.subjects ?? []
     return rawSubjects.map(s => ({
-      subject: s.subjectName,
+      subject: s.subjectName || (s as any).subject || 'Unknown',
       avg: Number((s.avgTimePerQuestionSeconds / 60).toFixed(2))
     }))
   })
@@ -767,7 +794,7 @@ export class AnalyticsSignalStore {
       if (!subjectId) {
         const rep = this.reportSignal();
         if (rep) {
-          const subData = rep.subjects.find(s => s.subjectName === subject);
+          const subData = rep.subjects.find(s => (s.subjectName || (s as any).subject) === subject);
           if (subData) subjectId = subData.subjectId;
         }
       }
@@ -804,17 +831,26 @@ export class AnalyticsSignalStore {
 
 
   loadTestReport(attemptId: string | number, subjectId?: string | number) {
+    // Validate attemptId
+    if (!attemptId || attemptId === 'undefined' || attemptId === 'null') {
+      this.error.set('Invalid attempt ID provided')
+      this.loading.set(false)
+      return
+    }
+
     this.loading.set(true)
     this.error.set(null)
 
     this.api.getTestReport(attemptId, subjectId).subscribe({
       next: (data) => {
+        // Build subject ID map for navigation
         if (data.subjects) {
-          data.subjects.forEach(s => {
-            if (s.subjectName && s.subjectId) {
-              this.subjectIdMap[s.subjectName] = s.subjectId;
+          data.subjects.forEach((s) => {
+            const subjectName = s.subjectName || (s as any).subject
+            if (subjectName && s.subjectId) {
+              this.subjectIdMap[subjectName] = s.subjectId
             }
-          });
+          })
         }
         this.reportSignal.set(data)
         this.loading.set(false)

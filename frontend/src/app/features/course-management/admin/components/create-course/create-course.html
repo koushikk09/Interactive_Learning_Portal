@@ -1,63 +1,84 @@
-<div class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[999] flex items-center justify-center">
+<div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[999] flex items-center justify-center p-4">
 
   <!-- MODAL -->
-  <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl p-6 relative z-[1000]"
+  <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl p-6 sm:p-8 relative z-[1000] border border-gray-100"
     (click)="$event.stopPropagation()">
 
     <!-- HEADER -->
-    <div class="flex justify-between items-center mb-6 pb-3">
-      <h2 class="text-2xl font-semibold text-gray-800">Create Course</h2>
+    <div class="flex justify-between items-center mb-8 pb-4 border-b border-gray-100">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Create Course</h2>
+        <p class="text-gray-600 mt-1 text-sm sm:text-base">Add a new course to your learning platform</p>
+      </div>
+      <button (click)="cancel()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
     </div>
 
     <!-- FORM -->
-    <div class="space-y-5 max-h-[70vh] overflow-y-auto pr-2">
+    <div class="space-y-6 max-h-[70vh] overflow-y-auto pr-2 custom-scrollbar">
 
       <!-- TITLE -->
-      <div>
-        <label class="text-sm font-medium text-gray-700">
-          Course Title <span class="text-red-500">*</span>
+      <div class="space-y-2">
+        <label class="text-sm font-semibold text-gray-700">
+          Course Title <span class="text-red-500 ml-1">*</span>
         </label>
         <input [(ngModel)]="data.title" (ngModelChange)="validateField('title')" placeholder="Enter course title"
-          class="mt-1 w-full border px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-          [class.border-red-400]="fieldErrors.title" />
+          class="mt-1 w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200"
+          [class.border-red-500]="fieldErrors.title" [class.bg-red-50]="fieldErrors.title" />
         <p *ngIf="fieldErrors.title" class="text-red-500 text-xs mt-1">
           {{ fieldErrors.title }}
         </p>
       </div>
 
+      <!-- THUMBNAIL -->
+      <div class="space-y-2">
+        <label class="text-sm font-semibold text-gray-700">
+          Thumbnail URL
+        </label>
+        <input [(ngModel)]="data.thumbnailUrl"
+               type="url"
+               placeholder="Enter thumbnail URL (optional)"
+               class="w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200"/>
+      </div>
+
       <!-- DESCRIPTION -->
-      <div>
-        <label class="text-sm font-medium text-gray-700">
-          Description <span class="text-red-500">*</span>
+      <div class="space-y-2">
+        <label class="text-sm font-semibold text-gray-700">
+          Course Description <span class="text-red-500 ml-1">*</span>
         </label>
         <textarea [(ngModel)]="data.description" (ngModelChange)="validateField('description')"
-          placeholder="Enter description"
-          class="mt-1 w-full border px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-          [class.border-red-400]="fieldErrors.description"></textarea>
+          placeholder="Enter course description"
+          rows="4"
+          class="mt-1 w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200 resize-none"
+          [class.border-red-500]="fieldErrors.description" [class.bg-red-50]="fieldErrors.description"></textarea>
         <p *ngIf="fieldErrors.description" class="text-red-500 text-xs mt-1">
           {{ fieldErrors.description }}
         </p>
       </div>
 
       <!-- EXAM + COURSE TYPE -->
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <!-- EXAM -->
-        <div class="relative">
-          <label class="text-sm font-medium text-gray-700">
-            Exam <span class="text-red-500">*</span>
+        <div class="relative space-y-2">
+          <label class="text-sm font-semibold text-gray-700">
+            Select Exam <span class="text-red-500 ml-1">*</span>
           </label>
 
           <input [(ngModel)]="searchExam" (input)="filterExams(); showExamDropdown = true; validateField('examId')"
             (focus)="showExamDropdown = true" placeholder="Search exam"
-            class="mt-1 w-full border px-3 py-2.5 rounded-xl" [class.border-red-400]="fieldErrors.examId" />
+            class="mt-1 w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200" 
+            [class.border-red-500]="fieldErrors.examId" [class.bg-red-50]="fieldErrors.examId" />
 
           <!-- DROPDOWN -->
           <div *ngIf="showExamDropdown && filteredExams.length"
-            class="absolute w-full bg-white border mt-1 rounded-xl shadow max-h-40 overflow-y-auto z-50">
+            class="absolute w-full bg-white border border-gray-200 mt-1 rounded-xl shadow-lg max-h-48 overflow-y-auto z-50">
 
             <div *ngFor="let e of filteredExams" (click)="selectExam(e)"
-              class="px-3 py-2 hover:bg-blue-100 cursor-pointer">
+              class="px-4 py-3 hover:bg-blue-50 cursor-pointer transition-colors">
               {{ e.name }}
             </div>
           </div>
@@ -68,13 +89,14 @@
         </div>
 
         <!-- COURSE TYPE -->
-        <div>
-          <label class="text-sm font-medium text-gray-700">
-            Course Type <span class="text-red-500">*</span>
+        <div class="space-y-2">
+          <label class="text-sm font-semibold text-gray-700">
+            Course Type <span class="text-red-500 ml-1">*</span>
           </label>
 
           <select [(ngModel)]="data.courseTypeId" (change)="validateField('courseTypeId')"
-            class="mt-1 w-full border px-3 py-2.5 rounded-xl" [class.border-red-400]="fieldErrors.courseTypeId">
+            class="mt-1 w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200" 
+            [class.border-red-500]="fieldErrors.courseTypeId" [class.bg-red-50]="fieldErrors.courseTypeId">
 
             <option value="">Select type</option>
             <option value="1">Video Lectures</option>
@@ -90,17 +112,18 @@
       </div>
 
       <!-- SUBJECT + TEACHER -->
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <!-- SUBJECT -->
-        <div>
-          <label class="text-sm font-medium text-gray-700">
-            Subject <span class="text-red-500">*</span>
+        <div class="space-y-2">
+          <label class="text-sm font-semibold text-gray-700">
+            Select Subject <span class="text-red-500 ml-1">*</span>
           </label>
 
           <select [(ngModel)]="data.subjectId" (click)="handleSubjectClick()"
             (change)="onSubjectChange(); validateField('subjectId')" [disabled]="!data.examId"
-            class="mt-1 w-full border px-3 py-2.5 rounded-xl">
+            class="mt-1 w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200 disabled:bg-gray-100 disabled:cursor-not-allowed"
+            [class.border-red-500]="fieldErrors.subjectId" [class.bg-red-50]="fieldErrors.subjectId">
 
             <option [ngValue]="null">All Subjects</option>
             <option *ngFor="let s of subjects" [ngValue]="s.id">
@@ -114,15 +137,15 @@
         </div>
 
         <!-- TEACHER -->
-        <div>
-          <label class="text-sm font-medium text-gray-700">
-            Teacher <span class="text-red-500">*</span>
+        <div class="space-y-2">
+          <label class="text-sm font-semibold text-gray-700">
+            Select Teacher <span class="text-red-500 ml-1">*</span>
           </label>
 
           <select [(ngModel)]="data.teacherId" (click)="handleTeacherClick()" [disabled]="data.subjectId === null"
-            class="mt-1 w-full border px-3 py-2.5 rounded-xl">
+            class="mt-1 w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200 disabled:bg-gray-100 disabled:cursor-not-allowed">
 
-            <option [ngValue]="null">None</option>
+            <option [ngValue]="null">Select Teacher</option>
             <option *ngFor="let t of teachers" [ngValue]="t.id">
               {{ t.fullName }}
             </option>
@@ -132,17 +155,21 @@
       </div>
 
       <!-- PRICE + VALIDITY -->
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <!-- PRICE -->
-        <div>
-          <label class="text-sm font-medium text-gray-700">
-            Price <span class="text-red-500">*</span>
+        <div class="space-y-2">
+          <label class="text-sm font-semibold text-gray-700">
+            Price <span class="text-red-500 ml-1">*</span>
           </label>
 
-          <input [(ngModel)]="data.price" (keypress)="allowOnlyNumbers($event)" (input)="validateField('price')"
-            placeholder="Enter price" type="text" inputmode="numeric" pattern="[0-9]*"
-            class="mt-1 w-full border px-3 py-2.5 rounded-xl" [class.border-red-400]="fieldErrors.price" />
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 font-semibold">₹</span>
+            <input [(ngModel)]="data.price" (keypress)="allowOnlyNumbers($event)" (input)="validateField('price')"
+              placeholder="0.00" type="text" inputmode="numeric" pattern="[0-9]*"
+              class="mt-1 w-full border border-gray-300 pl-8 pr-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200" 
+              [class.border-red-500]="fieldErrors.price" [class.bg-red-50]="fieldErrors.price" />
+          </div>
 
           <p *ngIf="fieldErrors.price" class="text-red-500 text-xs mt-1">
             {{ fieldErrors.price }}
@@ -150,16 +177,15 @@
         </div>
 
         <!-- VALIDITY -->
-        <div>
-          <label class="text-sm font-medium text-gray-700">
-            Validity (Days) <span class="text-red-500">*</span>
+        <div class="space-y-2">
+          <label class="text-sm font-semibold text-gray-700">
+            Validity (Days) <span class="text-red-500 ml-1">*</span>
           </label>
 
           <input [(ngModel)]="data.validityDays" (keypress)="allowOnlyNumbers($event)"
             (input)="validateField('validityDays')" placeholder="Enter days" type="text" inputmode="numeric"
-            pattern="[0-9]*" class="mt-1 w-full border px-3 py-2.5 rounded-xl"
-            [class.border-red-400]="fieldErrors.validityDays" />
-
+            pattern="[0-9]*" class="mt-1 w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200"
+            [class.border-red-500]="fieldErrors.validityDays" [class.bg-red-50]="fieldErrors.validityDays" />
 
           <p *ngIf="fieldErrors.validityDays" class="text-red-500 text-xs mt-1">
             {{ fieldErrors.validityDays }}
@@ -170,26 +196,46 @@
 
     </div>
     <!-- ERROR ALERT -->
-    <div *ngIf="errors.length" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl">
-
-      <ul class="list-disc pl-5 text-sm">
-        <li *ngFor="let err of errors">{{ err }}</li>
-      </ul>
+    <div *ngIf="errors.length" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-start gap-3">
+      <svg class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+      </svg>
+      <div>
+        <p class="font-semibold text-sm mb-1">Please fix the following errors:</p>
+        <ul class="list-disc pl-5 text-sm space-y-1">
+          <li *ngFor="let err of errors">{{ err }}</li>
+        </ul>
+      </div>
     </div>
 
     <!-- FOOTER -->
-    <div class="flex justify-end gap-3 mt-6 pt-4">
-      <button (click)="cancel()" class="px-5 py-2 rounded-lg bg-gray-200 hover:bg-gray-300">
+    <div class="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-100">
+      <button (click)="cancel()" class="px-6 py-3 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold transition-all duration-200 hover:shadow-md">
         Cancel
       </button>
 
       <button (click)="createCourse()" [disabled]="isLoading"
-        class="px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
-
-        <span *ngIf="!isLoading">Create Course</span>
-        <span *ngIf="isLoading">Creating...</span>
+        class="px-6 py-3 rounded-xl bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-all duration-200 hover:shadow-lg">
+        Create Course
       </button>
     </div>
 
   </div>
 </div>
+
+<style>
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+</style>

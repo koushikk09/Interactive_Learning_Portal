@@ -396,25 +396,20 @@ public class SmeExamPatternService {
         if (subjectIds == null || subjectIds.isEmpty()) {
             return Map.of();
         }
-        try {
-            String inClause = subjectIds.stream().map(id -> "?").collect(Collectors.joining(","));
-            List<Object> params = new ArrayList<>(subjectIds);
-            List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                    "SELECT id, name FROM subjects WHERE id IN (" + inClause + ")",
-                    params.toArray()
-            );
-            Map<Long, String> names = new HashMap<>();
-            for (Map<String, Object> row : rows) {
-                Long id = row.get("id") == null ? null : ((Number) row.get("id")).longValue();
-                String name = row.get("name") == null ? null : row.get("name").toString();
-                if (id != null) {
-                    names.put(id, name);
-                }
-            }
-            return names;
-        } catch (Exception ignored) {
-            return Map.of();
-        }
+        String inClause = subjectIds.stream().map(id -> "?").collect(Collectors.joining(","));
+        List<Object> params = new ArrayList<>(subjectIds);
+        Map<Long, String> names = new LinkedHashMap<>();
+        mergeSubjectRows(names, querySubjectRows(
+                "SELECT s.subject_id AS id, s.subject_name AS name "
+                        + "FROM subject s "
+                        + "WHERE s.subject_id IN (" + inClause + ")",
+                params.toArray()
+        ));
+        mergeSubjectRows(names, querySubjectRows(
+                "SELECT id, name FROM subjects WHERE id IN (" + inClause + ")",
+                params.toArray()
+        ));
+        return names;
     }
 
     // Purpose: Handles the normalizeExamToken operation for this feature.
@@ -506,23 +501,15 @@ public class SmeExamPatternService {
         if (examId == null) {
             return Map.of();
         }
-        try {
-            List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                    "SELECT id, name FROM subjects WHERE exam_id = ?",
-                    examId
-            );
-            Map<String, Long> subjectIds = new HashMap<>();
-            for (Map<String, Object> row : rows) {
-                Long id = row.get("id") == null ? null : ((Number) row.get("id")).longValue();
-                String name = row.get("name") == null ? null : row.get("name").toString();
-                if (id != null && name != null) {
-                    subjectIds.put(normalizeExamToken(name), id);
-                }
+        Map<String, Long> subjectIds = new HashMap<>();
+        for (Map.Entry<Long, String> entry : loadSubjectLookupByExamId(examId).entrySet()) {
+            Long id = entry.getKey();
+            String name = entry.getValue();
+            if (id != null && name != null) {
+                subjectIds.put(normalizeExamToken(name), id);
             }
-            return subjectIds;
-        } catch (Exception ignored) {
-            return Map.of();
         }
+        return subjectIds;
     }
 
     // Purpose: Loads the subjects available for a given exam across both the current and legacy schema shapes.

@@ -6,6 +6,7 @@ import com.interactive_learning_portal.backend.coursemanagement.dto.CourseReques
 import com.interactive_learning_portal.backend.coursemanagement.dto.CourseResponseDTO;
 import com.interactive_learning_portal.backend.coursemanagement.service.CourseService;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Course;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -55,11 +56,10 @@ public class CourseController {
     }
 
     @GetMapping("/exams/{examId}/course-types/{courseTypeId}")
-    public List<Course> getCoursesByExamAndCourseType(
+    public ResponseEntity<List<CourseResponseDTO>> getCoursesByExamAndCourseType(
             @PathVariable Long examId,
             @PathVariable Long courseTypeId) {
-
-        return courseService.getCoursesByExamAndCourseType(examId, courseTypeId);
+        return ResponseEntity.ok(courseService.getCoursesByExamAndCourseType(examId, courseTypeId));
     }
 
     @DeleteMapping("/{id}")

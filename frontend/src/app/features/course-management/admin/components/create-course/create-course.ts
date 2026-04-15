@@ -93,11 +93,11 @@ export class CreateCourseComponent implements OnInit {
     }
   }
 
-  handleTeacherClick() {
-    if (!this.data.subjectId && this.data.subjectId !== null) {
-      alert('Please select subject first');
-    }
+ handleTeacherClick() {
+  if (this.data.subjectId === undefined || this.data.subjectId === null) {
+    alert('Please select subject first');
   }
+}
 
   // ===================== SUBJECT =====================
   onSubjectChange() {
