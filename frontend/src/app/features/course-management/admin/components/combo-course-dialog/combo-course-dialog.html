@@ -1,100 +1,122 @@
-<div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+<div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[999] flex items-center justify-center p-4">
 
   <!-- MODAL -->
-  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-[700px] p-6">
+  <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl p-6 sm:p-8 relative z-[1000] border border-gray-100"
+    (click)="$event.stopPropagation()">
 
     <!-- HEADER -->
-    <div class="mb-6">
-      <h2 class="text-2xl font-bold text-gray-800">Create Combo Course</h2>
-      <p class="text-sm text-gray-500">Fill all required details</p>
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-0 mb-6 sm:mb-8 pb-3 sm:pb-4 border-b border-gray-100">
+      <div class="flex-1">
+        <h2 class="text-xl sm:text-2xl lg:text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Create Combo Course</h2>
+        <p class="text-gray-600 mt-1 text-xs sm:text-sm lg:text-base">Fill all required details to create your combo course</p>
+      </div>
+      <button (click)="close.emit()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-500 hover:text-gray-700">
+        ✕
+      </button>
     </div>
 
     <!-- FORM -->
-    <div class="space-y-5">
+    <div class="space-y-6 max-h-[70vh] overflow-y-auto pr-2 custom-scrollbar">
 
       <!-- COURSE NAME -->
-      <div>
-        <p class="font-semibold mb-1">Course Name *</p>
+      <div class="space-y-2">
+        <label class="text-sm font-semibold text-gray-700">
+          Course Name <span class="text-red-500 ml-1">*</span>
+        </label>
         <input [(ngModel)]="form.title"
                type="text"
                placeholder="Enter course name"
-               class="w-full border border-gray-300 px-3 py-2.5 rounded-xl"/>
+               class="w-full border border-gray-300 px-3 sm:px-4 py-2 sm:py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200 text-sm sm:text-base"/>
       </div>
 
       <!-- DESCRIPTION -->
-      <div>
-        <p class="font-semibold mb-1">Course Description *</p>
+      <div class="space-y-2">
+        <label class="text-sm font-semibold text-gray-700">
+          Course Description <span class="text-red-500 ml-1">*</span>
+        </label>
         <textarea [(ngModel)]="form.description"
                   placeholder="Enter course description"
-                  class="w-full border border-gray-300 px-3 py-2.5 rounded-xl h-24"></textarea>
+                  rows="3 sm:rows-4"
+                  class="w-full border border-gray-300 px-3 sm:px-4 py-2 sm:py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200 resize-none text-sm sm:text-base"></textarea>
       </div>
 
       <!-- THUMBNAIL -->
-      <div>
-        <p class="font-semibold mb-1">Thumbnail Image</p>
+      <div class="space-y-2">
+        <label class="text-sm font-semibold text-gray-700">
+          Thumbnail URL
+        </label>
         <input [(ngModel)]="form.thumbnailUrl"
                type="url"
                placeholder="Enter thumbnail URL (optional)"
-               class="w-full border border-gray-300 px-3 py-2.5 rounded-xl"/>
+               class="w-full border border-gray-300 px-3 sm:px-4 py-2 sm:py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200 text-sm sm:text-base"/>
       </div>
-
-      <!-- EXAM + (DISABLED COURSE TYPE for UI consistency) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-        <!-- EXAM -->
-        <div>
-          <p class="font-semibold mb-1">Select Exam *</p>
-          <select [(ngModel)]="form.examId"
-                  class="w-full border border-gray-300 px-3 py-2.5 rounded-xl">
-            <option [ngValue]="null">Select exam</option>
-            <option *ngFor="let exam of exams" [value]="exam.id">
-              {{ exam.name }}
-            </option>
-          </select>
-        </div>
-
-        
-      </div>
-
 
       <!-- PRICE -->
-      <div>
-        <p class="font-semibold mb-1">Price *</p>
-        <input type="number"
-               [(ngModel)]="form.price"
-               placeholder="Enter price"
-               class="w-full border border-gray-300 px-3 py-2.5 rounded-xl"/>
+      <div class="space-y-2">
+        <label class="text-sm font-semibold text-gray-700">
+          Price <span class="text-red-500 ml-1">*</span>
+        </label>
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 font-semibold">₹</span>
+          <input type="number"
+                 [(ngModel)]="form.price"
+                 placeholder="0.00"
+                 class="w-full border border-gray-300 pl-8 sm:pl-10 pr-3 sm:pr-4 py-2 sm:py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200 text-sm sm:text-base"/>
+        </div>
       </div>
 
       <!-- VALIDITY -->
-      <div>
-        <p class="font-semibold mb-1">Validity (Days) *</p>
+      <div class="space-y-2">
+        <label class="text-sm font-semibold text-gray-700">
+          Validity (Days) <span class="text-red-500 ml-1">*</span>
+        </label>
         <input type="number"
                [(ngModel)]="form.validityDays"
                placeholder="Enter validity in days"
-               class="w-full border border-gray-300 px-3 py-2.5 rounded-xl"/>
+               class="w-full border border-gray-300 px-3 sm:px-4 py-2 sm:py-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all duration-200 text-sm sm:text-base"/>
       </div>
 
       <!-- SELECTED COURSES -->
-      <div class="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-600">
-        Selected Courses: 
-        <span class="font-semibold text-gray-800">{{ selectedCourses.length }}</span>
+      <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl px-4 py-3">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-semibold text-gray-700">
+            Selected Courses:
+          </span>
+          <span class="text-lg font-bold text-blue-600">{{ selectedCourses.length }}</span>
+        </div>
       </div>
 
     </div>
 
     <!-- FOOTER -->
-    <div class="flex justify-end gap-3 mt-6">
+    <div class="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3 mt-4 sm:mt-6 pt-3 sm:pt-6 border-t border-gray-100">
       <button (click)="close.emit()"
-              class="px-4 py-2 bg-gray-200 rounded-xl hover:bg-gray-300">
+              class="w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold transition-all duration-200 hover:shadow-md">
         Cancel
       </button>
 
       <button (click)="create()"
-              class="px-5 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700">
-        Create
+              class="w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 rounded-xl bg-gradient-to-r from-green-600 to-green-600 text-white hover:from-green-700 hover:to-green-700 font-semibold transition-all duration-200 hover:shadow-lg">
+        Create Combo
       </button>
     </div>
 
   </div>
 </div>
+
+<style>
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+</style>

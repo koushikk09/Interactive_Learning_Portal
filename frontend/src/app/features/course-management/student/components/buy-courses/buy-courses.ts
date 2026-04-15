@@ -70,36 +70,40 @@ export class BuyCoursesComponent implements OnInit {
     this.examService.getExams().subscribe(data => {
       this.exams.set(data);
 
-      
-
-      // ✅ Default: JEE Main
-      const defaultExam = data.find((e: any) =>
-        e.name.toLowerCase().includes('jee main')
-      );
+      // Default: JEE Main / JEE Mains
+      const defaultExam = data.find((e: any) => {
+        const examName = String(e?.name ?? '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '');
+        return examName === 'jeemain' || examName === 'jeemains';
+      });
 
       if (defaultExam) {
         this.selectedExam.set(defaultExam);
       }
-
-      
     });
   }
 
-  // ✅ Select Exam from dropdown
+  //  Select Exam from dropdown
   selectExam(event: any) {
-    const examId = Number(event.target.value);
+    const examId = Number(event.target.value ?? 0);
     const exam = this.exams().find(e => e.id === examId);
     this.selectedExam.set(exam);
   }
 
-  // ✅ Navigate to course list
+  //  Navigate to course list
   explore(typeId: number) {
     const exam = this.selectedExam();
-    if (!exam) return;
+    const examId = Number(exam?.id ?? 0);
+    if (!examId) {
+      return;
+    }
 
     this.router.navigate([
-      'student/buy-courses/course-list',
-      exam.id,
+      '/student',
+      'buy-courses',
+      'course-list',
+      examId,
       typeId
     ]);
   }
