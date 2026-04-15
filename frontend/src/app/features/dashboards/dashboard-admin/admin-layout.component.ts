@@ -13,8 +13,7 @@ import { MockAuthService } from '../../notifications/services/mock-auth.service'
   selector: 'app-admin-layout',
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterModule, NotificationDropdownComponent],
-  templateUrl: './admin-layout.component.html',
-  styleUrls: ['./admin-layout.component.css']
+  templateUrl: './admin-layout.component.html'
 })
 export class AdminLayoutComponent implements OnInit, OnDestroy {
 

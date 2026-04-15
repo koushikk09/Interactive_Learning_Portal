@@ -5,7 +5,7 @@
  */
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../../../environments/environment';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { StudentEnrollmentsResponse } from '../../models/api/student-enrollments.response.model';
 import { StudentOverallAnalyticsResponse } from '../../models/api/student-overall-analytics.response.model';
@@ -49,10 +49,9 @@ export class AnalyticsApiService {
   ================================= */
 
   /**
-   * MOCK DATA - From Backend Screenshot (attemptId: 100045)
-   * Uncomment the real API below when backend is ready
+   * MOCK DATA - Physics, Chemistry, Mathematics
+   * Properly structured mock data with all fields
    */
-  /*
   private MOCK_TEST_REPORT: TestReportResponse = {
     "test": {
       "attemptId": 100045,
@@ -66,80 +65,98 @@ export class AnalyticsApiService {
       "durationMinutes": 180
     },
     "summary": {
-      "score": 13.00,
-      "total": 16.00,
-      "percentage": 50.00,
-      "rank": 37,
-      "percentile": 92.40,
-      "totalStudents": 1800,
-      "timeTaken": 159,
+      "score": 245.00,
+      "total": 360.00,
+      "percentage": 68.00,
+      "rank": 42,
+      "percentile": 94.50,
+      "totalStudents": 2500,
+      "timeTaken": 165,
       "maxTime": 180,
-      "totalQuestions": 16,
-      "attempted": 15,
-      "correct": 3,
-      "incorrect": 12,
-      "unattempted": 1,
-      "accuracy": 0.60
+      "totalQuestions": 90,
+      "attempted": 85,
+      "correct": 65,
+      "incorrect": 20,
+      "unattempted": 5,
+      "accuracy": 0.76
     },
     "subjects": [
       {
         "subjectId": 1,
         "subjectName": "Physics",
-        "questions": 5,
-        "attempted": 4,
-        "correct": 2,
-        "wrong": 2,
-        "unattempted": 1,
-        "score": 2.00,
-        "maxScore": 4.00,
-        "accuracy": 0.50,
-        "timeTakenSeconds": 360,
-        "avgTimePerQuestionSeconds": 90.0
+        "questions": 30,
+        "attempted": 28,
+        "correct": 22,
+        "wrong": 6,
+        "unattempted": 2,
+        "score": 88.00,
+        "maxScore": 120.00,
+        "accuracy": 0.79,
+        "timeTakenSeconds": 3300,
+        "avgTimePerQuestionSeconds": 118.0
       },
       {
         "subjectId": 2,
-        "subjectName": "Mathematics",
-        "questions": 3,
-        "attempted": 2,
-        "correct": 1,
-        "wrong": 1,
+        "subjectName": "Chemistry",
+        "questions": 30,
+        "attempted": 29,
+        "correct": 24,
+        "wrong": 5,
         "unattempted": 1,
-        "score": 1.00,
-        "maxScore": 4.00,
-        "accuracy": 0.50,
-        "timeTakenSeconds": 1270,
-        "avgTimePerQuestionSeconds": 635.0
+        "score": 92.00,
+        "maxScore": 120.00,
+        "accuracy": 0.83,
+        "timeTakenSeconds": 3100,
+        "avgTimePerQuestionSeconds": 107.0
+      },
+      {
+        "subjectId": 3,
+        "subjectName": "Mathematics",
+        "questions": 30,
+        "attempted": 28,
+        "correct": 19,
+        "wrong": 9,
+        "unattempted": 2,
+        "score": 65.00,
+        "maxScore": 120.00,
+        "accuracy": 0.68,
+        "timeTakenSeconds": 3600,
+        "avgTimePerQuestionSeconds": 129.0
       }
     ],
-    "difficultyDistribution": { "easy": 12, "medium": 11, "hard": 10 },
+    "difficultyDistribution": { "easy": 35, "medium": 40, "hard": 15 },
     "accuracyAnalysis": {
       "subjectAccuracy": [
-        { "subjectId": 1, "subjectName": "Physics", "questions": 5, "attempted": 4, "correct": 2, "wrong": 2, "unattempted": 1, "score": 2.00, "maxScore": 4.00, "accuracy": 0.50, "timeTakenSeconds": 360, "avgTimePerQuestionSeconds": 90.0, "total": 4 },
-        { "subjectId": 2, "subjectName": "Mathematics", "questions": 3, "attempted": 2, "correct": 1, "wrong": 1, "unattempted": 1, "score": 1.00, "maxScore": 4.00, "accuracy": 0.50, "timeTakenSeconds": 1270, "avgTimePerQuestionSeconds": 635.0, "total": 2 }
+        { "subjectId": 1, "subjectName": "Physics", "questions": 30, "attempted": 28, "correct": 22, "wrong": 6, "unattempted": 2, "score": 88.00, "maxScore": 120.00, "accuracy": 0.79, "timeTakenSeconds": 3300, "avgTimePerQuestionSeconds": 118.0, "total": 28 },
+        { "subjectId": 2, "subjectName": "Chemistry", "questions": 30, "attempted": 29, "correct": 24, "wrong": 5, "unattempted": 1, "score": 92.00, "maxScore": 120.00, "accuracy": 0.83, "timeTakenSeconds": 3100, "avgTimePerQuestionSeconds": 107.0, "total": 29 },
+        { "subjectId": 3, "subjectName": "Mathematics", "questions": 30, "attempted": 28, "correct": 19, "wrong": 9, "unattempted": 2, "score": 65.00, "maxScore": 120.00, "accuracy": 0.68, "timeTakenSeconds": 3600, "avgTimePerQuestionSeconds": 129.0, "total": 28 }
       ],
       "difficultyAccuracy": [
-        { "difficulty": "EASY", "questions": 12, "correct": 12, "incorrect": 0, "accuracy": 1.00 },
-        { "difficulty": "MEDIUM", "questions": 14, "correct": 1, "incorrect": 13, "accuracy": 0.07 }
+        { "difficulty": "EASY", "questions": 35, "correct": 32, "incorrect": 3, "accuracy": 0.91 },
+        { "difficulty": "MEDIUM", "questions": 40, "correct": 28, "incorrect": 12, "accuracy": 0.70 },
+        { "difficulty": "HARD", "questions": 15, "correct": 5, "incorrect": 10, "accuracy": 0.33 }
       ]
     },
     "subjectTimeAnalysis": [
-      { "subject": "Physics", "timeMinutes": 6 }
+      { "subject": "Physics", "timeMinutes": 55 },
+      { "subject": "Chemistry", "timeMinutes": 52 },
+      { "subject": "Mathematics", "timeMinutes": 60 }
     ],
     "weakTopics": [
-      { "name": "Physics: Kinematics", "chapterId": 12, "chapterName": "Kinematics", "subjectName": "Physics", "accuracy": 0.50, "correct": 1, "total": 2 },
-      { "name": "Mathematics: Continuity", "chapterId": 56, "chapterName": "Continuity", "subjectName": "Mathematics", "accuracy": 0, "correct": 0, "total": 2 }
+      { "name": "Physics: Electromagnetism", "chapterId": 15, "chapterName": "Electromagnetism", "subjectName": "Physics", "accuracy": 0.40, "correct": 2, "total": 5 },
+      { "name": "Mathematics: Calculus", "chapterId": 45, "chapterName": "Calculus", "subjectName": "Mathematics", "accuracy": 0.50, "correct": 3, "total": 6 }
     ],
     "strongTopics": [
-      { "name": "Physics: Kinematics", "chapterId": 12, "chapterName": "Kinematics", "subjectName": "Physics", "accuracy": 0.50, "correct": 1, "total": 2 },
-      { "name": "Mathematics: Continuity", "chapterId": 56, "chapterName": "Continuity", "subjectName": "Mathematics", "accuracy": 0, "correct": 0, "total": 2 }
+      { "name": "Chemistry: Organic Chemistry", "chapterId": 22, "chapterName": "Organic Chemistry", "subjectName": "Chemistry", "accuracy": 0.90, "correct": 9, "total": 10 },
+      { "name": "Physics: Mechanics", "chapterId": 10, "chapterName": "Mechanics", "subjectName": "Physics", "accuracy": 0.85, "correct": 11, "total": 13 }
     ],
-    "availableSubjects": ["ALL", "Physics", "Mathematics"],
+    "availableSubjects": ["ALL", "Physics", "Chemistry", "Mathematics"],
     "hasAllSubjects": true,
     "enrolledSubjectId": null
   };
-  */
 
   getTestReport(attemptId: string | number, subjectId?: string | number): Observable<TestReportResponse> {
+    // REAL API - Get test report from backend
     let params = new HttpParams();
     if (subjectId !== undefined && subjectId !== null) {
       params = params.set('subjectId', subjectId.toString());

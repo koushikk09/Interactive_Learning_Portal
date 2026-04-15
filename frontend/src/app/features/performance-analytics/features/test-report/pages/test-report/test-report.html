@@ -18,73 +18,105 @@ All pills follow same base structure:
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 analytics-container">
 
-  <!-- ================= HEADER ================= -->
-  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-8">
+  <!-- ================= LOADING STATE ================= -->
+  @if (store.loading()) {
+  <div class="flex flex-col items-center justify-center py-20">
+    <div class="w-12 h-12 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin"></div>
+    <p class="mt-4 text-sm text-gray-600">Loading test report...</p>
+  </div>
+  }
 
-    <div>
-      <h1 class="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900">
-        {{ store.testInfo()?.title }}
-      </h1>
+  <!-- ================= ERROR STATE ================= -->
+  @if (store.error()) {
+  <div class="bg-red-50 border border-red-200 rounded-xl p-6 mb-6">
+    <div class="flex items-center gap-3">
+      <svg class="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <div>
+        <h3 class="text-sm font-semibold text-red-800">Failed to load test report</h3>
+        <p class="text-sm text-red-600 mt-1">{{ store.error() }}</p>
+      </div>
+    </div>
+    <button (click)="reloadReport()"
+      class="mt-4 px-4 py-2 bg-red-100 text-red-700 text-sm font-medium rounded-lg hover:bg-red-200 transition-colors">
+      Try Again
+    </button>
+  </div>
+  }
 
-      <div class="flex flex-wrap items-center gap-3 mt-3">
-        @if (store.testInfo()?.examName) {
-          <span class="px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-lg border border-indigo-100">
+  <!-- ================= MAIN CONTENT (show when not loading and no error) ================= -->
+  @if (!store.loading() && !store.error()) {
+  <div>
+
+    <!-- ================= HEADER ================= -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-8">
+
+      <div>
+        <h1 class="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900">
+          {{ store.testInfo()?.title }}
+        </h1>
+
+        <div class="flex flex-wrap items-center gap-3 mt-3">
+          @if (store.testInfo()?.examName) {
+          <span
+            class="px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-lg border border-indigo-100">
             {{ store.testInfo()?.examName }}
           </span>
-        }
-        @if (store.testInfo()?.courseName) {
+          }
+          @if (store.testInfo()?.courseName) {
           <span class="px-2.5 py-1 bg-gray-50 text-gray-600 text-xs font-medium rounded-lg border border-gray-200">
             {{ store.testInfo()?.courseName }}
           </span>
-        }
-        <span class="flex items-center gap-1.5 text-xs text-gray-500">
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          {{ store.testInfo()?.duration }} mins
-        </span>
-        <span class="text-gray-300">|</span>
-        <p class="text-sm text-gray-400">
-          Completed: {{ store.testInfo()?.completedAt | date:'mediumDate' }}
-        </p>
+          }
+          <span class="flex items-center gap-1.5 text-xs text-gray-500">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            {{ store.testInfo()?.duration }} mins
+          </span>
+          <span class="text-gray-300">|</span>
+          <p class="text-sm text-gray-400">
+            Completed: {{ store.testInfo()?.completedAt | date:'mediumDate' }}
+          </p>
+        </div>
       </div>
+
+      <button class="allow-click bg-blue-600 text-white px-6 py-2.5 rounded-xl">
+        View Solutions
+      </button>
+
     </div>
 
-    <button class="allow-click bg-blue-600 text-white px-6 py-2.5 rounded-xl">
-      View Solutions
-    </button>
+    <!-- ================= FILTER ================= -->
+    <div class="mb-8">
+      <app-subject-filter></app-subject-filter>
+    </div>
 
-  </div>
+    <!-- ================= MAIN ================= -->
+    <div class="flex flex-col gap-6">
 
-  <!-- ================= FILTER ================= -->
-  <div class="mb-8">
-    <app-subject-filter></app-subject-filter>
-  </div>
+      <!-- SCORE -->
+      <app-score-summary></app-score-summary>
 
-  <!-- ================= MAIN ================= -->
-  <div class="flex flex-col gap-6">
-
-    <!-- SCORE -->
-    <app-score-summary></app-score-summary>
-
-    <!-- GLOBAL VIEW -->
-    @if (!store.isSubjectView()) {
+      <!-- GLOBAL VIEW -->
+      @if (!store.isSubjectView()) {
       <app-performance-overview></app-performance-overview>
-    }
+      }
 
-    <!-- SUBJECT VIEW -->
-    @if (store.isSubjectView()) {
+      <!-- SUBJECT VIEW -->
+      @if (store.isSubjectView()) {
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
         <!-- ROW 1: PERFORMANCE & DIFFICULTY -->
-        
+
         <!-- SUBJECT PERFORMANCE -->
         <app-analytics-chart-card title="Subject Performance">
 
-          <app-bar-chart
-            [labels]="['Correct','Wrong','Unattempted']"
-            [datasets]="[
+          <app-bar-chart [labels]="['Correct','Wrong','Unattempted']" [datasets]="[
               {
                 label:'Questions',
                 data: store.subjectPerformance(),
@@ -97,12 +129,14 @@ All pills follow same base structure:
           <div class="mt-6 pt-4 border-t border-gray-100">
             <div class="flex flex-wrap gap-3">
               @for (s of store.filteredSubjects(); track s.subject) {
-                <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(s.subject)">
-                  <span class="font-semibold text-gray-700">{{ s.subject }}</span>
-                  <span class="text-green-600 font-medium">{{ s.correct }}✓</span>
-                  <span class="text-red-500 font-medium">{{ s.wrong }}✗</span>
-                  <span class="text-gray-400">{{ s.unattempted }} skipped</span>
-                </div>
+              <div
+                class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200"
+                (click)="store.selectSubject(s.subject)">
+                <span class="font-semibold text-gray-700">{{ s.subject }}</span>
+                <span class="text-green-600 font-medium">{{ s.correct }}✓</span>
+                <span class="text-red-500 font-medium">{{ s.wrong }}✗</span>
+                <span class="text-gray-400">{{ s.unattempted }} skipped</span>
+              </div>
               }
             </div>
           </div>
@@ -112,19 +146,17 @@ All pills follow same base structure:
         <!-- DIFFICULTY DISTRIBUTION -->
         <app-analytics-chart-card title="Difficulty Distribution">
 
-          <app-donut-chart
-            [labels]="['Easy','Medium','Hard']"
-            [values]="store.difficultyBreakdown()">
+          <app-donut-chart [labels]="['Easy','Medium','Hard']" [values]="store.difficultyBreakdown()">
           </app-donut-chart>
 
           <!-- PILLS -->
           <div class="mt-5 pt-4 border-t border-gray-100">
             <div class="flex flex-wrap gap-2 sm:gap-3">
               @for (d of store.difficultyValues(); track d.label) {
-                <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
-                  <span class="font-semibold text-gray-700">{{ d.label }}</span>
-                  <span class="text-indigo-600 font-medium">{{ d.value }} Qs</span>
-                </div>
+              <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+                <span class="font-semibold text-gray-700">{{ d.label }}</span>
+                <span class="text-indigo-600 font-medium">{{ d.value }} Qs</span>
+              </div>
               }
             </div>
           </div>
@@ -136,9 +168,7 @@ All pills follow same base structure:
         <!-- ACCURACY -->
         <app-analytics-chart-card title="Accuracy">
 
-          <app-bar-chart
-            [labels]="['Easy','Medium','Hard']"
-            [datasets]="[
+          <app-bar-chart [labels]="['Easy','Medium','Hard']" [datasets]="[
               {
                 label:'Accuracy %',
                 data: store.difficultyAccuracy(),
@@ -150,10 +180,12 @@ All pills follow same base structure:
           <!-- PILLS -->
           <div class="mt-4 flex flex-wrap gap-3">
             @for (a of store.accuracyValues(); track a.subject) {
-              <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(a.subject)">
-                <span class="font-semibold text-gray-700">{{ a.subject }}</span>
-                <span class="text-indigo-600 font-medium">{{ a.accuracy }}%</span>
-              </div>
+            <div
+              class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200"
+              (click)="store.selectSubject(a.subject)">
+              <span class="font-semibold text-gray-700">{{ a.subject }}</span>
+              <span class="text-indigo-600 font-medium">{{ a.accuracy }}%</span>
+            </div>
             }
           </div>
 
@@ -162,9 +194,7 @@ All pills follow same base structure:
         <!-- TIME ANALYSIS -->
         <app-analytics-chart-card title="Time Analysis">
 
-          <app-bar-chart
-            [labels]="['Time']"
-            [datasets]="[
+          <app-bar-chart [labels]="['Time']" [datasets]="[
               {
                 label: store.selectedSubject(),
                 data: [store.selectedSubjectTimeSpent()],
@@ -177,11 +207,13 @@ All pills follow same base structure:
           <div class="mt-5 pt-4 border-t border-gray-100">
             <div class="flex flex-wrap gap-3">
               @for (t of timeValuesWithAvg(); track t.subject) {
-                <div class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200" (click)="store.selectSubject(t.subject)">
-                  <span class="font-semibold text-gray-700">{{ t.subject }}</span>
-                  <span class="text-indigo-600 font-medium">{{ t.time }} min</span>
-                  <span class="text-gray-500">{{ t.avgTime }} min/Q</span>
-                </div>
+              <div
+                class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition-colors duration-200"
+                (click)="store.selectSubject(t.subject)">
+                <span class="font-semibold text-gray-700">{{ t.subject }}</span>
+                <span class="text-indigo-600 font-medium">{{ t.time }} min</span>
+                <span class="text-gray-500">{{ t.avgTime }} min/Q</span>
+              </div>
               }
             </div>
           </div>
@@ -189,22 +221,21 @@ All pills follow same base structure:
         </app-analytics-chart-card>
 
         <!-- ROW 3: WEAK & STRONG TOPICS -->
-        
+
         <!-- WEAK TOPICS -->
-        <app-analytics-chart-card
-          title="Weak Topics"
-          badgeText="Need Improvement"
+        <app-analytics-chart-card title="Weak Topics" badgeText="Need Improvement"
           badgeClasses="text-xs font-medium text-red-600 bg-red-100 px-3 py-1 rounded-full whitespace-nowrap"
           [dynamicHeight]="true">
 
           <div class="space-y-4">
             <div class="grid grid-cols-2 gap-2">
               @for (t of store.weakTopicsReport(); track t.name) {
-                <div class="bg-red-50 rounded-md p-2 border border-red-200 hover:bg-red-100 transition-colors duration-200">
-                  <div class="flex flex-col pt-1">
-                    <span class="text-xs font-semibold text-red-800">{{ t.name }}</span>
-                  </div>
+              <div
+                class="bg-red-50 rounded-md p-2 border border-red-200 hover:bg-red-100 transition-colors duration-200">
+                <div class="flex flex-col pt-1">
+                  <span class="text-xs font-semibold text-red-800">{{ t.name }}</span>
                 </div>
+              </div>
               }
             </div>
           </div>
@@ -212,29 +243,28 @@ All pills follow same base structure:
         </app-analytics-chart-card>
 
         <!-- STRONG TOPICS -->
-        <app-analytics-chart-card
-          title="Strong Topics"
-          badgeText="Well Done"
+        <app-analytics-chart-card title="Strong Topics" badgeText="Well Done"
           badgeClasses="text-xs font-medium text-green-600 bg-green-100 px-3 py-1 rounded-full whitespace-nowrap"
           [dynamicHeight]="true">
 
           <div class="space-y-4">
             <div class="grid grid-cols-2 gap-2">
               @for (t of store.strongTopicsReport(); track t.name) {
-                <div class="bg-green-50 rounded-md p-2 border border-green-200 hover:bg-green-100 transition-colors duration-200">
-                  <div class="flex flex-col pt-1">
-                    <span class="text-xs font-semibold text-green-800">{{ t.name }}</span>
-                  </div>
+              <div
+                class="bg-green-50 rounded-md p-2 border border-green-200 hover:bg-green-100 transition-colors duration-200">
+                <div class="flex flex-col pt-1">
+                  <span class="text-xs font-semibold text-green-800">{{ t.name }}</span>
                 </div>
+              </div>
               }
             </div>
           </div>
 
         </app-analytics-chart-card>
 
-      </div>
-
-    }
-
-  </div>
-</div>
+      </div> <!-- End Grid (L112) -->
+      } <!-- End Subject View (L110) -->
+    </div> <!-- End MAIN (L99) -->
+  </div> <!-- End MAIN CONTENT WRAPPER (L51) -->
+  } <!-- End @if (L50) -->
+</div> <!-- End Container (L19) -->
