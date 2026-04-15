@@ -3,6 +3,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import {
   coercePageResult,
+  SmeExamPattern,
+  SmeExamPatternUpsertRequest,
   SmeAddQuestionsRequest,
   SmeAuditLogView,
   SmeQuestionPreviewView,
@@ -26,7 +28,16 @@ import {
 })
 export class SmeTestsService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:8080/api/admin/sme/tests';
+  private get baseUrl() {
+    return this.isTeacherRole()
+      ? 'http://localhost:8080/api/teacher/sme/tests'
+      : 'http://localhost:8080/api/admin/sme/tests';
+  }
+  private get examPatternUrlBase() {
+    return this.isTeacherRole()
+      ? 'http://localhost:8080/api/teacher/sme/exams'
+      : 'http://localhost:8080/api/admin/sme/exams';
+  }
 
   listTests(filters: SmeTestsListFilters = {}): Observable<UiPageResult<SmeTestView>> {
     let params = new HttpParams()
@@ -52,6 +63,10 @@ export class SmeTestsService {
 
   createTest(payload: SmeTestCreateRequest): Observable<SmeTestView> {
     return this.http.post<SmeTestView>(this.baseUrl, payload);
+  }
+
+  saveExamPattern(examCode: string, payload: SmeExamPatternUpsertRequest): Observable<SmeExamPattern> {
+    return this.http.post<SmeExamPattern>(`${this.examPatternUrlBase}/${examCode}/pattern`, payload);
   }
 
   updateTest(testId: number, payload: SmeTestUpdateRequest): Observable<SmeTestView> {
@@ -129,6 +144,10 @@ export class SmeTestsService {
   getAuditLogs(testId: number, page = 0, size = 20): Observable<SmeAuditLogView[]> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<SmeAuditLogView[]>(`${this.baseUrl}/${testId}/logs`, { params });
+  }
+
+  private isTeacherRole(): boolean {
+    return (sessionStorage.getItem('role') || '').toUpperCase() === 'TEACHER';
   }
 }
 

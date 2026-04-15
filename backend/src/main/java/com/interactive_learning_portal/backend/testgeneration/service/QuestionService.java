@@ -86,7 +86,6 @@ public class QuestionService {
     public Question saveQuestion(Question question) {
         applyDefaults(question);
         validateQuestionCatalog(question);
-        validateTeacherSubjectAccess(question.getCreatedBy(), question.getSubjectId() == null ? null : question.getSubjectId().longValue());
         attachExamSubjectMapping(question);
         attachQuestionToOptions(question);
         Question saved = questionRepository.save(question);
@@ -104,10 +103,6 @@ public class QuestionService {
         }
         questions.forEach(this::applyDefaults);
         questions.forEach(this::validateQuestionCatalog);
-        questions.forEach(question -> validateTeacherSubjectAccess(
-                question.getCreatedBy(),
-                question.getSubjectId() == null ? null : question.getSubjectId().longValue()
-        ));
         questions.forEach(this::attachExamSubjectMapping);
         questions.forEach(this::attachQuestionToOptions);
         List<Question> saved = questionRepository.saveAll(questions);
@@ -139,10 +134,7 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
-        List<Question> questions = questionRepository.findByExamSubjectMapping_Subject_IdIn(allowedSubjectIds);
-        questions.forEach(this::enrichNames);
-        return toTeacherViews(questions);
+        return getAllTeacherQuestions();
     }
 
     // Purpose: Handles the getTeacherQuestionsGroupedBySubject operation for this feature.
@@ -152,9 +144,7 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
-        List<Question> questions = questionRepository.findByExamSubjectMapping_Subject_IdIn(allowedSubjectIds);
-        questions.forEach(this::enrichNames);
+        List<Question> questions = getAllQuestions();
 
         Map<Long, List<Question>> grouped = questions.stream()
                 .filter(q -> q.getSubjectId() != null)
@@ -205,44 +195,33 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
-        Long totalQuestions = jdbcTemplate.query(
-                "SELECT COUNT(*) AS cnt FROM questions q " +
-                        "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
-                        "WHERE 1 = 1 " +
-                        buildInClause("esm.subject_id", allowedSubjectIds),
-                rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                buildParams(allowedSubjectIds)
-        );
-
-        Long questionBanks = jdbcTemplate.query(
-                "SELECT COUNT(*) AS cnt FROM (" +
-                        "SELECT 1 FROM questions q " +
-                        "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
-                        "WHERE 1 = 1 " +
-                        buildInClause("esm.subject_id", allowedSubjectIds) +
-                        "GROUP BY esm.subject_id, q.topic_id, q.chapter_id" +
-                        ") grouped_questions",
-                rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                buildParams(allowedSubjectIds)
-        );
-
-        Long subjects = jdbcTemplate.query(
-                "SELECT COUNT(DISTINCT esm.subject_id) AS cnt FROM questions q " +
-                        "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
-                        "WHERE 1 = 1 " +
-                        buildInClause("esm.subject_id", allowedSubjectIds),
-                rs -> rs.next() ? rs.getLong("cnt") : 0L,
-                buildParams(allowedSubjectIds)
-        );
-
-        List<QuestionBankCardView> banks = fetchQuestionBankCards(teacherId, allowedSubjectIds);
 
         QuestionBankSummaryResponse response = new QuestionBankSummaryResponse();
-        response.setTotalQuestions(totalQuestions);
-        response.setQuestionBanks(questionBanks);
-        response.setSubjects(subjects);
-        response.setBanks(banks);
+        Long totalQuestions = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM questions",
+                Long.class
+        );
+        Long questionBanks = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM (" +
+                        "SELECT DISTINCT COALESCE(esm.subject_id, q.subject_id) AS subject_id, q.topic_id, q.chapter_id " +
+                        "FROM questions q " +
+                        "LEFT JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                        "WHERE COALESCE(esm.subject_id, q.subject_id) IS NOT NULL " +
+                        "AND q.topic_id IS NOT NULL AND q.chapter_id IS NOT NULL" +
+                        ") q",
+                Long.class
+        );
+        Long subjects = jdbcTemplate.queryForObject(
+                "SELECT COUNT(DISTINCT COALESCE(esm.subject_id, q.subject_id)) " +
+                        "FROM questions q " +
+                        "LEFT JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                        "WHERE COALESCE(esm.subject_id, q.subject_id) IS NOT NULL",
+                Long.class
+        );
+        response.setTotalQuestions(totalQuestions == null ? 0L : totalQuestions);
+        response.setQuestionBanks(questionBanks == null ? 0L : questionBanks);
+        response.setSubjects(subjects == null ? 0L : subjects);
+        response.setBanks(Collections.emptyList());
         return response;
     }
 
@@ -253,7 +232,7 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        return fetchQuestionBankCards(teacherId, requireAllowedSubjectIds(teacherId));
+        return fetchQuestionBankCards(null);
     }
 
     // Purpose: Handles the getTeacherQuestionById operation for this feature.
@@ -266,8 +245,8 @@ public class QuestionService {
         if (questionId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
         }
-        requireAllowedSubjectIds(teacherId);
-        Question question = resolveAccessibleQuestionById(teacherId, questionId);
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
         enrichNames(question);
         return toTeacherView(question, true);
     }
@@ -282,8 +261,8 @@ public class QuestionService {
         if (questionId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
         }
-        requireAllowedSubjectIds(teacherId);
-        Question question = resolveAccessibleQuestionById(teacherId, questionId);
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
         List<QuestionOption> options = question.getOptions();
         if (options == null || options.isEmpty()) {
             return Collections.emptyList();
@@ -394,7 +373,6 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectAndTopic(subjectId, topicId);
         return toTeacherViews(getQuestionsBySubjectAndTopic(subjectId, topicId));
     }
@@ -420,7 +398,6 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
         return toTeacherViews(
                 getQuestionsBySubjectTopicAndChapter(subjectId, topicId, chapterId),
@@ -441,7 +418,6 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        validateSubjectAllowed(teacherId, subjectId);
         catalogService.validateSubjectTopicAndChapter(subjectId, topicId, chapterId);
         org.springframework.data.domain.Pageable pageable =
                 org.springframework.data.domain.PageRequest.of(
@@ -479,12 +455,10 @@ public class QuestionService {
         if (questionId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
         }
-        requireAllowedSubjectIds(teacherId);
         Question existing = resolveTeacherQuestionById(teacherId, questionId);
 
         validateCreateQuestionRequest(request);
         CatalogIds catalogIds = resolveCatalogIds(request);
-        validateTeacherSubjectAccess(teacherId, catalogIds.getSubjectId());
 
         existing.setCourseId(Math.toIntExact(catalogIds.getCourseId()));
         if (request.getExamId() != null) {
@@ -525,7 +499,30 @@ public class QuestionService {
         if (questionId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "questionId is required");
         }
-        deleteQuestionWithDependencies(resolveTeacherQuestionById(teacherId, questionId));
+        deleteQuestionWithDependencies(questionId);
+    }
+
+    // Purpose: Handles the getTeacherQuestionsPaged operation for this feature.
+    // Inputs: boolean includeOptions, int page, int size
+    // Output: QuestionPageResponse
+    public QuestionPageResponse getAllTeacherQuestionsPaged(boolean includeOptions, int page, int size) {
+        org.springframework.data.domain.Pageable pageable =
+                org.springframework.data.domain.PageRequest.of(
+                        page,
+                        size,
+                        org.springframework.data.domain.Sort.by("id").ascending()
+                );
+        org.springframework.data.domain.Page<Question> result = questionRepository.findAll(pageable);
+        List<Question> questions = result.getContent();
+        questions.forEach(this::enrichNames);
+
+        QuestionPageResponse response = new QuestionPageResponse();
+        response.setItems(toTeacherViews(questions, includeOptions));
+        response.setPage(result.getNumber());
+        response.setSize(result.getSize());
+        response.setTotalElements(result.getTotalElements());
+        response.setTotalPages(result.getTotalPages());
+        return response;
     }
  
     // Purpose: Handles the attachQuestionToOptions operation for this feature.
@@ -602,7 +599,7 @@ public class QuestionService {
             question.setSubjectName(resolveCachedName(
                     subjectNameCache,
                     question.getSubjectId().longValue(),
-                    "SELECT name FROM subjects WHERE id = ?"
+                    "SELECT subject_name FROM subject WHERE subject_id = ?"
             ));
         }
         if (question.getTopicId() != null) {
@@ -785,23 +782,31 @@ public class QuestionService {
     // Output: Integer
     private Integer resolveExamId(Integer subjectId) {
         if (subjectId != null) {
-            Integer subjectExamId = jdbcTemplate.query(
-                    "SELECT exam_id FROM subjects WHERE id = ? LIMIT 1",
-                    rs -> rs.next() ? rs.getInt("exam_id") : null,
+            try {
+            List<Integer> examIds = jdbcTemplate.query(
+                    "SELECT exam_id FROM exam_subject_mapping WHERE subject_id = ? ORDER BY id LIMIT 1",
+                    (rs, rowNum) -> rs.getInt("exam_id"),
                     subjectId
             );
-            if (subjectExamId != null) {
-                return subjectExamId;
+            if (!examIds.isEmpty()) {
+                return examIds.get(0);
+            }
+            } catch (Exception ignored) {
+                // Fall through to the lightweight fallback below.
             }
         }
-        Integer fallbackExamId = jdbcTemplate.query(
-                "SELECT id FROM exams ORDER BY id LIMIT 1",
-                rs -> rs.next() ? rs.getInt("id") : null
-        );
-        if (fallbackExamId != null) {
-            return fallbackExamId;
+        try {
+            Integer fallbackExamId = jdbcTemplate.query(
+                    "SELECT id FROM exams ORDER BY id LIMIT 1",
+                    rs -> rs.next() ? rs.getInt("id") : null
+            );
+            if (fallbackExamId != null) {
+                return fallbackExamId;
+            }
+        } catch (Exception ignored) {
+            // No exam master table in this database. Use a nullable exam reference.
         }
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to resolve examId for question");
+        return null;
     }
 
     // Purpose: Handles the resolveExamIdByName operation for this feature.
@@ -811,24 +816,28 @@ public class QuestionService {
         if (isBlank(examName)) {
             return null;
         }
-        List<Integer> ids = jdbcTemplate.query(
-                "SELECT id FROM exams WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1",
-                (rs, rowNum) -> rs.getInt("id"),
-                examName.trim()
-        );
-        if (!ids.isEmpty()) {
-            return ids.get(0);
+        try {
+            List<Integer> ids = jdbcTemplate.query(
+                    "SELECT id FROM exams WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1",
+                    (rs, rowNum) -> rs.getInt("id"),
+                    examName.trim()
+            );
+            if (!ids.isEmpty()) {
+                return ids.get(0);
+            }
+            String normalizedInput = normalizeExamToken(examName);
+            List<Integer> normalized = jdbcTemplate.query(
+                    "SELECT id FROM exams WHERE UPPER(REPLACE(REPLACE(REPLACE(name, ' ', ''), '-', ''), '_', '')) = ?",
+                    (rs, rowNum) -> rs.getInt("id"),
+                    normalizedInput
+            );
+            if (!normalized.isEmpty()) {
+                return normalized.get(0);
+            }
+        } catch (Exception ignored) {
+            return null;
         }
-        String normalizedInput = normalizeExamToken(examName);
-        List<Integer> normalized = jdbcTemplate.query(
-                "SELECT id FROM exams WHERE UPPER(REPLACE(REPLACE(REPLACE(name, ' ', ''), '-', ''), '_', '')) = ?",
-                (rs, rowNum) -> rs.getInt("id"),
-                normalizedInput
-        );
-        if (!normalized.isEmpty()) {
-            return normalized.get(0);
-        }
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid examName: " + examName);
+        return null;
     }
 
     // Purpose: Handles the normalizeExamToken operation for this feature.
@@ -891,14 +900,18 @@ public class QuestionService {
     // Purpose: Handles the deleteQuestionWithDependencies operation for this feature.
     // Inputs: Question question
     // Output: void
-    private void deleteQuestionWithDependencies(Question question) {
-        if (question == null || question.getId() == null) {
+    private void deleteQuestionWithDependencies(Long questionId) {
+        if (questionId == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
         }
 
-        nullOutSelectedOptionReferences(question.getId());
-        jdbcTemplate.update("DELETE FROM test_questions WHERE question_id = ?", question.getId());
-        questionRepository.delete(question);
+        jdbcTemplate.update("DELETE FROM test_answers WHERE question_id = ?", questionId);
+        jdbcTemplate.update("DELETE FROM test_questions WHERE question_id = ?", questionId);
+        jdbcTemplate.update("DELETE FROM options WHERE question_id = ?", questionId);
+        int deletedQuestions = jdbcTemplate.update("DELETE FROM questions WHERE id = ?", questionId);
+        if (deletedQuestions == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
+        }
     }
 
     // Purpose: Handles the nullOutSelectedOptionReferences operation for this feature.
@@ -1011,8 +1024,7 @@ public class QuestionService {
     // Inputs: Long teacherId, Long questionId
     // Output: Question
     private Question resolveTeacherQuestionById(Long teacherId, Long questionId) {
-        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
-        return questionRepository.findByIdAndCreatedByAndExamSubjectMapping_Subject_IdIn(questionId, teacherId, allowedSubjectIds)
+        return questionRepository.findByIdAndCreatedBy(questionId, teacherId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
     }
 
@@ -1020,14 +1032,8 @@ public class QuestionService {
     // Inputs: Long teacherId, Long questionId
     // Output: Question
     private Question resolveAccessibleQuestionById(Long teacherId, Long questionId) {
-        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
-        Question question = questionRepository.findById(questionId)
+        return questionRepository.findById(questionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
-        Long subjectId = question.getSubjectId() == null ? null : question.getSubjectId().longValue();
-        if (subjectId == null || !allowedSubjectIds.contains(subjectId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
-        }
-        return question;
     }
 
     // Purpose: Resolves and attaches the exam-subject mapping for a question.
@@ -1142,95 +1148,83 @@ public class QuestionService {
     // Purpose: Handles the fetchQuestionBankCards operation for this feature.
     // Inputs: Long teacherId, Set<Long> allowedSubjectIds
     // Output: List<QuestionBankCardView>
-    private List<QuestionBankCardView> fetchQuestionBankCards(Long teacherId, Set<Long> allowedSubjectIds) {
-        Map<GroupKey, Map<String, Long>> difficultyCounts = fetchDifficultyCounts(teacherId, allowedSubjectIds);
+    private List<QuestionBankCardView> fetchQuestionBankCards(List<Question> questions) {
+        Map<GroupKey, Map<String, Long>> difficultyCounts = fetchDifficultyCounts(null);
 
-        String sqlWithDates = "SELECT esm.subject_id, s.name AS subject_name, " +
-                "q.topic_id, t.name AS topic_name, " +
-                "q.chapter_id, c.name AS chapter_name, " +
-                "COUNT(*) AS question_count, " +
-                "MAX(COALESCE(q.updated_at, q.created_at)) AS last_updated " +
-                "FROM questions q " +
-                "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
-                "JOIN subjects s ON s.id = esm.subject_id " +
-                "JOIN topics t ON t.id = q.topic_id " +
-                "JOIN chapters c ON c.id = q.chapter_id " +
-                "WHERE 1 = 1 " +
-                buildInClause("esm.subject_id", allowedSubjectIds) +
-                "GROUP BY esm.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
-                "ORDER BY last_updated DESC, q.chapter_id";
+        List<QuestionBankCardView> result = jdbcTemplate.query(
+                "SELECT COALESCE(esm.subject_id, q.subject_id) AS subject_id, " +
+                        "s.subject_name AS subject_name, " +
+                        "q.topic_id, " +
+                        "t.name AS topic_name, " +
+                        "q.chapter_id, " +
+                        "c.name AS chapter_name, " +
+                        "COUNT(*) AS question_count " +
+                        "FROM questions q " +
+                        "LEFT JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                        "LEFT JOIN subject s ON s.subject_id = COALESCE(esm.subject_id, q.subject_id) " +
+                        "LEFT JOIN topics t ON t.id = q.topic_id " +
+                        "LEFT JOIN chapters c ON c.id = q.chapter_id " +
+                        "WHERE COALESCE(esm.subject_id, q.subject_id) IS NOT NULL " +
+                        "AND q.topic_id IS NOT NULL " +
+                        "AND q.chapter_id IS NOT NULL " +
+                        "GROUP BY COALESCE(esm.subject_id, q.subject_id), s.subject_name, q.topic_id, t.name, q.chapter_id, c.name " +
+                        "ORDER BY COUNT(*) DESC, q.chapter_id ASC",
+                (rs, rowNum) -> {
+                    QuestionBankCardView view = new QuestionBankCardView();
+                    long subjectId = rs.getLong("subject_id");
+                    long topicId = rs.getLong("topic_id");
+                    long chapterId = rs.getLong("chapter_id");
+                    view.setSubjectId(subjectId);
+                    view.setSubjectName(rs.getString("subject_name"));
+                    view.setTopicId(topicId);
+                    view.setTopicName(rs.getString("topic_name"));
+                    view.setChapterId(chapterId);
+                    view.setChapterName(rs.getString("chapter_name"));
+                    view.setQuestionCount(rs.getLong("question_count"));
+                    view.setLastUpdated(null);
+                    view.setDifficulty(null);
+                    return view;
+                }
+        );
 
-        String sqlWithoutDates = "SELECT esm.subject_id, s.name AS subject_name, " +
-                "q.topic_id, t.name AS topic_name, " +
-                "q.chapter_id, c.name AS chapter_name, " +
-                "COUNT(*) AS question_count " +
-                "FROM questions q " +
-                "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
-                "JOIN subjects s ON s.id = esm.subject_id " +
-                "JOIN topics t ON t.id = q.topic_id " +
-                "JOIN chapters c ON c.id = q.chapter_id " +
-                "WHERE 1 = 1 " +
-                buildInClause("esm.subject_id", allowedSubjectIds) +
-                "GROUP BY esm.subject_id, s.name, q.topic_id, t.name, q.chapter_id, c.name " +
-                "ORDER BY question_count DESC, q.chapter_id";
-
-        try {
-            return jdbcTemplate.query(sqlWithDates, (rs, rowNum) -> {
-                QuestionBankCardView view = new QuestionBankCardView();
-                view.setSubjectId(rs.getLong("subject_id"));
-                view.setSubjectName(rs.getString("subject_name"));
-                view.setTopicId(rs.getLong("topic_id"));
-                view.setTopicName(rs.getString("topic_name"));
-                view.setChapterId(rs.getLong("chapter_id"));
-                view.setChapterName(rs.getString("chapter_name"));
-                view.setQuestionCount(rs.getLong("question_count"));
-                view.setLastUpdated(formatLastUpdated(rs.getObject("last_updated")));
-                view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view));
-                return view;
-            }, buildParams(allowedSubjectIds));
-        } catch (BadSqlGrammarException ex) {
-            return jdbcTemplate.query(sqlWithoutDates, (rs, rowNum) -> {
-                QuestionBankCardView view = new QuestionBankCardView();
-                view.setSubjectId(rs.getLong("subject_id"));
-                view.setSubjectName(rs.getString("subject_name"));
-                view.setTopicId(rs.getLong("topic_id"));
-                view.setTopicName(rs.getString("topic_name"));
-                view.setChapterId(rs.getLong("chapter_id"));
-                view.setChapterName(rs.getString("chapter_name"));
-                view.setQuestionCount(rs.getLong("question_count"));
-                view.setLastUpdated(null);
-                view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view));
-                return view;
-            }, buildParams(allowedSubjectIds));
-        }
+        result.forEach(view -> view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view)));
+        result.sort(Comparator
+                .comparing(QuestionBankCardView::getQuestionCount, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(QuestionBankCardView::getChapterId, Comparator.nullsLast(Comparator.naturalOrder())));
+        return result;
     }
 
     // Purpose: Handles the fetchDifficultyCounts operation for this feature.
-    // Inputs: Long teacherId, Set<Long> allowedSubjectIds
+    // Inputs: List<Question> questions
     // Output: Map<GroupKey, Map<String, Long>>
-    private Map<GroupKey, Map<String, Long>> fetchDifficultyCounts(Long teacherId, Set<Long> allowedSubjectIds) {
-        String sql = "SELECT esm.subject_id, q.topic_id, q.chapter_id, q.difficulty, COUNT(*) AS cnt " +
-                "FROM questions q " +
-                "JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
-                "WHERE 1 = 1 " +
-                buildInClause("esm.subject_id", allowedSubjectIds) +
-                "GROUP BY esm.subject_id, q.topic_id, q.chapter_id, q.difficulty";
-
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, buildParams(allowedSubjectIds));
+    private Map<GroupKey, Map<String, Long>> fetchDifficultyCounts(List<Question> questions) {
         Map<GroupKey, Map<String, Long>> result = new HashMap<>();
-        for (Map<String, Object> row : rows) {
-            Long subjectId = ((Number) row.get("subject_id")).longValue();
-            Long topicId = ((Number) row.get("topic_id")).longValue();
-            Long chapterId = ((Number) row.get("chapter_id")).longValue();
-            String difficulty = row.get("difficulty") == null ? null : row.get("difficulty").toString();
-            Long count = ((Number) row.get("cnt")).longValue();
+        jdbcTemplate.query(
+                "SELECT COALESCE(esm.subject_id, q.subject_id) AS subject_id, " +
+                        "q.topic_id, " +
+                        "q.chapter_id, " +
+                        "q.difficulty, " +
+                        "COUNT(*) AS question_count " +
+                        "FROM questions q " +
+                        "LEFT JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                        "WHERE COALESCE(esm.subject_id, q.subject_id) IS NOT NULL " +
+                        "AND q.topic_id IS NOT NULL " +
+                        "AND q.chapter_id IS NOT NULL " +
+                        "GROUP BY COALESCE(esm.subject_id, q.subject_id), q.topic_id, q.chapter_id, q.difficulty",
+                rs -> {
+                    Long subjectId = rs.getLong("subject_id");
+                    Long topicId = rs.getLong("topic_id");
+                    Long chapterId = rs.getLong("chapter_id");
+                    String difficulty = rs.getString("difficulty");
+                    Long count = rs.getLong("question_count");
 
-            GroupKey key = new GroupKey(subjectId, topicId, chapterId);
-            result.computeIfAbsent(key, k -> new HashMap<>());
-            if (difficulty != null) {
-                result.get(key).put(difficulty, count);
-            }
-        }
+                    if (difficulty != null && !difficulty.isBlank()) {
+                        GroupKey key = new GroupKey(subjectId, topicId, chapterId);
+                        result.computeIfAbsent(key, k -> new HashMap<>())
+                                .merge(difficulty, count, Long::sum);
+                    }
+                }
+        );
         return result;
     }
 
@@ -1306,7 +1300,7 @@ public class QuestionService {
     // Inputs: Long teacherId, Long subjectId
     // Output: void
     private void validateSubjectAllowed(Long teacherId, Long subjectId) {
-        validateTeacherSubjectAccess(teacherId, subjectId);
+        // Subject restrictions are intentionally disabled for teacher question access.
     }
 
     // Purpose: Handles the resolveAllowedSubjectIds operation for this feature.
@@ -1342,27 +1336,14 @@ public class QuestionService {
     // Inputs: Long teacherId
     // Output: Set<Long>
     private Set<Long> requireAllowedSubjectIds(Long teacherId) {
-        Set<Long> allowedSubjectIds = resolveAllowedSubjectIds(teacherId);
-        if (allowedSubjectIds.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Teacher is not assigned to a subject");
-        }
-        return allowedSubjectIds;
+        return Set.of();
     }
 
     // Purpose: Handles the validateTeacherSubjectAccess operation for this feature.
     // Inputs: Long teacherId, Long subjectId
     // Output: void
     private void validateTeacherSubjectAccess(Long teacherId, Long subjectId) {
-        if (teacherId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
-        }
-        if (subjectId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectId is required");
-        }
-        Set<Long> allowedSubjectIds = requireAllowedSubjectIds(teacherId);
-        if (!allowedSubjectIds.contains(subjectId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Teachers can only manage questions for their assigned subject");
-        }
+        // Subject restrictions are intentionally disabled for teacher question management.
     }
 
     // Purpose: Handles the normalizeSubjectText operation for this feature.

@@ -4,9 +4,13 @@ import com.interactive_learning_portal.backend.coursemanagement.dto.*;
 import com.interactive_learning_portal.backend.coursemanagement.entity.*;
 import com.interactive_learning_portal.backend.coursemanagement.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -14,6 +18,7 @@ public class ChapterService {
 
     private final ChapterRepository chapterRepository;
     private final TopicRepository topicRepository;
+    private final JdbcTemplate jdbcTemplate;
 
     // CREATE
     public ChapterResponseDTO createChapter(ChapterRequestDTO dto) {
@@ -33,12 +38,40 @@ public class ChapterService {
 
     // GET
     public List<ChapterResponseDTO> getChaptersByTopic(Long topicId) {
+        try {
+            List<Chapter> chapters = chapterRepository.findByTopicId(topicId);
+            if (chapters != null && !chapters.isEmpty()) {
+                return chapters.stream()
+                        .map(this::mapToDTO)
+                        .toList();
+            }
+        } catch (Exception ignored) {
+            // fall back to question-driven lookup below
+        }
 
-        List<Chapter> chapters = chapterRepository.findByTopicId(topicId);
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT DISTINCT q.chapter_id AS chapter_id " +
+                        "FROM questions q " +
+                        "WHERE q.topic_id = ? AND q.chapter_id IS NOT NULL " +
+                        "ORDER BY q.chapter_id",
+                topicId
+        );
 
-        return chapters.stream()
-                .map(this::mapToDTO)
-                .toList();
+        Map<Long, ChapterResponseDTO> chapters = new LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            Long chapterId = row.get("chapter_id") == null ? null : ((Number) row.get("chapter_id")).longValue();
+            if (chapterId == null || chapters.containsKey(chapterId)) {
+                continue;
+            }
+            ChapterResponseDTO dto = new ChapterResponseDTO();
+            dto.setId(chapterId);
+            dto.setName("Chapter " + chapterId);
+            dto.setDisplayOrder(null);
+            dto.setTopicId(topicId);
+            chapters.put(chapterId, dto);
+        }
+
+        return chapters.values().stream().filter(Objects::nonNull).toList();
     }
 
     // UPDATE

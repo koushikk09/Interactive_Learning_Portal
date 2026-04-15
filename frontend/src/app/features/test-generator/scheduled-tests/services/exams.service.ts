@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, shareReplay } from 'rxjs';
+import { Observable } from 'rxjs';
 import {
   SmeExamPattern,
   SmeExamSummary,
@@ -35,16 +35,14 @@ export interface StudentRecentAttemptSummary {
 })
 export class ExamsService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:8080/api/admin/sme';
-  private readonly exams$ = this.http
-    .get<SmeExamSummary[]>(`${this.baseUrl}/exams`)
-    .pipe(shareReplay(1));
-  private readonly studentTests$ = this.http
-    .get<StudentSmeTestSummary[]>(`http://localhost:8080/api/student/sme/tests`)
-    .pipe(shareReplay(1));
+  private get baseUrl() {
+    return this.isTeacherRole()
+      ? 'http://localhost:8080/api/teacher/sme'
+      : 'http://localhost:8080/api/admin/sme';
+  }
 
   getExams(): Observable<SmeExamSummary[]> {
-    return this.exams$;
+    return this.http.get<SmeExamSummary[]>(`${this.baseUrl}/exams`);
   }
 
   getExamPattern(examCode: string): Observable<SmeExamPattern> {
@@ -57,7 +55,7 @@ export class ExamsService {
   }
 
   getStudentTests(): Observable<StudentSmeTestSummary[]> {
-    return this.studentTests$;
+    return this.http.get<StudentSmeTestSummary[]>(`http://localhost:8080/api/student/sme/tests`);
   }
 
   getStudentTest(testId: number): Observable<StudentSmeTestSummary> {
@@ -103,6 +101,10 @@ export class ExamsService {
 
   getScheduledAttempts(): Observable<StudentAttemptSummary[]> {
     return this.http.get<StudentAttemptSummary[]>(`http://localhost:8080/api/student/attempts/scheduled`);
+  }
+
+  private isTeacherRole(): boolean {
+    return (sessionStorage.getItem('role') || '').toUpperCase() === 'TEACHER';
   }
 }
   

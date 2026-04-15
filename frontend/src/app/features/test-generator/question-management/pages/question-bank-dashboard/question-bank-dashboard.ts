@@ -43,8 +43,21 @@ export class QuestionBankDashboard implements OnInit {
   topics = signal<string[]>([]);
   selectedTopic = signal<string>('');
   filteredBanks = signal<QuestionBank[]>([]);
+  summaryLoaded = signal(false);
+  totalQuestionCount = signal(0);
 
   ngOnInit() {
+    this.questionService.getQuestionSummary().subscribe({
+      next: (res: any) => {
+        this.totalQuestionCount.set(Number(res?.totalQuestions ?? 0));
+        this.summaryLoaded.set(true);
+      },
+      error: (err) => {
+        console.error('Failed to load question summary:', err);
+        this.summaryLoaded.set(true);
+      }
+    });
+
     this.questionService.getQuestionBanks().subscribe({
       next: (res) => {
         const banks = (res ?? []).map((row: QuestionBankApiRow) => ({
@@ -66,6 +79,7 @@ export class QuestionBankDashboard implements OnInit {
   }
 
   questionBanks = computed<QuestionBank[]>(() => this.banks());
+  totalQuestions = computed(() => this.totalQuestionCount());
 
   filterEffect = effect(() => {
     const banks = this.questionBanks();
@@ -93,10 +107,6 @@ export class QuestionBankDashboard implements OnInit {
 
     this.filteredBanks.set(filtered);
   });
-
-  totalQuestions = computed(() =>
-    this.questionBanks().reduce((total, bank) => total + (Number(bank.questions) || 0), 0)
-  );
 
   topicsCount = computed(() => {
     const uniqueTopics = new Set(this.questionBanks().map((b: QuestionBank) => b.topicId));

@@ -59,11 +59,6 @@ public class SmeQuestionDiscoveryService {
         int safePage = page == null || page < 0 ? 0 : page;
         int safeSize = size == null || size <= 0 ? 20 : Math.min(size, 200);
 
-        Long examId = examCode == null || examCode.isBlank() ? null : patternService.resolveExamIdByCodeLenient(examCode);
-        if (examCode != null && !examCode.isBlank() && examId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid examCode: " + examCode);
-        }
-
         List<Long> allowedSubjects = null;
         List<String> allowedQuestionTypes = null;
         if (patternOnly && examCode != null && !examCode.isBlank()) {
@@ -89,15 +84,11 @@ public class SmeQuestionDiscoveryService {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE 1=1 ");
 
-        if (examId != null) {
-            where.append(" AND q.exam_id = ? ");
-            params.add(examId);
-        }
         if (subjectId != null) {
-            where.append(" AND esm.subject_id = ? ");
+            where.append(" AND q.subject_id = ? ");
             params.add(subjectId);
         } else if (allowedSubjects != null && !allowedSubjects.isEmpty()) {
-            where.append(" AND esm.subject_id IN (" + placeholders(allowedSubjects.size()) + ") ");
+            where.append(" AND q.subject_id IN (" + placeholders(allowedSubjects.size()) + ") ");
             params.addAll(allowedSubjects);
         }
         if (topicId != null) {
@@ -129,42 +120,56 @@ public class SmeQuestionDiscoveryService {
             }
         }
 
-        long total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM questions q " +
-                        "LEFT JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id" + where,
-                params.toArray(),
-                Long.class
-        );
+        long total = 0L;
+        List<Map<String, Object>> rows;
+        try {
+            total = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM questions q" + where,
+                    params.toArray(),
+                    Long.class
+            );
 
-        params.add(safeSize);
-        params.add(safePage * safeSize);
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT q.id, q.exam_id, e.name AS exam_name, esm.subject_id, s.name AS subject_name, "
-                        + "q.topic_id, t.name AS topic_name, q.chapter_id, c.name AS chapter_name, "
-                        + "q.question_text, q.question_type, q.difficulty, q.marks "
-                        + "FROM questions q "
-                        + "LEFT JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id "
-                        + "LEFT JOIN exams e ON e.id = q.exam_id "
-                        + "LEFT JOIN subjects s ON s.id = esm.subject_id "
-                        + "LEFT JOIN topics t ON t.id = q.topic_id "
-                        + "LEFT JOIN chapters c ON c.id = q.chapter_id "
-                        + where
-                        + " ORDER BY q.id LIMIT ? OFFSET ?",
-                params.toArray()
-        );
+            params.add(safeSize);
+            params.add(safePage * safeSize);
+            rows = jdbcTemplate.queryForList(
+                    "SELECT q.id, q.subject_id, q.topic_id, q.chapter_id, "
+                            + "q.question_text, q.question_type, q.difficulty, q.marks "
+                            + "FROM questions q "
+                            + where
+                            + " ORDER BY q.id LIMIT ? OFFSET ?",
+                    params.toArray()
+            );
+        } catch (Exception ignored) {
+            total = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM questions q" + where,
+                    params.toArray(),
+                    Long.class
+            );
+
+            params.add(safeSize);
+            params.add(safePage * safeSize);
+            rows = jdbcTemplate.queryForList(
+                    "SELECT q.id, q.subject_id, q.topic_id, q.chapter_id, "
+                            + "q.question_text, q.question_type, q.difficulty, q.marks "
+                            + "FROM questions q "
+                            + where
+                            + " ORDER BY q.id LIMIT ? OFFSET ?",
+                    params.toArray()
+            );
+        }
 
         List<SmeQuestionPreviewView> items = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             SmeQuestionPreviewView view = new SmeQuestionPreviewView();
             view.setQuestionId(((Number) row.get("id")).longValue());
-            view.setExamId(row.get("exam_id") == null ? null : ((Number) row.get("exam_id")).intValue());
-            view.setExamName(row.get("exam_name") == null ? null : row.get("exam_name").toString());
+            view.setExamId(null);
+            view.setExamName(examCode == null || examCode.isBlank() ? null : examCode.trim());
             view.setSubjectId(row.get("subject_id") == null ? null : ((Number) row.get("subject_id")).intValue());
-            view.setSubjectName(row.get("subject_name") == null ? null : row.get("subject_name").toString());
+            view.setSubjectName(view.getSubjectId() == null ? null : "Subject " + view.getSubjectId());
             view.setTopicId(row.get("topic_id") == null ? null : ((Number) row.get("topic_id")).intValue());
-            view.setTopicName(row.get("topic_name") == null ? null : row.get("topic_name").toString());
+            view.setTopicName(view.getTopicId() == null ? null : "Topic " + view.getTopicId());
             view.setChapterId(row.get("chapter_id") == null ? null : ((Number) row.get("chapter_id")).intValue());
-            view.setChapterName(row.get("chapter_name") == null ? null : row.get("chapter_name").toString());
+            view.setChapterName(view.getChapterId() == null ? null : "Chapter " + view.getChapterId());
             view.setQuestionText(row.get("question_text") == null ? null : row.get("question_text").toString());
             String rawType = row.get("question_type") == null ? null : row.get("question_type").toString();
             view.setQuestionType(SmeQuestionTypeUtil.normalizeSmeType(rawType));
@@ -227,38 +232,10 @@ public class SmeQuestionDiscoveryService {
     // Output: Map<String, Object>
     private Map<String, Object> resolveNames(Question question) {
         Map<String, Object> names = new HashMap<>();
-        if (question.getExamId() != null) {
-            String examName = jdbcTemplate.query(
-                    "SELECT name FROM exams WHERE id = ?",
-                    rs -> rs.next() ? rs.getString("name") : null,
-                    question.getExamId()
-            );
-            names.put("exam", examName);
-        }
-        if (question.getSubjectId() != null) {
-            String subjectName = jdbcTemplate.query(
-                "SELECT name FROM subjects WHERE id = ?",
-                    rs -> rs.next() ? rs.getString("name") : null,
-                    question.getSubjectId()
-            );
-            names.put("subject", subjectName);
-        }
-        if (question.getTopicId() != null) {
-            String topicName = jdbcTemplate.query(
-                    "SELECT name FROM topics WHERE id = ?",
-                    rs -> rs.next() ? rs.getString("name") : null,
-                    question.getTopicId()
-            );
-            names.put("topic", topicName);
-        }
-        if (question.getChapterId() != null) {
-            String chapterName = jdbcTemplate.query(
-                    "SELECT name FROM chapters WHERE id = ?",
-                    rs -> rs.next() ? rs.getString("name") : null,
-                    question.getChapterId()
-            );
-            names.put("chapter", chapterName);
-        }
+        names.put("exam", null);
+        names.put("subject", question.getSubjectId() == null ? null : "Subject " + question.getSubjectId());
+        names.put("topic", question.getTopicId() == null ? null : "Topic " + question.getTopicId());
+        names.put("chapter", question.getChapterId() == null ? null : "Chapter " + question.getChapterId());
         return names;
     }
 

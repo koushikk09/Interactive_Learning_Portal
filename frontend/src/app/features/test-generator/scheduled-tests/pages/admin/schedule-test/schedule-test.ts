@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import { ProgressTrackerComponent } from '../../../components/admin/progress-tracker/progress-tracker';
 import { ExamsService } from '../../../services/exams.service';
+import { scheduledTestsLink } from '../../../services/sme-route.helper';
 import { SmeTestsService } from '../../../services/sme-tests.service';
 import {
   SME_TIMEZONE_OPTIONS,
@@ -44,6 +45,7 @@ export class ScheduleTestPage {
   readonly progress = signal<any[]>([]);
   readonly pattern = signal<any>(null);
   readonly timezoneOptions = [...SME_TIMEZONE_OPTIONS];
+  scheduledTestsLink = scheduledTestsLink;
 
   readonly form = this.fb.nonNullable.group({
     startAt: ['', Validators.required],

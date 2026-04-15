@@ -190,6 +190,25 @@ public class SmeTestService {
         return toView(test, resolvePatternForView(test));
     }
 
+    // Purpose: Exposes test-to-view mapping for controllers that already resolved access.
+    // Inputs: SmeTest test, boolean includeQuestions
+    // Output: SmeTestView
+    public SmeTestView toTestResponse(SmeTest test, boolean includeQuestions) {
+        return toView(test, patternService.getPatternByExamCode(test.getExamCode()));
+    }
+
+    // Purpose: Exposes bulk test-to-view mapping for controllers that already resolved access.
+    // Inputs: List<SmeTest> tests, boolean includeQuestions
+    // Output: List<SmeTestView>
+    public List<SmeTestView> toTestResponses(List<SmeTest> tests, boolean includeQuestions) {
+        if (tests == null || tests.isEmpty()) {
+            return List.of();
+        }
+        return tests.stream()
+                .map(test -> toTestResponse(test, includeQuestions))
+                .collect(Collectors.toList());
+    }
+
     // Purpose: Handles the listTests operation for this feature.
     // Inputs: String status, String examCode, Integer page, Integer size
     // Output: Page<SmeTestView>
