@@ -3,12 +3,12 @@ export type UserStatus = 'ACTIVE' | 'PENDING';
 
 export interface User {
   id: string;
-  name: string;
+  fullName: string;
   email: string;
   role: UserRole;
   status: UserStatus;
-  joinedDate: string;
-  coursesCount: number;
+  joined: string;
+  courses: number;
   lastActive: string;
-  avatarColor: string;
+  avatarColor?: string;
 }
