@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+﻿import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -66,10 +66,11 @@ export class SmeTestsListPage implements OnInit {
   readonly formatDateTime = formatDateTime;
   readonly friendlyStatus = friendlyStatus;
   readonly percentage = percentage;
+  readonly bankPageSize = 12;
   readonly patternOptions: PatternOption[] = [
-    { label: 'Full Syllabus – 180 ques', totalQuestions: 180, totalMarks: 360, durationMinutes: 180 },
-    { label: 'Chapter Wise – 45 ques', totalQuestions: 45, totalMarks: 90, durationMinutes: 45 },
-    { label: 'Mock Test – 90 ques', totalQuestions: 90, totalMarks: 180, durationMinutes: 90 },
+    { label: 'Full Syllabus â€“ 180 ques', totalQuestions: 180, totalMarks: 360, durationMinutes: 180 },
+    { label: 'Chapter Wise â€“ 45 ques', totalQuestions: 45, totalMarks: 90, durationMinutes: 45 },
+    { label: 'Mock Test â€“ 90 ques', totalQuestions: 90, totalMarks: 180, durationMinutes: 90 },
   ];
 
   mainPage: MainPage = 'create-test';
@@ -102,7 +103,7 @@ export class SmeTestsListPage implements OnInit {
   progress: Array<{ subjectId: number; subjectName: string; sections: SmeTestSectionProgress[] }> = [];
   topics: LookupOption[] = [];
   chapters: LookupOption[] = [];
-  bank: SmeQuestionSearchResponse = { page: 0, size: 5, total: 0, items: [] };
+  bank: SmeQuestionSearchResponse = { page: 0, size: this.bankPageSize, total: 0, items: [] };
   previewQuestion: SmeQuestionPreviewView | null = null;
   previewCache: Record<number, SmeQuestionPreviewView> = {};
   selectedQuestionIds: number[] = [];
@@ -202,6 +203,10 @@ export class SmeTestsListPage implements OnInit {
     if (page === 'create-test') {
       this.createStep = 1;
     }
+  }
+
+  openCreatePage(): void {
+    void this.router.navigate(this.scheduledTestsLink('create'));
   }
 
   selectPattern(mode: Exclude<CreateMode, null>): void {
@@ -423,48 +428,35 @@ export class SmeTestsListPage implements OnInit {
       const response = await firstValueFrom(
         this.questionsService.searchQuestions({
           examCode,
-          subjectId: selection.subjectId,
+          subjectId: this.bankFilters.subjectId ?? selection.subjectId,
           questionType,
           topicId: this.bankFilters.topicId,
           chapterId: this.bankFilters.chapterId,
           difficulty: this.bankFilters.difficulty || null,
           patternOnly: this.bankFilters.patternOnly,
           page,
-          size: this.bank.size || 5,
+          size: this.bankPageSize,
         }),
       );
-      this.bank = response;
+      this.bank = { ...response, size: response.size || this.bankPageSize };
       this.applyLookupFallbacks(response.items ?? [], this.bankFilters.topicId);
 
       if (!response.items?.length && this.bankFilters.patternOnly) {
         const fallbackResponse = await firstValueFrom(
           this.questionsService.searchQuestions({
             examCode,
-            subjectId: selection.subjectId,
+            subjectId: this.bankFilters.subjectId ?? selection.subjectId,
             questionType,
-            topicId: null,
-            chapterId: null,
-            difficulty: null,
+            topicId: this.bankFilters.topicId,
+            chapterId: this.bankFilters.chapterId,
+            difficulty: this.bankFilters.difficulty || null,
             patternOnly: false,
             page,
-            size: this.bank.size || 5,
+            size: this.bankPageSize,
           }),
         );
-        this.bank = fallbackResponse;
+        this.bank = { ...fallbackResponse, size: fallbackResponse.size || this.bankPageSize };
         this.applyLookupFallbacks(fallbackResponse.items ?? [], this.bankFilters.topicId);
-
-        if (!fallbackResponse.items?.length) {
-          const broadResponse = await firstValueFrom(
-            this.questionsService.searchQuestions({
-              examCode,
-              page,
-              size: this.bank.size || 5,
-              patternOnly: false,
-            }),
-          );
-          this.bank = broadResponse;
-          this.applyLookupFallbacks(broadResponse.items ?? [], this.bankFilters.topicId);
-        }
       }
     } catch (error) {
       this.showToast('error', parseApiError(error));
@@ -515,8 +507,11 @@ export class SmeTestsListPage implements OnInit {
       return;
     }
     this.scheduleStep = 2;
-    if (!this.selectedScheduleTest) {
+    if (!this.selectedScheduleTest || this.selectedScheduleTest.testId !== this.selectedScheduleTestId || !this.progress.length) {
       await this.loadSelectedTest(this.selectedScheduleTestId, false);
+    }
+    if (this.qTab === 'bank') {
+      await this.loadQuestionBank(0);
     }
   }
 
@@ -527,7 +522,7 @@ export class SmeTestsListPage implements OnInit {
   forceValidate(): void {
     this.validationPassed = true;
     this.validationRows = [{ ok: true, text: 'All subjects have the required number of questions. You can now schedule this test.' }];
-    this.scheduleStep = 3;
+    this.scheduleStep = 4;
   }
 
   goSchedStep4(): void {
@@ -653,6 +648,14 @@ export class SmeTestsListPage implements OnInit {
   bankPageNumbers(): number[] {
     const totalPages = Math.max(Math.ceil(this.bank.total / Math.max(this.bank.size, 1)), 1);
     return Array.from({ length: totalPages }, (_, index) => index);
+  }
+
+  goToBankPage(page: number): void {
+    if (page < 0 || page >= this.bankPageNumbers().length || page === this.bank.page) {
+      return;
+    }
+
+    void this.loadQuestionBank(page);
   }
 
   subjectRequiredCount(subject: { sections: SmeTestSectionProgress[] }): number {
@@ -799,7 +802,7 @@ export class SmeTestsListPage implements OnInit {
         }),
       );
       this.showToast('success', `${test.testName} created.`);
-      await this.handleCreatedTest(test);
+      this.handleCreatedTest(test);
     } catch (error) {
       this.showToast('error', parseApiError(error));
     } finally {
@@ -849,7 +852,7 @@ export class SmeTestsListPage implements OnInit {
         }),
       );
       this.showToast('success', `${test.testName} created.`);
-      await this.handleCreatedTest(test);
+      this.handleCreatedTest(test);
     } catch (error) {
       this.showToast('error', parseApiError(error));
     } finally {
@@ -858,15 +861,11 @@ export class SmeTestsListPage implements OnInit {
     }
   }
 
-  private async handleCreatedTest(test: SmeTestView): Promise<void> {
+  private handleCreatedTest(test: SmeTestView): void {
     this.selectedScheduleTestId = test.testId;
-    await this.loadSelectedTest(test.testId, false);
-    await this.loadTests();
-    if (!this.selectedScheduleTest) {
-      this.selectedScheduleTest = test;
-    }
-    this.tests = [this.selectedScheduleTest, ...this.tests.filter(existing => existing.testId !== test.testId)];
-    this.syncActiveSelectionFromProgress();
+    this.selectedScheduleTest = test;
+    this.tests = [test, ...this.tests.filter(existing => existing.testId !== test.testId)];
+    void this.loadTests();
     this.mainPage = 'create-test';
     this.topbarTitle = 'Create Test';
     this.createStep = 3;
@@ -1029,11 +1028,11 @@ export class SmeTestsListPage implements OnInit {
         await this.loadTopics(this.activeSelection.subjectId);
         this.bankFilters.subjectId = this.activeSelection.subjectId;
       }
-      await this.loadQuestionBank(0);
-      this.preloadSelectedPreviews();
       if (goToSchedulePage) {
         this.mainPage = 'schedule-test';
         this.topbarTitle = 'Schedule Test';
+        await this.loadQuestionBank(0);
+        this.preloadSelectedPreviews();
       }
     } catch (error) {
       this.showToast('error', parseApiError(error));
@@ -1128,6 +1127,24 @@ export class SmeTestsListPage implements OnInit {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  displayQuestionSubject(question: SmeQuestionPreviewView): string {
+    const subjectFromLookup = question.subjectId != null ? this.subjectOptions.find(subject => subject.id === question.subjectId)?.name : null;
+    const subject = subjectFromLookup || question.subjectName || this.activeSelection?.subjectName;
+    return subject?.trim() || 'Subject';
+  }
+
+  displayQuestionTopic(question: SmeQuestionPreviewView): string {
+    const topicFromLookup = question.topicId != null ? this.topics.find(topic => topic.id === question.topicId)?.name : null;
+    const topic = topicFromLookup || question.topicName;
+    return topic?.trim() || 'Topic';
+  }
+
+  displayQuestionChapter(question: SmeQuestionPreviewView): string {
+    const chapterFromLookup = question.chapterId != null ? this.chapters.find(chapter => chapter.id === question.chapterId)?.name : null;
+    const chapter = chapterFromLookup || question.chapterName;
+    return chapter?.trim() || 'Chapter';
+  }
+
   private buildTopicOptions(items: SmeQuestionPreviewView[]): LookupOption[] {
     const map = new Map<number, LookupOption>();
     for (const item of items) {
@@ -1153,6 +1170,11 @@ export class SmeTestsListPage implements OnInit {
       map.set(chapterId, { id: chapterId, name: item.chapterName?.trim() || `Chapter ${chapterId}` });
     }
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  isScheduleComplete(): boolean {
+    const status = (this.selectedScheduleTest?.status ?? '').toUpperCase();
+    return status === 'PUBLISHED' || status === 'SCHEDULED';
   }
 
   private normalizeQuestionTypeForSearch(value: string | null | undefined): string | null {
@@ -1315,3 +1337,15 @@ export class SmeTestsListPage implements OnInit {
   }
 
 }
+
+
+
+
+
+
+
+
+
+
+
+

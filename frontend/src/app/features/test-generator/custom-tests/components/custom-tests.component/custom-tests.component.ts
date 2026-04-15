@@ -45,7 +45,12 @@ export class CustomTestsComponent implements OnInit {
 
   loadCourses(): void {
     this.courseService.getAllCourses().subscribe({
-      next: (data) => this.courses.set(data)
+      next: (data) => {
+        this.courses.set(data);
+        if (!this.form.get('examId')?.value && data.length) {
+          this.form.patchValue({ examId: data[0].id });
+        }
+      }
     });
   }
 

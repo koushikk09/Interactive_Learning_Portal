@@ -15,11 +15,11 @@ import {
 })
 export class QuestionsService {
   private readonly http = inject(HttpClient);
-  private readonly adminQuestionsUrl = 'http://localhost:8080/api/admin/questions';
+  private readonly adminQuestionsUrl = 'http://localhost:8080/api/admin/test-management/questions';
   private get baseUrl() {
     return this.isTeacherRole()
       ? 'http://localhost:8080/api/teacher/sme/questions'
-      : 'http://localhost:8080/api/admin/sme/questions';
+      : 'http://localhost:8080/api/admin/test-management/questions';
   }
 
   searchQuestions(filters: SmeQuestionSearchFilters): Observable<SmeQuestionSearchResponse> {
@@ -43,7 +43,10 @@ export class QuestionsService {
       }
     });
 
-    return this.http.get<SmeQuestionSearchResponse>(`${this.baseUrl}/search`, { params });
+    const searchUrl = this.isTeacherRole() 
+      ? `${this.baseUrl}/search`
+      : 'http://localhost:8080/api/admin/test-management/questions/search';
+    return this.http.get<SmeQuestionSearchResponse>(searchUrl, { params });
   }
 
   getQuestionPreview(questionId: number): Observable<SmeQuestionPreviewView> {
@@ -61,11 +64,17 @@ export class QuestionsService {
   }
 
   getTopicsBySubject(subjectId: number): Observable<LookupOption[]> {
-    return this.http.get<LookupOption[]>(`http://localhost:8080/api/topics/subject/${subjectId}`);
+    const url = this.isTeacherRole()
+      ? `http://localhost:8080/api/topics/subject/${subjectId}`
+      : `http://localhost:8080/api/admin/hierarchy/subjects/${subjectId}/topics`;
+    return this.http.get<LookupOption[]>(url);
   }
 
   getChaptersByTopic(topicId: number): Observable<LookupOption[]> {
-    return this.http.get<LookupOption[]>(`http://localhost:8080/api/chapters/topic/${topicId}`);
+    const url = this.isTeacherRole()
+      ? `http://localhost:8080/api/chapters/topic/${topicId}`
+      : `http://localhost:8080/api/admin/hierarchy/topics/${topicId}/chapters`;
+    return this.http.get<LookupOption[]>(url);
   }
 
   createAdminQuestion(payload: SmeCreateQuestionRequest): Observable<CreateQuestionResponse> {

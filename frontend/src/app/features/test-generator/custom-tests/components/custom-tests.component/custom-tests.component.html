@@ -39,11 +39,11 @@
         formControlName="examId"
         class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
 
-        <option value="">Select Exam</option>
+        <option [ngValue]="null">Select Exam</option>
 
         @for (course of courses(); track course.id) {
 
-          <option [value]="course.id">
+          <option [ngValue]="course.id">
             {{course.name}}
           </option>
 
@@ -65,11 +65,11 @@
         formControlName="subjectId"
         class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
 
-        <option value="">Select Subject</option>
+        <option [ngValue]="null">Select Subject</option>
 
         @for (subject of subjects(); track subject.id) {
 
-          <option [value]="subject.id">
+          <option [ngValue]="subject.id">
             {{subject.name}}
           </option>
 
@@ -91,11 +91,11 @@
         formControlName="topicId"
         class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
 
-        <option value="">Select Topic</option>
+        <option [ngValue]="null">Select Topic</option>
 
         @for (topic of topics(); track topic.id) {
 
-          <option [value]="topic.id">
+          <option [ngValue]="topic.id">
             {{topic.name}}
           </option>
 
@@ -117,11 +117,11 @@
         formControlName="chapterId"
         class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
 
-        <option value="">Select Chapter</option>
+        <option [ngValue]="null">Select Chapter</option>
 
         @for (chapter of chapters(); track chapter.id) {
 
-          <option [value]="chapter.id">
+          <option [ngValue]="chapter.id">
             {{chapter.name}}
           </option>
 

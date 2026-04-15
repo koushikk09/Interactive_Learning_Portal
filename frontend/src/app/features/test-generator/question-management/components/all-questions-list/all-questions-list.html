@@ -14,16 +14,43 @@
           </p>
         </div>
 
-        <div class="flex items-center gap-3">
-          <div class="rounded-xl border border-sky-100 bg-sky-50 px-4 py-2 text-sm font-medium text-sky-700">
-            {{ questions().length }} Questions
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="rounded-xl border border-sky-100 bg-sky-50 px-4 py-2 text-sm font-medium text-sky-700">
+              Showing {{ questions().length }} of {{ totalQuestions() }} Questions
+            </div>
+            <button
+              type="button"
+              (click)="clearFilter()"
+              class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              Reset
+            </button>
           </div>
-          <button
-            type="button"
-            (click)="clearFilter()"
-            class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-            Reset
-          </button>
+          
+          <!-- Pagination Controls -->
+          @if (totalPages() > 1) {
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="prevPage()"
+                [disabled]="currentPage() === 0"
+                class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                ← Previous
+              </button>
+              
+              <span class="text-sm text-slate-600">
+                Page {{ currentPage() + 1 }} of {{ totalPages() }}
+              </span>
+              
+              <button
+                type="button"
+                (click)="nextPage()"
+                [disabled]="currentPage() >= totalPages() - 1"
+                class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                Next →
+              </button>
+            </div>
+          }
         </div>
       </div>
     </div>

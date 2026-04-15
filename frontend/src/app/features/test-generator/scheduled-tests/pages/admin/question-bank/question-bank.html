@@ -85,18 +85,53 @@
             Loading question bank...
           </div>
 
-          <div *ngIf="!bankLoading()" class="mt-6 grid gap-4">
-            <app-question-card
-              *ngFor="let question of bank().items"
-              [question]="question"
-              [selected]="isSelected(question.questionId)"
-              [actionLabel]="isSelected(question.questionId) ? 'Already selected' : 'Add to section'"
-              [actionDisabled]="isSelected(question.questionId) || mutationBusy()"
-              (preview)="openPreviewDialog($event)"
-              (action)="addQuestion($event)"
-            />
+          <div class="flex gap-6">
+            <!-- Left side pagination controls -->
+            <div class="flex flex-col gap-3">
+              <div class="text-sm font-medium text-slate-600">
+                Showing {{ bank().items?.length || 0 }} of {{ bank().total }} questions
+              </div>
+              
+              <div class="flex flex-wrap items-center gap-2" *ngIf="bank().total > bank().size">
+                <button
+                  type="button"
+                  class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  [disabled]="bank().page === 0"
+                  (click)="loadQuestionBank(bank().page - 1)"
+                >
+                  ← Previous
+                </button>
+
+                <span class="text-sm text-slate-600 px-2">
+                  Page {{ bank().page + 1 }} of {{ bankPageNumbers().length }}
+                </span>
+                
+                <button
+                  type="button"
+                  class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  [disabled]="bank().page >= bankPageNumbers().length - 1"
+                  (click)="loadQuestionBank(bank().page + 1)"
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+
+            <!-- Questions grid -->
+            <div class="flex-1 grid gap-4">
+              <app-question-card
+                *ngFor="let question of bank().items"
+                [question]="question"
+                [selected]="isSelected(question.questionId)"
+                [actionLabel]="isSelected(question.questionId) ? 'Already selected' : 'Add to section'"
+                [actionDisabled]="isSelected(question.questionId) || mutationBusy()"
+                (preview)="openPreviewDialog($event)"
+                (action)="addQuestion($event)"
+              />
+            </div>
           </div>
 
+          <!-- Bottom pagination (keep existing) -->
           <div class="mt-6 flex flex-wrap items-center gap-2" *ngIf="bank().total > bank().size">
             <button
               type="button"

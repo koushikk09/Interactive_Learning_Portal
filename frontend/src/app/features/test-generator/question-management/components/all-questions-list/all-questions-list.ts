@@ -18,6 +18,10 @@ export class AllQuestionsList implements OnInit {
   questions = signal<QuestionResponse[]>([]);
   allQuestions = signal<QuestionResponse[]>([]);
   currentUserId = Number(sessionStorage.getItem('userId') || 0);
+  currentPage = signal(0);
+  pageSize = signal(20);
+  totalPages = signal(0);
+  totalQuestions = signal(0);
 
   subjectId?: number;
   topicId?: number;
@@ -41,13 +45,19 @@ export class AllQuestionsList implements OnInit {
       const request$ =
         this.subjectId && this.topicId && this.chapterId
           ? this.questionService.getFilteredQuestions(this.subjectId, this.topicId, this.chapterId)
-          : this.questionService.getQuestionPage(0, 1000);
+          : this.questionService.getQuestionPage(this.currentPage(), this.pageSize());
 
       request$.subscribe({
         next: (res: any) => {
           const questions = res.items ?? res.content ?? [];
           this.questions.set(questions);
           this.allQuestions.set(questions);
+          
+          // Set pagination info
+          if (res.totalElements) {
+            this.totalQuestions.set(res.totalElements);
+            this.totalPages.set(Math.ceil(res.totalElements / this.pageSize()));
+          }
         },
         error: (err) => {
           console.error('Failed to fetch questions:', err);
@@ -135,6 +145,49 @@ export class AllQuestionsList implements OnInit {
 
   getCorrectBooleanAnswer(question: QuestionResponse): string {
     return this.getOptions(question).find(opt => opt.correct)?.optionText ?? 'N/A';
+  }
+
+  nextPage(): void {
+    if (this.currentPage() < this.totalPages() - 1) {
+      this.currentPage.set(this.currentPage() + 1);
+      this.loadPage();
+    }
+  }
+
+  prevPage(): void {
+    if (this.currentPage() > 0) {
+      this.currentPage.set(this.currentPage() - 1);
+      this.loadPage();
+    }
+  }
+
+  goToPage(page: number): void {
+    if (page >= 0 && page < this.totalPages()) {
+      this.currentPage.set(page);
+      this.loadPage();
+    }
+  }
+
+  loadPage(): void {
+    const request$ =
+      this.subjectId && this.topicId && this.chapterId
+        ? this.questionService.getFilteredQuestions(this.subjectId, this.topicId, this.chapterId)
+        : this.questionService.getQuestionPage(this.currentPage(), this.pageSize());
+
+    request$.subscribe({
+      next: (res: any) => {
+        const questions = res.items ?? res.content ?? [];
+        this.questions.set(questions);
+        
+        if (res.totalElements) {
+          this.totalQuestions.set(res.totalElements);
+          this.totalPages.set(Math.ceil(res.totalElements / this.pageSize()));
+        }
+      },
+      error: (err) => {
+        console.error('Failed to fetch questions:', err);
+      }
+    });
   }
 
 }

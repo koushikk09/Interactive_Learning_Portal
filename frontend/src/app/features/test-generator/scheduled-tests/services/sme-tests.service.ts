@@ -31,12 +31,12 @@ export class SmeTestsService {
   private get baseUrl() {
     return this.isTeacherRole()
       ? 'http://localhost:8080/api/teacher/sme/tests'
-      : 'http://localhost:8080/api/admin/sme/tests';
+      : 'http://localhost:8080/api/admin/test-management/tests';
   }
   private get examPatternUrlBase() {
     return this.isTeacherRole()
       ? 'http://localhost:8080/api/teacher/sme/exams'
-      : 'http://localhost:8080/api/admin/sme/exams';
+      : 'http://localhost:8080/api/admin/test-management/patterns';
   }
 
   listTests(filters: SmeTestsListFilters = {}): Observable<UiPageResult<SmeTestView>> {
@@ -120,11 +120,11 @@ export class SmeTestsService {
   }
 
   publishTest(testId: number, payload: SmeScheduleRequest): Observable<SmeTestView> {
-    return this.http.post<SmeTestView>(`${this.baseUrl}/${testId}/publish`, payload);
+    return this.http.post<SmeTestView>(`${this.baseUrl}/${testId}/schedule`, payload);
   }
 
   updatePublishSchedule(testId: number, payload: SmeScheduleRequest): Observable<SmeTestView> {
-    return this.http.put<SmeTestView>(`${this.baseUrl}/${testId}/publish`, payload);
+    return this.http.put<SmeTestView>(`${this.baseUrl}/${testId}/schedule`, payload);
   }
 
   unpublish(testId: number, version: number): Observable<SmeTestView> {

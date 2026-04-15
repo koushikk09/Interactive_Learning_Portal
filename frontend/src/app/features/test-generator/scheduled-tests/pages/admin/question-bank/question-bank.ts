@@ -246,7 +246,6 @@ export class QuestionBankPage {
         topicId: filters.topicId,
         chapterId: filters.chapterId,
         difficulty: filters.difficulty || null,
-        patternOnly: true,
         page,
         size: this.bank().size || 12,
       })
@@ -315,7 +314,7 @@ export class QuestionBankPage {
       }
       map.set(topicId, {
         id: topicId,
-        name: item.topicName?.trim() || `Topic ${topicId}`,
+        name: item.topicName?.trim() || item.topicName || `Topic ${topicId}`,
       });
     }
 
@@ -335,7 +334,7 @@ export class QuestionBankPage {
       }
       map.set(chapterId, {
         id: chapterId,
-        name: item.chapterName?.trim() || `Chapter ${chapterId}`,
+        name: item.chapterName?.trim() || item.chapterName || `Chapter ${chapterId}`,
       });
     }
 

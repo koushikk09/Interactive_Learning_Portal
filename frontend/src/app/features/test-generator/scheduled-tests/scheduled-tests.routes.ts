@@ -32,3 +32,4 @@ export const SME_SCHEDULED_TESTS_ROUTES: Routes = [
     data: { breadcrumb: 'Preview' },
   },
 ];
+

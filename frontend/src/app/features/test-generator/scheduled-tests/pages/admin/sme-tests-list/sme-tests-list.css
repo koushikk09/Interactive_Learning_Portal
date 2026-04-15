@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :host {
   display: block;
@@ -438,7 +438,11 @@
 .badge-amber { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
 .tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; background: var(--surface-3); color: var(--text-secondary); border: 1px solid var(--border); font-weight: 500; }
 
-.bank-footer { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); }
+.bank-footer { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; color: var(--text-muted); }
+.bank-footer-left { display: flex; flex-direction: column; gap: 8px; }
+.bank-pager { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bank-pager-btn { min-width: 36px; padding: 6px 10px; }
+.bank-pager-text { font-weight: 600; color: var(--text-secondary); }
 .empty-state { text-align: center; padding: 40px; color: var(--text-muted); }
 
 .validate-row { display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px; border-radius: var(--radius-lg); margin-bottom: 10px; border: 1px solid; }
@@ -562,3 +566,5 @@
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; }
+
+
