@@ -106,6 +106,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/analytics/parent/**").hasAuthority("PARENT")
                         .requestMatchers("/api/feedback/**").authenticated()
                         .requestMatchers("/api/notes/**").authenticated()
+                        .requestMatchers("/api/admin/questions/**").authenticated()
+                        .requestMatchers("/api/teacher/sme/**").authenticated()
                         .requestMatchers("/api/student/tests/**").authenticated()
                         .requestMatchers("/api/student/attempts/**").authenticated()
                         .requestMatchers("/api/teacher/questions/**").authenticated()
