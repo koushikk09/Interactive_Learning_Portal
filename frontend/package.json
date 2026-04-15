@@ -37,6 +37,7 @@
     "@types/feather-icons": "^4.29.4",
     "chart.js": "^4.5.1",
     "feather-icons": "^4.29.2",
+    "html-to-image": "^1.11.13",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "katex": "^0.16.37",

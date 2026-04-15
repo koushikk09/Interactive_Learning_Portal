@@ -1,210 +1,152 @@
-<div class="dashboard" [class.dark]="darkMode">
+<div [class.dark]="darkMode" class="min-h-screen bg-gray-50 flex">
   <ng-container *ngIf="!isFullScreenTestPage(); else fullScreenRoute">
 
-  <!-- ── SIDEBAR ── -->
-  <aside class="sidebar">
-
-    <!-- Logo -->
-    <div class="sidebar-logo">
-      <div class="logo-icon-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
-        </svg>
-      </div>
-      <div>
-        <div class="logo-text">eGradTutor</div>
-        <div class="logo-sub">Learning Platform</div>
-      </div>
-    </div>
-
-    <!-- Admin Portal pill -->
-    <div class="admin-portal-pill">
-      <span class="portal-dot"></span>
-      Admin Portal
-    </div>
-
-    <!-- Impersonate -->
-    <div class="impersonate-btn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-      </svg>
-      Impersonate User
-      <span class="imp-chevron">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </span>
-    </div>
-
-    <div class="sidebar-label">Admin</div>
-
-    <!-- Nav -->
-    <nav class="sidebar-nav">
-
-      <!-- Dashboard -->
-      <div class="nav-item" routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
-            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-white border-r border-gray-100 flex-shrink-0 flex flex-col fixed h-screen z-20 transition-all duration-300">
+      
+      <!-- Logo -->
+      <div class="p-6 flex items-center gap-3">
+        <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-200">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
           </svg>
-        </span>
-        <span class="nav-label">Dashboard</span>
+        </div>
+        <div>
+          <div class="font-bold text-gray-900 text-lg leading-tight">eGradTutor</div>
+          <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Admin Panel</div>
+        </div>
       </div>
 
-      <!-- Users -->
-      <div class="nav-item" routerLink="/admin/users" routerLinkActive="active">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-        </span>
-        <span class="nav-label">Users</span>
+      <!-- User Role Indicator -->
+      <div class="px-6 mb-6">
+        <div class="flex items-center gap-2 px-3 py-2 bg-blue-50/50 rounded-lg text-blue-600 border border-blue-100/50">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
+          </span>
+          <span class="text-xs font-bold uppercase tracking-tight">Super Admin</span>
+        </div>
       </div>
 
-      <!-- Courses -->
-      <div class="nav-item" routerLink="/admin/courses" routerLinkActive="active">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-          </svg>
-        </span>
-        <span class="nav-label">Courses</span>
-      </div>
+      <!-- Navigation -->
+      <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
+        <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-3 mb-2 mt-4">Main Menu</div>
+        
+        @for (item of sidebarItems; track item.key) {
+          <a [routerLink]="item.route" 
+             routerLinkActive="bg-blue-600 text-white shadow-md shadow-blue-100" 
+             [routerLinkActiveOptions]="{exact: item.key === 'dashboard'}"
+             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-all group">
+            <div class="p-1.5 rounded-lg transition-colors" [routerLinkActive]="'bg-blue-500/20'" [routerLinkActiveOptions]="{exact: item.key === 'dashboard'}">
+               <!-- Dynamic Icons -->
+               <ng-container [ngSwitch]="item.key">
+                  <svg *ngSwitchCase="'dashboard'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                  <svg *ngSwitchCase="'users'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  <svg *ngSwitchCase="'courses'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                  <svg *ngSwitchCase="'feedback'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  <svg *ngSwitchCase="'revenue'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  <svg *ngSwitchCase="'tests'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l1 2h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3l1-2z"/><path d="M9 12l2 2 4-4"/></svg>
+               </ng-container>
+            </div>
+            <span class="flex-1 font-medium">{{ item.label }}</span>
+            <span *ngIf="item.badge" class="px-2 py-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full">{{ item.badge }}</span>
+          </a>
+        }
+      </nav>
 
-      <!-- Feedback -->
-      <div class="nav-item" routerLink="/admin/feedback" routerLinkActive="active">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-          </svg>
-        </span>
-        <span class="nav-label">Feedback</span>
-        <span class="nav-badge">3</span>
-      </div>
-
-      <!-- Revenue -->
-      <div class="nav-item" routerLink="/admin/revenue-analytics" routerLinkActive="active">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
-            <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-          </svg>
-        </span>
-        <span class="nav-label">Revenue</span>
-      </div>
-
-      <!-- Tests -->
-      <div class="nav-item" routerLink="/admin/test-generator/scheduled-tests" routerLinkActive="active">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
-            <path d="M9 3h6l1 2h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3l1-2z"/>
-            <path d="M9 12l2 2 4-4"/>
-          </svg>
-        </span>
-        <span class="nav-label">Tests</span>
-      </div>
-
-    </nav>
-
-  </aside>
-
-  <!-- ── MAIN ── -->
-  <main class="main">
-
-    <!-- TOPBAR -->
-    <header class="topbar">
-
-      <!-- Search box (admin has search in topbar) -->
-      <div class="search-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input type="text" placeholder="Search users, courses, reports..." />
-      </div>
-
-      <div class="topbar-right">
-
-        <!-- Dark mode toggle -->
-        <button class="icon-btn" (click)="toggleDarkMode()">
-          <svg *ngIf="!darkMode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-          </svg>
-          <svg *ngIf="darkMode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="5"/>
-            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-          </svg>
+      <!-- Sidebar Footer -->
+      <div class="p-4 border-t border-gray-100">
+        <button (click)="logout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-500 hover:bg-red-50 transition-colors font-medium">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Logout
         </button>
+      </div>
+    </aside>
 
-        <!-- Notification Bell -->
-        <div class="notif-dropdown-container" 
-             (mouseenter)="showNotifications()" 
-             (mouseleave)="hideNotifications()">
-          <button class="icon-btn notif-btn" (click)="goToNotifications()">
-            <svg viewBox="0 0 24 24" fill="none" width="17" height="17">
-              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M13.73 21a2 2 0 01-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            <span class="notif-dot" *ngIf="notificationService.unreadCount() > 0"></span>
+    <!-- CONTENT AREA -->
+    <div class="flex-1 ml-64 flex flex-col min-h-screen">
+      
+      <!-- TOPBAR -->
+      <header class="h-16 bg-white/80 backdrop-blur-md border-b border-gray-100 px-6 flex items-center justify-between sticky top-0 z-10">
+        
+        <!-- Search -->
+        <div class="flex-1 max-w-md relative group">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" 
+                 placeholder="Search anything..." 
+                 class="w-full bg-gray-50 border-none rounded-xl py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-blue-500/10 transition-all outline-none"
+          >
+        </div>
+
+        <div class="flex items-center gap-4">
+          <!-- Theme Toggle -->
+          <button (click)="toggleDarkMode()" class="p-2 text-gray-500 hover:bg-gray-100 rounded-xl transition-colors">
+            @if (!darkMode) {
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            } @else {
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            }
           </button>
 
-          <app-notification-dropdown 
-            *ngIf="notifDropdownOpen"
-            class="header-notif-dropdown">
-          </app-notification-dropdown>
-        </div>
-
-        <!-- User pill with dropdown -->
-        <div class="user-pill-wrap">
-          <div class="user-pill" (click)="toggleUserDropdown($event)">
-            <div class="user-avatar">
-              {{ (profileService.profile$ | async)?.fullName?.charAt(0)?.toUpperCase() || '?' }}
-            </div>
-            <div>
-              <span class="user-name">{{ (profileService.profile$ | async)?.fullName || 'User' }}</span>
-              <span class="user-role">{{ (profileService.profile$ | async)?.role | titlecase }}</span>
-            </div>
-            <span class="chevron" [class.open]="showUserDropdown">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </span>
+          <!-- Notifications -->
+          <div class="relative" (mouseenter)="showNotifications()" (mouseleave)="hideNotifications()">
+            <button class="p-2 text-gray-500 hover:bg-gray-100 rounded-xl transition-colors relative">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+              <span *ngIf="notificationService.unreadCount() > 0" class="absolute top-2 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+            </button>
+            
+            <app-notification-dropdown 
+              *ngIf="notifDropdownOpen"
+              class="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50">
+            </app-notification-dropdown>
           </div>
 
-          <!-- Dropdown -->
-          <div class="user-dropdown" *ngIf="showUserDropdown">
-            <div class="dropdown-item" (click)="goProfile()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-              </svg>
-              Profile
-            </div>
-            <div class="dropdown-divider"></div>
-            <div class="dropdown-item logout" (click)="logout()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                <polyline points="16 17 21 12 16 7"/>
-                <line x1="21" y1="12" x2="9" y2="12"/>
-              </svg>
-              Logout
+          <div class="h-6 w-px bg-gray-100"></div>
+
+          <!-- Profile -->
+          <div class="relative group">
+            <button (click)="toggleUserDropdown($event)" class="flex items-center gap-2 p-1 pr-3 hover:bg-gray-50 rounded-xl transition-all">
+              <div class="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-sm">
+                {{ (profileService.profile$ | async)?.fullName?.charAt(0)?.toUpperCase() || '?' }}
+              </div>
+              <div class="text-left hidden sm:block">
+                <div class="text-xs font-bold text-gray-900 leading-tight">{{ (profileService.profile$ | async)?.fullName || 'Super Admin' }}</div>
+                <div class="text-[10px] text-gray-400 font-medium">{{ (profileService.profile$ | async)?.role | titlecase }}</div>
+              </div>
+              <svg class="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" [class.rotate-180]="showUserDropdown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <!-- User Dropdown -->
+            <div *ngIf="showUserDropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50">
+              <button (click)="goProfile()" class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                My Profile
+              </button>
+              <div class="h-px bg-gray-50 my-1 mx-2"></div>
+              <button (click)="logout()" class="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-500 hover:bg-red-50 transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Sign Out
+              </button>
             </div>
           </div>
         </div>
+      </header>
 
-      </div>
-    </header>
+      <!-- VIEWPORT -->
+      <main class="flex-1 p-0 overflow-y-auto">
+        <router-outlet></router-outlet>
+      </main>
+
 
     <!-- CONTENT — child routes render here -->
     <div class="content-wrap">
       <app-breadcrumb></app-breadcrumb>
       <router-outlet></router-outlet>
+
     </div>
 
-  </main>
   </ng-container>
+  
   <ng-template #fullScreenRoute>
     <router-outlet></router-outlet>
   </ng-template>

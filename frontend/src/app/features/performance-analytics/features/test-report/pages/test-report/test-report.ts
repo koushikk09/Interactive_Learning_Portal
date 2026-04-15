@@ -42,6 +42,8 @@ export class TestReport implements OnInit {
     });
   });
 
+  private currentAttemptId: string | null = null;
+
   ngOnInit() {
     // Get attemptId from route params (path variable)
     // Get subjectId from query params (optional filter)
@@ -53,12 +55,19 @@ export class TestReport implements OnInit {
       return;
     }
 
+    this.currentAttemptId = attemptId;
+    this.loadReportData();
+  }
+
+  private loadReportData() {
+    if (!this.currentAttemptId) return;
+
     this.route.queryParams.subscribe((params: Params) => {
       const subjectId = params['subjectId'] || undefined;
       const subject = params['subject'] || 'ALL';
 
       // Load test report with attemptId and optional subjectId
-      this.store.loadTestReport(attemptId, subjectId);
+      this.store.loadTestReport(this.currentAttemptId!, subjectId);
       
       // Sync subject for UI state
       this.store.syncSubject(subject);
@@ -68,6 +77,10 @@ export class TestReport implements OnInit {
         this.store.loadSubjectAnalysis(subject);
       }
     });
+  }
+
+  reloadReport() {
+    this.loadReportData();
   }
 
 }

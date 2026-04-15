@@ -23,15 +23,14 @@ public class BookmarkController {
         return bookmarkService.addBookmark(request);
     }
 
-    @GetMapping("/{userId}")
-    public List<VideoBookmark> getUserBookmarks(@PathVariable Long userId) {
-        return bookmarkService.getUserBookmarks(userId);
+    @GetMapping("/{studentId}")
+    public List<VideoBookmark> getUserBookmarks(@PathVariable Long studentId) {
+        return bookmarkService.getUserBookmarks(studentId);
     }
 
     @DeleteMapping
-    public void removeBookmark(@RequestParam Long userId,
+    public void removeBookmark(@RequestParam Long studentId,
                                @RequestParam Long videoId) {
-
-        bookmarkService.removeBookmark(userId, videoId);
+        bookmarkService.removeBookmark(studentId, videoId);
     }
 }

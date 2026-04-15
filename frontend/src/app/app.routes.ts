@@ -217,6 +217,7 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', loadComponent: () => import('./features/dashboards/dashboard-admin/admin-dashboard.component').then(m => m.AdminDashboardComponent) },
       { path: 'profile', loadComponent: () => import('./features/dashboards/profile/profile.component').then(m => m.ProfileComponent) },
+      { path: 'users', loadChildren: () => import('./features/user-management/user-management.routes').then(m => m.USER_MANAGEMENT_ROUTES) },
       { path: 'test-generator', loadChildren: () => import('./features/test-generator/test-generator.routes').then(m => m.ADMIN_TEST_GENERATOR_ROUTES) },
       { path: 'feedback', loadChildren: () => import('./features/feedback/feedback.routes').then(m => m.feedbackRoutes) },
 
@@ -239,18 +240,28 @@ export const routes: Routes = [
       },
 
       { path: 'courses', loadChildren: () => import('./features/course-management/admin/admin.routes').then(m => m.ADMIN_ROUTES) },
+<<<<<<< HEAD
 
+=======
+      {
+        path: 'revenue-analytics',
+        loadComponent: () =>
+          import('./features/performance-analytics/features/revenue-analytics/pages/revenue-analytics/revenue-analytics')
+            .then(m => m.RevenueAnalytics)
+      },
+>>>>>>> 67e88ad946f5cd874fafcfee7c0c191faf06146f
     ]
   },
+  { path: 'dashboard-instructor', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },
+  { path: 'dashboard-admin', loadComponent: () => import('./features/dashboards/dashboard-admin/admin-dashboard.component').then(m => m.AdminDashboardComponent) },
+
 
   // ───────── GLOBAL FEATURES ─────────
   { path: 'doubts', loadChildren: () => import('./features/doubt-clarification/doubt.routes').then(m => m.DOUBT_ROUTES) },
   { path: 'live', loadChildren: () => import('./features/live_classes/live-classes.routes').then(m => m.LIVE_CLASSES_ROUTES) },
   { path: 'analytics', loadChildren: () => import('./features/performance-analytics/performance-analytics.routes').then(m => m.PERFORMANCE_ANALYTICS_ROUTES) },
-  {
-    path: 'dashboard-instructor',
-    loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent)
-  },
+
+
 
   // ───────── FALLBACK ─────────
   { path: '**', redirectTo: 'home' }

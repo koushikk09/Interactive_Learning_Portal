@@ -2,19 +2,19 @@ package com.interactive_learning_portal.backend.coursemanagement.dto;
 
 public class BookmarkRequestDTO {
 
-    private Long userId;
+    private Long studentId;
     private Long videoId;
 
-    public Long getUserId() {
-        return userId;
+    public Long getStudentId() {
+        return studentId;
     }
 
     public Long getVideoId() {
         return videoId;
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
+    public void setStudentId(Long userId) {
+        this.studentId = studentId;
     }
 
     public void setVideoId(Long videoId) {

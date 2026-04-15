@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -70,9 +71,13 @@ public class LiveClassRecordingService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public LiveClassRecording getRecordingEntity(Long recordingId) {
-        return recordingRepository.findById(recordingId)
+        LiveClassRecording recording = recordingRepository.findById(recordingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recording not found"));
+        // Touch LOB within transaction so data is fully initialized before returning.
+        recording.getData();
+        return recording;
     }
 
     private LiveClassRecordingResponse toResponse(LiveClassRecording recording) {

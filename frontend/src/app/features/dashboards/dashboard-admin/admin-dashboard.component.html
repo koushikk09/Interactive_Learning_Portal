@@ -1,220 +1,261 @@
-<div class="content">
-
-  <!-- Breadcrumb -->
-  <div class="breadcrumb">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-    </svg>
-    <span class="bc-sep">›</span>
-    <span class="bc-cur">Admin</span>
-  </div>
-
-  <!-- Welcome -->
-  <div class="welcome-row">
+<div id="admin-dashboard" class="p-6 space-y-8 bg-gray-50/50 min-h-screen">
+  <!-- Top Header with Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <h1>Platform Analytics</h1>
-      <p>Institution admin overview</p>
+      <h1 class="text-2xl font-bold text-gray-900">Admin Overview</h1>
+      <p class="text-sm text-gray-500">Welcome back, Super Admin. Here's what's happening today.</p>
     </div>
-    <div class="welcome-actions">
-      <button class="export-btn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
-          <line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/>
-        </svg>
-        Export Report
-      </button>
-      <button class="settings-btn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-        Platform Settings
+    <div class="flex items-center gap-3">
+      <button 
+        (click)="downloadDashboard()"
+        class="px-4 py-2 bg-indigo-600 border border-transparent rounded-xl text-sm font-semibold text-white hover:bg-indigo-700 transition-all shadow-sm flex items-center gap-2 group"
+      >
+        <svg class="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download Report
       </button>
     </div>
   </div>
 
-  <!-- STATS -->
-  <div class="stats-grid">
+  <!-- Header KPI Section -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+    <app-metric-card
+      title="Total Users"
+      [value]="(metrics().totalUsers | number) || ''"
+      [subtitle]="metrics().trends.users + ' vs last month'"
+      iconName="users"
+      iconColor="text-blue-500"
+    ></app-metric-card>
 
-    <!-- Total Users -->
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Total Users</div>
-        <div class="stat-value">3,212</div>
-        <div class="stat-sub">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><polyline points="18 15 12 9 6 15"/></svg>
-          +18%
-        </div>
-      </div>
-      <div class="stat-icon" style="background:#3b82f618;color:#3b82f6">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-        </svg>
-      </div>
-    </div>
+    <app-metric-card
+      title="Total Students"
+      [value]="(metrics().totalStudents | number) || ''"
+      [subtitle]="metrics().trends.students + ' vs last month'"
+      iconName="user"
+      iconColor="text-indigo-500"
+    ></app-metric-card>
 
-    <!-- Active Courses -->
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Active Courses</div>
-        <div class="stat-value">145</div>
-        <div class="stat-sub">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><polyline points="18 15 12 9 6 15"/></svg>
-          +12
-        </div>
-      </div>
-      <div class="stat-icon" style="background:#10b98118;color:#10b981">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
-          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-        </svg>
-      </div>
-    </div>
+    <app-metric-card
+      title="Total Teachers"
+      [value]="(metrics().totalTeachers | number) || ''"
+      [subtitle]="metrics().trends.teachers + ' vs last month'"
+      iconName="user-check"
+      iconColor="text-emerald-500"
+    ></app-metric-card>
 
-    <!-- Monthly Revenue -->
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Monthly Revenue</div>
-        <div class="stat-value">$32.4K</div>
-        <div class="stat-sub">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><polyline points="18 15 12 9 6 15"/></svg>
-          +22%
-        </div>
-      </div>
-      <div class="stat-icon" style="background:#8b5cf618;color:#8b5cf6">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
-          <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-        </svg>
-      </div>
-    </div>
+    <app-metric-card
+      title="Active Courses"
+      [value]="(metrics().activeCourses | number) || ''"
+      [subtitle]="metrics().trends.courses + ' vs last month'"
+      iconName="book-open"
+      iconColor="text-orange-500"
+    ></app-metric-card>
 
-    <!-- Completion Rate -->
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Completion Rate</div>
-        <div class="stat-value">73%</div>
-        <div class="stat-sub down">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><polyline points="6 9 12 15 18 9"/></svg>
-          -2%
-        </div>
-      </div>
-      <div class="stat-icon" style="background:#f59e0b18;color:#f59e0b">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
-          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
-        </svg>
-      </div>
-    </div>
-
+    <app-metric-card
+      title="Monthly Revenue"
+      [value]="formatCurrency(metrics().monthlyRevenue)"
+      [subtitle]="metrics().trends.revenue + ' vs last month'"
+      iconName="dollar-sign"
+      iconColor="text-green-500"
+    ></app-metric-card>
   </div>
 
-  <!-- CHARTS ROW -->
-  <div class="charts-row">
-
-    <!-- Revenue Line Chart -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <span class="chart-title">Revenue Overview</span>
-        <span class="chart-badge">Last 6 months</span>
-      </div>
-      <div class="line-chart-area">
-        <div class="y-axis-labels">
-          <span>$34K</span><span>$25.5K</span><span>$17K</span><span>$8.5K</span><span>$0K</span>
+  <!-- Analytics Section -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <app-analytics-chart-card title="Daily Active Users" badgeText="Real-time" badgeClasses="bg-blue-50 text-blue-600 border border-blue-100">
+      <div class="flex flex-wrap gap-2 mt-2 -mb-2">
+        <div class="flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-600 text-[10px] font-black rounded-full border border-blue-100 shadow-sm uppercase tracking-tighter">
+          <span class="w-1 h-1 rounded-full bg-blue-500"></span>
+          Avg: {{ activeUsersSummary().avg | number }}
         </div>
-        <div class="line-svg-wrap">
-          <svg viewBox="0 0 500 180" preserveAspectRatio="none" class="line-svg">
-            <defs>
-              <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.18"/>
-                <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.01"/>
-              </linearGradient>
-            </defs>
-            <line x1="0" y1="18"  x2="500" y2="18"  stroke="#e8edf5" stroke-width="0.8" vector-effect="non-scaling-stroke"/>
-            <line x1="0" y1="54"  x2="500" y2="54"  stroke="#e8edf5" stroke-width="0.8" vector-effect="non-scaling-stroke"/>
-            <line x1="0" y1="90"  x2="500" y2="90"  stroke="#e8edf5" stroke-width="0.8" vector-effect="non-scaling-stroke"/>
-            <line x1="0" y1="126" x2="500" y2="126" stroke="#e8edf5" stroke-width="0.8" vector-effect="non-scaling-stroke"/>
-            <line x1="0" y1="162" x2="500" y2="162" stroke="#e8edf5" stroke-width="0.8" vector-effect="non-scaling-stroke"/>
-            <path [attr.d]="revenueSvgArea" fill="url(#revGrad)" vector-effect="non-scaling-stroke"/>
-            <path [attr.d]="revenueSvgPath" fill="none" stroke="#8b5cf6" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-            <g *ngFor="let d of revenueData; let i = index">
-              <circle [attr.cx]="getRevenueX(i)" [attr.cy]="getRevenueY(d.value)"
-                r="4" fill="white" stroke="#8b5cf6" stroke-width="2" vector-effect="non-scaling-stroke"/>
-            </g>
-          </svg>
-          <div class="x-axis-labels">
-            <span *ngFor="let d of revenueData">{{ d.month }}</span>
-          </div>
+        <div class="flex items-center gap-2 px-3 py-1 bg-indigo-50 text-indigo-600 text-[10px] font-black rounded-full border border-indigo-100 shadow-sm uppercase tracking-tighter">
+          <span class="w-1 h-1 rounded-full bg-indigo-500"></span>
+          Peak: {{ activeUsersSummary().peak | number }}
         </div>
       </div>
-    </div>
-
-    <!-- Donut Chart -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <span class="chart-title">Course Distribution</span>
+      <div class="h-[280px] w-full mt-4 flex flex-col">
+        <div class="flex-1">
+          <app-line-chart [labels]="activeUsersLabels()" [data]="activeUsersData()" color="#3b82f6" [tension]="0.4"></app-line-chart>
+        </div>
+        <p class="text-[10px] text-center font-bold text-gray-400 uppercase tracking-widest mt-2">— Activity Days —</p>
       </div>
-      <div class="donut-body">
-        <svg class="donut-svg" [attr.viewBox]="'0 0 160 160'">
-          <g *ngFor="let seg of getDonutSegments()">
-            <path [attr.d]="seg.d" [attr.fill]="seg.color" class="donut-seg"/>
-          </g>
-        </svg>
-        <div class="donut-legend">
-          <div class="legend-item" *ngFor="let d of donut">
-            <span class="legend-dot" [style.background]="d.color"></span>
-            <span class="legend-label">{{ d.label }}</span>
-            <span class="legend-pct">{{ d.pct }}%</span>
-          </div>
+    </app-analytics-chart-card>
+
+    <app-analytics-chart-card title="Enrollment Trend" badgeText="Monthly" badgeClasses="bg-indigo-50 text-indigo-600 border border-indigo-100">
+      <div class="flex flex-wrap gap-2 mt-2 -mb-2">
+        <div class="flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-600 text-[10px] font-black rounded-full border border-emerald-100 shadow-sm uppercase tracking-tighter">
+          <span class="w-1 h-1 rounded-full bg-emerald-500"></span>
+          Total: {{ enrollmentSummary().total | number }}
+        </div>
+        <div class="flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-600 text-[10px] font-black rounded-full border border-blue-100 shadow-sm uppercase tracking-tighter">
+          <span class="w-1 h-1 rounded-full bg-blue-500"></span>
+          Growth: {{ enrollmentSummary().growth }}
         </div>
       </div>
-    </div>
-
+      <div class="h-[280px] w-full mt-4 flex flex-col">
+        <div class="flex-1">
+          <app-line-chart [labels]="enrollmentLabels()" [data]="enrollmentData()" color="#6366f1" [tension]="0.4"></app-line-chart>
+        </div>
+        <p class="text-[10px] text-center font-bold text-gray-400 uppercase tracking-widest mt-2">— Timeline (Months) —</p>
+      </div>
+    </app-analytics-chart-card>
   </div>
 
-  <!-- BOTTOM ROW -->
-  <div class="bottom-row">
-
-    <!-- User Growth Bar Chart -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <span class="chart-title">User Growth</span>
-        <span class="chart-badge">Last 6 months</span>
-      </div>
-      <div class="bar-chart-area">
-        <div class="bar-y-labels">
-          <span>3200</span><span>2400</span><span>1600</span><span>800</span><span>0</span>
+  <!-- Teacher Performance & Course Distribution Row -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Teacher Performance Table Section -->
+    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-gray-900">Teacher Performance</h2>
+          <p class="text-xs text-gray-500">Overview of educator efficiency</p>
         </div>
-        <div class="bar-cols-wrap">
-          <div class="bars-container">
-            <div class="bar-col" *ngFor="let u of userGrowth">
-              <div class="bar-fill-v" [style.height.px]="getBarHeight(u.users)"></div>
-            </div>
+        <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+          <div class="relative w-full sm:w-64">
+            <input 
+              type="text" 
+              [ngModel]="searchTerm()" 
+              (input)="onSearchChange($event)"
+              placeholder="Search teachers..."
+              class="w-full bg-gray-50 border border-gray-200 text-gray-900 text-xs rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 pl-8 outline-none transition-all"
+            >
+            <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </div>
-          <div class="bar-month-labels">
-            <span *ngFor="let u of userGrowth">{{ u.month }}</span>
+          <div class="relative w-full sm:w-40">
+            <select 
+              [ngModel]="subjectFilter()" 
+              (change)="onSubjectChange($event)"
+              class="w-full bg-gray-50 border border-gray-200 text-gray-900 text-[11px] font-bold rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 outline-none transition-all appearance-none"
+            >
+              @for (subject of subjects(); track subject) {
+                <option [value]="subject">{{ subject }}</option>
+              }
+            </select>
+            <svg class="w-3 h-3 absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-500">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50/50 border-b border-gray-100">
+            <tr>
+              <th class="px-4 py-3 font-semibold">Teacher</th>
+              <th class="px-4 py-3 font-semibold">Subject</th>
+              <th class="px-4 py-3 font-semibold text-center">Doubts</th>
+              <th class="px-4 py-3 font-semibold text-center">Topics</th>
+              <th class="px-4 py-3 font-semibold text-center">Sessions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            @for (teacher of teacherPerformance(); track teacher.name) {
+              <tr class="hover:bg-gray-50/50 transition-colors group">
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-[10px]">
+                      {{ teacher.name.charAt(0) }}
+                    </div>
+                    <div class="font-medium text-gray-900 text-xs">{{ teacher.name }}</div>
+                  </div>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="px-2 py-0.5 bg-blue-50 text-blue-700 text-[10px] font-medium rounded-full border border-blue-100">
+                    {{ teacher.subject }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-center font-semibold text-gray-700 text-xs">{{ teacher.doubtsSolved }}</td>
+                <td class="px-4 py-3 text-center font-semibold text-gray-700 text-xs">{{ teacher.topicsCovered }}</td>
+                <td class="px-4 py-3 text-center font-semibold text-gray-700 text-xs">{{ teacher.classesConducted }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Course Distribution Card beside table -->
+    <app-analytics-chart-card title="Course Distribution" badgeText="By Subject" badgeClasses="bg-indigo-50 text-indigo-600 border border-indigo-100">
+      <div class="flex flex-wrap gap-3 mt-3 -mb-1">
+        <div class="flex items-center gap-2 px-3 py-1 bg-indigo-50/50 rounded-full border border-indigo-100 shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+          <span class="text-[10px] font-black text-indigo-700 uppercase tracking-tighter">Top Course: {{ courseEnrollmentSummary().topCourse }}</span>
+        </div>
+        <div class="flex items-center gap-2 px-3 py-1 bg-slate-50 rounded-full border border-slate-200 shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          <span class="text-[10px] font-black text-slate-600 uppercase tracking-tighter">Total: {{ courseEnrollmentSummary().total | number }}</span>
+        </div>
+      </div>
+      <div class="h-[300px] w-full mt-6 flex flex-col">
+        <div class="flex-1">
+          <app-bar-chart 
+            [labels]="courseEnrollmentLabels()" 
+            [datasets]="[{ data: courseEnrollmentData(), label: 'Enrollments', backgroundColor: '#6366f1', borderRadius: 8 }]">
+          </app-bar-chart>
+        </div>
+        <p class="text-[10px] text-center font-bold text-slate-400 uppercase tracking-widest mt-4">— Academic Subjects —</p>
+      </div>
+    </app-analytics-chart-card>
+  </div>
+
+  <!-- Student Activity Section -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Inactive Students -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="p-6 border-b border-gray-100">
+        <h2 class="text-xl font-bold text-gray-900">Inactive Students</h2>
+        <p class="text-sm text-gray-500">Students inactive for more than 7 days</p>
+      </div>
+      <div class="p-0">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-500">
+            <thead class="text-xs text-gray-700 bg-gray-50/50 border-b border-gray-100">
+              <tr>
+                <th class="px-6 py-3">Student</th>
+                <th class="px-6 py-3 text-center">Course</th>
+                <th class="px-6 py-3 text-right">Last Active</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              @for (student of inactiveStudents(); track student.name) {
+                <tr class="hover:bg-red-50/30 transition-colors">
+                  <td class="px-6 py-4 font-medium text-gray-900">{{ student.name }}</td>
+                  <td class="px-6 py-4 text-center text-xs text-gray-600">{{ student.course }}</td>
+                  <td class="px-6 py-4 text-right text-xs font-semibold text-red-500">{{ student.lastActiveTime }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
 
     <!-- Recent Users -->
-    <div class="users-card">
-      <div class="section-header">
-        <span class="section-title">Recent Users</span>
-        <span class="view-all">
-          View All
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        </span>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="p-6 border-b border-gray-100">
+        <h2 class="text-xl font-bold text-gray-900">Recent Users</h2>
+        <p class="text-sm text-gray-500">Newly joined or recently active members</p>
       </div>
-      <div class="user-item" *ngFor="let u of recentUsers">
-        <div class="user-item-avatar" [style.background]="u.color">{{ u.initials }}</div>
-        <div class="user-item-info">
-          <div class="user-item-name">{{ u.name }}</div>
-          <div class="user-item-meta">{{ u.role }} | {{ u.time }}</div>
+      <div class="p-0">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-500">
+            <thead class="text-xs text-gray-700 bg-gray-50/50 border-b border-gray-100">
+              <tr>
+                <th class="px-6 py-3">User</th>
+                <th class="px-6 py-3 text-center">Course</th>
+                <th class="px-6 py-3 text-right">Joined/Active</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              @for (user of recentUsers(); track user.name) {
+                <tr class="hover:bg-blue-50/30 transition-colors">
+                  <td class="px-6 py-4 font-medium text-gray-900">{{ user.name }}</td>
+                  <td class="px-6 py-4 text-center text-xs text-gray-600">{{ user.course }}</td>
+                  <td class="px-6 py-4 text-right text-xs font-semibold text-blue-500">{{ user.joinedDate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
-        <span class="user-status" [ngClass]="u.status.toLowerCase()">{{ u.status }}</span>
       </div>
     </div>
-
   </div>
 </div>

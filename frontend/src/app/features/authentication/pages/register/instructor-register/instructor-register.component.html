@@ -86,7 +86,7 @@
               <!-- Show selected subject names -->
               <mat-select-trigger>
                 {{
-                  selectedSubjectIds?.length
+                  selectedSubjectIds.length
                     ? subjects
                         .filter(s => selectedSubjectIds.includes(s.id))
                         .map(s => s.name)

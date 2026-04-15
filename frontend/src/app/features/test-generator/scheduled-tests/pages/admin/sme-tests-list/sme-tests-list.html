@@ -167,7 +167,7 @@
             <div class="sub-section-title">Subject-wise breakdown</div>
             <div class="sub-section" *ngFor="let row of newPatternRows">
               <div class="three-col">
-                <div class="form-row" style="margin-bottom:0"><label class="form-label">Subject</label><select class="form-select" [(ngModel)]="row.subjectName" (ngModelChange)="refreshNewPatternStats()"><option *ngFor="let subject of subjectOptions" [value]="subject.name">{{ subject.name }}</option></select></div>
+                <div class="form-row" style="margin-bottom:0"><label class="form-label">Subject</label><input class="form-input" type="text" [(ngModel)]="row.subjectName" (ngModelChange)="refreshNewPatternStats()" placeholder="Enter subject name" /></div>
                 <div class="form-row" style="margin-bottom:0"><label class="form-label">No. of questions</label><input class="form-input" type="number" [(ngModel)]="row.questionCount" (ngModelChange)="refreshNewPatternStats()" /></div>
                 <div class="form-row" style="margin-bottom:0"><label class="form-label">Marks / question</label><input class="form-input" type="number" [(ngModel)]="row.marksPerQuestion" (ngModelChange)="refreshNewPatternStats()" /></div>
               </div>
@@ -337,18 +337,18 @@
               </div>
             </div>
 
-            <div *ngIf="qTab === 'manual'">
+              <div *ngIf="qTab === 'manual'">
               <div class="two-col">
                 <div>
                   <label class="form-label">Subject *</label>
-                  <select class="form-select" [(ngModel)]="manualDraft.subjectId">
+                  <select class="form-select" [(ngModel)]="manualDraft.subjectId" (ngModelChange)="onManualSubjectChange($event)">
                     <option [ngValue]="null">Select subject</option>
                     <option *ngFor="let subject of subjectOptions" [ngValue]="subject.id">{{ subject.name }}</option>
                   </select>
                 </div>
                 <div>
                   <label class="form-label">Topic *</label>
-                  <select class="form-select" [(ngModel)]="manualDraft.topicId">
+                  <select class="form-select" [(ngModel)]="manualDraft.topicId" (ngModelChange)="onManualTopicChange($event)">
                     <option [ngValue]="null">Select topic</option>
                     <option *ngFor="let topic of topics" [ngValue]="topic.id">{{ topic.name }}</option>
                   </select>

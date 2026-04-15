@@ -5,7 +5,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExamsService } from '../../../services/exams.service';
-import { SmeCatalogService } from '../../../services/sme-catalog.service';
 import { QuestionsService } from '../../../services/questions.service';
 import { SmeTestsService } from '../../../services/sme-tests.service';
 import { scheduledTestsLink } from '../../../services/sme-route.helper';
@@ -60,7 +59,6 @@ export class SmeTestsListPage implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly examsService = inject(ExamsService);
-  private readonly catalogService = inject(SmeCatalogService);
   private readonly questionsService = inject(QuestionsService);
   private readonly testsService = inject(SmeTestsService);
 
@@ -97,14 +95,7 @@ export class SmeTestsListPage implements OnInit {
   exams: SmeExamSummary[] = [];
   tests: SmeTestView[] = [];
   pattern: SmeExamPattern | null = null;
-  readonly defaultSubjectOptions: LookupOption[] = [
-    { id: 1, name: 'Physics' },
-    { id: 2, name: 'Chemistry' },
-    { id: 3, name: 'Mathematics' },
-    { id: 4, name: 'Biology' },
-  ];
-  catalogSubjectOptions: LookupOption[] = [];
-  subjectOptions: LookupOption[] = [...this.defaultSubjectOptions];
+  subjectOptions: LookupOption[] = [];
   selectedScheduleTestId: number | null = null;
   selectedScheduleTest: SmeTestView | null = null;
   activeSelection: { subjectId: number; subjectName: string; sectionName: string | null; questionType: string } | null = null;
@@ -168,8 +159,7 @@ export class SmeTestsListPage implements OnInit {
   };
 
   newPatternRows: SubjectRow[] = [
-    { subjectName: 'Physics', questionCount: 60, marksPerQuestion: 4 },
-    { subjectName: 'Chemistry', questionCount: 60, marksPerQuestion: 4 },
+    { subjectName: '', questionCount: 60, marksPerQuestion: 4 },
   ];
 
   qTab: AddMode = 'bank';
@@ -177,7 +167,7 @@ export class SmeTestsListPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.applyRouteMode();
-    await Promise.all([this.loadExams(), this.loadTests(), this.loadCatalogSubjects()]);
+    await Promise.all([this.loadExams(), this.loadTests()]);
     if (this.createMode === 'existing') {
       await this.loadPatternPreview(this.createExisting.examCode);
     }
@@ -426,6 +416,7 @@ export class SmeTestsListPage implements OnInit {
       return;
     }
     const examCode = this.bankFilters.examCode || test.examCode;
+    const questionType = this.normalizeQuestionTypeForSearch(this.bankFilters.questionType || selection.questionType);
 
     this.questionBankBusy = true;
     try {
@@ -433,7 +424,7 @@ export class SmeTestsListPage implements OnInit {
         this.questionsService.searchQuestions({
           examCode,
           subjectId: selection.subjectId,
-          questionType: this.bankFilters.questionType || selection.questionType,
+          questionType,
           topicId: this.bankFilters.topicId,
           chapterId: this.bankFilters.chapterId,
           difficulty: this.bankFilters.difficulty || null,
@@ -450,10 +441,10 @@ export class SmeTestsListPage implements OnInit {
           this.questionsService.searchQuestions({
             examCode,
             subjectId: selection.subjectId,
-            questionType: this.bankFilters.questionType || selection.questionType,
-            topicId: this.bankFilters.topicId,
-            chapterId: this.bankFilters.chapterId,
-            difficulty: this.bankFilters.difficulty || null,
+            questionType,
+            topicId: null,
+            chapterId: null,
+            difficulty: null,
             patternOnly: false,
             page,
             size: this.bank.size || 5,
@@ -461,6 +452,19 @@ export class SmeTestsListPage implements OnInit {
         );
         this.bank = fallbackResponse;
         this.applyLookupFallbacks(fallbackResponse.items ?? [], this.bankFilters.topicId);
+
+        if (!fallbackResponse.items?.length) {
+          const broadResponse = await firstValueFrom(
+            this.questionsService.searchQuestions({
+              examCode,
+              page,
+              size: this.bank.size || 5,
+              patternOnly: false,
+            }),
+          );
+          this.bank = broadResponse;
+          this.applyLookupFallbacks(broadResponse.items ?? [], this.bankFilters.topicId);
+        }
       }
     } catch (error) {
       this.showToast('error', parseApiError(error));
@@ -665,7 +669,7 @@ export class SmeTestsListPage implements OnInit {
   }
 
   async addSubjectRow(): Promise<void> {
-    this.newPatternRows.push({ subjectName: 'Mathematics', questionCount: 60, marksPerQuestion: 4 });
+    this.newPatternRows.push({ subjectName: '', questionCount: 60, marksPerQuestion: 4 });
     this.selectedPatternStats = this.calcNewPatternStats();
   }
 
@@ -810,6 +814,10 @@ export class SmeTestsListPage implements OnInit {
       this.showToast('warn', 'Pick an exam and enter a test name first.');
       return;
     }
+    if (this.newPatternRows.some(row => !row.subjectName.trim())) {
+      this.showToast('warn', 'Enter a subject name for each pattern row.');
+      return;
+    }
 
     const patternPayload: SmeExamPatternUpsertRequest = {
       examName: this.exams.find(exam => exam.examCode === this.createNew.examCode)?.examName || this.createNew.examCode,
@@ -817,10 +825,10 @@ export class SmeTestsListPage implements OnInit {
       durationMinutes: this.createNew.durationMinutes,
       subjects: this.newPatternRows.map((row, index) => ({
         subjectId: index + 1,
-        subjectName: row.subjectName,
+        subjectName: row.subjectName.trim(),
         sections: [
           {
-            sectionName: row.subjectName,
+            sectionName: row.subjectName.trim(),
             questionType: 'MCQ',
             questionCount: row.questionCount,
             marksPerQuestion: row.marksPerQuestion,
@@ -852,16 +860,17 @@ export class SmeTestsListPage implements OnInit {
 
   private async handleCreatedTest(test: SmeTestView): Promise<void> {
     this.selectedScheduleTestId = test.testId;
-    this.selectedScheduleTest = test;
-    this.tests = [test, ...this.tests.filter(existing => existing.testId !== test.testId)];
-    this.progress = this.resolveProgressSubjects(test.subjects ?? [], this.pattern);
+    await this.loadSelectedTest(test.testId, false);
+    await this.loadTests();
+    if (!this.selectedScheduleTest) {
+      this.selectedScheduleTest = test;
+    }
+    this.tests = [this.selectedScheduleTest, ...this.tests.filter(existing => existing.testId !== test.testId)];
     this.syncActiveSelectionFromProgress();
     this.mainPage = 'create-test';
     this.topbarTitle = 'Create Test';
     this.createStep = 3;
     this.scheduleStep = 1;
-    void this.loadSelectedTest(test.testId, false);
-    void this.loadTests();
   }
 
   private handleUpdatedTest(updated: SmeTestView, successMessage: string): void {
@@ -922,6 +931,9 @@ export class SmeTestsListPage implements OnInit {
     try {
       const result = await firstValueFrom(this.testsService.listTests({ page: 0, size: 100 }));
       this.tests = result.items ?? [];
+      if (this.selectedScheduleTest && !this.tests.some(test => test.testId === this.selectedScheduleTest?.testId)) {
+        this.tests = [this.selectedScheduleTest, ...this.tests];
+      }
       if (!this.selectedScheduleTestId && this.tests.length) {
         this.selectedScheduleTestId = this.tests[0].testId;
       }
@@ -944,19 +956,6 @@ export class SmeTestsListPage implements OnInit {
 
     if (this.exams.length) {
       await this.selectExam(this.exams[0].examCode);
-    }
-  }
-
-  async loadCatalogSubjects(): Promise<void> {
-    try {
-      const subjects = await firstValueFrom(this.catalogService.getSubjects());
-      this.catalogSubjectOptions = this.normalizeLookupOptions(subjects, 'Subject');
-    } catch {
-      this.catalogSubjectOptions = [];
-    }
-    this.refreshSubjectOptions();
-    if (this.manualDraft.subjectId == null && this.subjectOptions.length) {
-      this.manualDraft.subjectId = this.subjectOptions[0].id;
     }
   }
 
@@ -1022,6 +1021,8 @@ export class SmeTestsListPage implements OnInit {
       const progressSubjects = progress.subjects?.length ? progress.subjects : test.subjects;
       this.progress = this.resolveProgressSubjects(progressSubjects ?? [], pattern);
       this.bankFilters.examCode = test.examCode;
+      this.bankFilters.topicId = null;
+      this.bankFilters.chapterId = null;
       this.scheduleDraft.durationMinutes = test.durationMinutes;
       this.syncActiveSelectionFromProgress();
       if (this.activeSelection?.subjectId) {
@@ -1046,6 +1047,8 @@ export class SmeTestsListPage implements OnInit {
     const section = subject?.sections?.[0];
     if (!subject || !section) {
       this.activeSelection = null;
+      this.manualDraft.topicId = null;
+      this.manualDraft.chapterId = null;
       this.refreshSubjectOptions();
       return;
     }
@@ -1057,6 +1060,8 @@ export class SmeTestsListPage implements OnInit {
       questionType: section.questionType,
     };
     this.manualDraft.subjectId = subject.subjectId;
+    this.manualDraft.topicId = null;
+    this.manualDraft.chapterId = null;
     this.refreshSubjectOptions();
   }
 
@@ -1074,42 +1079,25 @@ export class SmeTestsListPage implements OnInit {
       questionType: section.questionType,
     };
     this.manualDraft.subjectId = subject.subjectId;
+    this.manualDraft.topicId = null;
+    this.manualDraft.chapterId = null;
   }
 
   private async loadTopics(subjectId: number): Promise<void> {
-    const subjectName = this.subjectNameFor(subjectId);
-    if (!subjectName) {
-      this.topics = [];
-      return;
-    }
-
     try {
-      const topics = await firstValueFrom(this.catalogService.getTopics(subjectName));
+      const topics = await firstValueFrom(this.questionsService.getTopicsBySubject(subjectId));
       this.topics = this.normalizeLookupOptions(topics, 'Topic');
-      if (!this.topics.length) {
-        this.applyLookupFallbacks(this.bank.items ?? [], this.bankFilters.topicId);
-      }
     } catch {
-      this.applyLookupFallbacks(this.bank.items ?? [], this.bankFilters.topicId);
+      this.topics = [];
     }
   }
 
   private async loadChapters(topicId: number): Promise<void> {
-    const subjectName = this.activeSelection?.subjectName ?? this.subjectNameFor(this.bankFilters.subjectId);
-    const topicName = this.topicNameFor(topicId);
-    if (!subjectName || !topicName) {
-      this.chapters = [];
-      return;
-    }
-
     try {
-      const chapters = await firstValueFrom(this.catalogService.getChapters(subjectName, topicName));
+      const chapters = await firstValueFrom(this.questionsService.getChaptersByTopic(topicId));
       this.chapters = this.normalizeLookupOptions(chapters, 'Chapter');
-      if (!this.chapters.length) {
-        this.applyLookupFallbacks(this.bank.items ?? [], topicId);
-      }
     } catch {
-      this.applyLookupFallbacks(this.bank.items ?? [], topicId);
+      this.chapters = [];
     }
   }
 
@@ -1124,47 +1112,13 @@ export class SmeTestsListPage implements OnInit {
 
   private refreshSubjectOptions(): void {
     const merged = new Map<number, LookupOption>();
-    for (const option of this.catalogSubjectOptions) {
-      merged.set(option.id, option);
-    }
     for (const subject of this.progress) {
-      if (!merged.has(subject.subjectId)) {
-        merged.set(subject.subjectId, { id: subject.subjectId, name: subject.subjectName });
-      }
-    }
-    if (!merged.size) {
-      for (const option of this.defaultSubjectOptions) {
-        merged.set(option.id, option);
+      if (!merged.has(subject.subjectId) && subject.subjectName?.trim()) {
+        merged.set(subject.subjectId, { id: subject.subjectId, name: subject.subjectName.trim() });
       }
     }
 
     this.subjectOptions = Array.from(merged.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }
-
-  private subjectNameFor(subjectId: number | null | undefined): string | null {
-    if (subjectId == null) {
-      return null;
-    }
-
-    const fromProgress = this.progress.find(item => item.subjectId === subjectId)?.subjectName;
-    if (fromProgress) {
-      return fromProgress;
-    }
-
-    const fromCatalog = this.catalogSubjectOptions.find(option => option.id === subjectId)?.name;
-    if (fromCatalog) {
-      return fromCatalog;
-    }
-
-    return this.subjectOptions.find(option => option.id === subjectId)?.name ?? null;
-  }
-
-  private topicNameFor(topicId: number | null | undefined): string | null {
-    if (topicId == null) {
-      return null;
-    }
-
-    return this.topics.find(option => option.id === topicId)?.name ?? null;
   }
 
   private normalizeLookupOptions(options: LookupOption[], prefix: 'Subject' | 'Topic' | 'Chapter'): LookupOption[] {
@@ -1199,6 +1153,29 @@ export class SmeTestsListPage implements OnInit {
       map.set(chapterId, { id: chapterId, name: item.chapterName?.trim() || `Chapter ${chapterId}` });
     }
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private normalizeQuestionTypeForSearch(value: string | null | undefined): string | null {
+    if (!value) {
+      return null;
+    }
+
+    const normalized = value.trim().toUpperCase();
+    if (!normalized) {
+      return null;
+    }
+
+    if (normalized.includes('MULTI') || normalized === 'MSQ') {
+      return 'MSQ';
+    }
+    if (normalized.includes('NUMERICAL') || normalized === 'NAT') {
+      return 'NUMERICAL';
+    }
+    if (normalized.includes('MCQ') || normalized.includes('ASSERTION') || normalized === 'BOOLEAN') {
+      return 'MCQ';
+    }
+
+    return normalized;
   }
 
   private resolveProgressSubjects(
@@ -1308,6 +1285,33 @@ export class SmeTestsListPage implements OnInit {
     this.topics = [];
     this.chapters = [];
     await this.loadQuestionBank(0);
+  }
+
+  async onManualSubjectChange(value: string | number | null): Promise<void> {
+    this.manualDraft.subjectId = value ? Number(value) : null;
+    this.manualDraft.topicId = null;
+    this.manualDraft.chapterId = null;
+    this.topics = [];
+    this.chapters = [];
+
+    if (this.manualDraft.subjectId == null) {
+      return;
+    }
+
+    this.syncActiveSelection(this.manualDraft.subjectId);
+    await this.loadTopics(this.manualDraft.subjectId);
+  }
+
+  async onManualTopicChange(value: string | number | null): Promise<void> {
+    this.manualDraft.topicId = value ? Number(value) : null;
+    this.manualDraft.chapterId = null;
+    this.chapters = [];
+
+    if (this.manualDraft.topicId == null) {
+      return;
+    }
+
+    await this.loadChapters(this.manualDraft.topicId);
   }
 
 }

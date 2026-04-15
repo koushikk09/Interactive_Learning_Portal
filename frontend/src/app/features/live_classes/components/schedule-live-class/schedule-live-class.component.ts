@@ -16,8 +16,9 @@ import { SessionService } from '../../services/session.service';
 })
 export class ScheduleLiveClassComponent implements OnInit {
   editingId: number | null = null;
-  courseId: number | null = null;
-  subjectId: number | null = null;
+  courseName = '';
+  availableCourses: Array<{ id: number; title: string }> = [];
+  loadingCourses = false;
   title = '';
   subTopic = '';
   durationMinutes = 60;
@@ -26,8 +27,7 @@ export class ScheduleLiveClassComponent implements OnInit {
   allowRecording = false;
   teacherId = 0;
   error = '';
-  courseIdLocked = false;
-  subjectIdLocked = false;
+  courseNameLocked = false;
 
   constructor(
     private readonly api: ApiService,
@@ -50,32 +50,27 @@ export class ScheduleLiveClassComponent implements OnInit {
       }
     }
 
+    await this.loadTeacherCourses();
+
     const idParam = Number(this.route.snapshot.paramMap.get('id') || 0);
     if (idParam > 0) {
       this.editingId = idParam;
       const existing = await firstValueFrom(this.api.getClassById(idParam));
       this.applyExistingClass(existing);
     } else {
-      const prefilledCourseId = this.normalizeRequiredId(this.route.snapshot.queryParamMap.get('courseId'));
-      const prefilledSubjectId = this.normalizeRequiredId(this.route.snapshot.queryParamMap.get('subjectId'));
-      if (prefilledCourseId !== null) {
-        this.courseId = prefilledCourseId;
-        this.courseIdLocked = true;
-      }
-      if (prefilledSubjectId !== null) {
-        this.subjectId = prefilledSubjectId;
-        this.subjectIdLocked = true;
+      const prefilledCourseName = (this.route.snapshot.queryParamMap.get('courseName') || '').trim();
+      if (prefilledCourseName) {
+        this.courseName = prefilledCourseName;
+        this.courseNameLocked = true;
       }
     }
   }
 
   submit(): void {
     this.error = '';
-    const courseId = this.normalizeRequiredId(this.courseId);
-    const subjectId = this.normalizeRequiredId(this.subjectId);
-
-    if (courseId === null || subjectId === null) {
-      this.error = 'Please enter Course ID and Subject ID.';
+    const courseName = this.courseName.trim();
+    if (!courseName) {
+      this.error = 'Please enter Course Name.';
       return;
     }
 
@@ -87,8 +82,7 @@ export class ScheduleLiveClassComponent implements OnInit {
     const scheduledTime = `${this.date}T${this.time}:00`;
 
     const payload: Partial<LiveClass> = {
-      courseId,
-      subjectId,
+      courseName,
       teacherId: this.teacherId,
       title: this.buildTitle(this.title, this.subTopic),
       durationMinutes: Number(this.durationMinutes),
@@ -115,10 +109,22 @@ export class ScheduleLiveClassComponent implements OnInit {
     this.router.navigate(['/instructor/live-sessions']);
   }
 
+  private async loadTeacherCourses(): Promise<void> {
+    if (!this.teacherId || this.teacherId <= 0) return;
+    this.loadingCourses = true;
+    try {
+      const courses = await firstValueFrom(this.api.getTeacherCourses(this.teacherId));
+      this.availableCourses = (courses ?? []).filter(course => !!course?.title?.trim());
+    } catch {
+      this.availableCourses = [];
+    } finally {
+      this.loadingCourses = false;
+    }
+  }
+
   private applyExistingClass(existing: LiveClass): void {
     const { mainTitle, subTopic } = this.splitTitle(existing.title || '');
-    this.courseId = existing.courseId ?? null;
-    this.subjectId = existing.subjectId ?? null;
+    this.courseName = (existing.courseName || '').trim();
     this.title = mainTitle;
     this.subTopic = subTopic;
     this.durationMinutes = existing.durationMinutes || 60;
@@ -162,14 +168,6 @@ export class ScheduleLiveClassComponent implements OnInit {
       mainTitle: parts[0].trim(),
       subTopic: parts.slice(1).join(' - ').trim(),
     };
-  }
-
-  private normalizeRequiredId(value: number | string | null | undefined): number | null {
-    if (value === null || value === undefined || value === '') {
-      return null;
-    }
-    const parsed = typeof value === 'number' ? value : Number(value);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   }
 
   private extractErrorMessage(err: any, fallback: string): string {
