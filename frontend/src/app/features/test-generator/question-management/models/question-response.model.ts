@@ -6,6 +6,7 @@ export interface QuestionResponse {
   createdBy?: number;
   questionText: string;
   courseName: string;
+  examName?:string;
   subjectName: string;
   chapterName: string;
   topicName: string;

@@ -90,6 +90,20 @@ export class CreateInstructorTestPage {
     this.questionType.set(value);
   }
 
+  clearFilters(): void {
+    this.questionType.set('ALL');
+    this.topicId.set(null);
+    this.chapterId.set(null);
+    this.search.set('');
+
+    const subjectId = this.selectedSubject();
+    if (subjectId != null) {
+      this.loadTopics(subjectId);
+    }
+
+    this.loadQuestions();
+  }
+
   setTopicId(value: string | null): void {
     const topicId = value ? Number(value) : null;
     this.topicId.set(topicId);
@@ -162,8 +176,14 @@ export class CreateInstructorTestPage {
   }
 
   loadChapters(topicId: number): void {
+    const subjectId = this.selectedSubject();
+    if (!subjectId) {
+      this.chapters.set([]);
+      return;
+    }
+
     this.testsService
-      .listChapters(topicId)
+      .listChapters(subjectId, topicId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: chapters => this.chapters.set(chapters),

@@ -156,13 +156,22 @@
                 />
               </label>
 
-              <button
-                type="button"
-                class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                (click)="loadQuestions()"
-              >
-                Refresh questions
-              </button>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                  (click)="loadQuestions()"
+                >
+                  Refresh questions
+                </button>
+                <button
+                  type="button"
+                  class="w-full rounded-2xl border border-slate-200 bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+                  (click)="clearFilters()"
+                >
+                  Clear filters
+                </button>
+              </div>
             </div>
           </section>
 

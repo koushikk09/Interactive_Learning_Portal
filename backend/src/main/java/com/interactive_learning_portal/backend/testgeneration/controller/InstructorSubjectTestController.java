@@ -62,9 +62,10 @@ public class InstructorSubjectTestController {
 
     @GetMapping("/catalog/chapters")
     public List<LookupOption> listChapters(HttpServletRequest request,
+                                           @RequestParam Long subjectId,
                                            @RequestParam Long topicId) {
         User instructor = auth.requireInstructor(request);
-        return service.listAvailableChapters(instructor.getId(), topicId);
+        return service.listAvailableChapters(instructor.getId(), subjectId, topicId);
     }
 
     @GetMapping("/catalog/questions")

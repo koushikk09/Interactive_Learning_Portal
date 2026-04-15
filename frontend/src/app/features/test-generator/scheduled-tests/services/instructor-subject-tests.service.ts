@@ -86,9 +86,9 @@ export class InstructorSubjectTestsService {
     });
   }
 
-  listChapters(topicId: number): Observable<InstructorLookupOption[]> {
+  listChapters(subjectId: number, topicId: number): Observable<InstructorLookupOption[]> {
     return this.http.get<InstructorLookupOption[]>(`${this.baseUrl}/catalog/chapters`, {
-      params: { topicId },
+      params: { subjectId, topicId },
     });
   }
 }

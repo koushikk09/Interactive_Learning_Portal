@@ -124,14 +124,16 @@ public class SubjectTestService {
         if (topicId == null) {
             return true;
         }
-        return topicId.equals(question.getTopicId());
+        Integer questionTopicId = question.getTopicId();
+        return questionTopicId != null && topicId.equals(questionTopicId.longValue());
     }
 
     private boolean matchesChapter(Question question, Long chapterId) {
         if (chapterId == null) {
             return true;
         }
-        return chapterId.equals(question.getChapterId());
+        Integer questionChapterId = question.getChapterId();
+        return questionChapterId != null && chapterId.equals(questionChapterId.longValue());
     }
 
     public List<LookupOption> listAvailableTopics(Long instructorId, Long subjectId) {
@@ -141,8 +143,16 @@ public class SubjectTestService {
                 .collect(Collectors.toList());
     }
 
-    public List<LookupOption> listAvailableChapters(Long instructorId, Long topicId) {
-        List<Chapter> chapters = catalogService.getChaptersByTopic(null, topicId);
+    public List<LookupOption> listAvailableChapters(Long instructorId, Long subjectId, Long topicId) {
+        if (subjectId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "subjectId is required");
+        }
+        Set<Long> assignedSubjectIds = resolveAssignedSubjectIds(instructorId);
+        if (!assignedSubjectIds.contains(subjectId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "subjectId is not assigned to this instructor");
+        }
+
+        List<Chapter> chapters = catalogService.getChaptersByTopic(subjectId, topicId);
         return chapters.stream()
                 .map(chapter -> new LookupOption(chapter.getId(), chapter.getName()))
                 .collect(Collectors.toList());

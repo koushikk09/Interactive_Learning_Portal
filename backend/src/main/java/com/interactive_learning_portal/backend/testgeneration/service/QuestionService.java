@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,6 +45,7 @@ import com.interactive_learning_portal.backend.testgeneration.entity.Question;
 import com.interactive_learning_portal.backend.testgeneration.entity.QuestionOption;
 import com.interactive_learning_portal.backend.testgeneration.enums.ContentFormat;
 import com.interactive_learning_portal.backend.authnotes.repository.TeacherRepository;
+import com.interactive_learning_portal.backend.authnotes.entity.Teacher;
 import com.interactive_learning_portal.backend.coursemanagement.entity.ExamSubjects;
 import com.interactive_learning_portal.backend.coursemanagement.entity.Subject;
 import com.interactive_learning_portal.backend.coursemanagement.repository.ExamSubjectRepository;
@@ -232,7 +234,21 @@ public class QuestionService {
         if (teacherId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teacherId is required");
         }
-        return fetchQuestionBankCards(null);
+        
+        // Fetch teacher's assigned subjects
+        Teacher teacher = teacherRepository.findByUserIdWithSubjects(teacherId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Teacher profile not found"));
+        
+        if (teacher.getSubjects() == null || teacher.getSubjects().isEmpty()) {
+            return Collections.emptyList();
+        }
+        
+        Set<Long> assignedSubjectIds = teacher.getSubjects().stream()
+                .map(Subject::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        
+        return fetchQuestionBankCardsForTeacher(assignedSubjectIds);
     }
 
     // Purpose: Handles the getTeacherQuestionById operation for this feature.
@@ -1169,6 +1185,62 @@ public class QuestionService {
                         "AND q.chapter_id IS NOT NULL " +
                         "GROUP BY COALESCE(esm.subject_id, q.subject_id), s.subject_name, q.topic_id, t.name, q.chapter_id, c.name " +
                         "ORDER BY COUNT(*) DESC, q.chapter_id ASC",
+                (rs, rowNum) -> {
+                    QuestionBankCardView view = new QuestionBankCardView();
+                    long subjectId = rs.getLong("subject_id");
+                    long topicId = rs.getLong("topic_id");
+                    long chapterId = rs.getLong("chapter_id");
+                    view.setSubjectId(subjectId);
+                    view.setSubjectName(rs.getString("subject_name"));
+                    view.setTopicId(topicId);
+                    view.setTopicName(rs.getString("topic_name"));
+                    view.setChapterId(chapterId);
+                    view.setChapterName(rs.getString("chapter_name"));
+                    view.setQuestionCount(rs.getLong("question_count"));
+                    view.setLastUpdated(null);
+                    view.setDifficulty(null);
+                    return view;
+                }
+        );
+
+        result.forEach(view -> view.setDifficulty(resolveDominantDifficulty(difficultyCounts, view)));
+        result.sort(Comparator
+                .comparing(QuestionBankCardView::getQuestionCount, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(QuestionBankCardView::getChapterId, Comparator.nullsLast(Comparator.naturalOrder())));
+        return result;
+    }
+
+    // Purpose: Handles the fetchQuestionBankCardsForTeacher operation for this feature.
+    // Inputs: Set<Long> assignedSubjectIds
+    // Output: List<QuestionBankCardView>
+    private List<QuestionBankCardView> fetchQuestionBankCardsForTeacher(Set<Long> assignedSubjectIds) {
+        if (assignedSubjectIds == null || assignedSubjectIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<GroupKey, Map<String, Long>> difficultyCounts = fetchDifficultyCounts(null);
+
+        String placeholders = assignedSubjectIds.stream().map(id -> "?").collect(Collectors.joining(","));
+
+        List<QuestionBankCardView> result = jdbcTemplate.query(
+                "SELECT COALESCE(esm.subject_id, q.subject_id) AS subject_id, " +
+                        "s.subject_name AS subject_name, " +
+                        "q.topic_id, " +
+                        "t.name AS topic_name, " +
+                        "q.chapter_id, " +
+                        "c.name AS chapter_name, " +
+                        "COUNT(*) AS question_count " +
+                        "FROM questions q " +
+                        "LEFT JOIN exam_subject_mapping esm ON esm.id = q.exam_subject_mapping_id " +
+                        "LEFT JOIN subject s ON s.subject_id = COALESCE(esm.subject_id, q.subject_id) " +
+                        "LEFT JOIN topics t ON t.id = q.topic_id " +
+                        "LEFT JOIN chapters c ON c.id = q.chapter_id " +
+                        "WHERE COALESCE(esm.subject_id, q.subject_id) IN (" + placeholders + ") " +
+                        "AND q.topic_id IS NOT NULL " +
+                        "AND q.chapter_id IS NOT NULL " +
+                        "GROUP BY COALESCE(esm.subject_id, q.subject_id), s.subject_name, q.topic_id, t.name, q.chapter_id, c.name " +
+                        "ORDER BY COUNT(*) DESC, q.chapter_id ASC",
+                assignedSubjectIds.toArray(),
                 (rs, rowNum) -> {
                     QuestionBankCardView view = new QuestionBankCardView();
                     long subjectId = rs.getLong("subject_id");
