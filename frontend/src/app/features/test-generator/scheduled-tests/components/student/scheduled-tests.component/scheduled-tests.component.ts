@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { ExamsService, StudentRecentAttemptSummary } from '../../../services/exams.service';
@@ -11,17 +11,24 @@ import { StudentSmeTestSummary, formatDateTime, friendlyStatus } from '../../../
   imports: [CommonModule, RouterLink],
   templateUrl: './scheduled-tests.component.html',
 })
-export class ScheduledTestsComponent implements OnInit {
+export class ScheduledTestsComponent implements OnInit, OnDestroy {
   exams: StudentSmeTestSummary[] = [];
   visibleExams: StudentSmeTestSummary[] = [];
   loading = false;
   error = '';
+  currentTime = signal(Date.now());
+  private countdownTimer: number | null = null;
   private attemptedTestIds = new Set<number>();
 
   constructor(private readonly examsService: ExamsService) {}
 
   ngOnInit(): void {
     this.loadExams();
+    this.startCurrentTimeTimer();
+  }
+
+  ngOnDestroy(): void {
+    this.clearCurrentTimeTimer();
   }
 
   loadExams(): void {
@@ -140,6 +147,41 @@ export class ScheduledTestsComponent implements OnInit {
 
     const parsed = new Date(value).getTime();
     return Number.isNaN(parsed) ? null : parsed;
+  }
+
+  isFutureTest(test: StudentSmeTestSummary): boolean {
+    const startAt = this.parseDate(test.startAt);
+    return startAt != null && this.currentTime() < startAt;
+  }
+
+  formatStartsIn(test: StudentSmeTestSummary): string {
+    const startAt = this.parseDate(test.startAt);
+    if (startAt == null) {
+      return 'Unknown';
+    }
+
+    const diffSeconds = Math.max(0, Math.floor((startAt - this.currentTime()) / 1000));
+    const hours = Math.floor(diffSeconds / 3600);
+    const minutes = Math.floor((diffSeconds % 3600) / 60);
+    const seconds = diffSeconds % 60;
+
+    return `${hours > 0 ? `${hours}h ` : ''}${minutes.toString().padStart(2, '0')}m ${seconds
+      .toString()
+      .padStart(2, '0')}s`;
+  }
+
+  private startCurrentTimeTimer(): void {
+    this.clearCurrentTimeTimer();
+    this.countdownTimer = window.setInterval(() => {
+      this.currentTime.set(Date.now());
+    }, 1000);
+  }
+
+  private clearCurrentTimeTimer(): void {
+    if (this.countdownTimer != null) {
+      window.clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
   }
 
   private parseSubmittedSmeTestId(attempt: StudentRecentAttemptSummary): number | null {

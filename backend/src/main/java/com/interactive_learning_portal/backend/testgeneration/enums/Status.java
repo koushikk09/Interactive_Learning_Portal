@@ -13,5 +13,6 @@ public enum Status {
     PUBLISHED,
     ARCHIVED,
     ACTIVE,
-    COMPLETED
+    COMPLETED,
+    INACTIVE,
 }
