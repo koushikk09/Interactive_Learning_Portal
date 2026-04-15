@@ -8,12 +8,11 @@ import { ChangeDetectorRef } from '@angular/core';
 import { SubjectService } from './subject.service';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 @Component({
   selector: 'app-instructor-register',
   standalone: true,
-  imports: [CommonModule, FormsModule,MatFormFieldModule,MatSelectModule],
+  imports: [CommonModule, FormsModule, MatFormFieldModule, MatSelectModule],
   templateUrl: './instructor-register.component.html',
   styleUrls: ['./instructor-register.component.css']
 })

@@ -5,6 +5,8 @@ import com.interactive_learning_portal.backend.authnotes.entity.Student;
 import com.interactive_learning_portal.backend.liveclass.enums.AttendanceStatus;
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(
         name = "attendance",
@@ -30,6 +32,18 @@ public class Attendance {
     @Enumerated(EnumType.STRING)
     @Column(name = "attendance_status", nullable = false)
     private AttendanceStatus status;
+
+    @Column(name = "first_joined_at")
+    private LocalDateTime firstJoinedAt;
+
+    @Column(name = "last_joined_at")
+    private LocalDateTime lastJoinedAt;
+
+    @Column(name = "last_left_at")
+    private LocalDateTime lastLeftAt;
+
+    @Column(name = "total_attended_seconds")
+    private Long totalAttendedSeconds = 0L;
 
     public Attendance() {}
 
@@ -93,6 +107,38 @@ public class Attendance {
 
     public void setStatus(AttendanceStatus status) {
         this.status = status;
+    }
+
+    public LocalDateTime getFirstJoinedAt() {
+        return firstJoinedAt;
+    }
+
+    public void setFirstJoinedAt(LocalDateTime firstJoinedAt) {
+        this.firstJoinedAt = firstJoinedAt;
+    }
+
+    public LocalDateTime getLastJoinedAt() {
+        return lastJoinedAt;
+    }
+
+    public void setLastJoinedAt(LocalDateTime lastJoinedAt) {
+        this.lastJoinedAt = lastJoinedAt;
+    }
+
+    public LocalDateTime getLastLeftAt() {
+        return lastLeftAt;
+    }
+
+    public void setLastLeftAt(LocalDateTime lastLeftAt) {
+        this.lastLeftAt = lastLeftAt;
+    }
+
+    public Long getTotalAttendedSeconds() {
+        return totalAttendedSeconds;
+    }
+
+    public void setTotalAttendedSeconds(Long totalAttendedSeconds) {
+        this.totalAttendedSeconds = totalAttendedSeconds;
     }
 }
 

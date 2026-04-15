@@ -9,16 +9,11 @@
     <label>Sub Topic</label>
     <textarea [(ngModel)]="subTopic" rows="3"></textarea>
 
-    <div class="date-time">
-      <div>
-        <label>Course ID</label>
-        <input [(ngModel)]="courseId" type="number" min="1" placeholder="Required" [readonly]="courseIdLocked" />
-      </div>
-      <div>
-        <label>Subject ID</label>
-        <input [(ngModel)]="subjectId" type="number" min="1" placeholder="Required" [readonly]="subjectIdLocked" />
-      </div>
-    </div>
+    <label>Course Name</label>
+    <select [(ngModel)]="courseName" [disabled]="courseNameLocked || loadingCourses">
+      <option value="" disabled>Select a course</option>
+      <option *ngFor="let course of availableCourses" [ngValue]="course.title">{{ course.title }}</option>
+    </select>
 
     <label>Duration (minutes)</label>
     <select [(ngModel)]="durationMinutes">

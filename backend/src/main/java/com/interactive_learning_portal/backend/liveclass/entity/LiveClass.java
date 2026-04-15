@@ -65,6 +65,15 @@ public class LiveClass {
     @Column(name = "recording_duration_minutes")
     private Integer recordingDurationMinutes;
 
+    @Column(name = "actual_start_at")
+    private LocalDateTime actualStartAt;
+
+    @Column(name = "actual_end_at")
+    private LocalDateTime actualEndAt;
+
+    @Column(name = "actual_duration_seconds")
+    private Long actualDurationSeconds;
+
     @Column(name = "total_attended")
     private Integer totalAttended = 0;
 
@@ -84,6 +93,9 @@ public class LiveClass {
 
     @Transient
     private String topic;
+
+    @Transient
+    private String courseName;
 
     @PrePersist
     private void onCreate() {
@@ -181,6 +193,15 @@ public class LiveClass {
         this.recordingDurationMinutes = recordingDurationMinutes;
     }
 
+    public LocalDateTime getActualStartAt() { return actualStartAt; }
+    public void setActualStartAt(LocalDateTime actualStartAt) { this.actualStartAt = actualStartAt; }
+
+    public LocalDateTime getActualEndAt() { return actualEndAt; }
+    public void setActualEndAt(LocalDateTime actualEndAt) { this.actualEndAt = actualEndAt; }
+
+    public Long getActualDurationSeconds() { return actualDurationSeconds; }
+    public void setActualDurationSeconds(Long actualDurationSeconds) { this.actualDurationSeconds = actualDurationSeconds; }
+
     public Integer getTotalAttended() { return totalAttended; }
     public void setTotalAttended(Integer totalAttended) { this.totalAttended = totalAttended; }
 
@@ -201,4 +222,7 @@ public class LiveClass {
 
     public String getTopic() { return topic; }
     public void setTopic(String topic) { this.topic = topic; }
+
+    public String getCourseName() { return courseName; }
+    public void setCourseName(String courseName) { this.courseName = courseName; }
 }

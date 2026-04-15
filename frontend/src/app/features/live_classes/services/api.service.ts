@@ -31,6 +31,12 @@ export class ApiService {
     return this.http.get<LiveClass[]>(`${this.baseUrl}/teacher/live-classes${query}`);
   }
 
+  getTeacherCourses(teacherId: number): Observable<Array<{ id: number; title: string }>> {
+    return this.http.get<Array<{ id: number; title: string }>>(
+      `${environment.apiUrl}/api/courses/teacher/${teacherId}`
+    );
+  }
+
   getClassById(id: number): Observable<LiveClass> {
     return this.http.get<LiveClass>(`${this.baseUrl}/live-classes/${id}`);
   }

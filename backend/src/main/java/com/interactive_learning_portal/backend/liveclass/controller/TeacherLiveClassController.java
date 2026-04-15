@@ -60,22 +60,22 @@ public class TeacherLiveClassController {
     }
 
     @PutMapping("/{id}")
-    public LiveClass update(@PathVariable Long id, @RequestBody LiveClass updates) {
+    public LiveClass update(@PathVariable("id") Long id, @RequestBody LiveClass updates) {
         return liveClassService.updateMeeting(id, updates);
     }
 
     @PutMapping("/{id}/start")
-    public LiveClass start(@PathVariable Long id) {
+    public LiveClass start(@PathVariable("id") Long id) {
         return liveClassService.startMeeting(id);
     }
 
     @PutMapping("/{id}/end")
-    public LiveClass end(@PathVariable Long id) {
+    public LiveClass end(@PathVariable("id") Long id) {
         return liveClassService.endMeeting(id);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> delete(@PathVariable Long id) {
+    public ResponseEntity<String> delete(@PathVariable("id") Long id) {
         liveClassService.deleteScheduledLiveClass(id);
         return ResponseEntity.ok("Deleted");
     }
@@ -83,17 +83,17 @@ public class TeacherLiveClassController {
     // ── Attendance ─────────────────────────────────────────────────────────
 
     @PostMapping("/{id}/join")
-    public LiveClass teacherJoin(@PathVariable Long id) {
+    public LiveClass teacherJoin(@PathVariable("id") Long id) {
         return liveClassService.getById(id);
     }
 
     @PostMapping("/{id}/leave")
-    public LiveClass teacherLeave(@PathVariable Long id) {
+    public LiveClass teacherLeave(@PathVariable("id") Long id) {
         return liveClassService.getById(id);
     }
 
     @GetMapping("/{id}/attendance-report")
-    public AttendanceReportResponse attendanceReport(@PathVariable Long id) {
+    public AttendanceReportResponse attendanceReport(@PathVariable("id") Long id) {
         return liveClassService.getAttendanceReport(id);
     }
 
@@ -101,14 +101,14 @@ public class TeacherLiveClassController {
 
     @PostMapping("/{liveClassId}/recordings")
     public LiveClassRecordingResponse uploadRecording(
-            @PathVariable Long liveClassId,
+            @PathVariable("liveClassId") Long liveClassId,
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "durationSeconds", required = false) Integer durationSeconds) {
         return recordingService.upload(liveClassId, file, durationSeconds);
     }
 
     @GetMapping("/{liveClassId}/recordings")
-    public List<LiveClassRecordingResponse> listRecordings(@PathVariable Long liveClassId) {
+    public List<LiveClassRecordingResponse> listRecordings(@PathVariable("liveClassId") Long liveClassId) {
         return recordingService.listByClass(liveClassId);
     }
 
@@ -122,16 +122,22 @@ public class TeacherLiveClassController {
      */
     @GetMapping("/recordings/{recordingId}/stream")
     public ResponseEntity<StreamingResponseBody> streamRecording(
-            @PathVariable Long recordingId,
+            @PathVariable("recordingId") Long recordingId,
             @RequestHeader(value = "Range", required = false) String rangeHeader) {
 
         LiveClassRecording recording = recordingService.getRecordingEntity(recordingId);
         byte[] data = recording.getData();
         long fileSize = (data != null) ? data.length : 0L;
+        if (fileSize == 0L) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
 
-        String contentType = (recording.getContentType() != null && !recording.getContentType().isBlank())
+        String rawContentType = (recording.getContentType() != null && !recording.getContentType().isBlank())
                 ? recording.getContentType()
                 : MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        String contentType = rawContentType.startsWith("video/")
+                ? rawContentType
+                : "video/webm";
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType(contentType));

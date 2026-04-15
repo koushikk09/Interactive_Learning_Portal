@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
+
 @RestController
 @RequestMapping("/api/student/live-classes")
 @CrossOrigin
@@ -31,7 +33,7 @@ public class StudentLiveClassController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
         }
         try {
-            return attendanceService.markAttendance(id, studentId, AttendanceStatus.PRESENT);
+            return attendanceService.markJoin(id, studentId, LocalDateTime.now());
         } catch (ResponseStatusException ex) {
             if (ex.getStatusCode() == HttpStatus.NOT_FOUND && "Student not found".equals(ex.getReason())) {
                 // Allow live room to proceed even if student record is missing.
@@ -52,7 +54,7 @@ public class StudentLiveClassController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId is required");
         }
         try {
-            return attendanceService.markAttendance(id, studentId, AttendanceStatus.LEFT);
+            return attendanceService.markLeave(id, studentId, LocalDateTime.now());
         } catch (ResponseStatusException ex) {
             if (ex.getStatusCode() == HttpStatus.NOT_FOUND && "Student not found".equals(ex.getReason())) {
                 Attendance fallback = new Attendance();
