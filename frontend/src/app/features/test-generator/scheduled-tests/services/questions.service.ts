@@ -34,7 +34,7 @@ export class QuestionsService {
       questionType: filters.questionType ?? undefined,
       page: filters.page ?? 0,
       size: filters.size ?? 5,
-      patternOnly: filters.patternOnly ?? true,
+      patternOnly: filters.patternOnly ?? false,
     };
 
     Object.entries(filterEntries).forEach(([key, value]) => {

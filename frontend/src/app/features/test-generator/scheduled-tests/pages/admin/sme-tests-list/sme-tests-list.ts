@@ -2,7 +2,7 @@
 import { Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExamsService } from '../../../services/exams.service';
 import { QuestionsService } from '../../../services/questions.service';
@@ -140,7 +140,7 @@ export class SmeTestsListPage implements OnInit {
     chapterId: null as number | null,
     difficulty: '',
     questionType: '',
-    patternOnly: true,
+    patternOnly: false,
   };
 
   readonly manualDraft = {
@@ -418,30 +418,47 @@ export class SmeTestsListPage implements OnInit {
     const test = this.selectedScheduleTest;
     const selection = this.activeSelection;
     if (!test || !selection) {
+      console.log('loadQuestionBank: missing test or selection', { test, selection });
       return;
     }
     const examCode = this.bankFilters.examCode || test.examCode;
     const questionType = this.normalizeQuestionTypeForSearch(this.bankFilters.questionType || selection.questionType);
 
+    console.log('loadQuestionBank: starting', { examCode, subjectId: this.bankFilters.subjectId ?? selection.subjectId, questionType });
     this.questionBankBusy = true;
+    
     try {
+      const searchParams = {
+        examCode,
+        subjectId: this.bankFilters.subjectId ?? selection.subjectId,
+        questionType,
+        topicId: this.bankFilters.topicId,
+        chapterId: this.bankFilters.chapterId,
+        difficulty: this.bankFilters.difficulty || null,
+        patternOnly: this.bankFilters.patternOnly ?? true,
+        page,
+        size: this.bankPageSize,
+      };
+      console.log('loadQuestionBank: calling API with params', searchParams);
+      
       const response = await firstValueFrom(
-        this.questionsService.searchQuestions({
-          examCode,
-          subjectId: this.bankFilters.subjectId ?? selection.subjectId,
-          questionType,
-          topicId: this.bankFilters.topicId,
-          chapterId: this.bankFilters.chapterId,
-          difficulty: this.bankFilters.difficulty || null,
-          patternOnly: this.bankFilters.patternOnly,
-          page,
-          size: this.bankPageSize,
-        }),
+        this.questionsService.searchQuestions(searchParams).pipe(
+          timeout(10000),
+          catchError(error => {
+            if (error.name === 'TimeoutError') {
+              throw new Error('Request timed out after 10 seconds');
+            }
+            throw error;
+          })
+        ),
       );
+      
+      console.log('loadQuestionBank: API response received', { itemsCount: response.items?.length, total: response.total });
       this.bank = { ...response, size: response.size || this.bankPageSize };
       this.applyLookupFallbacks(response.items ?? [], this.bankFilters.topicId);
 
       if (!response.items?.length && this.bankFilters.patternOnly) {
+        console.log('loadQuestionBank: no items with patternOnly, trying fallback');
         const fallbackResponse = await firstValueFrom(
           this.questionsService.searchQuestions({
             examCode,
@@ -453,14 +470,16 @@ export class SmeTestsListPage implements OnInit {
             patternOnly: false,
             page,
             size: this.bankPageSize,
-          }),
+          }).pipe(timeout(10000)),
         );
         this.bank = { ...fallbackResponse, size: fallbackResponse.size || this.bankPageSize };
         this.applyLookupFallbacks(fallbackResponse.items ?? [], this.bankFilters.topicId);
       }
     } catch (error) {
-      this.showToast('error', parseApiError(error));
+      console.error('loadQuestionBank: error occurred', error);
+      this.showToast('error', parseApiError(error) || 'Failed to load questions');
     } finally {
+      console.log('loadQuestionBank: setting questionBankBusy to false');
       this.questionBankBusy = false;
     }
   }
