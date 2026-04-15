@@ -1,7 +1,10 @@
 package com.interactive_learning_portal.backend.coursemanagement.dto;
 
+import lombok.Data;
+
 import java.math.BigDecimal;
 
+@Data
 public class CourseRequestDTO {
 
     private String title;
