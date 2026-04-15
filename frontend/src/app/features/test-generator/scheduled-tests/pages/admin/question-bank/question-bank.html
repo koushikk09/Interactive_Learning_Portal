@@ -41,7 +41,7 @@
             </p>
           </div>
 
-          <div class="mt-6 grid gap-4 lg:grid-cols-3">
+          <div class="mt-6 grid gap-4 lg:grid-cols-4">
             <label class="block">
               <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Topic</span>
               <select
@@ -79,17 +79,33 @@
                 <option value="HARD">HARD</option>
               </select>
             </label>
+
+            <div class="flex items-end">
+              <button
+                type="button"
+                class="w-full rounded-2xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-sky-200 transition hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                [disabled]="bankLoading()"
+                (click)="applyFilters()"
+              >
+                {{ bankLoading() ? 'Loading...' : 'Apply Filters' }}
+              </button>
+            </div>
           </div>
 
           <div *ngIf="bankLoading()" class="mt-6 rounded-[24px] border border-dashed border-slate-300 bg-white px-5 py-12 text-center text-sm text-slate-500">
             Loading question bank...
           </div>
 
+          <div *ngIf="!bankLoading() && bank().items.length === 0 && bank().total === 0" class="mt-6 rounded-[24px] border border-dashed border-sky-200 bg-sky-50 px-5 py-12 text-center">
+            <p class="text-sm font-medium text-sky-700">Click "Apply Filters" to search for questions</p>
+            <p class="mt-1 text-xs text-sky-600">Select your filters above and click the Apply Filters button to load questions</p>
+          </div>
+
           <div class="flex gap-6">
             <!-- Left side pagination controls -->
             <div class="flex flex-col gap-3">
               <div class="text-sm font-medium text-slate-600">
-                Showing {{ bank().items?.length || 0 }} of {{ bank().total }} questions
+                Showing {{ bank().items.length || 0 }} of {{ bank().total }} questions
               </div>
               
               <div class="flex flex-wrap items-center gap-2" *ngIf="bank().total > bank().size">

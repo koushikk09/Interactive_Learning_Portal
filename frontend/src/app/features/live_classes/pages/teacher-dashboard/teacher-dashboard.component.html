@@ -1,94 +1,292 @@
-<section class="page">
-  <header class="top">
+<div class="min-h-screen bg-[#F8FAFC] p-6 lg:p-10 font-sans">
+  <!-- Breadcrumbs -->
+  <nav class="flex items-center space-x-2 text-sm text-gray-400 mb-8">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home">
+      <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <polyline points="9 22 9 12 15 12 15 22" />
+    </svg>
+    <span>&rsaquo;</span>
+    <span class="hover:text-gray-600 cursor-pointer">Teacher</span>
+    <span>&rsaquo;</span>
+    <span class="text-gray-900 font-medium">Live Sessions</span>
+  </nav>
+
+  <!-- Header -->
+  <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10 text-left">
     <div>
-      <h1>Live Sessions</h1>
-      <p>{{ teacherName }}</p>
+      <h1 class="text-3xl font-bold text-[#0f172a] mb-2 text-left">Live Sessions</h1>
+      <p class="text-[#64748B] text-base text-left">Manage and conduct live teaching sessions</p>
     </div>
-    <div class="actions">
-      <button class="ghost" (click)="logout()">Logout</button>
-      <button (click)="openInstantModal()">Instant Live Class</button>
-      <button (click)="openSchedule()">Schedule New Session</button>
+
+    <div class="flex items-center flex-wrap gap-3">
+      <!-- Refresh Button -->
+      <button (click)="refresh()" class="inline-flex items-center px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw mr-2" [class.animate-spin]="loading">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+        </svg>
+        Refresh
+      </button>
+
+      <!-- Instant Live Class -->
+      <button (click)="openInstantModal()" class="inline-flex items-center px-5 py-2.5 bg-[#2563EB] hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-all shadow-md shadow-blue-200">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-video mr-2">
+          <path d="m22 8-6 4 6 4V8Z" />
+          <rect width="14" height="12" x="2" y="6" rx="2" ry="2" />
+        </svg>
+        Create Instant Live Class
+      </button>
+
+      <!-- Schedule New Session -->
+      <button (click)="openSchedule()" class="inline-flex items-center px-5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar mr-2">
+          <path d="M8 2v4" />
+          <path d="M16 2v4" />
+          <rect width="18" height="18" x="3" y="4" rx="2" />
+          <path d="M3 10h18" />
+        </svg>
+        Schedule New Session
+      </button>
     </div>
   </header>
 
-  <div class="toolbar">
-    <input placeholder="Search session title" [(ngModel)]="searchText" />
-    <select [(ngModel)]="statusFilter">
-      <option value="">All Status</option>
-      <option value="UPCOMING">Upcoming</option>
-      <option value="ONGOING">Ongoing</option>
-      <option value="COMPLETED">Completed</option>
-    </select>
-    <button class="ghost" (click)="refresh()">Refresh</button>
-  </div>
+  <!-- ONGOING SESSIONS -->
+  @if (ongoing().length > 0) {
+    <div class="mb-10">
+      <div class="flex items-center gap-3 mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" class="text-red-500 animate-pulse" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/>
+        </svg>
+        <h2 class="text-lg font-bold text-[#0f172a]">Ongoing Sessions</h2>
+        <span class="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm shadow-red-500/30 -ml-1">Live</span>
+      </div>
 
-  @if (loading) { <p>Loading sessions...</p> }
+      <div class="space-y-4">
+        @for (item of ongoing(); track item.id) {
+          <div class="bg-white border-2 border-red-400 rounded-[20px] p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+            <!-- Subtle red glow indicator at left edge -->
+            <div class="absolute top-0 left-0 bottom-0 w-1 bg-red-400"></div>
 
-  <h2>Upcoming Sessions</h2>
-  <div class="upcoming-list">
-    @for (item of upcoming(); track item.id) {
-      <article class="card wide">
-        <h3>{{ item.title }}</h3>
-        <p>{{ item.scheduledTime | date:'medium' }}</p>
-        <p>Room: {{ item.meetingLink }}</p>
-        <div class="row-btns">
-          <button (click)="startClass(item)">Start Session</button>
-          <button class="ghost" (click)="editClass(item)">Edit</button>
-          <button class="danger" (click)="deleteClass(item)">Delete</button>
-        </div>
-      </article>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pl-2">
+              <div class="flex items-center gap-5">
+                <!-- Icon Box -->
+                <div class="w-16 h-16 rounded-[1rem] bg-red-50 flex shrink-0 items-center justify-center text-red-500">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/>
+                  </svg>
+                </div>
+                <!-- Session Info -->
+                <div class="text-left">
+                  <div class="flex items-center gap-3 mb-1">
+                    <h3 class="text-lg font-bold text-[#0f172a]">{{ item.title }}</h3>
+                    <span class="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Live Now</span>
+                  </div>
+                  <p class="text-sm text-gray-500 font-medium mb-2">{{ item.subjectName || 'General Subject' }} &bull; {{ item.topic || 'General Chapter' }}</p>
+                  
+                  <div class="flex items-center gap-6 text-[13px] text-gray-400 font-medium">
+                    <div class="flex items-center text-slate-500">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      <span>Started {{ item.scheduledTime | date:'shortTime' }}</span>
+                    </div>
+                    <div class="h-3 w-px bg-gray-300"></div>
+                    <div class="flex items-center text-slate-500">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="19" cy="4" r="1"/></svg>
+                      <span>45 students</span> <!-- Bind active students if available -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="flex items-center gap-3">
+                <button (click)="joinClass(item)" class="inline-flex items-center px-6 py-2.5 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-sm font-bold transition-all shadow-md shadow-emerald-200">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="mr-2 fill-white">
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                  </svg>
+                  Join Session
+                </button>
+                <button (click)="endClass(item)" class="inline-flex items-center px-6 py-2.5 bg-[#EF4444] hover:bg-red-600 text-white rounded-xl text-sm font-bold transition-all shadow-md shadow-red-200">
+                  End Session
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- UPCOMING SESSIONS -->
+  <div class="mb-10">
+    <h2 class="text-lg font-bold text-[#0f172a] mb-4">Upcoming Sessions</h2>
+    
+    @if (upcoming().length > 0) {
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        @for (item of upcoming(); track item.id) {
+          <div class="bg-white border border-gray-200 rounded-[18px] p-6 shadow-sm hover:shadow-md transition-shadow group">
+            <div class="flex gap-5 mb-8">
+              <div class="flex items-center justify-center w-14 h-14 bg-blue-50/50 border border-blue-100 rounded-[14px] text-blue-500 shrink-0 shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>
+                </svg>
+              </div>
+              <div class="text-left w-full">
+                <h3 class="text-[17px] font-bold text-[#0f172a] mb-1 group-hover:text-blue-600 transition-colors">{{ item.title }}</h3>
+                <p class="text-sm font-medium text-[#64748B] mb-3">{{ item.subjectName || 'General Subject' }}</p>
+                <div class="flex items-center gap-4 text-[13px] text-slate-500 font-medium">
+                  <div class="flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>{{ item.scheduledTime | date:'mediumDate' }}, {{ item.scheduledTime | date:'shortTime' }}</span>
+                  </div>
+                  <div class="flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1.5"><circle cx="12" cy="12" r="10"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M5 12H3"/><path d="M21 12h-2"/></svg>
+                    <span>{{ item.durationMinutes ? (item.durationMinutes >= 60 ? (item.durationMinutes/60) + ' hour(s)' : item.durationMinutes + ' mins') : '1 hour' }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+              <button (click)="editClass(item)" class="flex items-center justify-center px-4 py-2 bg-white border border-gray-200 rounded-xl text-[14px] font-bold text-[#334155] hover:bg-gray-50 transition-colors active:scale-95 shadow-sm">
+                Edit
+              </button>
+              <button (click)="startClass(item)" class="flex items-center justify-center px-4 py-2 bg-[#2563EB] hover:bg-blue-700 text-white rounded-xl text-[14px] font-bold transition-all shadow-md active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><path d="m5 3 14 9-14 9V3z"/></svg>
+                Start Session
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="bg-white border border-gray-200 border-dashed rounded-[18px] py-16 text-center shadow-sm">
+        <p class="text-gray-500 font-bold mb-1">No upcoming sessions</p>
+        <p class="text-gray-400 text-sm">Schedule a session to see it here</p>
+      </div>
     }
   </div>
 
-  <h2>Ongoing Sessions</h2>
-  <div class="grid">
-    @for (item of ongoing(); track item.id) {
-      <article class="card">
-        <h3>{{ item.title }}</h3>
-        <p>{{ item.scheduledTime | date:'medium' }}</p>
-        <p>Room: {{ item.meetingLink }}</p>
-        <div class="row-btns">
-          <button (click)="joinClass(item)">Join Class</button>
-          <button class="danger" (click)="endClass(item)">End</button>
-        </div>
-      </article>
+  <!-- PAST SESSIONS -->
+  <div>
+    <h2 class="text-lg font-bold text-[#0f172a] mb-4">Past Sessions</h2>
+    
+    @if (completed().length > 0) {
+      <div class="space-y-4">
+        @for (item of completed(); track item.id) {
+          <div class="bg-white border border-gray-200 rounded-[18px] p-6 shadow-sm hover:shadow-md transition-all group flex flex-col md:flex-row md:items-center justify-between gap-6">
+
+            <!-- Left Info Section -->
+            <div class="text-left flex-1">
+              <h3 class="text-[16px] font-bold text-[#0f172a] mb-1 group-hover:text-blue-600 transition-colors">{{ item.title }}</h3>
+              <p class="text-[13px] font-medium text-[#64748B] mb-3">{{ item.subjectName || 'General Subject' }}</p>
+
+              <div class="flex items-center flex-wrap gap-5 text-[12px] text-[#94A3B8] font-medium">
+                <span>{{ item.scheduledTime | date:'dd/MM/yyyy' }}</span>
+                <span>Duration: {{ item.durationMinutes ? item.durationMinutes + 'm' : '1h 15m' }}</span>
+                
+                <div class="flex items-center gap-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="19" cy="4" r="1"/></svg>
+                  <span>42 attended</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Action/Status Section -->
+            <div class="flex items-center gap-8 md:gap-10 shrink-0">
+              <!-- Polls Indicator -->
+              <div class="flex flex-col items-center">
+                <span class="text-[#2563EB] text-[15px] font-bold leading-none">3</span>
+                <span class="text-[#94A3B8] text-[11px] font-medium mt-1">Polls</span>
+              </div>
+
+              <!-- Recording Indicator -->
+              <div class="flex flex-col items-center">
+                <div class="mb-1 flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A855F7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <span class="text-[#94A3B8] text-[11px] font-medium">Recording</span>
+              </div>
+
+              <!-- View Details Button -->
+              <button class="ml-2 inline-flex items-center px-4 py-2 bg-white border border-gray-200 rounded-xl text-[13px] font-bold text-[#0f172a] hover:bg-gray-50 transition-all shadow-sm hover:shadow active:scale-95">
+                View Details
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="ml-2 text-gray-400"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="bg-white border border-gray-200 border-dashed rounded-[18px] py-16 text-center shadow-sm">
+        <p class="text-gray-500 font-bold mb-1">No past sessions</p>
+      </div>
     }
   </div>
 
-  <h2>Past Sessions</h2>
-  <div class="grid past">
-    @for (item of completed(); track item.id) {
-      <article class="card muted">
-        <h3>{{ item.title }}</h3>
-        <p>{{ item.scheduledTime | date:'medium' }}</p>
-        <p>Status: Completed</p>
-      </article>
-    }
-  </div>
-
+  <!-- Instant Class Creation Modal (Matches Provided Snippet perfectly) -->
   @if (instantModalOpen) {
-    <div class="modal-backdrop">
-      <div class="modal">
-        <h3>Create Instant Live Class</h3>
-        <label>Session Title</label>
-        <input [(ngModel)]="instantTitle" placeholder="e.g., Calculus: Integration" />
-        <label>Subject</label>
-        <input [(ngModel)]="instantSubjectName" placeholder="e.g., Mathematics" />
-        <label>Topic / Chapter</label>
-        <textarea [(ngModel)]="instantTopic" rows="3" placeholder="Any topic or chapter"></textarea>
-        <label>Duration (minutes)</label>
-        <select [(ngModel)]="instantDurationMinutes">
-          <option [ngValue]="30">30</option>
-          <option [ngValue]="45">45</option>
-          <option [ngValue]="60">60</option>
-          <option [ngValue]="90">90</option>
-        </select>
-        <label class="chk"><input type="checkbox" [(ngModel)]="instantAllowRecording" /> Allow Recording</label>
-        <div class="row-btns">
-          <button class="ghost" (click)="closeInstantModal()">Cancel</button>
-          <button (click)="submitInstantClass()">Start Now</button>
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-[#0f172a]/40 backdrop-blur-sm animate-in fade-in duration-200" (click)="closeInstantModal()"></div>
+      <div class="relative bg-white rounded-[24px] shadow-2xl w-full max-w-[420px] overflow-hidden animate-in zoom-in-95 duration-200 p-8">
+
+        <!-- Header -->
+        <div class="flex items-center gap-3 mb-8">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>
+          </div>
+          <h3 class="text-[18px] font-bold text-[#0f172a]">Create Instant Live Class</h3>
+        </div>
+
+        <div class="space-y-5">
+          <!-- Session Title -->
+          <div>
+            <label class="block text-[14px] font-bold text-[#0f172a] mb-2">Session Title</label>
+            <input [(ngModel)]="instantTitle" placeholder="e.g., Calculus: Integration" class="w-full px-4 py-3 bg-[#F8FAFC] border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-[#0f172a] placeholder-gray-400 font-medium" />
+          </div>
+
+          <!-- Subject -->
+          <div>
+            <label class="block text-[14px] font-bold text-[#0f172a] mb-2">Subject</label>
+            <input [(ngModel)]="instantSubjectName" placeholder="e.g., Mathematics" class="w-full px-4 py-3 bg-[#F8FAFC] border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-[#0f172a] placeholder-gray-400 font-medium" />
+          </div>
+
+          <!-- Chapter/Topic -->
+          <div>
+            <label class="block text-[14px] font-bold text-[#0f172a] mb-2">Chapter/Topic</label>
+            <input [(ngModel)]="instantTopic" placeholder="e.g., Chapter 12" class="w-full px-4 py-3 bg-[#F8FAFC] border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-[#0f172a] placeholder-gray-400 font-medium" />
+          </div>
+
+          <!-- Duration + Recording Grid -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[14px] font-bold text-[#0f172a] mb-2">Duration (mins)</label>
+              <select [(ngModel)]="instantDurationMinutes" class="w-full px-4 py-3 bg-[#F8FAFC] border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-[#0f172a] font-medium appearance-none">
+                <option [ngValue]="30">30 Mins</option>
+                <option [ngValue]="45">45 Mins</option>
+                <option [ngValue]="60">60 Mins</option>
+                <option [ngValue]="90">90 Mins</option>
+              </select>
+            </div>
+            
+            <div class="flex flex-col justify-end">
+              <label class="flex items-center gap-2 cursor-pointer group bg-[#F8FAFC] border border-gray-200 rounded-xl px-4 py-3 hover:border-blue-500 transition-all h-[46px]">
+                <input type="checkbox" [(ngModel)]="instantAllowRecording" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500/20" />
+                <span class="text-[13px] font-bold text-[#0f172a] group-hover:text-blue-600 transition-colors">Record Class</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex pt-8 gap-3">
+          <button (click)="closeInstantModal()" class="flex-1 py-3 bg-white border border-gray-200 rounded-xl text-sm font-bold text-[#0f172a] hover:bg-gray-50 transition-colors shadow-sm">
+            Cancel
+          </button>
+          <button (click)="submitInstantClass()" class="flex-1 py-3 bg-[#2563EB] hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-all shadow-md shadow-blue-200 flex items-center justify-center gap-2 active:scale-95">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 3 14 9-14 9V3z"/></svg>
+            Start Now
+          </button>
         </div>
       </div>
     </div>
   }
-</section>
+
+</div>

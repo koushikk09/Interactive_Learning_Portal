@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, forkJoin, of, switchMap } from 'rxjs';
+import { finalize, forkJoin, of, switchMap, timeout, catchError, throwError } from 'rxjs';
 import { QuestionCardComponent } from '../../../components/admin/question-card/question-card';
 import { SelectedQuestionsComponent } from '../../../components/admin/selected-questions/selected-questions';
 import { SubjectSectionsComponent } from '../../../components/admin/subject-sections/subject-sections';
@@ -57,7 +57,7 @@ export class QuestionBankPage {
   scheduledTestsLink = scheduledTestsLink;
   readonly bank = signal<SmeQuestionSearchResponse>({
     page: 0,
-    size: 12,
+    size: 5,
     total: 0,
     items: [],
   });
@@ -122,17 +122,20 @@ export class QuestionBankPage {
     } else {
       this.chapters.set([]);
     }
-
-    this.loadQuestionBank(0);
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
   }
 
   onChapterChange(value: string): void {
     this.filtersForm.patchValue({ chapterId: value ? Number(value) : null }, { emitEvent: false });
-    this.loadQuestionBank(0);
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
   }
 
   onDifficultyChange(value: string): void {
     this.filtersForm.patchValue({ difficulty: value }, { emitEvent: false });
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
+  }
+
+  applyFilters(): void {
     this.loadQuestionBank(0);
   }
 
@@ -220,8 +223,8 @@ export class QuestionBankPage {
               sectionName: section.sectionName,
               questionType: section.questionType,
             });
+            // Only load topics initially, questions will be loaded when Apply Filters is clicked
             this.loadTopics(subject.subjectId);
-            this.loadQuestionBank(0);
           }
         },
         error: error => this.showToast('error', parseApiError(error)),
@@ -247,16 +250,26 @@ export class QuestionBankPage {
         chapterId: filters.chapterId,
         difficulty: filters.difficulty || null,
         page,
-        size: this.bank().size || 12,
+        size: this.bank().size || 5,
       })
       .pipe(
+        timeout(10000), // 10 second timeout
+        catchError(error => {
+          if (error.name === 'TimeoutError') {
+            this.showToast('error', 'Question bank loading timed out. Please try again.');
+          }
+          return throwError(() => error);
+        }),
         finalize(() => this.bankLoading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: response => {
           this.bank.set(response);
-          this.applyLookupFallbacks(response.items ?? [], this.filtersForm.getRawValue().topicId);
+          // Only apply fallbacks if API returned empty topics/chapters
+          if (!this.topics().length || !this.chapters().length) {
+            this.applyLookupFallbacks(response.items ?? [], filters.topicId);
+          }
         },
         error: error => this.showToast('error', parseApiError(error)),
       });

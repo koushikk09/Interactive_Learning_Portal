@@ -33,7 +33,7 @@ export class QuestionsService {
       difficulty: filters.difficulty ?? undefined,
       questionType: filters.questionType ?? undefined,
       page: filters.page ?? 0,
-      size: filters.size ?? 12,
+      size: filters.size ?? 5,
       patternOnly: filters.patternOnly ?? true,
     };
 

@@ -240,16 +240,12 @@ export const routes: Routes = [
       },
 
       { path: 'courses', loadChildren: () => import('./features/course-management/admin/admin.routes').then(m => m.ADMIN_ROUTES) },
-<<<<<<< HEAD
-
-=======
       {
         path: 'revenue-analytics',
         loadComponent: () =>
           import('./features/performance-analytics/features/revenue-analytics/pages/revenue-analytics/revenue-analytics')
             .then(m => m.RevenueAnalytics)
       },
->>>>>>> 67e88ad946f5cd874fafcfee7c0c191faf06146f
     ]
   },
   { path: 'dashboard-instructor', loadComponent: () => import('./features/dashboards/dashboard-instructor/instructor-dashboard.component').then(m => m.DashboardInstructorComponent) },

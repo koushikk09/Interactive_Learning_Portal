@@ -68,9 +68,9 @@ export class SmeTestsListPage implements OnInit {
   readonly percentage = percentage;
   readonly bankPageSize = 12;
   readonly patternOptions: PatternOption[] = [
-    { label: 'Full Syllabus â€“ 180 ques', totalQuestions: 180, totalMarks: 360, durationMinutes: 180 },
-    { label: 'Chapter Wise â€“ 45 ques', totalQuestions: 45, totalMarks: 90, durationMinutes: 45 },
-    { label: 'Mock Test â€“ 90 ques', totalQuestions: 90, totalMarks: 180, durationMinutes: 90 },
+    { label: 'Full Syllabus – 180 ques', totalQuestions: 180, totalMarks: 360, durationMinutes: 180 },
+    { label: 'Chapter Wise – 45 ques', totalQuestions: 45, totalMarks: 90, durationMinutes: 45 },
+    { label: 'Mock Test – 90 ques', totalQuestions: 90, totalMarks: 180, durationMinutes: 90 },
   ];
 
   mainPage: MainPage = 'create-test';
@@ -491,6 +491,37 @@ export class SmeTestsListPage implements OnInit {
     await this.loadQuestionBank(0);
   }
 
+  // New bank-specific filter methods (don't auto-load questions)
+  async onBankTopicChange(value: string | number | null): Promise<void> {
+    this.bankFilters.topicId = value ? Number(value) : null;
+    this.bankFilters.chapterId = null;
+    if (this.bankFilters.topicId != null) {
+      await this.loadChapters(this.bankFilters.topicId);
+    } else {
+      this.chapters = [];
+    }
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
+  }
+
+  onBankChapterChange(value: string | number | null): void {
+    this.bankFilters.chapterId = value ? Number(value) : null;
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
+  }
+
+  onBankDifficultyChange(value: string): void {
+    this.bankFilters.difficulty = value;
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
+  }
+
+  onBankQuestionTypeChange(value: string): void {
+    this.bankFilters.questionType = value;
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
+  }
+
+  async applyBankFilters(): Promise<void> {
+    await this.loadQuestionBank(0);
+  }
+
   onPatternOnlyToggle(): void {
     this.bankFilters.patternOnly = !this.bankFilters.patternOnly;
     void this.loadQuestionBank(0);
@@ -510,9 +541,7 @@ export class SmeTestsListPage implements OnInit {
     if (!this.selectedScheduleTest || this.selectedScheduleTest.testId !== this.selectedScheduleTestId || !this.progress.length) {
       await this.loadSelectedTest(this.selectedScheduleTestId, false);
     }
-    if (this.qTab === 'bank') {
-      await this.loadQuestionBank(0);
-    }
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
   }
 
   async goSchedStep3(): Promise<void> {
@@ -979,6 +1008,14 @@ export class SmeTestsListPage implements OnInit {
       return;
     }
 
+    if (path.includes('create')) {
+      this.mainPage = 'create-test';
+      this.topbarTitle = 'Create Test';
+      this.createStep = 1;
+      this.createMode = null;
+      return;
+    }
+
     this.mainPage = 'create-test';
     this.topbarTitle = 'Create Test';
   }
@@ -1031,7 +1068,7 @@ export class SmeTestsListPage implements OnInit {
       if (goToSchedulePage) {
         this.mainPage = 'schedule-test';
         this.topbarTitle = 'Schedule Test';
-        await this.loadQuestionBank(0);
+        // Note: loadQuestionBank is now only called when Apply Filters button is clicked
         this.preloadSelectedPreviews();
       }
     } catch (error) {
@@ -1296,7 +1333,7 @@ export class SmeTestsListPage implements OnInit {
       await this.loadTopics(this.bankFilters.subjectId);
       this.syncActiveSelection(this.bankFilters.subjectId);
     }
-    await this.loadQuestionBank(0);
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
   }
 
   async onBankExamChange(value: string): Promise<void> {
@@ -1306,7 +1343,8 @@ export class SmeTestsListPage implements OnInit {
     this.bankFilters.chapterId = null;
     this.topics = [];
     this.chapters = [];
-    await this.loadQuestionBank(0);
+    this.refreshSubjectOptions();
+    // Note: loadQuestionBank is now only called when Apply Filters button is clicked
   }
 
   async onManualSubjectChange(value: string | number | null): Promise<void> {
