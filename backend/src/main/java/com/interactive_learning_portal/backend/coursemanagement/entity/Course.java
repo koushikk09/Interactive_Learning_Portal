@@ -78,4 +78,7 @@ public class Course {
     private Teacher teacher;
     @Column(name = "is_deleted", nullable = false)
     private Boolean isDeleted = false;
+
+    @OneToMany(mappedBy = "course")
+    private List<Enrollment> enrollments;
 }

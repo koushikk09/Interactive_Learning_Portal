@@ -1,9 +1,11 @@
 package com.interactive_learning_portal.backend.authnotes.entity;
 
+import com.interactive_learning_portal.backend.coursemanagement.entity.Enrollment;
 import jakarta.persistence.*;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Entity
 @Table(name = "students")
@@ -22,5 +24,8 @@ public class Student {
 
     private LocalDate dateOfBirth;
     private String gradeLevel;
+
+    @OneToMany(mappedBy = "student")
+    private List<Enrollment> enrollments;
 
 }
