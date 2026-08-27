@@ -96,12 +96,16 @@ public class DataInitializer implements CommandLineRunner {
     // Output: List<CatalogTriple>
     private List<CatalogTriple> loadValidCatalogTriples() {
         return jdbcTemplate.query(
-                "SELECT s.exam_id AS exam_id, cr.id AS course_id, s.id AS subject_id, t.id AS topic_id, c.id AS chapter_id " +
-                        "FROM subjects s " +
-                        "JOIN courses cr ON cr.subject_id = s.id " +
-                        "JOIN topics t ON t.subject_id = s.id " +
+                "SELECT cr.exam_id AS exam_id, " +
+                        "cr.id AS course_id, " +
+                        "s.subject_id AS subject_id, " +
+                        "t.id AS topic_id, " +
+                        "c.id AS chapter_id " +
+                        "FROM subject s " +
+                        "JOIN courses cr ON cr.subject_id = s.subject_id " +
+                        "JOIN topics t ON t.subject_id = s.subject_id " +
                         "JOIN chapters c ON c.topic_id = t.id " +
-                        "ORDER BY s.id, t.id, c.id, cr.id " +
+                        "ORDER BY s.subject_id, t.id, c.id, cr.id " +
                         "LIMIT 10",
                 (rs, rowNum) -> new CatalogTriple(
                         rs.getLong("exam_id"),
